@@ -1,0 +1,17 @@
+[*] --> Style_2
+state Style_2 <default> "Style" {
+  [*] --> Leaf
+  state Style_H <default> "H"
+  state Leaf <default> "Leaf"
+  state Leaf <default> "entry / …"
+  state Leaf <default> "Back"
+  state Other <default> "Other"
+}
+note right of Style_2 : entry / … | exit / …
+state Away <default> "Away"
+Style_2 --> Other : «local» Enter
+Style_2 --> Away : Back
+Away --> Style_H : Enter
+Style_H --> Leaf
+classDef history font-weight:bold
+class Style_H history

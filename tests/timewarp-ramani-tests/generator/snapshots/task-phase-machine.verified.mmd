@@ -1,0 +1,34 @@
+---
+title: "task-phase"
+---
+stateDiagram-v2
+  [*] --> Backlog
+  state "Backlog" as Backlog
+  state "ToDo" as ToDo
+  state "Claimed" as Claimed
+  state "InProgress" as InProgress
+  InProgress : entry / ctx.WriteInProgressColumn()
+  state "PrOpen" as PrOpen
+  state "Merged" as Merged
+  state "Done" as Done
+  state "Collected" as Collected
+  Collected : entry / ctx.ReleaseClaimAndRemoveWorktree()
+  state "Archived" as Archived
+  Backlog --> ToDo : MoveToDo
+  Backlog --> Claimed : Claim
+  Backlog --> Archived : Archive
+  ToDo --> Backlog : MoveBacklog
+  ToDo --> Claimed : Claim
+  ToDo --> Archived : Archive
+  Claimed --> Backlog : MoveBacklog
+  Claimed --> ToDo : MoveToDo
+  Claimed --> InProgress : MoveInProgress
+  Claimed --> Archived : Archive
+  InProgress --> Archived : Archive
+  PrOpen --> InProgress : MoveInProgress
+  Done --> InProgress : MoveInProgress
+  Done --> Collected : Collect
+  Done --> Archived : Archive
+  Collected --> Archived : Archive
+  classDef final stroke-width:3px
+  class Archived final

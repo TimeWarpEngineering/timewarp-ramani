@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>RamaniAotHost</RootNamespace>
+    <AssemblyName>ramani-aot-host</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TrimMode>full</TrimMode>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <!-- One warning per call site (not one summary per package), and every warning is an error,
+         so an IL2xxx (trim) or IL3xxx (AOT) warning fails `dotnet publish` instead of scrolling
+         past. ILLink and ILC both inherit TreatWarningsAsErrors. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani/timewarp-ramani.csproj" />
+    <!-- 064-009: draws the machine as SVG, so publish checks the adapter and Pele for trim and AOT warnings. -->
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
+    <!-- The generator runs as an analyzer only; nothing at run time loads it. -->
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The 060-002 example machine, compiled from its one source so the sample cannot drift from
+         the machine the conformance tests and traces pin. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-tests/examples/task-phase-machine.cs"
+             Link="examples/task-phase-machine.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,32 @@
+[*] --> Working
+state Working <default> "Working"
+state Working <default> "MergeVerb / defer"
+state AwaitingHumanMerge <default> "AwaitingHumanMerge"
+state AwaitingHumanMerge <default> "entry / …"
+state AwaitingHumanMerge <default> "inv ClaimWorktreeExists {…}"
+state Merging <default> "Merging"
+state Merging <default> "entry / …"
+state KanbanDone <default> "KanbanDone"
+state KanbanDone <default> "entry / …"
+state LandDone <default> "LandDone"
+state LandDone <default> "entry / …"
+state Gc <default> "Gc"
+state Gc <default> "entry / …"
+state Refused <default> "Refused"
+state Refused <default> "entry / …"
+state MergedElsewhereTail <default> "MergedElsewhereTail"
+state MergedElsewhereTail <default> "entry / …"
+state Finished <default> "Finished"
+Working --> AwaitingHumanMerge : WalkReachedGate […]
+Working --> Refused : WalkReachedGate [else]
+AwaitingHumanMerge --> MergedElsewhereTail : InvariantViolated […]
+AwaitingHumanMerge --> Refused : InvariantViolated [else]
+AwaitingHumanMerge --> Merging : MergeVerb
+Merging --> KanbanDone
+KanbanDone --> LandDone
+LandDone --> Gc
+Gc --> Finished
+Refused --> AwaitingHumanMerge : WalkReachedGate […]
+MergedElsewhereTail --> Merging
+classDef final stroke-width:3px
+class Finished final

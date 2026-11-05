@@ -1,0 +1,164 @@
+#region Purpose
+// UML 2.5.1 conformance: completion transitions and completion events (14.2.3.8.3), FinalState
+// completing its region (14.2.3.6), on CompletionLogMachine and CompletionLoopMachine (060-007).
+#endregion
+#region Design
+// One test per normative rule, named after the rule, citing the sub-clause. Ramani decisions (one
+// reported step per dispatched signal, the completion step limit) are marked "Ramani".
+#endregion
+
+using RamaniExamples;
+
+namespace RamaniUmlConformance;
+
+[TestTag("Uml")]
+public class Completion_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<Completion_Given_>();
+
+  private sealed class StepRecorder : IMachineStepObserver
+  {
+    public List<MachineStep> Steps { get; } = [];
+
+    public void OnStep(MachineStep step) => Steps.Add(step);
+  }
+
+  private static (CompletionLogMachine Machine, CompletionCtx Context, StepRecorder Steps) Started(bool allowGuarded = false)
+  {
+    CompletionLogMachine machine = new();
+    CompletionCtx context = new() { AllowGuarded = allowGuarded };
+    context.Raise = machine.Send;
+    StepRecorder steps = new();
+    machine.StepObserver = steps;
+    machine.Start(context);
+    return (machine, context, steps);
+  }
+
+  // 14.2.3.8.3: "In case of simple States, a completion event is generated when the associated entry
+  // and doActivity Behaviors have completed executing. If no such Behaviors are defined, the
+  // completion event is generated upon entry into the State."
+  public static async Task SimpleState_Should_CompleteAfterItsEntryBehavior()
+  {
+    (CompletionLogMachine machine, CompletionCtx context, _) = Started();
+
+    machine.Send(new CompletionGo());
+
+    context.Log.Take(3).ShouldBe(["entry Auto", "exit Auto", "completion Auto"]);
+    machine.Configuration.ActiveStates.ShouldBe(["Guarded"]);
+    await Task.CompletedTask;
+  }
+
+  // 14.2.3.8.3: "Completion events have dispatching priority. That is, they are dispatched ahead of
+  // any pending Event occurrences in the event pool." CompletionPing, raised by Auto's entry, is
+  // dispatched in Guarded, after Auto's completion transition.
+  public static async Task CompletionEvent_Should_BeDispatchedAheadOfPendingEvents()
+  {
+    (CompletionLogMachine machine, CompletionCtx context, _) = Started();
+
+    machine.Send(new CompletionGo());
+
+    context.Log.ShouldBe(["entry Auto", "exit Auto", "completion Auto", "entry Guarded", "ping in Guarded"]);
+    await Task.CompletedTask;
+  }
+
+  // 14.2.3.8.3 NOTE "A completion Transition may also have a guard": with the guard false the
+  // completion event enables no transition and is discarded; it is not kept for later.
+  public static async Task GuardedCompletion_Should_DiscardTheEventWhenTheGuardIsFalse()
+  {
+    (CompletionLogMachine machine, CompletionCtx context, _) = Started();
+    machine.Send(new CompletionGo());
+
+    context.AllowGuarded = true;
+    machine.Send(new CompletionPing());
+
+    machine.Configuration.ActiveStates.ShouldBe(["Guarded"]);
+    context.Log.ShouldNotContain("completion Guarded");
+    await Task.CompletedTask;
+  }
+
+  // 14.2.3.8.3: a completion transition "has an implicit trigger"; signals never fire it, and the
+  // completion event fires only completion transitions (Guarded's CompletionGo row is not taken).
+  public static async Task CompletionEvent_Should_FireOnlyCompletionTransitions()
+  {
+    (CompletionLogMachine machine, CompletionCtx context, _) = Started(allowGuarded: true);
+
+    machine.Send(new CompletionGo());
+
+    context.Log.ShouldContain("completion Guarded");
+    machine.Configuration.ActiveStates.ShouldBe(["Box", "BoxA"]);
+    await Task.CompletedTask;
+  }
+
+  // 14.2.3.6: "a Transition to a FinalState represents the completion of the behaviors of the Region
+  // containing the FinalState"; 14.2.3.8.3: a composite State completes when its Regions have
+  // reached a FinalState, and its completion transition fires.
+  public static async Task Composite_Should_CompleteWhenItsRegionEntersAFinalState()
+  {
+    (CompletionLogMachine machine, CompletionCtx context, _) = Started();
+    machine.Send(new CompletionGo());
+    machine.Send(new CompletionGo());
+    context.Log.Clear();
+
+    machine.Send(new CompletionGo());
+
+    context.Log.ShouldBe(["exit Box", "completion Box", "entry After"]);
+    machine.Configuration.ActiveStates.ShouldBe(["After"]);
+    await Task.CompletedTask;
+  }
+
+  // 14.2.3.8.3: "Completion of all top level Regions in a StateMachine corresponds to a completion of
+  // the Behavior of the StateMachine."
+  public static async Task TopRegionFinalState_Should_CompleteTheMachine()
+  {
+    (CompletionLogMachine machine, _, _) = Started();
+    for (int i = 0; i < 4; i++)
+    {
+      machine.Send(new CompletionGo());
+    }
+
+    machine.Configuration.ActiveStates.ShouldBe(["Stop"]);
+    machine.IsCompleted.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  // Ramani: completion transitions run inside the step of the signal that enabled them, so one step
+  // is reported per dispatched signal and its configuration has no completion pending.
+  public static async Task CompletionChain_Should_BeReportedAsOneStep()
+  {
+    (CompletionLogMachine machine, _, StepRecorder steps) = Started();
+    int before = steps.Steps.Count;
+
+    machine.Send(new CompletionGo());
+
+    steps.Steps.Count.ShouldBe(before + 2);
+    steps.Steps[before].Signal.ShouldBeOfType<CompletionGo>();
+    steps.Steps[before].Configuration.ActiveStates.ShouldBe(["Guarded"]);
+    steps.Steps[before + 1].Signal.ShouldBeOfType<CompletionPing>();
+    await Task.CompletedTask;
+  }
+
+  // Ramani, from 14.2.3.9.1 (a step terminates on a stable configuration): completion transitions
+  // that never reach one fail the step instead of hanging.
+  public static async Task CompletionCycle_Should_FailInsteadOfHanging()
+  {
+    CompletionLoopMachine machine = new();
+
+    InvalidOperationException failure = Should.Throw<InvalidOperationException>(() => machine.Start(new CompletionCtx()));
+
+    failure.Message.ShouldContain("stable configuration");
+    await Task.CompletedTask;
+  }
+
+  // 14.2.3.8.3: a completion transition has no trigger. Build lowers `.OnCompletion()` to a
+  // Transition with no Triggers from a State.
+  public static async Task CompletionTransition_Should_HaveNoTrigger()
+  {
+    Region top = CompletionLogMachine.Definition().Regions[0];
+    Transition completion = top.Transitions.Single(transition => transition.Source.Name == "Auto");
+
+    completion.Triggers.ShouldBeEmpty();
+    completion.IsCompletion.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+}

@@ -1,0 +1,54 @@
+---
+title: "task-work"
+---
+stateDiagram-v2
+  [*] --> Running
+  state "Running" as Running {
+    [*] --> Claiming
+    state "Claiming" as Claiming
+    Claiming : entry / TaskWorkActions.Claim
+    state "Implementing" as Implementing
+    Implementing : entry / TaskWorkActions.Implement
+    state "Reviewing" as Reviewing
+    Reviewing : entry / TaskWorkActions.Review
+    state "OpeningPr" as OpeningPr
+    OpeningPr : entry / TaskWorkActions.OpenPr
+    state "AwaitingMerge" as AwaitingMerge
+    AwaitingMerge : entry / TaskWorkActions.HumanMergeGate
+    state "Merging" as Merging
+    Merging : entry / TaskWorkActions.Merge
+    state "MarkingDone" as MarkingDone
+    MarkingDone : entry / TaskWorkActions.MarkDone
+    state "Collecting" as Collecting
+    Collecting : entry / TaskWorkActions.Collect
+  }
+  state "claim" as claim
+  claim : «entryPoint»
+  state "resume" as resume
+  resume : «entryPoint»
+  state "done" as done
+  done : «exitPoint»
+  state "parked" as parked
+  parked : «exitPoint»
+  state "blocked" as blocked
+  blocked : «exitPoint»
+  state "failed" as failed
+  failed : «exitPoint»
+  claim --> Claiming
+  resume --> Implementing
+  Claiming --> Implementing : / TaskWorkActions.LandClaim
+  Implementing --> Reviewing : Answer [TaskWorkGuards.IsDone]
+  Implementing --> blocked : Answer [TaskWorkGuards.IsBlocked]
+  Reviewing --> OpeningPr : Answer [TaskWorkGuards.IsDone]
+  Reviewing --> blocked : Answer [TaskWorkGuards.IsBlocked]
+  OpeningPr --> AwaitingMerge
+  AwaitingMerge --> Merging : MergeApproved
+  AwaitingMerge --> parked : MergeWithheld
+  Merging --> MarkingDone
+  MarkingDone --> Collecting
+  Collecting --> done
+  Running --> failed : NodeFailed / TaskWorkActions.RecordFailure
+  classDef entryPoint fill:white,stroke-dasharray:2 2
+  class claim,resume entryPoint
+  classDef exitPoint fill:white,stroke-dasharray:2 2
+  class done,parked,blocked,failed exitPoint

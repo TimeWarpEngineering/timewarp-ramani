@@ -1,0 +1,43 @@
+#region Purpose
+// UML 2.5.1 conformance: State (14.2.3.4, Figure 14.1).
+#endregion
+
+using RamaniExamples;
+
+namespace RamaniUmlConformance;
+
+[TestTag("Uml")]
+public class State_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<State_Given_>();
+
+  // UML 2.5.1 14.2.3.4.1 kinds of States: a simple State has no internal Vertices or Transitions.
+  // Phase-1 states have no regions and no submachine, so each is simple and not composite,
+  // orthogonal or a submachine state.
+  public static async Task State_kinds_Should_ClassifyPhaseOneStatesAsSimple()
+  {
+    IEnumerable<State> states = PowerMachine.Definition().Regions[0].Subvertices.OfType<State>();
+
+    states.ShouldAllBe(static s => s.IsSimple && !s.IsComposite && !s.IsOrthogonal && !s.IsSubmachineState);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.2 Figure 14.1: State entry 0..1.
+  public static async Task State_entry_multiplicity_Should_RejectASecondEntry()
+  {
+    StateBuilder<Power, Lamp> state = Machine.Named<Power, Lamp>("power").State(Power.On).Entry(static _ => { });
+
+    Should.Throw<InvalidOperationException>(() => state.Entry(static _ => { }));
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.2 Figure 14.1: State exit 0..1.
+  public static async Task State_exit_multiplicity_Should_RejectASecondExit()
+  {
+    StateBuilder<Power, Lamp> state = Machine.Named<Power, Lamp>("power").State(Power.On).Exit(static _ => { });
+
+    Should.Throw<InvalidOperationException>(() => state.Exit(static _ => { }));
+    await Task.CompletedTask;
+  }
+}

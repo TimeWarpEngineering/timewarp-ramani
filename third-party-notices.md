@@ -1,0 +1,13 @@
+# Third-party notices
+
+This repository no longer contains code ported from third-party software.
+
+## Pele
+
+`TimeWarp.Pele` is the C# port of Pele (https://github.com/obsidianmd/pele, MIT, version
+1.13.0, commit 3a2f075). It moved to the
+[timewarp-pele](https://github.com/TimeWarpEngineering/timewarp-pele) repository (task 067)
+and now arrives here as the `TimeWarp.Pele` package. `TimeWarp.Ramani.Pele` and
+`TimeWarp.Ramani.Blazor` reference it. That package carries Pele's MIT notice and the
+Mermaid notice for the transcribed specs. The adapter and the Blazor component call Pele's
+public API only and contain no Pele-derived code.

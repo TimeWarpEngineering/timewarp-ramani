@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Ramani machine → Pele state diagram (task 064-009): maps a StateMachineDefinition to Pele statements and
+       renders the SVG with the C# Pele port. No Blazor dependency, so a CLI can write SVG files too.
+       TimeWarp.Pele is a package from the timewarp-pele repo (067), restored from the github-timewarp source. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>TimeWarp.Ramani.Pele</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Pele</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Draws a Ramani state machine as a UML state diagram (SVG) with TimeWarp.Pele; no reflection, AOT-compatible</Description>
+    <PackageTags>timewarp;ramani;pele;state-machine;uml;svg;diagram;aot</PackageTags>
+
+    <!-- AOT Compatibility -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani/timewarp-ramani.csproj" />
+    <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-ramani-pele-tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(RepositoryRoot)third-party-notices.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>
