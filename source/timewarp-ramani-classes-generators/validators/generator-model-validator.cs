@@ -3,16 +3,22 @@
 #endregion
 #region Design
 // The generator cannot reference TimeWarp.Ramani.Classes (it targets netstandard2.0 and is loaded into
-// the compiler). The rule ids match DefinitionValidator. The runtime tests are the conformance spec.
+// the compiler). The rule ids match DefinitionValidator. CSharpNames is the same source file, compiled
+// into this assembly, so a name the runtime rejects is CM007 here and emission stops.
+// CM002 checks the part-to-whole upper bound and the stricter one-composition rule.
+// CM003 reports each cycle once. CM006 is a class with more than one general.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
+
+using TimeWarp.Ramani.Classes;
 
 internal static class GeneratorModelValidator
 {
   public static List<DiagnosticInfo> Validate(ClassModelModel model)
   {
     List<DiagnosticInfo> diagnostics = [];
+    CheckNames(model, diagnostics);
     Dictionary<string, ClassModelClass> classes = new(StringComparer.Ordinal);
     foreach (ClassModelClass modelClass in model.Classes)
     {
@@ -88,6 +94,19 @@ internal static class GeneratorModelValidator
 
       if (association.Kind == "Composite")
       {
+        if (IsMultiplicity(association.Multiplicity2) && OwnerEndAllowsMany(association.Multiplicity2))
+        {
+          diagnostics.Add
+          (
+            Detail
+            (
+              ClassModelDiagnostics.CompositeOwner,
+              model,
+              "the part-to-whole end '" + association.Type2 + "." + association.Role2 + "' has multiplicity '" + association.Multiplicity2 + "'. Its upper bound must be at most 1 (UML 2.5.1 Property::multiplicity_of_composite)"
+            )
+          );
+        }
+
         parts.TryGetValue(association.Type2, out int count);
         parts[association.Type2] = count + 1;
       }
@@ -97,7 +116,15 @@ internal static class GeneratorModelValidator
     {
       if (part.Value > 1)
       {
-        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.CompositeOwner, model.Location, model.Name, part.Key));
+        diagnostics.Add
+        (
+          Detail
+          (
+            ClassModelDiagnostics.CompositeOwner,
+            model,
+            "'" + part.Key + "' is the part of " + part.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1"
+          )
+        );
       }
     }
 
@@ -112,33 +139,14 @@ internal static class GeneratorModelValidator
 
       if (parent.ContainsKey(generalization.Specific))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.GeneralizationCycle, model, "'" + generalization.Specific + "' has more than one general"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.MultipleGenerals, model, "'" + generalization.Specific + "' specializes more than one general. A generated record has one general"));
         continue;
       }
 
       parent.Add(generalization.Specific, generalization.General);
     }
 
-    HashSet<string> reported = new(StringComparer.Ordinal);
-    foreach (string start in parent.Keys)
-    {
-      HashSet<string> seen = new(StringComparer.Ordinal);
-      string current = start;
-      while (parent.TryGetValue(current, out string? next))
-      {
-        if (!seen.Add(current))
-        {
-          if (reported.Add(current))
-          {
-            diagnostics.Add(Detail(ClassModelDiagnostics.GeneralizationCycle, model, "generalization cycle through '" + current + "'"));
-          }
-
-          break;
-        }
-
-        current = next;
-      }
-    }
+    ReportCycles(diagnostics, model, parent);
 
     HashSet<string> generals = new(StringComparer.Ordinal);
     foreach (ClassModelGeneralization generalization in model.Generalizations)
@@ -251,5 +259,116 @@ internal static class GeneratorModelValidator
     }
 
     return int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _);
+  }
+
+  private static void CheckNames(ClassModelModel model, List<DiagnosticInfo> diagnostics)
+  {
+    foreach (ClassModelClass modelClass in model.Classes)
+    {
+      RequireIdentifier(diagnostics, model, modelClass.Name, "class");
+      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      {
+        RequireIdentifier(diagnostics, model, attribute.Name, "attribute");
+      }
+
+      foreach (ClassModelInvariant invariant in modelClass.Invariants)
+      {
+        RequireIdentifier(diagnostics, model, invariant.Name, "invariant");
+      }
+    }
+
+    foreach (ClassModelEnum enumeration in model.Enumerations)
+    {
+      RequireIdentifier(diagnostics, model, enumeration.Name, "enumeration");
+      foreach (string literal in enumeration.Literals)
+      {
+        RequireIdentifier(diagnostics, model, literal, "literal");
+      }
+    }
+
+    foreach (ClassModelAssociation association in model.Associations)
+    {
+      RequireIdentifier(diagnostics, model, association.Role1, "role");
+      RequireIdentifier(diagnostics, model, association.Role2, "role");
+    }
+  }
+
+  private static void RequireIdentifier
+  (
+    List<DiagnosticInfo> diagnostics,
+    ClassModelModel model,
+    string name,
+    string kind
+  )
+  {
+    if (CSharpNames.IsIdentifier(name))
+    {
+      return;
+    }
+
+    diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, kind + " '" + name + "' is not a C# identifier"));
+  }
+
+  private static bool OwnerEndAllowsMany(string text)
+  {
+    string trimmed = text.Trim();
+    if (trimmed == "*")
+    {
+      return true;
+    }
+
+    int separator = trimmed.IndexOf("..", StringComparison.Ordinal);
+    if (separator < 0)
+    {
+      return int.Parse(trimmed, System.Globalization.CultureInfo.InvariantCulture) > 1;
+    }
+
+    string upperText = trimmed.Substring(separator + 2);
+    if (upperText == "*")
+    {
+      return true;
+    }
+
+    return int.Parse(upperText, System.Globalization.CultureInfo.InvariantCulture) > 1;
+  }
+
+  private static void ReportCycles
+  (
+    List<DiagnosticInfo> diagnostics,
+    ClassModelModel model,
+    Dictionary<string, string> parent
+  )
+  {
+    HashSet<string> reported = new(StringComparer.Ordinal);
+    foreach (string start in parent.Keys)
+    {
+      List<string> path = [];
+      string current = start;
+      while (parent.TryGetValue(current, out string? next))
+      {
+        int found = path.IndexOf(current);
+        if (found >= 0)
+        {
+          bool fresh = false;
+          for (int index = found; index < path.Count; index++)
+          {
+            if (reported.Add(path[index]))
+            {
+              fresh = true;
+            }
+          }
+
+          if (fresh)
+          {
+            diagnostics.Add(Detail(ClassModelDiagnostics.GeneralizationCycle, model, "generalization cycle through '" + path[found] + "'"));
+          }
+
+          break;
+        }
+
+        path.Add(current);
+        current = next;
+      }
+    }
   }
 }

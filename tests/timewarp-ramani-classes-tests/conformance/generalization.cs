@@ -27,4 +27,26 @@ public class Generalization_Given_
     exception.Message.ShouldContain("CM003");
     await Task.CompletedTask;
   }
+
+  public static async Task TwoGenerals_Should_FailCm006()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => TwoGenerals.Define());
+
+    exception.Message.ShouldContain("CM006");
+    exception.Message.ShouldNotContain("CM003");
+    await Task.CompletedTask;
+  }
+
+  // One chain per type, so the generator does not report CM011 for the second fixture.
+  private static class TwoGenerals
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("bad")
+        .Class("Child").Done()
+        .Class("Left").Done()
+        .Class("Right").Done()
+        .Generalization("Child", "Left")
+        .Generalization("Child", "Right")
+        .Build();
+  }
 }

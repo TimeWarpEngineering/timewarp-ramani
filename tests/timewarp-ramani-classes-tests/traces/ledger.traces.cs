@@ -3,8 +3,10 @@
 #endregion
 #region Design
 // The traces are the tests. Each trace builds generated records from LedgerModel and calls Violations.
-// The line's Entry points at the entry that was constructed first. The entry under test is that instance
-// updated with the lines. The invariant reads Lines, Side, Amount and FxRate.
+// The line's Entry points at the entry that was constructed first, then the entry under test is that
+// instance updated with the lines. Task 001 Notes records why: a required part-to-whole property cannot
+// name the finished entry, record equality compares list members by reference, and a part may not need
+// a back-reference. The invariant reads Lines, Side, Amount and FxRate.
 #endregion
 
 using TimeWarp.Ramani.Classes;

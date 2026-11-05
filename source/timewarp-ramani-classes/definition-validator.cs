@@ -3,11 +3,11 @@
 #endregion
 #region Design
 // CM001 multiplicity well-formedness (7.5.4): the literal parses, and the lower bound is not above the upper.
-// CM002 one composite owner (9.5.3): a type is the part end of at most one composition. The instance rule
-// "a part object is included in at most one composite at a time" is checked on the model, because two
-// composition associations cannot keep that promise for every instance.
-// CM003 acyclic generalization (9.2): a class is not a direct or indirect generalization of itself.
-// A specific class has one general, because the generated shape is a C# record.
+// CM002 has two checks. Property::multiplicity_of_composite requires the part-to-whole end (End2)
+// to have an upper bound of at most 1. Ramani is stricter than UML: a type is the part of at most
+// one composition, so a 0..1 part of two composites is rejected. The message says so.
+// CM003 reports each generalization cycle once (9.2).
+// CM006: a specific class has one general, because the generated shape is a C# record.
 // CM004 abstract leaf: an abstract class with no specific is uninstantiable. UML allows it; Ramani warns.
 // CM005: an association end or a generalization names a declared class. Attribute types may be C# types
 // that are not in the model (`string`, `decimal`, `DateOnly`).
@@ -178,6 +178,19 @@ public static class DefinitionValidator
         continue;
       }
 
+      Multiplicity? owners = Multiplicity.TryParse(association.End2.Multiplicity);
+      if (owners is not null && (owners.Upper is null || owners.Upper > 1))
+      {
+        diagnostics.Add
+        (
+          Error
+          (
+            "CM002",
+            $"CM002: '{association.End2.TypeName}.{association.End2.Role}' has multiplicity '{association.End2.Multiplicity}'. The part-to-whole end of a composition has an upper bound of at most 1 (UML 2.5.1 Property::multiplicity_of_composite)."
+          )
+        );
+      }
+
       string part = association.End2.TypeName;
       compositeParts.TryGetValue(part, out int count);
       compositeParts[part] = count + 1;
@@ -192,7 +205,7 @@ public static class DefinitionValidator
           Error
           (
             "CM002",
-            $"CM002: '{part.Key}' is the part of {part.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} compositions. A part has at most one composite owner (UML 2.5.1 9.5.3)."
+            $"CM002: '{part.Key}' is the part of {part.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1."
           )
         );
       }
@@ -228,30 +241,45 @@ public static class DefinitionValidator
         (
           Error
           (
-            "CM003",
-            $"CM003: '{generalization.Specific}' specializes both '{parent[generalization.Specific]}' and '{generalization.General}'. A generated record has one general."
+            "CM006",
+            $"CM006: '{generalization.Specific}' specializes both '{parent[generalization.Specific]}' and '{generalization.General}'. A generated record has one general."
           )
         );
       }
     }
 
+    ReportCycles(parent, diagnostics);
+  }
+
+  private static void ReportCycles(Dictionary<string, string> parent, List<ConformanceDiagnostic> diagnostics)
+  {
     HashSet<string> reported = new(StringComparer.Ordinal);
     foreach (string start in parent.Keys)
     {
-      HashSet<string> seen = new(StringComparer.Ordinal);
+      List<string> path = [];
       string current = start;
       while (parent.TryGetValue(current, out string? next))
       {
-        if (!seen.Add(current))
+        int found = path.IndexOf(current);
+        if (found >= 0)
         {
-          if (reported.Add(current))
+          bool fresh = false;
+          for (int index = found; index < path.Count; index++)
+          {
+            if (reported.Add(path[index]))
+            {
+              fresh = true;
+            }
+          }
+
+          if (fresh)
           {
             diagnostics.Add
             (
               Error
               (
                 "CM003",
-                $"CM003: generalization cycle through '{current}' (UML 2.5.1 9.2, generalization hierarchies are acyclic)."
+                $"CM003: generalization cycle through '{path[found]}' (UML 2.5.1 9.2, generalization hierarchies are acyclic)."
               )
             );
           }
@@ -259,6 +287,7 @@ public static class DefinitionValidator
           break;
         }
 
+        path.Add(current);
         current = next;
       }
     }

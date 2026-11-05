@@ -5,6 +5,8 @@
 // Same shape as StateBuilder. The lambda form completes the class when the lambda returns, and Done
 // is not called inside it. The nested form returns this builder, and Done hands the class to the parent.
 // An attribute or invariant that never reaches the class is not in the model.
+// Complete copies the lists. Attribute and Invariant throw once the class is complete, so a later
+// call cannot change the class that was handed to the model.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -38,12 +40,13 @@ public sealed class ClassBuilder
   /// <param name="multiplicity">The multiplicity literal. The default is <c>1</c>.</param>
   /// <returns>This builder.</returns>
   /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> or <paramref name="typeName"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when <paramref name="name"/> is not a C# identifier or is already used on this class.</exception>
+  /// <exception cref="InvalidOperationException">Thrown when the class is already complete, or when <paramref name="name"/> is not a C# identifier or is already used on this class.</exception>
   public ClassBuilder Attribute(string name, string typeName, string multiplicity = "1")
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentException.ThrowIfNullOrEmpty(typeName);
     ArgumentException.ThrowIfNullOrEmpty(multiplicity);
+    RequireOpen();
     RequireIdentifier(name, "attribute");
     if (Attributes.Exists(attribute => attribute.Name == name) || Invariants.Exists(invariant => invariant.Name == name))
     {
@@ -61,11 +64,12 @@ public sealed class ClassBuilder
   /// <param name="predicate">The expression, reading the generated properties. <c>this</c> is the record.</param>
   /// <returns>This builder.</returns>
   /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> or <paramref name="predicate"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when <paramref name="name"/> is already used on this class.</exception>
+  /// <exception cref="InvalidOperationException">Thrown when the class is already complete, or when <paramref name="name"/> is already used on this class.</exception>
   public ClassBuilder Invariant(string name, string predicate)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentException.ThrowIfNullOrEmpty(predicate);
+    RequireOpen();
     RequireIdentifier(name, "invariant");
     if (Attributes.Exists(attribute => attribute.Name == name) || Invariants.Exists(invariant => invariant.Name == name))
     {
@@ -103,7 +107,15 @@ public sealed class ClassBuilder
     }
 
     Completed = true;
-    return new ModelClass(Name, IsAbstract, Attributes, Invariants);
+    return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray());
+  }
+
+  private void RequireOpen()
+  {
+    if (Completed)
+    {
+      throw new InvalidOperationException($"Class '{Name}' is already complete.");
+    }
   }
 
   private void RequireIdentifier(string name, string kind)

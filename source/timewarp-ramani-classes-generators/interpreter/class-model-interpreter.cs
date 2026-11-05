@@ -6,6 +6,9 @@
 // Class("Name", lambda) reads attributes and invariants from the lambda and closes the class.
 // The same split applies to Abstract and Enumeration. String arguments must be compile-time constants
 // (CM010) because they become generated names and the invariant expression.
+// A configure argument that is not an inline lambda, a statement in that lambda that is not a call
+// chain, and a call the interpreter does not read are CM010. The hint name is the containing type
+// plus the model name, so two chains that share a model name do not collide.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -14,9 +17,9 @@ internal static class ClassModelInterpreter
 {
   public static InvocationExpressionSyntax? FindNamed(InvocationExpressionSyntax build)
   {
-    foreach (InvocationExpressionSyntax call in Chain(build))
+    foreach (InvocationExpressionSyntax call in ClassModelSyntax.Chain(build))
     {
-      if (MethodName(call) == "Named")
+      if (ClassModelSyntax.MethodName(call) == "Named")
       {
         return call;
       }
@@ -46,9 +49,9 @@ internal static class ClassModelInterpreter
     OpenClass? openClass = null;
     OpenEnum? openEnum = null;
 
-    foreach (InvocationExpressionSyntax call in Chain(build))
+    foreach (InvocationExpressionSyntax call in ClassModelSyntax.Chain(build))
     {
-      string? method = MethodName(call);
+      string? method = ClassModelSyntax.MethodName(call);
       switch (method)
       {
         case "Named":
@@ -112,7 +115,7 @@ internal static class ClassModelInterpreter
     (
       modelName,
       namespaceName,
-      Hint(modelName),
+      Hint(typeKey, modelName),
       new EquatableArray<ClassModelClass>(classes.ToImmutableArray()),
       new EquatableArray<ClassModelEnum>(enumerations.ToImmutableArray()),
       new EquatableArray<ClassModelAssociation>(associations.ToImmutableArray()),
@@ -140,12 +143,18 @@ internal static class ClassModelInterpreter
       return;
     }
 
-    if (call.ArgumentList.Arguments.Count >= 2 && AsLambda(call.ArgumentList.Arguments[1].Expression) is LambdaExpressionSyntax lambda)
+    if (call.ArgumentList.Arguments.Count >= 2)
     {
-      OpenClass drafted = new(name, isAbstract);
-      foreach (InvocationExpressionSyntax inner in LambdaCalls(lambda))
+      string kind = isAbstract ? "Abstract" : "Class";
+      if (!ClassModelSyntax.TryReadConfigure(call.ArgumentList.Arguments[1].Expression, diagnostics, kind, out List<InvocationExpressionSyntax> calls))
       {
-        switch (MethodName(inner))
+        return;
+      }
+
+      OpenClass drafted = new(name, isAbstract);
+      foreach (InvocationExpressionSyntax inner in calls)
+      {
+        switch (ClassModelSyntax.MethodName(inner))
         {
           case "Attribute":
             ReadAttribute(semanticModel, inner, location, diagnostics, drafted, cancellationToken);
@@ -154,8 +163,18 @@ internal static class ClassModelInterpreter
             ReadInvariant(semanticModel, inner, location, diagnostics, drafted, cancellationToken);
             break;
           case "Done":
+            diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChain, LocationInfo.From(inner), "Done is not called inside a configure lambda"));
             break;
           default:
+            diagnostics.Add
+            (
+              DiagnosticInfo.Create
+              (
+                ClassModelDiagnostics.UnreadableChain,
+                LocationInfo.From(inner),
+                "unrecognized call '" + (ClassModelSyntax.MethodName(inner) ?? "?") + "' in a configure lambda"
+              )
+            );
             break;
         }
       }
@@ -184,14 +203,35 @@ internal static class ClassModelInterpreter
       return;
     }
 
-    if (call.ArgumentList.Arguments.Count >= 2 && AsLambda(call.ArgumentList.Arguments[1].Expression) is LambdaExpressionSyntax lambda)
+    if (call.ArgumentList.Arguments.Count >= 2)
     {
-      OpenEnum drafted = new(name);
-      foreach (InvocationExpressionSyntax inner in LambdaCalls(lambda))
+      if (!ClassModelSyntax.TryReadConfigure(call.ArgumentList.Arguments[1].Expression, diagnostics, "Enumeration", out List<InvocationExpressionSyntax> calls))
       {
-        if (MethodName(inner) == "Literal")
+        return;
+      }
+
+      OpenEnum drafted = new(name);
+      foreach (InvocationExpressionSyntax inner in calls)
+      {
+        switch (ClassModelSyntax.MethodName(inner))
         {
-          ReadLiteral(semanticModel, inner, location, diagnostics, drafted, cancellationToken);
+          case "Literal":
+            ReadLiteral(semanticModel, inner, location, diagnostics, drafted, cancellationToken);
+            break;
+          case "Done":
+            diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChain, LocationInfo.From(inner), "Done is not called inside a configure lambda"));
+            break;
+          default:
+            diagnostics.Add
+            (
+              DiagnosticInfo.Create
+              (
+                ClassModelDiagnostics.UnreadableChain,
+                LocationInfo.From(inner),
+                "unrecognized call '" + (ClassModelSyntax.MethodName(inner) ?? "?") + "' in a configure lambda"
+              )
+            );
+            break;
         }
       }
 
@@ -361,7 +401,7 @@ internal static class ClassModelInterpreter
   {
     if (index >= call.ArgumentList.Arguments.Count)
     {
-      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChain, location, MethodName(call) + " is missing an argument"));
+      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChain, location, ClassModelSyntax.MethodName(call) + " is missing an argument"));
       return null;
     }
 
@@ -377,98 +417,17 @@ internal static class ClassModelInterpreter
       (
         ClassModelDiagnostics.UnreadableChain,
         LocationInfo.From(call),
-        MethodName(call) + " argument " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " must be a non-empty constant string"
+        ClassModelSyntax.MethodName(call) + " argument " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " must be a non-empty constant string"
       )
     );
     return null;
   }
 
-  private static IEnumerable<InvocationExpressionSyntax> Chain(InvocationExpressionSyntax start)
+  private static string Hint(string typeKey, string modelName)
   {
-    List<InvocationExpressionSyntax> calls = [];
-    ExpressionSyntax? current = start;
-    while (current is InvocationExpressionSyntax invocation)
-    {
-      calls.Add(invocation);
-      current = Receiver(invocation);
-    }
-
-    calls.Reverse();
-    return calls;
-  }
-
-  private static IEnumerable<InvocationExpressionSyntax> LambdaCalls(LambdaExpressionSyntax lambda)
-  {
-    if (lambda.Body is BlockSyntax block)
-    {
-      foreach (StatementSyntax statement in block.Statements)
-      {
-        if (statement is ExpressionStatementSyntax expressionStatement && expressionStatement.Expression is InvocationExpressionSyntax invocation)
-        {
-          foreach (InvocationExpressionSyntax call in Chain(invocation))
-          {
-            yield return call;
-          }
-        }
-      }
-
-      yield break;
-    }
-
-    if (lambda.Body is InvocationExpressionSyntax body)
-    {
-      foreach (InvocationExpressionSyntax call in Chain(body))
-      {
-        yield return call;
-      }
-    }
-  }
-
-  private static ExpressionSyntax? Receiver(InvocationExpressionSyntax invocation)
-  {
-    if (Unwrap(invocation.Expression) is MemberAccessExpressionSyntax member)
-    {
-      return Unwrap(member.Expression);
-    }
-
-    return null;
-  }
-
-  private static ExpressionSyntax Unwrap(ExpressionSyntax expression)
-  {
-    while (expression is ParenthesizedExpressionSyntax parenthesized)
-    {
-      expression = parenthesized.Expression;
-    }
-
-    if (expression is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } postfix)
-    {
-      return Unwrap(postfix.Operand);
-    }
-
-    return expression;
-  }
-
-  private static LambdaExpressionSyntax? AsLambda(ExpressionSyntax expression)
-  {
-    ExpressionSyntax unwrapped = Unwrap(expression);
-    return unwrapped as LambdaExpressionSyntax;
-  }
-
-  private static string? MethodName(InvocationExpressionSyntax invocation)
-  {
-    if (Unwrap(invocation.Expression) is MemberAccessExpressionSyntax member)
-    {
-      return member.Name.Identifier.ValueText;
-    }
-
-    return null;
-  }
-
-  private static string Hint(string modelName)
-  {
+    string combined = typeKey.Length == 0 ? modelName : typeKey + "." + modelName;
     StringBuilder hint = new();
-    foreach (char character in modelName)
+    foreach (char character in combined)
     {
       hint.Append(character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') ? character : '_');
     }

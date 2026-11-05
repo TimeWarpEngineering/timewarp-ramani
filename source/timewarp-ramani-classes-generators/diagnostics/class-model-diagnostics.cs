@@ -1,5 +1,6 @@
 #region Purpose
 // Diagnostics the class-model generator reports. CM001 to CM007 match DefinitionValidator.
+// CM006 is a class with more than one general. CM003 is only a cycle.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -22,7 +23,7 @@ internal static class ClassModelDiagnostics
   (
     id: "CM002",
     title: "Composite part has more than one owner",
-    messageFormat: "Class model '{0}': '{1}' is the part of more than one composition (UML 2.5.1 9.5.3)",
+    messageFormat: "Class model '{0}': {1}",
     category: Category,
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true
@@ -32,6 +33,16 @@ internal static class ClassModelDiagnostics
   (
     id: "CM003",
     title: "Generalization cycle",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor MultipleGenerals = new
+  (
+    id: "CM006",
+    title: "Class has more than one general",
     messageFormat: "Class model '{0}': {1}",
     category: Category,
     defaultSeverity: DiagnosticSeverity.Error,
@@ -100,6 +111,7 @@ internal static class ClassModelDiagnostics
     "CM002" => CompositeOwner,
     "CM003" => GeneralizationCycle,
     "CM004" => AbstractLeaf,
+    "CM006" => MultipleGenerals,
     "CM005" => UnknownClassifier,
     "CM007" => DuplicateMember,
     "CM011" => NotGenerated,

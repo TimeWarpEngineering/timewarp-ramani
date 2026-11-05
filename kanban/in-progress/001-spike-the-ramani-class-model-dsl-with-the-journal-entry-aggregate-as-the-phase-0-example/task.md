@@ -4,6 +4,8 @@
 
 Prove a fluent UML class-model DSL in this repo by modeling the journal entry aggregate, not by finishing the language. `ClassModel.Named("ledger").Build()` must yield an immutable `ClassModelDefinition` in the same style as `Machine.Named(...).Build()`. The spike covers concrete and abstract classes, attributes with type and multiplicity, associations with role names and multiplicities at both ends, composition, aggregation, generalization, enumerations, and a per-class `Invariant(...)` whose body is a C# predicate. Operations, interfaces, templates, and packages stay out. `DefinitionValidator` enforces multiplicity well-formedness, at most one composite owner for a part, and acyclic generalization, and it warns on an abstract class with no subclass. Each of those rules has a test whose input is illegal, and the test passes only when that input is rejected or warned. A source generator, shaped like `TimeWarp.Ramani.Generators`, emits the C# records from the model. `RamaniClassDiagram.Render(LedgerModel.Definition())` draws an SVG through Pele the way `RamaniStateDiagram.Render` does. `LedgerModel` is the journal entry example, and trace tests show a balanced entry satisfying debits-equal-credits and an unbalanced entry reporting that invariant. Notes record the package layout (`TimeWarp.Ramani.Classes`, `TimeWarp.Ramani.Classes.Generators`, `TimeWarp.Ramani.Classes.Pele`) and the open design questions. `ganda repo audit` passes, and the C# follows tw-csharp. Opening the PR and waiting on CI belong to the host, not this walk.
 
+This fix pass keeps that definition immutable after `Build` and closes the other open round-1 findings. A nested builder throws once it is complete, and the definition keeps the lists it had at `Build`. CM002 rejects a composition whose part-to-whole multiplicity has an upper bound above 1. A part type still belongs to at most one composition, and that rule is recorded as stricter than UML. A subclass that declares an invariant overrides `Violations()` and includes `base.Violations()`. The generator hint name includes the containing type. A configure argument that is not an inline lambda, or a lambda the interpreter cannot read, is CM010. A name the runtime rejects as a C# identifier is CM007 in the generator, and that model is not emitted. The conformance editorconfig silences only the ids those fixtures raise. Driver tests cover the generator's CM002, CM003 and CM004. Notes record the three aggregate questions (required back-references, list equality, and whether a part points back at the whole), and the ledger trace's Design region points at that note. A generalization cycle is one CM003. Two generals are CM006. An unsafe Pele id starts from a suffixed candidate. Generated files include `using System;`.
+
 ## Description
 
 Ramani (Swahili: map) is the home for TimeWarp's UML modeling DSLs. The behavioral
@@ -56,6 +58,17 @@ experiment is superseded by this approach.
 - [x] Pele SVG renderer for class diagrams
 - [x] Traces-as-tests for the invariant (balanced entry passes, unbalanced entry is a violation)
 - [x] Record package layout and open design questions in Notes
+- [x] Snapshot built definitions and reject mutation of a completed nested builder (M1)
+- [x] CM002 checks the part-to-whole upper bound, and the type-level rule says it is stricter than UML (M2)
+- [x] Subclass `Violations()` includes ancestor invariants (M3)
+- [x] Generator hint includes the containing type (M4)
+- [x] CM010 when a configure lambda cannot be read (M5)
+- [x] Generator rejects names that are not C# identifiers (M6)
+- [x] Driver tests for CM002, CM003 and CM004, and narrow the conformance editorconfig (M7)
+- [x] Notes name the aggregate questions and the trace Design region points at them (M8)
+- [x] One CM003 per cycle, and CM006 for two generals (M9)
+- [x] Unsafe Pele ids start from a suffixed candidate (M10)
+- [x] Generated files import `System` (M11)
 - [ ] PR open, CI green
 
 ## Depends on
@@ -65,6 +78,13 @@ experiment is superseded by this approach.
 - Created: 4df4e9dc-17e2-4bc6-92fe-aa6f93b85096 (2026-11-06)
 - Implementation: 01a1ad33-0b5b-71d1-9c1e-29c58b417249 (2026-11-06). `ganda repo audit --fix` copied `assets/logo.png` from the template. The interpreter's open class and enumeration types moved to their own files so `class-model-interpreter.cs` is under the 500-line cap.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1ad33-0b5b-71d1-9c1e-29c58b417249, max-turns 500, Done — 2026-11-05T20:07:03Z
+- Review oracle round 1: claude-opus-5-5 (Claude Code, general reviewer, effort 3, turn cap 200), 2026-11-06. 11 findings are open (4 bug, 4 suggestion, 3 nit) and a fix pass is needed. See `review/round-1/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7249b285-3750-4149-a7a1-d64c74d321c8, max-turns 200, artifacts general.md, merged.md — 2026-11-05T20:14:05Z
+- Fix pass for round 1 (M1–M11): session 01a1ad58-e4e5-7a62-85c5-5590afa7c75d (2026-11-06). `./bin/dev test` passed 29 tests. `ganda repo audit` passed.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11
 
 ## Notes
 
@@ -90,9 +110,21 @@ experiment is superseded by this approach.
   `RamaniClassDiagram.Render` calls `PeleRenderer.RenderState`. A class is a compartment and
   a relationship is a labeled edge. The SVG does not draw composition diamonds or
   generalization triangles.
-- End 1 of a composition or aggregation is the whole, and end 2 is the part. CM002 counts
-  how many compositions list a type as the part. `ChartOfAccounts` aggregates `Account`, so
-  the account is not a second owner of `JournalLine`.
+- End 1 of a composition or aggregation is the whole, and end 2 is the part. CM002 rejects
+  a part-to-whole multiplicity whose upper bound is above 1 (UML 2.5.1
+  Property::multiplicity_of_composite). Ramani also allows a part type in at most one
+  composition. That second rule is stricter than UML: an Address that is a 0..1 part of
+  both Person and Company is legal UML and is rejected here. `ChartOfAccounts` aggregates
+  `Account`, so the account is not a second owner of `JournalLine`.
+- A required part-to-whole property on an immutable record cannot name the finished whole.
+  The ledger trace points each line at the entry constructed first, then replaces that
+  entry with one that holds the lines. Candidates: emit the part-to-whole navigation as
+  optional, omit it, or store an id instead of an object reference.
+- Record equality compares `IReadOnlyList` members by reference, so two entries whose
+  lines compare equal still compare unequal. Candidate: a collection type with structural
+  equality.
+- A composite part may not need a back-reference. The whole already names its parts.
+  Candidate: omit the part-to-whole role on the generated record.
 - Conformance fixtures contain the illegal chains on purpose. The test project sets those
   CM ids to severity none so the project compiles and the runtime throw is the check. The
   in-process driver does not load that editorconfig and still asserts the diagnostic id.
@@ -103,10 +135,18 @@ experiment is superseded by this approach.
 
 ## Results
 
-`ClassModel.Named("ledger").Build()` produces the journal entry aggregate, the generator emits the records (including `JournalEntry.Violations()`), and `RamaniClassDiagram.Render` returns an SVG through Pele. `./bin/dev test` passed 12 tests. `ganda repo audit` is green after the template logo copy and the interpreter split. The pull request stays for the host open-pr node.
+`ClassModel.Named("ledger").Build()` produces the journal entry aggregate, the generator emits the records (including `JournalEntry.Violations()`), and `RamaniClassDiagram.Render` returns an SVG through Pele. The round-1 findings are implemented on this branch. A built definition keeps copies of the builder lists, and a completed class or enumeration throws on a later member. CM002 rejects a many-owner composition and still rejects a part type used in two compositions, and that message says the type-level rule is stricter than UML. A child invariant overrides `Violations()` and includes `base.Violations()`: a child with `Amount` -5 reports one violation on the child and through a base reference. Two `Named("ledger")` chains in different namespaces both emit. Unreadable configure arguments are CM010. A name that is not a C# identifier is CM007 and suppresses emission. Each generalization cycle is one CM003, and two generals are CM006. Unsafe Pele state ids start at a `_c` suffix (`State` becomes `State_c`, `Order_end` becomes `Order_end_c`). Generated files import `System`.
+
+`./bin/dev test` passed 29 tests. `ganda repo audit` passed (38 checks, 1 skipped). Round 2 re-verifies the findings. The pull request stays for the host open-pr node.
 
 ### How to validate
 
 Smoke: `./bin/dev test`
 
-Expect: 12 tests pass. A balanced 100/100 entry has no violations. A 100/40 entry reports `DebitsEqualCredits`. Multiplicity `*..1`, `2..1`, and `many` throw `CM001`. A line that is the part of two compositions throws `CM002`. A generalization cycle throws `CM003`. An abstract class with no subclass builds and reports warning `CM004`. The generator emits `JournalEntry` for the ledger model and reports `CM001` without emitting a record for an ill-formed chain. The SVG contains `JournalEntry`, `JournalLine`, `composition`, `aggregation`, `generalization`, and `DebitsEqualCredits`. `ganda repo audit` exits 0.
+Expect: 29 tests pass. A balanced 100/100 entry has no violations. A 100/40 entry reports `DebitsEqualCredits`. Multiplicity `*..1`, `2..1`, and `many` throw `CM001`. A line that is the part of two compositions throws `CM002` and the message says the rule is stricter than UML. A composition whose owner end is `*` throws `CM002`. A generalization cycle throws one `CM003`. Two generals throw `CM006` and the message does not contain `CM003`. An abstract class with no subclass builds and reports warning `CM004`. Mutating a builder after `Build` leaves the definition unchanged, and a late `Attribute` or `Literal` throws. The generator emits `JournalEntry` and `using System;` for the ledger model, reports `CM001` without emitting a record for an ill-formed chain, reports `CM002` and `CM003` without emitting, still emits on warning `CM004`, reports `CM007` for a class named `class` and for a role `Line Items`, reports `CM010` for a method-group configure and for an unreadable lambda, and emits both chains when two types share the model name `ledger`. A child with `Amount` -5 reports one violation from `child.Violations()` and from a base-typed call. `State` and `Order_end` are stored as `State_c` and `Order_end_c`. The SVG contains `JournalEntry`, `JournalLine`, `composition`, `aggregation`, `generalization`, and `DebitsEqualCredits`. `ganda repo audit` exits 0.
+
+### Review
+
+Round 1 ran with one general reviewer at effort 3. It found 4 bugs, 4 suggestions and 3 nits. The fix pass implemented M1–M11. Statuses in `review/round-1/merged.md` stay as the review node left them. Round 2 re-verifies.
+
+Artifacts: `review/review-framework.md` and `review/round-1/general.md`. The live ledger is `review/round-1/merged.md`.

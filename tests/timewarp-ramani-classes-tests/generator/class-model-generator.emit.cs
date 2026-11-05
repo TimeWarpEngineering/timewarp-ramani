@@ -17,6 +17,7 @@ public class ClassModelGenerator_Given_
     run.Exception.ShouldBeNull();
     run.GeneratorDiagnosticIds.ShouldBeEmpty();
     string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    source.ShouldContain("using System;");
     source.ShouldContain("partial record JournalEntry");
     source.ShouldContain("abstract partial record Account");
     source.ShouldContain("DebitsEqualCredits");

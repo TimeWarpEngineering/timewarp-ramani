@@ -7,6 +7,8 @@
 // Association, Aggregation and Composition take the two ends as (owning type, role, multiplicity). The role
 // is the navigation on that type. For Aggregation and Composition the first type is the whole and the
 // second is the part, so the call reads "JournalEntry is composed of Lines of JournalLine".
+// Build copies the lists. Complete on a nested builder copies that builder's lists. The definition
+// does not share the builder's storage, so a later Class, Attribute or Literal cannot change it.
 // Build runs DefinitionValidator. An error throws. A warning is stored on the definition.
 // The invariant predicate is a C# expression string. A lambda cannot name the generated record in the
 // compilation that declares the chain, because the generator emits that record from the chain.
@@ -171,7 +173,11 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
   /// <exception cref="InvalidOperationException">Thrown when the model breaks a conformance rule.</exception>
   public ClassModelDefinition Build()
   {
-    ClassModelDefinition draft = new(Name, Classes, Enumerations, Associations, Generalizations, []);
+    IReadOnlyList<ModelClass> classes = Classes.ToArray();
+    IReadOnlyList<ModelEnumeration> enumerations = Enumerations.ToArray();
+    IReadOnlyList<Association> associations = Associations.ToArray();
+    IReadOnlyList<Generalization> generalizations = Generalizations.ToArray();
+    ClassModelDefinition draft = new(Name, classes, enumerations, associations, generalizations, []);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draft);
     ConformanceDiagnostic? error = null;
     foreach (ConformanceDiagnostic diagnostic in diagnostics)
@@ -188,7 +194,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
       throw new InvalidOperationException(error.Message);
     }
 
-    return new ClassModelDefinition(Name, Classes, Enumerations, Associations, Generalizations, diagnostics);
+    return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, diagnostics.ToArray());
   }
 
   internal void AddClass(ModelClass modelClass) => Classes.Add(modelClass);

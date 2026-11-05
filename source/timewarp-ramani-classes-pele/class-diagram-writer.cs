@@ -8,6 +8,8 @@
 // and both multiplicities. The role text is the navigation on the owning type; the drawing puts that
 // text on the edge because Pele has no separate end labels. Generalization points from the specific
 // to the general.
+// A Pele id that is a keyword, or that ends with _start or _end, is not stored as itself. The fallback
+// starts at a _c suffix, so the unsafe name is not the id.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
@@ -128,15 +130,37 @@ internal sealed class ClassDiagramWriter
       return;
     }
 
-    string candidate = name;
     int suffix = 2;
-    while (!Used.Add(candidate))
+    string candidate = Suffixed(name, suffix: null);
+    while (!IsSafe(candidate) || !Used.Add(candidate))
     {
-      candidate = name + suffix.ToString(CultureInfo.InvariantCulture);
+      candidate = Suffixed(name, suffix);
       suffix++;
     }
 
     Ids[name] = candidate;
+  }
+
+  private static string Suffixed(string name, int? suffix)
+  {
+    StringBuilder stem = new();
+    foreach (char character in name)
+    {
+      stem.Append(IsPart(character) ? character : '_');
+    }
+
+    if (stem.Length == 0 || !IsStart(stem[0]))
+    {
+      stem.Insert(0, '_');
+    }
+
+    stem.Append("_c");
+    if (suffix is int number)
+    {
+      stem.Append(number.ToString(CultureInfo.InvariantCulture));
+    }
+
+    return stem.ToString();
   }
 
   private static bool IsSafe(string name)

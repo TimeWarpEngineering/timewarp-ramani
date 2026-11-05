@@ -28,10 +28,15 @@ public sealed class EnumerationBuilder
   /// <param name="name">The literal name.</param>
   /// <returns>This builder.</returns>
   /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when <paramref name="name"/> is not a C# identifier or is already a literal.</exception>
+  /// <exception cref="InvalidOperationException">Thrown when the enumeration is already complete, or when <paramref name="name"/> is not a C# identifier or is already a literal.</exception>
   public EnumerationBuilder Literal(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
+    if (Completed)
+    {
+      throw new InvalidOperationException($"Enumeration '{Name}' is already complete.");
+    }
+
     if (!CSharpNames.IsIdentifier(name))
     {
       throw new InvalidOperationException($"Enumeration '{Name}': literal '{name}' is not a C# identifier.");
@@ -73,6 +78,6 @@ public sealed class EnumerationBuilder
     }
 
     Completed = true;
-    return new ModelEnumeration(Name, Literals);
+    return new ModelEnumeration(Name, Literals.ToArray());
   }
 }

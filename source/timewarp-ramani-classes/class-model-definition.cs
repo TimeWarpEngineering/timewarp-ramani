@@ -5,6 +5,7 @@
 // Names are stored as strings rather than object cycles so an ill-formed model (an unknown type, a
 // generalization cycle) can still be handed to DefinitionValidator. Build throws on errors and returns
 // the definition, warnings included, when the model is usable.
+// Build copies every list. The definition does not share the builder's storage.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
