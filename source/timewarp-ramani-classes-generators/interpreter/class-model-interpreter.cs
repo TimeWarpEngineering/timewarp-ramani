@@ -8,9 +8,11 @@
 // (CM010) because they become generated names and the invariant expression.
 // A configure argument that is not an inline lambda, a statement in that lambda that is not a call
 // chain, and a call the interpreter does not read are CM010. The hint name is the containing type
-// plus the model name. An underscore is written as two underscores, and every other character
-// outside ASCII letters and digits is written as an underscore plus four hex digits, so distinct
-// keys stay distinct. A dotted type key and an underscored type key cannot share a hint.
+// plus the model name. Roslyn compares those names without regard to case, so an uppercase letter
+// is written as an underscore plus four hex digits, the same form used for every other character
+// outside lowercase letters and digits. An underscore is written as two underscores. Distinct keys
+// stay distinct under that comparison: a dotted key and an underscored key cannot share a hint,
+// and neither can two keys that differ only by letter case.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -431,7 +433,7 @@ internal static class ClassModelInterpreter
     StringBuilder hint = new(combined.Length);
     foreach (char character in combined)
     {
-      if (character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9'))
+      if (character is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
       {
         hint.Append(character);
       }
@@ -442,6 +444,7 @@ internal static class ClassModelInterpreter
       }
       else
       {
+        // Uppercase letters share this form so a case-only pair cannot collide.
         hint.Append('_');
         hint.Append(((ushort)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
       }

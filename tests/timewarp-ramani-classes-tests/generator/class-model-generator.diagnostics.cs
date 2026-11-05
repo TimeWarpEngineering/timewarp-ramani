@@ -215,10 +215,42 @@ public class ClassModelGeneratorDiagnostics_Given_
 
     run.Exception.ShouldBeNull();
     hints.Length.ShouldBe(2);
-    hints.ShouldContain("A_002EB_002Ex.g.cs");
-    hints.ShouldContain("A__B_002Ex.g.cs");
+    hints.ShouldContain("_0041_002E_0042_002Ex.g.cs");
+    hints.ShouldContain("_0041___0042_002Ex.g.cs");
     emitted.ShouldContain("record One");
     emitted.ShouldContain("record Two");
+    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    await Task.CompletedTask;
+  }
+
+  public static async Task CaseOnlyTypeKeys_Should_EmitBoth()
+  {
+    const string Source = """
+      namespace A
+      {
+        public static class Foo
+        {
+          public static void Define() => ClassModel.Named("x").Class("Upper").Done().Build();
+        }
+
+        public static class foo
+        {
+          public static void Define() => ClassModel.Named("x").Class("Lower").Done().Build();
+        }
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    string[] hints = run.GeneratedSources.Select(static source => source.HintName).ToArray();
+    string emitted = string.Join('\n', run.GeneratedSources.Select(static source => source.SourceText.ToString()));
+
+    run.Exception.ShouldBeNull();
+    hints.Length.ShouldBe(2);
+    hints.ShouldContain("_0041_002E_0046oo_002Ex.g.cs");
+    hints.ShouldContain("_0041_002Efoo_002Ex.g.cs");
+    hints[0].Equals(hints[1], StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
+    emitted.ShouldContain("record Upper");
+    emitted.ShouldContain("record Lower");
     run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
     await Task.CompletedTask;
   }
