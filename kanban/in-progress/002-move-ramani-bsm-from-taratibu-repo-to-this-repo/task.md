@@ -42,6 +42,12 @@ Preserve git history where practical (`git subtree split` / `git filter-repo`), 
 - Created: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-05)
 - Implementation: 2026-11-06
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1ad33-484a-7b10-9b36-11c41ff0b8c0, max-turns 500, Done — 2026-11-05T19:56:51Z
+- Review oracle: claude-opus-5-5 (Claude Code headless, tw-implementation-review), effort 3, roster general, turn cap 200, 1 round, disposition clean — 2026-11-06
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cfa65675-dadd-49f4-b0d7-9b677245e989, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-05T20:01:13Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -84,6 +90,14 @@ Task 001 has no product files yet. This move owns the state-machine projects, `t
 The behavioral state machine now builds and tests in this repo. `./bin/dev build` succeeded with 0 warnings and 0 errors (Release, net10 and net11). `RAMANI_REQUIRE_MERMAID=1 ./bin/dev test` passed 507 tests, 0 failed, 0 skipped (481 in `timewarp-ramani-tests`, 26 in `timewarp-ramani-pele-tests`). The dev runfile compiles (`dotnet run --file tools/dev-cli/dev.cs -- --help`).
 
 `TimeWarp.Ramani.Pele` and `TimeWarp.Ramani.Blazor` were not on GitHub Packages (only `TimeWarp.Ramani` and `TimeWarp.Ramani.Taratibu` at `1.0.0-beta.18`). CI restore of `TimeWarp.Pele` needs this repo granted Actions read on that package. The journal adapter stays in taratibu until `TimeWarp.Taratibu` is published with `ProvenanceHash` and the extended `JournalEntry`. Taratibu task 071 is the removal follow-up.
+
+### Review
+
+- Rounds: 1. Roster: general. Effort: 3 (by-diff budget, 41817 lines).
+- Final counts: bug 0, suggestion 0, nit 0. Open 0, fixed 0, wontfix 0.
+- Disposition: **clean**. No wontfix entries and no escalations.
+- The reviewer diffed the copied trees against taratibu `2556e87d`. The only differences are the intended edits: the repo-root finders, the dropped `ReferenceTaratibu` opt-outs, and two wording changes. The reviewer reran build (0 warnings, 0 errors), `RAMANI_REQUIRE_MERMAID=1` test (507 passed, 0 failed, 0 skipped), and pack. The `TimeWarp.Ramani` package contains `analyzers/dotnet/cs/TimeWarp.Ramani.Generators.dll`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
