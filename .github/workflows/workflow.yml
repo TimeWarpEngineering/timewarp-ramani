@@ -1,0 +1,134 @@
+name: CI/CD
+
+# Thin trigger. The pipeline lives in C# — invoke the runfile, not ./bin/dev.
+# bin/dev is gitignored, so a fresh CI checkout does not have it. The factory
+# `workflow` command self-installs first, then runs ./bin/dev clean|build|test.
+# push/PR: verify (and pack if the repo's workflow command packs).
+# release: promote the CI-built Packages-* artifact (no rebuild).
+# Publishing uses OIDC Trusted Publishing (no stored API key).
+on:
+  push:
+    branches: [ master, main ]
+    # A kanban-only merge must not rebuild. Pull requests do not use this filter.
+    paths:
+      - 'source/**'
+      - 'tests/**'
+      - 'tools/**'
+      - '.github/workflows/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+  pull_request:
+    # No paths filter: every pull request reports CI. The pipeline decides what to run.
+    branches: [ master, main, 'feature/**' ]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Pipeline mode. merge = build and test only (default). release = break-glass publish; also requires confirm. probe = trusted-publishing check only (OIDC login, no build, no publish).'
+        type: choice
+        options:
+          - merge
+          - release
+          - probe
+        default: merge
+      confirm:
+        description: 'Break-glass guard: type the word release to confirm publishing when mode is release. Ignored otherwise.'
+        type: string
+        default: ''
+
+jobs:
+  ci:
+    runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "twe-001"]') || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      id-token: write  # Required for NuGet Trusted Publishing (OIDC)
+      actions: read    # Release mode lists CI runs and downloads their package artifacts
+
+    steps:
+      - name: Create job-local directories
+        run: |
+          set -euo pipefail
+          {
+            echo "HOME=${RUNNER_TEMP}/home"
+            echo "NUGET_PACKAGES=${RUNNER_TEMP}/nuget/packages"
+            echo "NUGET_HTTP_CACHE_PATH=${RUNNER_TEMP}/nuget/http-cache"
+            echo "DOTNET_CLI_HOME=${RUNNER_TEMP}/dotnet-cli"
+            echo "GIT_CONFIG_GLOBAL=${RUNNER_TEMP}/gitconfig"
+            echo "XDG_CONFIG_HOME=${RUNNER_TEMP}/xdg/config"
+            echo "XDG_CACHE_HOME=${RUNNER_TEMP}/xdg/cache"
+            echo "XDG_DATA_HOME=${RUNNER_TEMP}/xdg/data"
+          } >> "$GITHUB_ENV"
+          mkdir -p \
+            "${RUNNER_TEMP}/home" \
+            "${RUNNER_TEMP}/nuget/packages" \
+            "${RUNNER_TEMP}/nuget/http-cache" \
+            "${RUNNER_TEMP}/dotnet-cli" \
+            "${RUNNER_TEMP}/xdg/config" \
+            "${RUNNER_TEMP}/xdg/cache" \
+            "${RUNNER_TEMP}/xdg/data"
+          : > "${RUNNER_TEMP}/gitconfig"
+          if [ ! -w /usr/share/dotnet ]; then
+            mkdir -p "${RUNNER_TOOL_CACHE}/dotnet"
+            echo "DOTNET_INSTALL_DIR=${RUNNER_TOOL_CACHE}/dotnet" >> "$GITHUB_ENV"
+          fi
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history required for the release gate's tag/ancestor checks
+
+      - name: Prepare runner tools
+        run: bash .github/scripts/self-hosted-runner.sh prepare
+      - name: Check runner tools
+        run: bash .github/scripts/self-hosted-runner.sh verify
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Validate break-glass confirmation
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm != 'release'
+        run: |
+          echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
+          exit 1
+
+      - name: NuGet login (OIDC Trusted Publishing)
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'probe')
+        id: nuget-login
+        uses: nuget/login@v1
+        with:
+          user: TimeWarp.Enterprises
+
+      - name: Trusted publishing probe result
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
+        run: echo "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml. (A failure of the NuGet login step above means the policy is missing or misconfigured on NuGet.org.)"
+
+      - name: Run CI Pipeline
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" == "release" ]; then
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
+          elif [ "${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}" == "true" ]; then
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
+          else
+            dotnet run --file tools/dev-cli/dev.cs -- workflow
+          fi
+
+      - name: Upload Artifacts
+        # Skip in release mode: release promotes the already-uploaded merge artifact.
+        if: always() && github.event_name != 'release' && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release')
+        uses: actions/upload-artifact@v4
+        with:
+          name: Packages-${{ github.run_number }}
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: ignore
+      - name: Clean runner state
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f .github/scripts/self-hosted-runner.sh ]; then
+            bash .github/scripts/self-hosted-runner.sh cleanup
+          else
+            echo "Cleanup script is not in the workspace. Skipped."
+          fi
