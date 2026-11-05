@@ -89,13 +89,14 @@ experiment is superseded by this approach.
 - Fix pass for round 2 (M12): session 01a1ad72-79e4-7d60-b46f-8d4daad948c1 (2026-11-06). `./bin/dev test` passed 30 tests. `ganda repo audit` passed.
 - Review oracle round 3: claude-opus-5-5 (Claude Code, general reviewer, effort 1, turn cap 80), 2026-11-06. It reviewed the fix delta `6979b8d..4841741`. M12 is fixed. One new nit, M13, is open: hints that differ only in letter case still collide, because Roslyn compares hint names case-insensitively. A fix pass is needed. See `review/round-3/merged.md`.
 - Fix pass for round 3 (M13): session 01a1ad7a-9bd1-7201-8d4d-647b98cbce68 (2026-11-06). `./bin/dev test` passed 31 tests. `ganda repo audit` passed (38 checks, 1 skipped).
+- Review oracle round 4: claude-opus-5-5 (Claude Code, general reviewer, effort 1, turn cap 80), 2026-11-06. It reviewed the fix delta `4841741..e3a6e23`. M13 is fixed and there are no new findings. Disposition is clean. See `review/round-4/merged.md` and `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11
 - Round 2: Blocked — open M12
 - Round 3: Blocked — open M13
-
+- Round 4: Done
 ## Notes
 
 - Origin of the ask: Steve, 2026-11-06, while planning the timewarp-financial domain model.
@@ -147,7 +148,7 @@ experiment is superseded by this approach.
 
 `ClassModel.Named("ledger").Build()` produces the journal entry aggregate, the generator emits the records (including `JournalEntry.Violations()`), and `RamaniClassDiagram.Render` returns an SVG through Pele. The round-1 findings are implemented on this branch. A built definition keeps copies of the builder lists, and a completed class or enumeration throws on a later member. CM002 rejects a many-owner composition and still rejects a part type used in two compositions, and that message says the type-level rule is stricter than UML. A child invariant overrides `Violations()` and includes `base.Violations()`: a child with `Amount` -5 reports one violation on the child and through a base reference. Two `Named("ledger")` chains in different namespaces both emit. Unreadable configure arguments are CM010. A name that is not a C# identifier is CM007 and suppresses emission. Each generalization cycle is one CM003, and two generals are CM006. Unsafe Pele state ids start at a `_c` suffix (`State` becomes `State_c`, `Order_end` becomes `Order_end_c`). Generated files import `System`. The generator hint writes lowercase letters and digits as themselves, `_` as `__`, and every other character, including an uppercase letter, as `_` plus four hex digits. Type key `A.B` with model `x` emits `_0041_002E_0042_002Ex.g.cs` and type key `A_B` with model `x` emits `_0041___0042_002Ex.g.cs`. Type keys `A.Foo` and `A.foo` with model `x` emit `_0041_002E_0046oo_002Ex.g.cs` and `_0041_002Efoo_002Ex.g.cs`. Both records in each pair are present and the compilation does not report CS8785.
 
-`./bin/dev test` passed 31 tests. `ganda repo audit` passed (38 checks, 1 skipped). Round 4 re-verifies M13. The pull request stays for the host open-pr node.
+`./bin/dev test` passed 31 tests. `ganda repo audit` passed (38 checks, 1 skipped). Round 4 confirmed M13 as fixed, and the review disposition is clean (0 open). The pull request stays for the host open-pr node.
 
 ### How to validate
 
@@ -161,6 +162,10 @@ Round 1 ran with one general reviewer at effort 3. It found 4 bugs, 4 suggestion
 
 Round 2 ran with one general reviewer at effort 3 on the fix delta `0df3a1f..6979b8d`. It confirmed M1–M11 as fixed using 29 passing tests, `ganda repo audit`, and scratch generator probes. It raised one new nit, M12. The generator hint sanitizer mapped `.` and `_` the same way, so type `A.B` and type `A_B` with the same model name collided. The fix pass writes `_` as `__` and every other character outside ASCII letters and digits as `_` plus four hex digits, and a driver test covers that pair. Statuses in `review/round-2/merged.md` stay as the review node left them.
 
-Round 3 ran with one general reviewer at effort 1 on the fix delta `6979b8d..4841741`. It confirmed M12 as fixed. It raised one new nit, M13. Roslyn compares hint names without regard to case, so `A.Foo` and `A.foo` with model `x` collided and `AddSource` threw CS8785. This fix pass writes uppercase letters in the same `_` plus four hex digit form as other non-lowercase characters, and a driver test covers that pair. Statuses in `review/round-3/merged.md` stay as the review node left them. Round 4 re-verifies.
+Round 3 ran with one general reviewer at effort 1 on the fix delta `6979b8d..4841741`. It confirmed M12 as fixed. It raised one new nit, M13. Roslyn compares hint names without regard to case, so `A.Foo` and `A.foo` with model `x` collided and `AddSource` threw CS8785. This fix pass writes uppercase letters in the same `_` plus four hex digit form as other non-lowercase characters, and a driver test covers that pair. Statuses in `review/round-3/merged.md` stay as the review node left them.
 
-Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-2/general.md`, `review/round-3/general.md`. The live ledger is `review/round-3/merged.md`.
+Round 4 ran with one general reviewer at effort 1 on the fix delta `4841741..e3a6e23`. It confirmed M13 as fixed: the only uppercase characters left in a hint are escape hex digits, so distinct keys stay distinct under a case-insensitive comparison. It raised no new findings. `./bin/dev test` passed 31 tests and `ganda repo audit` passed.
+
+**Review disposition: clean.** 4 rounds, general reviewer only (effort 3, 3, 1, 1). Final counts: bug 4 fixed, suggestion 4 fixed, nit 5 fixed. 0 open, 0 wontfix, no escalations.
+
+Artifacts: `review/review-framework.md`, `review/round-1/general.md` through `review/round-4/general.md`, the final ledger `review/round-4/merged.md`, and `review/disposition.md`.
