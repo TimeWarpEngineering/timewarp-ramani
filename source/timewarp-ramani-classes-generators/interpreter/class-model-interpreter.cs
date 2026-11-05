@@ -8,7 +8,9 @@
 // (CM010) because they become generated names and the invariant expression.
 // A configure argument that is not an inline lambda, a statement in that lambda that is not a call
 // chain, and a call the interpreter does not read are CM010. The hint name is the containing type
-// plus the model name, so two chains that share a model name do not collide.
+// plus the model name. An underscore is written as two underscores, and every other character
+// outside ASCII letters and digits is written as an underscore plus four hex digits, so distinct
+// keys stay distinct. A dotted type key and an underscored type key cannot share a hint.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -426,10 +428,23 @@ internal static class ClassModelInterpreter
   private static string Hint(string typeKey, string modelName)
   {
     string combined = typeKey.Length == 0 ? modelName : typeKey + "." + modelName;
-    StringBuilder hint = new();
+    StringBuilder hint = new(combined.Length);
     foreach (char character in combined)
     {
-      hint.Append(character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') ? character : '_');
+      if (character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9'))
+      {
+        hint.Append(character);
+      }
+      else if (character == '_')
+      {
+        // Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
+        hint.Append("__");
+      }
+      else
+      {
+        hint.Append('_');
+        hint.Append(((ushort)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
+      }
     }
 
     if (hint.Length == 0)

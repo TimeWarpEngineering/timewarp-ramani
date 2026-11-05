@@ -192,6 +192,37 @@ public class ClassModelGeneratorDiagnostics_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task DotAndUnderscoreTypeKeys_Should_EmitBoth()
+  {
+    const string Source = """
+      namespace A
+      {
+        public static class B
+        {
+          public static void Define() => ClassModel.Named("x").Class("One").Done().Build();
+        }
+      }
+
+      public static class A_B
+      {
+        public static void Define() => ClassModel.Named("x").Class("Two").Done().Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    string[] hints = run.GeneratedSources.Select(static source => source.HintName).ToArray();
+    string emitted = string.Join('\n', run.GeneratedSources.Select(static source => source.SourceText.ToString()));
+
+    run.Exception.ShouldBeNull();
+    hints.Length.ShouldBe(2);
+    hints.ShouldContain("A_002EB_002Ex.g.cs");
+    hints.ShouldContain("A__B_002Ex.g.cs");
+    emitted.ShouldContain("record One");
+    emitted.ShouldContain("record Two");
+    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    await Task.CompletedTask;
+  }
+
   public static async Task MethodGroupConfigure_Should_ReportCm010AndEmitNothing()
   {
     const string Source = """

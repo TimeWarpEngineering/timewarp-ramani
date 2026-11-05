@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 4026
+- Lines changed: 1400
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -31,3 +31,9 @@
 - `./bin/dev test`: 12 tests pass.
 - `ganda repo audit`: exit 0.
 - Behavioral probes in a scratch console project under `/tmp/review-001-probe`, outside the product tree. It references the DLLs the test build produced and runs the builder, the generator (in-process `CSharpGeneratorDriver`) and the Pele renderer on inputs the suite does not cover. Probe output is quoted in `round-1/general.md`.
+
+## Method (round 2)
+
+- Scope: the fix delta `0df3a1f..6979b8d`.
+- `./bin/dev test`: 29 tests pass. `ganda repo audit`: passes.
+- Probes in `/tmp/review-001-probe2`, using the same DLL references. The results are quoted in `round-2/general.md`.
