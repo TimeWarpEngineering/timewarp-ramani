@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1400
-- Effort: 3
+- Lines changed: 165
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Scope
 
@@ -37,3 +37,9 @@
 - Scope: the fix delta `0df3a1f..6979b8d`.
 - `./bin/dev test`: 29 tests pass. `ganda repo audit`: passes.
 - Probes in `/tmp/review-001-probe2`, using the same DLL references. The results are quoted in `round-2/general.md`.
+
+## Method (round 3)
+
+- Scope: the fix delta `6979b8d..4841741`. Effort 1, general reviewer, turn cap 80.
+- `./bin/dev test`: 30 tests pass.
+- Probes in `/tmp/review-001-probe3` (Q1 to Q3), using the same DLL references. The results are quoted in `round-3/general.md`.
