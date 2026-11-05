@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 165
+- Lines changed: 137
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -43,3 +43,9 @@
 - Scope: the fix delta `6979b8d..4841741`. Effort 1, general reviewer, turn cap 80.
 - `./bin/dev test`: 30 tests pass.
 - Probes in `/tmp/review-001-probe3` (Q1 to Q3), using the same DLL references. The results are quoted in `round-3/general.md`.
+
+## Method (round 4)
+
+- Scope: the fix delta `4841741..e3a6e23`. Effort 1, general reviewer, turn cap 80.
+- `./bin/dev test`: 31 tests pass. `ganda repo audit`: passes.
+- Checked by reading the code that the sanitizer stays injective under `OrdinalIgnoreCase`. The new driver test covers the round-3 Q2 pair, so no scratch probe was needed.
