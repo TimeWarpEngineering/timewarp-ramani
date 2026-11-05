@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>TimeWarp.Ramani.Classes.Pele</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Classes.Pele</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Draws a Ramani class model as a UML class diagram (SVG) with TimeWarp.Pele.</Description>
+    <PackageTags>timewarp;ramani;pele;uml;class-diagram;svg;aot</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
+    <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+</Project>

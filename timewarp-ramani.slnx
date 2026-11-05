@@ -1,2 +1,10 @@
 <Solution>
+  <Folder Name="/source/">
+    <Project Path="source/timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
+    <Project Path="source/timewarp-ramani-classes-generators/timewarp-ramani-classes-generators.csproj" />
+    <Project Path="source/timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/timewarp-ramani-classes-tests/timewarp-ramani-classes-tests.csproj" />
+  </Folder>
 </Solution>

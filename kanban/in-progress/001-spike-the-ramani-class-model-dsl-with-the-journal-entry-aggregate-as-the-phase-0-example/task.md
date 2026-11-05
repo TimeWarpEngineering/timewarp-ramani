@@ -1,5 +1,9 @@
 # Spike the Ramani class model DSL with the journal entry aggregate as the phase-0 example
 
+## Goal (implementer restatement)
+
+Prove a fluent UML class-model DSL in this repo by modeling the journal entry aggregate, not by finishing the language. `ClassModel.Named("ledger").Build()` must yield an immutable `ClassModelDefinition` in the same style as `Machine.Named(...).Build()`. The spike covers concrete and abstract classes, attributes with type and multiplicity, associations with role names and multiplicities at both ends, composition, aggregation, generalization, enumerations, and a per-class `Invariant(...)` whose body is a C# predicate. Operations, interfaces, templates, and packages stay out. `DefinitionValidator` enforces multiplicity well-formedness, at most one composite owner for a part, and acyclic generalization, and it warns on an abstract class with no subclass. Each of those rules has a test whose input is illegal, and the test passes only when that input is rejected or warned. A source generator, shaped like `TimeWarp.Ramani.Generators`, emits the C# records from the model. `RamaniClassDiagram.Render(LedgerModel.Definition())` draws an SVG through Pele the way `RamaniStateDiagram.Render` does. `LedgerModel` is the journal entry example, and trace tests show a balanced entry satisfying debits-equal-credits and an unbalanced entry reporting that invariant. Notes record the package layout (`TimeWarp.Ramani.Classes`, `TimeWarp.Ramani.Classes.Generators`, `TimeWarp.Ramani.Classes.Pele`) and the open design questions. `ganda repo audit` passes, and the C# follows tw-csharp. Opening the PR and waiting on CI belong to the host, not this walk.
+
 ## Description
 
 Ramani (Swahili: map) is the home for TimeWarp's UML modeling DSLs. The behavioral
@@ -44,14 +48,14 @@ experiment is superseded by this approach.
 
 ## Checklist
 
-- [ ] Read `TimeWarp.Ramani` builder, validator, generator, and Pele renderer in timewarp-taratibu to mirror their shape
-- [ ] Write the `LedgerModel` example first, as the target the DSL must express
-- [ ] Builder and `ClassModelDefinition`
-- [ ] `DefinitionValidator` rules with failing-input tests
-- [ ] Source generator emitting records from the model
-- [ ] Pele SVG renderer for class diagrams
-- [ ] Traces-as-tests for the invariant (balanced entry passes, unbalanced entry is a violation)
-- [ ] Record package layout and open design questions in Notes
+- [x] Read `TimeWarp.Ramani` builder, validator, generator, and Pele renderer in timewarp-taratibu to mirror their shape
+- [x] Write the `LedgerModel` example first, as the target the DSL must express
+- [x] Builder and `ClassModelDefinition`
+- [x] `DefinitionValidator` rules with failing-input tests
+- [x] Source generator emitting records from the model
+- [x] Pele SVG renderer for class diagrams
+- [x] Traces-as-tests for the invariant (balanced entry passes, unbalanced entry is a violation)
+- [x] Record package layout and open design questions in Notes
 - [ ] PR open, CI green
 
 ## Depends on
@@ -59,6 +63,7 @@ experiment is superseded by this approach.
 ## Session
 
 - Created: 4df4e9dc-17e2-4bc6-92fe-aa6f93b85096 (2026-11-06)
+- Implementation: 01a1ad33-0b5b-71d1-9c1e-29c58b417249 (2026-11-06). `ganda repo audit --fix` copied `assets/logo.png` from the template. The interpreter's open class and enumeration types moved to their own files so `class-model-interpreter.cs` is under the 500-line cap.
 
 ## Notes
 
@@ -66,9 +71,41 @@ experiment is superseded by this approach.
   Class model plus behavioral state machine covers the design work that matters; sequence
   and activity diagrams are not planned. Document lifecycles (journal entry draft, posted,
   reversed; VAT return; period close) will be Ramani state machines in timewarp-financial.
-- Open question: whether Fowler posting rules belong in the class model as a first-class
-  element or stay as a separate rules table that references model elements. Decide in the spike.
-- Open question: does the state machine package become `TimeWarp.Ramani.State` once the class
-  DSL lands, or does `TimeWarp.Ramani` stay the machine package? Not blocking the spike.
+- Package layout: `TimeWarp.Ramani.Classes`, `TimeWarp.Ramani.Classes.Generators`, and
+  `TimeWarp.Ramani.Classes.Pele` in `source/timewarp-ramani-classes`,
+  `source/timewarp-ramani-classes-generators`, and `source/timewarp-ramani-classes-pele`.
+  The example and the tests live in `tests/timewarp-ramani-classes-tests` so the generator
+  runs as an analyzer on `LedgerModel`.
+- State-machine package: when the machines move here, keep the namespace `TimeWarp.Ramani`.
+  That is a relocation, not a rename. `TimeWarp.Ramani.Classes` is the class DSL.
+  `TimeWarp.Ramani.State` would be a later breaking rename and does not block the spike.
+- Fowler posting rules stay a separate table that references `Account`, `EntrySide`, and
+  `Money`. They are behavior. Chapters 9 to 11 do not have a slot for them, so the spike
+  does not add a posting-rule element.
+- An invariant predicate is a C# boolean expression string. The generated record does not
+  exist in the compilation that contains the chain, so the generator pastes the expression
+  into `Violations()`. `DebitsEqualCredits` compares each line's amount times its FX rate.
+- Pele 1.0.0-beta.1 draws state diagrams only, and `RenderResult` is constructed inside Pele.
+  `RamaniClassDiagram.Render` calls `PeleRenderer.RenderState`. A class is a compartment and
+  a relationship is a labeled edge. The SVG does not draw composition diamonds or
+  generalization triangles.
+- End 1 of a composition or aggregation is the whole, and end 2 is the part. CM002 counts
+  how many compositions list a type as the part. `ChartOfAccounts` aggregates `Account`, so
+  the account is not a second owner of `JournalLine`.
+- Conformance fixtures contain the illegal chains on purpose. The test project sets those
+  CM ids to severity none so the project compiles and the runtime throw is the check. The
+  in-process driver does not load that editorconfig and still asserts the diagnostic id.
+- `global.json` selects the Microsoft.Testing.Platform runner. SDK 11 rejects `dotnet test`
+  of an MTP project without it.
 - Consumer: timewarp-financial. Its REA model (resources, events, agents) is the first full
   model after the spike.
+
+## Results
+
+`ClassModel.Named("ledger").Build()` produces the journal entry aggregate, the generator emits the records (including `JournalEntry.Violations()`), and `RamaniClassDiagram.Render` returns an SVG through Pele. `./bin/dev test` passed 12 tests. `ganda repo audit` is green after the template logo copy and the interpreter split. The pull request stays for the host open-pr node.
+
+### How to validate
+
+Smoke: `./bin/dev test`
+
+Expect: 12 tests pass. A balanced 100/100 entry has no violations. A 100/40 entry reports `DebitsEqualCredits`. Multiplicity `*..1`, `2..1`, and `many` throw `CM001`. A line that is the part of two compositions throws `CM002`. A generalization cycle throws `CM003`. An abstract class with no subclass builds and reports warning `CM004`. The generator emits `JournalEntry` for the ledger model and reports `CM001` without emitting a record for an ill-formed chain. The SVG contains `JournalEntry`, `JournalLine`, `composition`, `aggregation`, `generalization`, and `DebitsEqualCredits`. `ganda repo audit` exits 0.

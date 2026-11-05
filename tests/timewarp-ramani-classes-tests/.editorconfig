@@ -1,0 +1,14 @@
+# Ill-formed chains are the conformance fixtures. The generator reports CM001, CM002 and CM003
+# as errors, and ClassModelBuilder.Build throws the same ids. Severity none lets this project
+# compile so the throw is what fails the check. The in-process driver does not load this file,
+# and it still asserts the diagnostic id and that nothing is emitted.
+root = false
+
+[conformance/*.cs]
+dotnet_diagnostic.CM001.severity = none
+dotnet_diagnostic.CM002.severity = none
+dotnet_diagnostic.CM003.severity = none
+dotnet_diagnostic.CM005.severity = none
+dotnet_diagnostic.CM007.severity = none
+dotnet_diagnostic.CM010.severity = none
+dotnet_diagnostic.CM011.severity = none

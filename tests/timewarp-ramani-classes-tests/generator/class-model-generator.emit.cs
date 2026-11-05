@@ -1,0 +1,46 @@
+#region Purpose
+// The generator emits the ledger records, and a failing multiplicity is reported rather than emitted.
+#endregion
+
+namespace TimeWarp.Ramani.Classes.Tests;
+
+[TestTag("Generator")]
+public class ClassModelGenerator_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<ClassModelGenerator_Given_>();
+
+  public static async Task LedgerExample_Should_EmitTheJournalEntryRecord()
+  {
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.RunExample();
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldBeEmpty();
+    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    source.ShouldContain("partial record JournalEntry");
+    source.ShouldContain("abstract partial record Account");
+    source.ShouldContain("DebitsEqualCredits");
+    source.ShouldContain("enum EntrySide");
+    await Task.CompletedTask;
+  }
+
+  public static async Task IllFormedMultiplicity_Should_ReportCm001AndEmitNothing()
+  {
+    const string Source = """
+      public static class BadModel
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Holder", static holder => holder.Attribute("Value", "int", "*..1"))
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM001");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+}
