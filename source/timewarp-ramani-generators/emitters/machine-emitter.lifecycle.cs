@@ -1,0 +1,331 @@
+#region Purpose
+// Emits the machine's lifecycle surface: Start, Restore(state, context), Restore(snapshot) with the
+// state name tables, the restorable surface (DefinitionHash, Configuration, StepObserver) and the
+// Send of a machine without the phase-4 pump.
+#endregion
+#region Design
+// Restorable surface (060-005): the machine type implements IRestorableMachine<TContext>.
+//   DefinitionHash        const, MachineDefinitionHash over the model (see machine-definition-hash.cs).
+//   Configuration         the active configuration by state name (14.2.3.1); Empty before Start.
+//   StepObserver          told after every completed step: Start reports Started after the initial
+//                         entry; each dispatched signal reports Taken or Discarded. Dispatch returns
+//                         whether a transition fired. A step that throws reports nothing.
+//   Restore(snapshot, ctx) refuses a different DefinitionHash, a configuration that is not exactly one
+//                         known state name, then sets State and binds the context. No behavior runs
+//                         (14.2.3.4.5) and no step is reported. StateNameOf/TryStateOf map names with
+//                         switches, so there is still no Enum.Parse or ToString reflection.
+#endregion
+
+namespace TimeWarp.Ramani.Generators;
+
+internal static partial class MachineEmitter
+{
+  private static void EmitStart(Writer writer, MachineModel model, string context, MachineHierarchy? hierarchy)
+  {
+    // Emission requires an initial state: SM004 is an error, and a machine with errors is not emitted.
+    writer.Line("/// <summary>");
+    writer.Line("/// Binds the context object and runs the initial transition: the initial state is entered and");
+    writer.Line("/// its entry behavior runs (UML 2.5.1 14.2.3.9.1). Signals sent meanwhile are dispatched after.");
+    writer.Line("/// </summary>");
+    writer.Line("/// <param name=\"context\">The context object passed to every behavior.</param>");
+    if (model.HasDoActivities)
+    {
+      // 060-008: Start runs as the pump's consumer, so an activity that ends at once waits for it.
+      writer.Line($"public void Start({context} context)");
+      writer.Open();
+      writer.Line("ThrowIfStarted();");
+      writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
+      writer.Line("PumpMailbox.RunExclusive(() => StartStep(context));");
+      writer.Line("if (IsCompleted)");
+      writer.Open();
+      writer.Line("PumpMailbox.Complete();");
+      writer.Close();
+      writer.Close();
+      writer.Blank();
+      writer.Line($"private void StartStep({context} context)");
+    }
+    else
+    {
+      writer.Line($"public void Start({context} context)");
+    }
+
+    writer.Open();
+    writer.Line("ThrowIfStarted();");
+    writer.Line("MachineContext = context;");
+    writer.Line("IsStarted = true;");
+    if (!model.HasDoActivities)
+    {
+      writer.Line("IsInStep = true;");
+    }
+
+    writer.Line("try");
+    writer.Open();
+    if (model.HasInvariants)
+    {
+      writer.Line("StepViolations.Clear();");
+    }
+
+    writer.Line($"Enter_{model.InitialState}();");
+    if (hierarchy is not null && hierarchy[model.InitialState!].IsComposite)
+    {
+      writer.Line($"EnterInitial_{model.InitialState}();");
+    }
+
+    if (model.HasRunToCompletionPump)
+    {
+      writer.Line("SettleStepEnd();");
+    }
+
+    writer.Line($"NotifyStep(null, {OutcomeType}.Started);");
+    writer.Line("DispatchEventPool();");
+    writer.Close();
+    if (model.HasRunToCompletionPump)
+    {
+      // 060-007 review M4: an initial state refused by its invariant, with no handler that enters
+      // another state, leaves nothing entered. Start did not happen, so it can be called again.
+      EmitAbortFinally(writer, model.HasInvariants ? "if (!HasEnteredState)" : null, hasStepFlag: !model.HasDoActivities);
+    }
+    else
+    {
+      EmitCatchClearFinally(writer);
+    }
+    writer.Close();
+    writer.Blank();
+  }
+
+  private static void EmitRestorableSurface(Writer writer, string context, MachineHierarchy? hierarchy, bool hasHistory, bool hasSubmachines)
+  {
+    writer.Line("/// <summary>Gets or sets the observer told about each completed run-to-completion step (060-005).</summary>");
+    writer.Line("public global::TimeWarp.Ramani.IMachineStepObserver? StepObserver { get; set; }");
+    writer.Blank();
+    writer.Line("/// <summary>Gets the active state configuration; empty before Start or Restore (UML 2.5.1 14.2.3.1).</summary>");
+    string activeStates = hierarchy is null ? "new string[] { StateNameOf(State) }" : "ActiveStatesOf(State)";
+    string history = hasHistory ? ", HistorySlots()" : string.Empty;
+    if (hasSubmachines)
+    {
+      // 060-009: the active submachines' configurations are part of this one (MachineSubmachineSlot).
+      history += ", submachines: SubmachineSlots()";
+    }
+
+    writer.Line($"public {ConfigurationType} Configuration => IsStarted ? new {ConfigurationType}({activeStates}{history}) : {ConfigurationType}.Empty;");
+    writer.Blank();
+    writer.Line($"string {RestorableType}<{context}>.Name => MachineName;");
+    writer.Blank();
+    writer.Line($"string {RestorableType}<{context}>.DefinitionHash => DefinitionHash;");
+    writer.Blank();
+  }
+
+  // 060-005: the snapshot overload. Checks run before anything changes, and no behavior runs.
+  private static void EmitRestoreSnapshot
+  (
+    Writer writer,
+    MachineModel model,
+    StateModel[] states,
+    string state,
+    string context,
+    string nameText,
+    MachineHierarchy? hierarchy,
+    StateModel[] histories
+  )
+  {
+    writer.Line("/// <summary>");
+    writer.Line("/// Binds the context object and restores a stored configuration without running any entry, exit or");
+    writer.Line("/// effect behavior: the restored state was already active, it is not entered again (UML 2.5.1 14.2.3.4.5).");
+    writer.Line("/// </summary>");
+    writer.Line("/// <param name=\"snapshot\">The stored definition hash and configuration.</param>");
+    writer.Line("/// <param name=\"context\">The context object passed to every behavior.</param>");
+    writer.Line("/// <exception cref=\"global::TimeWarp.Ramani.MachineDefinitionChangedException\">The snapshot was taken under another definition.</exception>");
+    writer.Line("/// <exception cref=\"global::TimeWarp.Ramani.MachineConfigurationNotValidException\">The configuration is not valid for this definition.</exception>");
+    writer.Line($"public void Restore(global::TimeWarp.Ramani.MachineSnapshot snapshot, {context} context)");
+    writer.Open();
+    writer.Line("global::System.ArgumentNullException.ThrowIfNull(snapshot);");
+    writer.Line("ThrowIfStarted();");
+    writer.Line("if (!string.Equals(snapshot.DefinitionHash, DefinitionHash, global::System.StringComparison.Ordinal))");
+    writer.Open();
+    writer.Line("throw new global::TimeWarp.Ramani.MachineDefinitionChangedException(MachineName, snapshot.DefinitionHash, DefinitionHash);");
+    writer.Close();
+    writer.Blank();
+    EmitRestoreDeferredChecks(writer, model, nameText);
+    if (hierarchy is null)
+    {
+      writer.Line("if (snapshot.Configuration.ActiveStates.Count != 1)");
+      writer.Open();
+      writer.Line("throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, \"a flat machine has exactly one active state\");");
+      writer.Close();
+      writer.Blank();
+      writer.Line("if (!TryStateOf(snapshot.Configuration.ActiveStates[0], out " + state + " state))");
+      writer.Open();
+      writer.Line($"throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, \"'\" + snapshot.Configuration.ActiveStates[0] + \"' is not a state of machine '{nameText}'\");");
+      writer.Close();
+      writer.Blank();
+      writer.Line("if (snapshot.Configuration.History.Count != 0)");
+      writer.Open();
+      writer.Line("throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, \"the machine has no history pseudostate\");");
+      writer.Close();
+      writer.Blank();
+      EmitRestoreSubmachines(writer, model, "snapshot.Configuration", "state", "context");
+      writer.Line("MachineContext = context;");
+      writer.Line("State = state;");
+      EmitRestoreDeferred(writer, model);
+      EmitRestoreTail(writer, model);
+      writer.Close();
+      writer.Blank();
+    }
+    else
+    {
+      EmitRestoreHierarchy(writer, model, state, nameText, histories);
+    }
+
+    EmitStateNames(writer, states, state, nameText);
+  }
+
+  // StateNameOf and TryStateOf: state names by switch, so there is no Enum.Parse or ToString reflection.
+  private static void EmitStateNames(Writer writer, StateModel[] states, string state, string nameText)
+  {
+    writer.Line($"private static string StateNameOf({state} state) => state switch");
+    writer.Open();
+    foreach (StateModel s in states)
+    {
+      writer.Line($"{state}.{s.Name} => \"{s.Name}\",");
+    }
+
+    writer.Line($"_ => throw new global::System.ArgumentOutOfRangeException(nameof(state), state, \"Not a state of machine '{nameText}'.\"),");
+    writer.Close(";");
+    writer.Blank();
+
+    writer.Line($"private static bool TryStateOf(string name, out {state} state)");
+    writer.Open();
+    writer.Line("switch (name)");
+    writer.Open();
+    foreach (StateModel s in states)
+    {
+      writer.Line($"case \"{s.Name}\":");
+      writer.Indent();
+      writer.Line($"state = {state}.{s.Name};");
+      writer.Line("return true;");
+      writer.Outdent();
+    }
+
+    writer.Line("default:");
+    writer.Indent();
+    writer.Line("state = default;");
+    writer.Line("return false;");
+    writer.Outdent();
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+  }
+
+  private static void EmitRestore(Writer writer, MachineModel model, StateModel[] states, string state, string context, string nameText)
+  {
+    writer.Line("/// <summary>");
+    writer.Line("/// Binds the context object and makes <paramref name=\"state\"/> the active state without running");
+    writer.Line("/// any behavior, for a configuration observed or journaled elsewhere.");
+    writer.Line("/// </summary>");
+    writer.Line("/// <param name=\"state\">The state to make active. It must be a state of this machine.</param>");
+    writer.Line("/// <param name=\"context\">The context object passed to every behavior.</param>");
+    writer.Line($"public void Restore({state} state, {context} context)");
+    writer.Open();
+    writer.Line("ThrowIfStarted();");
+    writer.Line("switch (state)");
+    writer.Open();
+    // 060-006: a composite state is active only with a substate, so the innermost state is restored.
+    // 060-009: a submachine state needs its submachine's configuration, so only Restore(snapshot) restores it.
+    StateModel[] restorable = states.Where(static s => !s.IsComposite && !s.IsSubmachineState).ToArray();
+    foreach (StateModel s in restorable)
+    {
+      writer.Line($"case {state}.{s.Name}:");
+    }
+
+    if (restorable.Length > 0)
+    {
+      writer.Indent();
+      writer.Line("break;");
+      writer.Outdent();
+    }
+
+    writer.Line("default:");
+    writer.Indent();
+    string notRestorable = restorable.Length == states.Length
+      ? "Not a state"
+      : model.HasSubmachineStates ? "Not a simple or final state (restore a submachine state with Restore(snapshot, context))" : "Not a simple or final state";
+    writer.Line($"throw new global::System.ArgumentOutOfRangeException(nameof(state), state, \"{notRestorable} of machine '{nameText}'.\");");
+    writer.Outdent();
+    writer.Close();
+    writer.Blank();
+    writer.Line("MachineContext = context;");
+    writer.Line("State = state;");
+    EmitRestoreTail(writer, model);
+    writer.Close();
+    writer.Blank();
+  }
+
+  // The last statement of every Restore. 060-008: a restored state with a doActivity starts it again.
+  private static void EmitRestoreTail(Writer writer, MachineModel model)
+  {
+    writer.Line("IsStarted = true;");
+    if (model.HasDoActivities)
+    {
+      writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
+      writer.Line("ResumeActivities();");
+    }
+  }
+
+  private static void EmitSend(Writer writer, MachineModel model, string nameText)
+  {
+    writer.Line("/// <summary>");
+    writer.Line("/// Sends a signal. It is dispatched now, or after the current step when sent from a behavior");
+    writer.Line("/// (UML 2.5.1 14.2.3.9.1 run-to-completion). A signal that enables no transition is discarded");
+    writer.Line("/// and reported to OnUnhandled.");
+    writer.Line("/// </summary>");
+    writer.Line("/// <param name=\"signal\">The signal.</param>");
+    writer.Line($"public void Send({SignalType} signal)");
+    writer.Open();
+    writer.Line("global::System.ArgumentNullException.ThrowIfNull(signal);");
+    writer.Line("if (!IsStarted)");
+    writer.Open();
+    writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is not started. Call Start or Restore first.\");");
+    writer.Close();
+    writer.Blank();
+    EmitSubmachineSendCheck(writer, model, nameText);
+    writer.Line("EventPool.Enqueue(signal);");
+    writer.Line("if (IsInStep)");
+    writer.Open();
+    writer.Line("return;");
+    writer.Close();
+    writer.Blank();
+    writer.Line("IsInStep = true;");
+    writer.Line("try");
+    writer.Open();
+    writer.Line("DispatchEventPool();");
+    writer.Close();
+    EmitCatchClearFinally(writer);
+    writer.Close();
+    writer.Blank();
+
+    writer.Line("private void ThrowIfStarted()");
+    writer.Open();
+    writer.Line("if (IsStarted)");
+    writer.Open();
+    writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is already started.\");");
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+
+    writer.Line("private void DispatchEventPool()");
+    writer.Open();
+    writer.Line("while (EventPool.Count > 0)");
+    writer.Open();
+    writer.Line($"{SignalType} signal = EventPool.Dequeue();");
+    writer.Line($"NotifyStep(signal, Dispatch(signal) ? {OutcomeType}.Taken : {OutcomeType}.Discarded);");
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+
+    writer.Line($"private void NotifyStep({SignalType}? signal, {OutcomeType} outcome)");
+    writer.Open();
+    writer.Line("StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));");
+    writer.Close();
+    writer.Blank();
+  }
+}

@@ -1,0 +1,450 @@
+#region Purpose
+// Emits the doActivity support and event pump (060-008): Send and SendAsync through the
+// MachineMailbox, the activity start, run and abort plumbing, and the activity-end steps.
+#endregion
+#region Design
+// doActivity and event pump (060-008), emitted only for a machine with a `.Do(...)`
+// (MachineModel.HasDoActivities); any other machine keeps the code above. Decisions are in StateBuilder
+// Design and MachineMailbox Design (TimeWarp.Ramani); the mechanics are at EmitActivityPump:
+// - Start and Restore run as the pump's consumer (MachineMailbox.RunExclusive). Send posts to the
+//   mailbox and returns; SendAsync returns the step's task; from a behavior both put the signal in the
+//   run-to-completion pool. Completion, WhenIdleAsync, HostCancellation and DroppedActivityEnds are
+//   the host's view of the pump. IsInStep is not emitted: the mailbox knows whether a step runs.
+// - Enter_X starts the activity after the entry behavior and does not queue X's completion event (a
+//   state with a doActivity completes when the activity completes); Exit_X aborts it before the exit
+//   behavior. A final substate queues its composite's completion only when the composite's activity
+//   is done (<X>IsDoDone).
+// - Fault rows (`.OnFault<T>()`) are never inline: Fire<s>OnDoActivityFaulted tests the exception type
+//   before the guard, and a row is enabled only when no row with a deeper (more specific) exception
+//   type is. They are kept out of the signal switch, SignalsHandledIn and the HandledSignals arrays.
+#endregion
+
+namespace TimeWarp.Ramani.Generators;
+
+internal static partial class MachineEmitter
+{
+  // 060-008: Send and SendAsync of a machine with a doActivity. Every host signal goes through the pump
+  // (MachineMailbox): Send posts and returns, SendAsync returns the step's task. A signal sent by a
+  // behavior during a step (the calling thread is the consumer) stays in the run-to-completion pool and
+  // runs after the current step, before the next posted item (14.2.3.9.1).
+  private static void EmitActivitySend(Writer writer, MachineModel model, string nameText)
+  {
+    string add = model.HasDeferrals ? "EventPool.AddLast(signal);" : "EventPool.Enqueue(signal);";
+    writer.Line("/// <summary>");
+    writer.Line("/// Sends a signal through the event pump: it runs in its own run-to-completion step on the pump, after the");
+    writer.Line("/// items already queued (UML 2.5.1 14.2.3.9.1). Safe from any thread; returns before the step runs. From a");
+    writer.Line("/// behavior, the signal runs after the current step. A signal that enables no transition is deferred");
+    writer.Line("/// when an active state defers it, otherwise discarded and reported to OnUnhandled.");
+    writer.Line("/// </summary>");
+    writer.Line("/// <param name=\"signal\">The signal.</param>");
+    writer.Line($"public void Send({SignalType} signal)");
+    writer.Open();
+    EmitStartedCheck(writer, nameText);
+    writer.Line("if (PumpMailbox.IsConsumerThread)");
+    writer.Open();
+    writer.Line(add);
+    writer.Line("return;");
+    writer.Close();
+    writer.Blank();
+    writer.Line("PumpMailbox.Post(signal);");
+    writer.Close();
+    writer.Blank();
+
+    writer.Line("/// <summary>");
+    writer.Line("/// Sends a signal through the event pump and returns a task that completes when its step has run, or");
+    writer.Line("/// faults with the exception the step threw (the machine keeps running). From a behavior it is Send.");
+    writer.Line("/// </summary>");
+    writer.Line("/// <param name=\"signal\">The signal.</param>");
+    writer.Line("/// <returns>The step's task.</returns>");
+    writer.Line($"public {TaskType} SendAsync({SignalType} signal)");
+    writer.Open();
+    EmitStartedCheck(writer, nameText);
+    writer.Line("if (PumpMailbox.IsConsumerThread)");
+    writer.Open();
+    writer.Line(add);
+    writer.Line($"return {TaskType}.CompletedTask;");
+    writer.Close();
+    writer.Blank();
+    writer.Line("return PumpMailbox.PostAndWaitAsync(signal);");
+    writer.Close();
+    writer.Blank();
+  }
+
+  private static void EmitStartedCheck(Writer writer, string nameText)
+  {
+    writer.Line("global::System.ArgumentNullException.ThrowIfNull(signal);");
+    writer.Line("if (!IsStarted)");
+    writer.Open();
+    writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is not started. Call Start or Restore first.\");");
+    writer.Close();
+    writer.Blank();
+  }
+
+  // 060-008: the doActivity plumbing and the pump's public surface. Decisions in StateBuilder Design
+  // (TimeWarp.Ramani) and MachineMailbox Design; the mechanics:
+  // - Start<X>Activity (from Enter_X, after the entry behavior): a new activation id, a token source
+  //   linked to HostCancellation, and Run<X>Activity on the thread pool.
+  // - Run<X>Activity awaits the activity and posts DoActivityCompleted or DoActivityFaulted to the
+  //   pump's activity lane. An OperationCanceledException while its own token is cancelled (exit or
+  //   host) posts nothing. It never touches the machine's state.
+  // - Abort<X>Activity (from Exit_X, before the exit behavior): clears the activation id (a later end
+  //   is stale), cancels the token without running its callbacks on the pump (CancelAsync; the source is
+  //   disposed once they ran) and hands the task to WhenIdleAsync.
+  // - ProcessPumpItem is the mailbox's step: a host signal joins the run-to-completion pool, an
+  //   activity end is StepActivityEnd; then the pool drains (behavior-sent and released signals).
+  // - StepActivityEnd drops a stale end (DroppedActivityEnds) before anything runs; otherwise it is a
+  //   step like Step: invariants, DispatchActivityEnd, completions, report, deferred release.
+  // - DispatchActivityEnd: a completion clears the activation, runs the result behavior and queues the
+  //   state's completion event (a composite's only when its region is final); a fault clears it and
+  //   goes to DispatchFault (the state's fault rows, then its containers'), else a typed exception.
+  private static void EmitActivityPump
+  (
+    Writer writer,
+    MachineModel model,
+    StateModel[] states,
+    TransitionModel[] transitions,
+    string state,
+    string nameText,
+    MachineHierarchy? hierarchy
+  )
+  {
+    StateModel[] doStates = states.Where(static s => s.DoActivity is not null).ToArray();
+    string context = model.ContextTypeName;
+    const string Completed = "global::TimeWarp.Ramani.DoActivityCompleted";
+    const string Faulted = "global::TimeWarp.Ramani.DoActivityFaulted";
+
+    writer.Line("/// <summary>Gets or sets the host's token. Each doActivity's token is linked to it; cancelling it ends the activities");
+    writer.Line("/// without a fault and cancels <see cref=\"Completion\"/>. Set it before Start or Restore.</summary>");
+    writer.Line($"public {CancellationTokenType} HostCancellation {{ get; set; }}");
+    writer.Blank();
+    writer.Line("/// <summary>Gets the number of doActivity ends dropped because their activation was no longer current (the state was exited).</summary>");
+    writer.Line("public long DroppedActivityEnds => global::System.Threading.Interlocked.Read(ref DroppedActivityEndCount);");
+    writer.Blank();
+    writer.Line("/// <summary>Gets a task that completes when a final state of the top region is active, faults when a step nobody");
+    writer.Line("/// awaits fails (the pump stops), and is cancelled when <see cref=\"HostCancellation\"/> is cancelled.</summary>");
+    writer.Line($"public {TaskType} Completion => PumpMailbox.Completion;");
+    writer.Blank();
+    writer.Line("/// <summary>Waits until no signal or activity end is queued, no step runs, and every doActivity of an exited state has unwound.</summary>");
+    writer.Line("/// <returns>A task that completes when the pump is idle.</returns>");
+    writer.Line($"public {TaskType} WhenIdleAsync() => PumpMailbox.WhenIdleAsync();");
+    writer.Blank();
+
+    writer.Line($"private {MailboxType} PumpMailbox");
+    writer.Open();
+    writer.Line("get");
+    writer.Open();
+    writer.Line($"{MailboxType}? mailbox = global::System.Threading.Volatile.Read(ref Mailbox);");
+    writer.Line("if (mailbox is null)");
+    writer.Open();
+    writer.Line($"global::System.Threading.Interlocked.CompareExchange(ref Mailbox, new {MailboxType}(MachineName, ProcessPumpItem), null);");
+    writer.Line("mailbox = Mailbox!;");
+    writer.Close();
+    writer.Blank();
+    writer.Line("return mailbox;");
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+
+    writer.Line("// One item from the pump: a host signal joins the run-to-completion pool; an activity end is its own step.");
+    writer.Line($"private void ProcessPumpItem({SignalType} item, bool isActivityEnd)");
+    writer.Open();
+    writer.Line("try");
+    writer.Open();
+    writer.Line("if (isActivityEnd)");
+    writer.Open();
+    writer.Line("StepActivityEnd(item);");
+    writer.Close();
+    writer.Line("else");
+    writer.Open();
+    writer.Line(model.HasDeferrals ? "EventPool.AddLast(item);" : "EventPool.Enqueue(item);");
+    writer.Close();
+    writer.Blank();
+    writer.Line("DispatchEventPool();");
+    writer.Close();
+    writer.Line("catch");
+    writer.Open();
+    writer.Line("AbortStep();");
+    writer.Line("throw;");
+    writer.Close();
+    writer.Blank();
+    writer.Line("if (IsCompleted)");
+    writer.Open();
+    writer.Line("PumpMailbox.Complete();");
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+
+    writer.Line("// A doActivity end: dropped when its activation is not current, else one run-to-completion step.");
+    writer.Line($"private void StepActivityEnd({SignalType} end)");
+    writer.Open();
+    writer.Line("if (!IsCurrentActivation(end))");
+    writer.Open();
+    writer.Line("global::System.Threading.Interlocked.Increment(ref DroppedActivityEndCount);");
+    writer.Line("return;");
+    writer.Close();
+    writer.Blank();
+    if (model.HasDeferrals)
+    {
+      writer.Line($"{state} before = State;");
+    }
+
+    if (model.HasInvariants)
+    {
+      writer.Line("StepViolations.Clear();");
+    }
+
+    writer.Line("SettleStepStart();");
+    writer.Line($"{OutcomeType} outcome;");
+    writer.Line("if (IsCurrentActivation(end))");
+    writer.Open();
+    writer.Line("outcome = DispatchActivityEnd(end);");
+    writer.Close();
+    writer.Line("else");
+    writer.Open();
+    writer.Line("// A start-of-step violation transition left the state: the end is stale now.");
+    writer.Line("global::System.Threading.Interlocked.Increment(ref DroppedActivityEndCount);");
+    writer.Line($"outcome = {OutcomeType}.Discarded;");
+    writer.Close();
+    writer.Blank();
+    writer.Line("SettleStepEnd();");
+    writer.Line("NotifyStep(end, outcome);");
+    if (model.HasDeferrals)
+    {
+      writer.Line("if (State != before && DeferredPool.Count > 0)");
+      writer.Open();
+      writer.Line("IsReleasePending = true;");
+      writer.Close();
+    }
+
+    writer.Close();
+    writer.Blank();
+
+    writer.Line($"private bool IsCurrentActivation({SignalType} end) => end switch");
+    writer.Open();
+    writer.Line($"{Completed} completed => completed.Activation != 0 && ActivationOf(completed.State) == completed.Activation,");
+    writer.Line($"{Faulted} faulted => faulted.Activation != 0 && ActivationOf(faulted.State) == faulted.Activation,");
+    writer.Line("_ => false,");
+    writer.Close(";");
+    writer.Blank();
+
+    writer.Line("private long ActivationOf(string state) => state switch");
+    writer.Open();
+    foreach (StateModel s in doStates)
+    {
+      writer.Line($"\"{s.Name}\" => {s.Name}Activation,");
+    }
+
+    writer.Line("_ => 0,");
+    writer.Close(";");
+    writer.Blank();
+
+    bool hasCompletion(string name) => transitions.Any(transition => transition.IsCompletion && transition.Source == name);
+    writer.Line("// A current activity end: its completion runs the result behavior and generates the completion event");
+    writer.Line("// (UML 2.5.1 14.2.3.8.3); its fault is dispatched to the fault transitions.");
+    writer.Line($"private {OutcomeType} DispatchActivityEnd({SignalType} end)");
+    writer.Open();
+    writer.Line($"if (end is {Completed} completed)");
+    writer.Open();
+    writer.Line("switch (completed.State)");
+    writer.Open();
+    foreach (StateModel s in doStates)
+    {
+      DoActivityModel doActivity = s.DoActivity!;
+      writer.Line($"case \"{s.Name}\":");
+      writer.Indent();
+      writer.Line($"{s.Name}Activation = 0;");
+      if (doActivity.ResultTypeName is string resultType && doActivity.Result is ActivityModel result)
+      {
+        writer.Line($"{CallTarget(result, $"{s.Name}DoResult")}(MachineContext, ({resultType})completed.Result!);");
+      }
+
+      if (s.IsComposite)
+      {
+        writer.Line($"{s.Name}IsDoDone = true;");
+        string[] finals = states.Where(other => other.IsFinal && other.Parent == s.Name).Select(other => $"{state}.{other.Name}").ToArray();
+        if (hasCompletion(s.Name) && finals.Length > 0)
+        {
+          writer.Line($"if (State is {string.Join(" or ", finals)})");
+          writer.Open();
+          writer.Line($"CompletionPool.Enqueue({state}.{s.Name});");
+          writer.Close();
+        }
+      }
+      else if (hasCompletion(s.Name))
+      {
+        writer.Line($"CompletionPool.Enqueue({state}.{s.Name});");
+      }
+
+      writer.Line($"return {OutcomeType}.Taken;");
+      writer.Outdent();
+    }
+
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+    writer.Line($"if (end is {Faulted} faulted && TryStateOf(faulted.State, out {state} faultedState))");
+    writer.Open();
+    writer.Line("switch (faultedState)");
+    writer.Open();
+    foreach (StateModel s in doStates)
+    {
+      writer.Line($"case {state}.{s.Name}:");
+      writer.Indent();
+      writer.Line($"{s.Name}Activation = 0;");
+      writer.Line("break;");
+      writer.Outdent();
+    }
+
+    writer.Close();
+    writer.Blank();
+    if (model.HasFaults)
+    {
+      writer.Line("if (DispatchFault(faultedState, faulted))");
+      writer.Open();
+      writer.Line($"return {OutcomeType}.Taken;");
+      writer.Close();
+      writer.Blank();
+    }
+
+    writer.Line("throw new global::TimeWarp.Ramani.MachineDoActivityFaultedException(MachineName, faulted.State, faulted.Exception);");
+    writer.Close();
+    writer.Blank();
+    writer.Line($"return {OutcomeType}.Discarded;");
+    writer.Close();
+    writer.Blank();
+
+    if (model.HasFaults)
+    {
+      string[] faultSources = transitions.Where(static t => t.IsFault).Select(static t => t.Source).Distinct().ToArray();
+      TriggerModel faultTrigger = model.Triggers.ToArray()[transitions.First(static t => t.IsFault).TriggerId];
+      writer.Line("// A doActivity fault: the owning state's fault transitions, then its containers' (14.2.3.9.4 priority).");
+      writer.Line($"private bool DispatchFault({state} state, {Faulted} signal)");
+      writer.Open();
+      if (hierarchy is not null)
+      {
+        writer.Line($"for ({state}? level = state; level is {state} source; level = ParentOf(source))");
+        writer.Open();
+        writer.Line("switch (source)");
+      }
+      else
+      {
+        writer.Line("switch (state)");
+      }
+
+      writer.Open();
+      foreach (string source in faultSources)
+      {
+        writer.Line($"case {state}.{source}:");
+        writer.Indent();
+        writer.Line($"if ({FireName(source, faultTrigger)}(signal))");
+        writer.Open();
+        writer.Line("return true;");
+        writer.Close();
+        writer.Blank();
+        writer.Line("break;");
+        writer.Outdent();
+      }
+
+      writer.Close();
+      if (hierarchy is not null)
+      {
+        writer.Close();
+      }
+
+      writer.Blank();
+      writer.Line("return false;");
+      writer.Close();
+      writer.Blank();
+    }
+
+    writer.Line("// Restore: every restored state with a doActivity starts it again, outermost first, as the pump's consumer.");
+    writer.Line("private void ResumeActivities()");
+    writer.Open();
+    writer.Line("PumpMailbox.RunExclusive(() =>");
+    writer.Open();
+    foreach (StateModel s in doStates)
+    {
+      writer.Line($"if (IsActive({state}.{s.Name}))");
+      writer.Open();
+      writer.Line($"Start{s.Name}Activity();");
+      writer.Close();
+    }
+
+    writer.Close(");");
+    writer.Close();
+    writer.Blank();
+
+    foreach (StateModel s in doStates)
+    {
+      DoActivityModel doActivity = s.DoActivity!;
+      string name = SymbolDisplay.FormatLiteral(s.Name, quote: true);
+      writer.Line($"private void Start{s.Name}Activity()");
+      writer.Open();
+      writer.Line("long activation = ++LastActivation;");
+      writer.Line($"{s.Name}Activation = activation;");
+      if (s.IsComposite)
+      {
+        writer.Line($"{s.Name}IsDoDone = false;");
+      }
+
+      writer.Line("global::System.Threading.CancellationTokenSource cancellation = global::System.Threading.CancellationTokenSource.CreateLinkedTokenSource(HostCancellation);");
+      writer.Line($"{s.Name}Cancellation = cancellation;");
+      writer.Line($"{context} context = MachineContext;");
+      writer.Line($"{CancellationTokenType} token = cancellation.Token;");
+      writer.Line($"{s.Name}Activity = {TaskType}.Run(() => Run{s.Name}Activity(context, activation, token));");
+      writer.Close();
+      writer.Blank();
+
+      writer.Line($"// Runs on the thread pool, beside the state; it only posts to the pump (never runs a transition here).");
+      writer.Line($"private async {TaskType} Run{s.Name}Activity({context} context, long activation, {CancellationTokenType} cancellationToken)");
+      writer.Open();
+      writer.Line("try");
+      writer.Open();
+      string call = $"{CallTarget(doActivity.Activity, $"{s.Name}DoActivity")}(context, cancellationToken)";
+      if (doActivity.ResultTypeName is string resultType)
+      {
+        writer.Line($"{resultType} result = await {call}.ConfigureAwait(false);");
+        writer.Line($"PumpMailbox.PostActivityEnd(new {Completed}({name}, activation, result));");
+      }
+      else
+      {
+        writer.Line($"await {call}.ConfigureAwait(false);");
+        writer.Line($"PumpMailbox.PostActivityEnd(new {Completed}({name}, activation, null));");
+      }
+
+      writer.Close();
+      writer.Line("catch (global::System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)");
+      writer.Open();
+      writer.Line("// Aborted by exit or by the host: not a fault, and the state does not complete (14.2.3.4.6).");
+      writer.Close();
+      writer.Line("catch (global::System.Exception exception)");
+      writer.Open();
+      writer.Line($"PumpMailbox.PostActivityEnd(new {Faulted}({name}, activation, exception));");
+      writer.Close();
+      writer.Close();
+      writer.Blank();
+
+      writer.Line($"private void Abort{s.Name}Activity()");
+      writer.Open();
+      writer.Line($"{s.Name}Activation = 0;");
+      writer.Line($"{TaskType}? activity = {s.Name}Activity;");
+      writer.Line($"{s.Name}Activity = null;");
+      writer.Line("if (activity is not null)");
+      writer.Open();
+      writer.Line("PumpMailbox.TrackUnwinding(activity);");
+      writer.Close();
+      writer.Blank();
+      writer.Line($"if ({s.Name}Cancellation is global::System.Threading.CancellationTokenSource cancellation)");
+      writer.Open();
+      writer.Line($"{s.Name}Cancellation = null;");
+      writer.Line("// Callbacks run off the pump. The source is disposed only after the activity has unwound: its");
+      writer.Line("// catch filter reads the token, and a disposed source would turn an own-cancel into a fault.");
+      writer.Line($"{TaskType} cancelled = cancellation.CancelAsync();");
+      writer.Line($"{TaskType} unwound = activity is null ? cancelled : {TaskType}.WhenAll(cancelled, activity);");
+      writer.Line("_ = unwound.ContinueWith(static (_, source) => ((global::System.Threading.CancellationTokenSource)source!).Dispose(), cancellation, global::System.Threading.Tasks.TaskScheduler.Default);");
+      writer.Close();
+      writer.Close();
+      writer.Blank();
+    }
+  }
+}

@@ -1,10 +1,5 @@
 {
   "files": {
-    "source/timewarp-ramani-generators/emitters/machine-emitter.cs": 3845,
-    "source/timewarp-ramani-generators/emitters/machine-emitter.orthogonal.cs": 1651,
-    "source/timewarp-ramani-generators/emitters/mermaid-emitter.cs": 559,
-    "source/timewarp-ramani-generators/interpreter/machine-interpreter.cs": 2706,
-    "source/timewarp-ramani-generators/ramani-generator.cs": 538,
     "source/timewarp-ramani-pele/statement-writer.cs": 669,
     "source/timewarp-ramani/state-builder.cs": 801,
     "source/timewarp-ramani/state-machine-builder.cs": 886,
