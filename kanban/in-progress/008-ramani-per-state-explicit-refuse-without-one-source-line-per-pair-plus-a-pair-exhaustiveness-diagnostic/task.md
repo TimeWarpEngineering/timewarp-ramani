@@ -233,3 +233,4 @@ which is committed on the task branch.
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 068
 - Rewritten: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), design review with Steve
 - Implemented: implement oracle (ganda task work, 2026-11-07)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 676ab69b-3ac8-4ef4-9ff1-4ae339f13a08, max-turns 500, Done — 2026-11-06T18:01:04Z
