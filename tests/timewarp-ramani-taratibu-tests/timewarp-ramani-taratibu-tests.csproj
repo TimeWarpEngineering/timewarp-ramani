@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 060-005: tests for the TimeWarp.Ramani.Taratibu journal adapter.
+       TimeWarp.Taratibu is a package, and only this test project needs it. Other test
+       projects do not take the reference (taratibu's tests/Directory.Build.props added
+       a Taratibu project reference unless ReferenceTaratibu was false). The generator
+       is an analyzer so example chains compile. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+    <PackageReference Include="TimeWarp.Taratibu" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani/timewarp-ramani.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-taratibu/timewarp-ramani-taratibu.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

@@ -24,7 +24,7 @@
 // registrations below (NURU050 names any that are missing).
 #endregion
 
-// TimeWarp.Pele restores from the private github-timewarp source (nuget.config).
+// TimeWarp.Pele and TimeWarp.Taratibu restore from the private github-timewarp source (nuget.config).
 // When NuGetPackageSourceCredentials_github-timewarp is unset, fill it from `gh auth token`.
 // Nested dotnet processes inherit it. The token is never printed.
 await GitHubPackagesRestore.PrepareAsync();

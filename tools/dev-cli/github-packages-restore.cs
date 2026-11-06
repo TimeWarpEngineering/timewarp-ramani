@@ -2,7 +2,7 @@
 // Fills the GitHub Packages restore credential before any dev command runs.
 #endregion
 #region Design
-// TimeWarp.Pele is private and restores only from the github-timewarp source in nuget.config.
+// TimeWarp.Pele and TimeWarp.Taratibu are private and restore only from the github-timewarp source in nuget.config.
 // NuGet reads NuGetPackageSourceCredentials_github-timewarp for that source.
 // PrepareAsync copies `gh auth token` into that variable only when it is unset, so CI's value
 // (from GITHUB_TOKEN) wins. Nested dotnet processes inherit it. The token is never printed.
