@@ -405,7 +405,7 @@ FodyWeavers.xsd
 
 # VS Code files for those working on multiple tools
 .vscode/*
-!.vscode/settings.json
+# .vscode/settings.json stays local: Peacock rewrites it per window (task 010, taratibu 065)
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
