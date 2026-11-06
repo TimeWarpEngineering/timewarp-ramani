@@ -6,15 +6,16 @@
 **Plan / brief:** UML 2.5.1 operations with named C# preconditions and postconditions, validator rules, a generated opt-in contract guard, a Pele operations compartment, and `JournalEntry.Post()` exercised on the task 003 object-model fixtures.
 **Effort:** 3
 **Reviewer roster:** general
-**Session IDs:** grok `01a1b123-b601-7d33-ac78-b1ed39605f8b` (review round 1). Implementer session is on `task.md`.
+**Session IDs:** grok `01a1b123-b601-7d33-ac78-b1ed39605f8b` (review round 1). Round 2: grok `01a1b131-9b17-7d41-ae7f-07fa1dc6144f` (2026-11-06), roster general, effort 2. Implementer session is on `task.md`.
+**Round 2 diff scope:** `3ea69dc..5d1ad9f` (M1 and M2 fix). Prior rounds stay closed.
 
 ## Budget (by-diff)
 
-- Lines changed: 2910
-- Effort: 3
+- Lines changed: 224
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
