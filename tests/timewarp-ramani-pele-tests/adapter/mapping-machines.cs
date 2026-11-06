@@ -1,0 +1,83 @@
+#region Purpose
+// Machines for the adapter's mapping tests (064-009): awkward names and text, and the UML rows the example
+// machines do not reach (shallow history, local transition, junction). The same chains as 063-001's Odd and
+// Nest Mermaid tests, so the ids can be compared with odd-names-machine.verified.mmd and
+// nest-keyword-machine.verified.mmd.
+#endregion
+#region Design
+// Partial classes with a static Definition(), like the 060 examples, so the generator (an analyzer in this
+// project) accepts the chains. They are drawn from the run-time definition only.
+#endregion
+
+namespace RamaniPeleTests.Machines;
+
+public enum Odd { State, Note, end, Écoute, Run_start, Class, Done }
+
+public sealed record Go(string Text) : ISignal;
+
+public sealed record Stop : ISignal;
+
+public sealed class OddCtx { public string Last { get; set; } = ""; public int N { get; set; } }
+
+public sealed partial class OddMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<Odd, OddCtx>("odd \"name\" #1: {x}")
+      .Initial(Odd.State)
+      .State(Odd.State)
+        .Entry(OddBehaviors.Remember)
+        .On<Go>().When(OddBehaviors.HasText).GoTo(Odd.Note).Effect(OddBehaviors.Count).Done()
+        .On<Go>().Else().GoToJunction("j \"q\" #: {}").Done()
+        .Done()
+      .State(Odd.Note).On<Stop>().GoTo(Odd.end).Done().Done()
+      .State(Odd.end).On<Stop>().GoTo(Odd.Écoute).Done().Done()
+      .State(Odd.Écoute).On<Stop>().GoTo(Odd.Done).Done().Done()
+      .State(Odd.Run_start).On<Stop>().GoTo(Odd.Done).Done().Done()
+      .State(Odd.Class).On<Stop>().Internal().Effect(static (ctx, _) => ctx.N--).Done().Done()
+      .Junction("j \"q\" #: {}")
+        .When(OddBehaviors.Many, Odd.Run_start)
+        .Else(Odd.Class)
+        .Done()
+      .Final(Odd.Done)
+      .Build();
+}
+
+public static class OddBehaviors
+{
+  public static void Remember(OddCtx ctx) => ctx.Last = "remembered";
+
+  public static bool HasText(OddCtx ctx, Go go) => go.Text.Length > 0;
+
+  public static void Count(OddCtx ctx, Go go) => ctx.N++;
+
+  public static bool Many(OddCtx ctx, ISignal signal) => ctx.N > 1;
+}
+
+public enum Nest { Style, Leaf, Other, Away }
+
+public sealed record Enter : ISignal;
+
+public sealed record Back : ISignal;
+
+public sealed class NestCtx { public int N { get; set; } }
+
+public sealed partial class NestMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<Nest, NestCtx>("nest")
+      .Initial(Nest.Style)
+      .State(Nest.Style, s => s
+        .Initial(Nest.Leaf)
+        .History(HistoryKind.Shallow, @default: Nest.Leaf)
+        .Entry(static ctx => ctx.N++)
+        .Exit(static ctx => ctx.N--)
+        .On<Enter>().GoToLocal(Nest.Other).Done()
+        .On<Back>().GoTo(Nest.Away).Done()
+        .State(Nest.Leaf, l => l
+          .Entry(static ctx => ctx.N += 2)
+          .On<Back>().Internal().Done())
+        .State(Nest.Other, static _ => { }))
+      .State(Nest.Away, a => a
+        .On<Enter>().GoToHistory(Nest.Style).Done())
+      .Build();
+}

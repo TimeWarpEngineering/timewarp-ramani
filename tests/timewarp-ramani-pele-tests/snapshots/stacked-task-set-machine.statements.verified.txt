@@ -1,0 +1,32 @@
+[*] --> Walking
+state Walking <default> "Walking"
+state Walking <default> "«submachine» TaskWorkMachine"
+state Walking <default> "entry / …"
+state Walking <default> "via entry claim"
+state Walking <default> "via entry resume […]"
+state Summarizing <default> "Summarizing"
+state Summarizing <default> "entry / …"
+state OpeningMasterPr <default> "OpeningMasterPr"
+state OpeningMasterPr <default> "entry / …"
+state AwaitingMasterMerge <default> "AwaitingMasterMerge"
+state Cascading <default> "Cascading"
+state Stopped <default> "Stopped"
+state Done <default> "Done"
+Walking --> Walking : via exit done […] / …
+Walking --> Summarizing : via exit done [else] / …
+Walking --> Walking : via exit parked […] / …
+Walking --> Summarizing : via exit parked [else] / …
+Walking --> Walking : via exit blocked […] / …
+Walking --> Summarizing : via exit blocked [else] / …
+Walking --> Stopped : via exit failed […]
+Walking --> Walking : via exit failed […] / …
+Walking --> Summarizing : via exit failed [else] / …
+Summarizing --> Stopped : […]
+Summarizing --> OpeningMasterPr : [else]
+OpeningMasterPr --> AwaitingMasterMerge
+AwaitingMasterMerge --> Cascading : MasterMerged
+Cascading --> Done : / …
+classDef final stroke-width:3px
+class Stopped,Done final
+classDef submachine stroke-dasharray:6 3
+class Walking submachine

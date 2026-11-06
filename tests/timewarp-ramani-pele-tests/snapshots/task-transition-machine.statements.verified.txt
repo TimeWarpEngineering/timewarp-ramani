@@ -1,0 +1,64 @@
+[*] --> Backlog
+state Backlog <default> "Backlog"
+state ToDo <default> "ToDo"
+state Claimed <default> "Claimed"
+state Claimed <default> "Claim / …"
+state InProgress <default> "InProgress"
+state InProgress <default> "entry / …"
+state InProgress <default> "MoveDone [else] / …"
+state InProgress <default> "HumanMerge / …"
+state InProgress <default> "Merge / …"
+state InProgress <default> "Claim / …"
+state InProgress <default> "StackCascade / …"
+state InProgress <default> "ObservePr [else]"
+state PrOpen <default> "PrOpen"
+state PrOpen <default> "OpenPr"
+state PrOpen <default> "HumanMerge / …"
+state PrOpen <default> "Claim / …"
+state PrOpen <default> "MoveDone / …"
+state PrOpen <default> "Archive / …"
+state PrOpen <default> "StackCascade / …"
+state PrOpen <default> "Abandon / …"
+state Merged <default> "Merged"
+state Merged <default> "Merge"
+state Merged <default> "Claim / …"
+state Merged <default> "Archive / …"
+state Merged <default> "Abandon / …"
+state Done <default> "Done"
+state Done <default> "entry / …"
+state Done <default> "MoveDone […]"
+state Done <default> "Claim / …"
+state Collected <default> "Collected"
+state Collected <default> "entry / …"
+state Collected <default> "Claim / …"
+state Archived <default> "Archived"
+state Archived <default> "Archive"
+state Archived <default> "Claim / …"
+state PrPhase <choice>
+Backlog --> ToDo : MoveToDo
+Backlog --> Claimed : Claim
+Backlog --> InProgress : MoveInProgress / …
+Backlog --> Archived : Archive
+ToDo --> Backlog : MoveBacklog
+ToDo --> Claimed : Claim
+ToDo --> InProgress : MoveInProgress / …
+ToDo --> Archived : Archive
+Claimed --> Backlog : MoveBacklog
+Claimed --> ToDo : MoveToDo
+Claimed --> InProgress : MoveInProgress
+Claimed --> Archived : Archive
+InProgress --> Done : MoveDone […]
+InProgress --> Archived : Abandon […]
+InProgress --> PrOpen : OpenPr
+InProgress --> PrPhase : ObservePr […] / …
+InProgress --> Archived : Archive
+PrOpen --> Merged : Merge
+PrOpen --> InProgress : MoveInProgress
+Merged --> Done : MoveDone […]
+Merged --> Done : StackCascade […]
+Done --> InProgress : MoveInProgress
+Done --> Collected : Collect
+Done --> Archived : Archive
+Collected --> Archived : Archive
+PrPhase --> PrOpen : […]
+PrPhase --> Merged : [else]

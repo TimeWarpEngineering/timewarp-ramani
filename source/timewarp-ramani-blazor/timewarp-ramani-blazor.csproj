@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- Blazor component that draws a Ramani machine with the C# Pele port (task 064-009). Works on Server,
+       prerender and WebAssembly: the default text measurer is Pele's Arial table, no JS interop. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>TimeWarp.Ramani.Blazor</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Blazor</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Blazor component that draws a Ramani state machine as a UML state diagram with TimeWarp.Pele; no JS interop, AOT-compatible</Description>
+    <PackageTags>timewarp;ramani;pele;blazor;state-machine;uml;svg;diagram;aot</PackageTags>
+
+    <!-- AOT Compatibility -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(RepositoryRoot)third-party-notices.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,52 @@
+[*] --> Reviewing
+state Reviewing <default> "Reviewing" {
+  [*] --> ReviewRound
+  state Reviewing_H <default> "H&#42;"
+  state ReviewRound <default> "ReviewRound" {
+    [*] --> Launch
+    state Launch <default> "Launch"
+    state Launch <default> "entry / ReviewActions.LaunchReview"
+    state Launch <default> "exit / …"
+    state Classify <default> "Classify"
+    state Classify <default> "entry / …"
+    state Classify <default> "exit / …"
+  }
+  note right of ReviewRound : entry / … | exit / ReviewActions.NoteRoundLeft
+  state FixPass <default> "FixPass" {
+    [*] --> FixLaunch
+    state FixLaunch <default> "FixLaunch"
+    state FixLaunch <default> "entry / ReviewActions.LaunchFix"
+    state FixLaunch <default> "exit / …"
+    state Land <default> "Land"
+    state Land <default> "entry / …"
+    state Land <default> "exit / …"
+  }
+  note right of FixPass : entry / … | exit / …
+}
+note right of Reviewing : entry / … | exit / …
+state ParkedExhausted <default> "ParkedExhausted"
+state ParkedExhausted <default> "entry / …"
+state ParkedExhausted <default> "exit / …"
+state ParkedTerminal <default> "ParkedTerminal"
+state ParkedTerminal <default> "entry / …"
+state ParkedTerminal <default> "exit / …"
+state ParkedFixBlocked <default> "ParkedFixBlocked"
+state ParkedFixBlocked <default> "entry / …"
+state ParkedFixBlocked <default> "exit / …"
+state Continuing <default> "Continuing"
+Launch --> Classify : ReviewReturned / ReviewActions.RecordReview
+Classify --> Continuing : Evaluate [ReviewGuards.ReviewDone] / ReviewActions.CloseDone
+Classify --> FixPass : Evaluate [ReviewGuards.FixPassLeft] / ReviewActions.CloseForFix
+Classify --> ParkedExhausted : Evaluate [ReviewGuards.Exhausted] / ReviewActions.CloseExhausted
+Classify --> ParkedTerminal : Evaluate [else] / ReviewActions.CloseIfMerged
+FixLaunch --> ParkedFixBlocked : FixReturned [ReviewGuards.FixBlocked]
+FixLaunch --> Land : FixReturned [else] / ReviewActions.JournalFixDone
+Land --> ReviewRound : Landed / …
+ParkedExhausted --> Reviewing_H : Resume
+ParkedTerminal --> Launch : Resume / ReviewActions.MovePastClosed
+ParkedFixBlocked --> FixLaunch : Resume
+Reviewing_H --> Classify
+classDef final stroke-width:3px
+class Continuing final
+classDef history font-weight:bold
+class Reviewing_H history

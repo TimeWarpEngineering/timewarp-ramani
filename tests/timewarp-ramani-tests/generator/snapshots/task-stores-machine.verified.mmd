@@ -1,0 +1,73 @@
+---
+title: "task-stores"
+---
+stateDiagram-v2
+  [*] --> Task
+  state "Task" as Task {
+    %% region board
+    [*] --> NoPath
+    state "NoPath" as NoPath
+    state "OnePath" as OnePath {
+      [*] --> Backlog
+      state "Backlog" as Backlog
+      state "ToDo" as ToDo
+      state "InProgress" as InProgress
+      state "Done" as Done
+      state "Archived" as Archived
+    }
+    state "MultiPath" as MultiPath
+    MultiPath : KanbanPathAdded / x.Add(e.Folder)
+    MultiPath : KanbanPathRemoved [x.RemainingAfter(e).Length #gt; 1] / x.Remove(e.Folder)
+    --
+    %% region claim
+    [*] --> Unclaimed
+    state "Unclaimed" as Unclaimed
+    state "Claimed" as Claimed
+    --
+    %% region worktree-pr
+    [*] --> NoWorktree
+    state "NoWorktree" as NoWorktree
+    state "WorktreeOnly" as WorktreeOnly
+    state "PrAbsent" as PrAbsent
+    state "PrOpen" as PrOpen
+    state "PrMergedDefault" as PrMergedDefault
+    state "PrMergedElsewhere" as PrMergedElsewhere
+    PrMergedElsewhere : FeatureChainProven / x.MergeProven = true
+    state "PrClosed" as PrClosed
+    state "PrUnread" as PrUnread
+  }
+  NoPath --> Backlog : KanbanPathAdded [e.Folder == Folders.Backlog] / x.Add(e.Folder)
+  NoPath --> ToDo : KanbanPathAdded [e.Folder == Folders.ToDo] / x.Add(e.Folder)
+  NoPath --> InProgress : KanbanPathAdded [e.Folder == Folders.InProgress] / x.Add(e.Folder)
+  NoPath --> Done : KanbanPathAdded [e.Folder == Folders.Done] / x.Add(e.Folder)
+  NoPath --> Archived : KanbanPathAdded [e.Folder == Folders.Archived] / x.Add(e.Folder)
+  OnePath --> Backlog : KanbanMoved [e.To == Folders.Backlog] / x.MoveTo(e.To)
+  OnePath --> ToDo : KanbanMoved [e.To == Folders.ToDo] / x.MoveTo(e.To)
+  OnePath --> InProgress : KanbanMoved [e.To == Folders.InProgress] / x.MoveTo(e.To)
+  OnePath --> Done : KanbanMoved [e.To == Folders.Done] / x.MoveTo(e.To)
+  OnePath --> Archived : KanbanMoved [e.To == Folders.Archived] / x.MoveTo(e.To)
+  OnePath --> MultiPath : KanbanPathAdded [!x.HasFolder(e.Folder)] / x.Add(e.Folder)
+  OnePath --> NoPath : KanbanPathRemoved [x.RemainingAfter(e).Length == 0] / x.Remove(e.Folder)
+  MultiPath --> Backlog : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.Backlog]] / x.Remove(e.Folder)
+  MultiPath --> ToDo : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.ToDo]] / x.Remove(e.Folder)
+  MultiPath --> InProgress : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.InProgress]] / x.Remove(e.Folder)
+  MultiPath --> Done : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.Done]] / x.Remove(e.Folder)
+  MultiPath --> Archived : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.Archived]] / x.Remove(e.Folder)
+  Unclaimed --> Claimed : ClaimTaken
+  Claimed --> Unclaimed : ClaimReleased
+  NoWorktree --> WorktreeOnly : WorktreeCut
+  NoWorktree --> PrUnread : PrReadFailed
+  WorktreeOnly --> NoWorktree : WorktreeRemoved
+  WorktreeOnly --> PrOpen : PrOpened
+  WorktreeOnly --> PrUnread : PrReadFailed
+  PrAbsent --> PrOpen : PrOpened
+  PrAbsent --> NoWorktree : WorktreeRemoved
+  PrOpen --> PrMergedDefault : PrMerged [e.Base == x.DefaultBranch]
+  PrOpen --> PrMergedElsewhere : PrMerged [else] / x.MergeProven = e.Proven
+  PrOpen --> PrClosed : PrClosedUnmerged
+  PrOpen --> NoWorktree : WorktreeRemoved
+  PrMergedDefault --> NoWorktree : WorktreeRemoved
+  PrMergedElsewhere --> NoWorktree : WorktreeRemoved
+  PrClosed --> PrOpen : PrOpened
+  PrClosed --> NoWorktree : WorktreeRemoved
+  PrUnread --> PrAbsent : PrReadOk

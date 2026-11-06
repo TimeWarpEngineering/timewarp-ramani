@@ -1,0 +1,65 @@
+---
+title: "task-work-review"
+---
+stateDiagram-v2
+  [*] --> Reviewing
+  state "Reviewing" as Reviewing {
+    [*] --> ReviewRound
+    state "H*" as Reviewing_H
+    state "ReviewRound" as ReviewRound {
+      [*] --> Launch
+      state "Launch" as Launch
+      Launch : entry / ReviewActions.LaunchReview
+      Launch : exit / ctx.Log.Add("exit Launch")
+      state "Classify" as Classify
+      Classify : entry / ctx.Log.Add("entry Classify")
+      Classify : exit / ctx.Log.Add("exit Classify")
+    }
+    note right of ReviewRound
+      entry / ctx.Log.Add("entry ReviewRound")
+      exit / ReviewActions.NoteRoundLeft
+    end note
+    state "FixPass" as FixPass {
+      [*] --> FixLaunch
+      state "FixLaunch" as FixLaunch
+      FixLaunch : entry / ReviewActions.LaunchFix
+      FixLaunch : exit / ctx.Log.Add("exit FixLaunch")
+      state "Land" as Land
+      Land : entry / ctx.Log.Add("entry Land")
+      Land : exit / ctx.Log.Add("exit Land")
+    }
+    note right of FixPass
+      entry / ctx.Log.Add("entry FixPass")
+      exit / ctx.Log.Add("exit FixPass")
+    end note
+  }
+  note right of Reviewing
+    entry / ctx.Log.Add("entry Reviewing")
+    exit / ctx.Log.Add("exit Reviewing")
+  end note
+  state "ParkedExhausted" as ParkedExhausted
+  ParkedExhausted : entry / ctx.Log.Add("entry ParkedExhausted#58; RecordBlocked")
+  ParkedExhausted : exit / ctx.Log.Add("exit ParkedExhausted")
+  state "ParkedTerminal" as ParkedTerminal
+  ParkedTerminal : entry / ctx.Log.Add("entry ParkedTerminal#58; RecordBlocked")
+  ParkedTerminal : exit / ctx.Log.Add("exit ParkedTerminal")
+  state "ParkedFixBlocked" as ParkedFixBlocked
+  ParkedFixBlocked : entry / ctx.Log.Add("entry ParkedFixBlocked#58; RecordBlocked")
+  ParkedFixBlocked : exit / ctx.Log.Add("exit ParkedFixBlocked")
+  state "Continuing" as Continuing
+  Launch --> Classify : ReviewReturned / ReviewActions.RecordReview
+  Classify --> Continuing : Evaluate [ReviewGuards.ReviewDone] / ReviewActions.CloseDone
+  Classify --> FixPass : Evaluate [ReviewGuards.FixPassLeft] / ReviewActions.CloseForFix
+  Classify --> ParkedExhausted : Evaluate [ReviewGuards.Exhausted] / ReviewActions.CloseExhausted
+  Classify --> ParkedTerminal : Evaluate [else] / ReviewActions.CloseIfMerged
+  FixLaunch --> ParkedFixBlocked : FixReturned [ReviewGuards.FixBlocked]
+  FixLaunch --> Land : FixReturned [else] / ReviewActions.JournalFixDone
+  Land --> ReviewRound : Landed / ctx.Round++
+  ParkedExhausted --> Reviewing_H : Resume
+  ParkedTerminal --> Launch : Resume / ReviewActions.MovePastClosed
+  ParkedFixBlocked --> FixLaunch : Resume
+  Reviewing_H --> Classify
+  classDef final stroke-width:3px
+  class Continuing final
+  classDef history font-weight:bold
+  class Reviewing_H history

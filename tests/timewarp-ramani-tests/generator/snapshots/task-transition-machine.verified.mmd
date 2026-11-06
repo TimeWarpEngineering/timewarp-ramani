@@ -1,0 +1,68 @@
+---
+title: "task-transition"
+---
+stateDiagram-v2
+  [*] --> Backlog
+  state "Backlog" as Backlog
+  state "ToDo" as ToDo
+  state "Claimed" as Claimed
+  Claimed : Claim / ctx.Write("write claim")
+  state "InProgress" as InProgress
+  InProgress : entry / ctx.Write("write in-progress column")
+  InProgress : MoveDone [else] / ctx.Refuse(TaskRefusals.FinishNeedsMergeProof, TaskRefusals.MergeThenDone)
+  InProgress : HumanMerge / ctx.Write("park for human merge")
+  InProgress : Merge / ctx.Write("stacked child merged into feature branch")
+  InProgress : Claim / ctx.Write("write claim")
+  InProgress : StackCascade / ctx.Refuse(TaskRefusals.CascadeWaitsForFeature, TaskRefusals.None)
+  InProgress : ObservePr [else]
+  state "PrOpen" as PrOpen
+  PrOpen : OpenPr
+  PrOpen : HumanMerge / ctx.Write("park for human merge")
+  PrOpen : Claim / ctx.Write("write claim")
+  PrOpen : MoveDone / ctx.Refuse(TaskRefusals.OpenPrNotDone, TaskRefusals.MergeThenDone)
+  PrOpen : Archive / ctx.Refuse(TaskRefusals.OpenPrNotParked, TaskRefusals.CloseThenAbandon)
+  PrOpen : StackCascade / ctx.Refuse(TaskRefusals.CascadeWaitsForFeature, TaskRefusals.None)
+  PrOpen : Abandon / ctx.Refuse(TaskRefusals.AbandonWaitsForClose, TaskRefusals.CloseThenAbandon)
+  state "Merged" as Merged
+  Merged : Merge
+  Merged : Claim / ctx.Write("write claim")
+  Merged : Archive / ctx.Refuse(TaskRefusals.MergedGoesToDone, TaskRefusals.KanbanDone)
+  Merged : Abandon / ctx.Refuse(TaskRefusals.MergedGoesToDone, TaskRefusals.KanbanDone)
+  state "Done" as Done
+  Done : entry / ctx.Write("write done column")
+  Done : MoveDone [done.MergedToDefault]
+  Done : Claim / ctx.Refuse(TaskRefusals.DoneIsNotClaimed, TaskRefusals.MoveInProgress)
+  state "Collected" as Collected
+  Collected : entry / ctx.Write("release claim and remove worktree")
+  Collected : Claim / ctx.Refuse(TaskRefusals.ClosedIsNotClaimed, TaskRefusals.None)
+  state "Archived" as Archived
+  Archived : Archive
+  Archived : Claim / ctx.Refuse(TaskRefusals.ClosedIsNotClaimed, TaskRefusals.None)
+  state PrPhase <<choice>>
+  Backlog --> ToDo : MoveToDo
+  Backlog --> Claimed : Claim
+  Backlog --> InProgress : MoveInProgress / ctx.Write("write claim")
+  Backlog --> Archived : Archive
+  ToDo --> Backlog : MoveBacklog
+  ToDo --> Claimed : Claim
+  ToDo --> InProgress : MoveInProgress / ctx.Write("write claim")
+  ToDo --> Archived : Archive
+  Claimed --> Backlog : MoveBacklog
+  Claimed --> ToDo : MoveToDo
+  Claimed --> InProgress : MoveInProgress
+  Claimed --> Archived : Archive
+  InProgress --> Done : MoveDone [done.MergedToDefault]
+  InProgress --> Archived : Abandon [abandon.Pr == PrState.ClosedUnmerged]
+  InProgress --> PrOpen : OpenPr
+  InProgress --> PrPhase : ObservePr [observed.Pr is PrState.Open or PrState.MergedToDefault] / ctx.PullRequest = observed.Pr
+  InProgress --> Archived : Archive
+  PrOpen --> Merged : Merge
+  PrOpen --> InProgress : MoveInProgress
+  Merged --> Done : MoveDone [done.MergedToDefault]
+  Merged --> Done : StackCascade [cascade.FeatureChainMerged]
+  Done --> InProgress : MoveInProgress
+  Done --> Collected : Collect
+  Done --> Archived : Archive
+  Collected --> Archived : Archive
+  PrPhase --> PrOpen : [ctx.PullRequest == PrState.Open]
+  PrPhase --> Merged : [else]

@@ -1,0 +1,66 @@
+[*] --> Task
+state Task <default> "Task" {
+  [*] --> NoPath
+  state NoPath <default> "NoPath"
+  state OnePath <default> "OnePath" {
+    [*] --> Backlog
+    state Backlog <default> "Backlog"
+    state ToDo <default> "ToDo"
+    state InProgress <default> "InProgress"
+    state Done <default> "Done"
+    state Archived <default> "Archived"
+  }
+  state MultiPath <default> "MultiPath"
+  state MultiPath <default> "KanbanPathAdded / …"
+  state MultiPath <default> "KanbanPathRemoved […] / …"
+  state divider-id-1 <divider>
+  [*] --> Unclaimed
+  state Unclaimed <default> "Unclaimed"
+  state Claimed <default> "Claimed"
+  state divider-id-2 <divider>
+  [*] --> NoWorktree
+  state NoWorktree <default> "NoWorktree"
+  state WorktreeOnly <default> "WorktreeOnly"
+  state PrAbsent <default> "PrAbsent"
+  state PrOpen <default> "PrOpen"
+  state PrMergedDefault <default> "PrMergedDefault"
+  state PrMergedElsewhere <default> "PrMergedElsewhere"
+  state PrMergedElsewhere <default> "FeatureChainProven / …"
+  state PrClosed <default> "PrClosed"
+  state PrUnread <default> "PrUnread"
+}
+NoPath --> Backlog : KanbanPathAdded […] / …
+NoPath --> ToDo : KanbanPathAdded […] / …
+NoPath --> InProgress : KanbanPathAdded […] / …
+NoPath --> Done : KanbanPathAdded […] / …
+NoPath --> Archived : KanbanPathAdded […] / …
+OnePath --> Backlog : KanbanMoved […] / …
+OnePath --> ToDo : KanbanMoved […] / …
+OnePath --> InProgress : KanbanMoved […] / …
+OnePath --> Done : KanbanMoved […] / …
+OnePath --> Archived : KanbanMoved […] / …
+OnePath --> MultiPath : KanbanPathAdded […] / …
+OnePath --> NoPath : KanbanPathRemoved […] / …
+MultiPath --> Backlog : KanbanPathRemoved […] / …
+MultiPath --> ToDo : KanbanPathRemoved […] / …
+MultiPath --> InProgress : KanbanPathRemoved […] / …
+MultiPath --> Done : KanbanPathRemoved […] / …
+MultiPath --> Archived : KanbanPathRemoved […] / …
+Unclaimed --> Claimed : ClaimTaken
+Claimed --> Unclaimed : ClaimReleased
+NoWorktree --> WorktreeOnly : WorktreeCut
+NoWorktree --> PrUnread : PrReadFailed
+WorktreeOnly --> NoWorktree : WorktreeRemoved
+WorktreeOnly --> PrOpen : PrOpened
+WorktreeOnly --> PrUnread : PrReadFailed
+PrAbsent --> PrOpen : PrOpened
+PrAbsent --> NoWorktree : WorktreeRemoved
+PrOpen --> PrMergedDefault : PrMerged […]
+PrOpen --> PrMergedElsewhere : PrMerged [else] / …
+PrOpen --> PrClosed : PrClosedUnmerged
+PrOpen --> NoWorktree : WorktreeRemoved
+PrMergedDefault --> NoWorktree : WorktreeRemoved
+PrMergedElsewhere --> NoWorktree : WorktreeRemoved
+PrClosed --> PrOpen : PrOpened
+PrClosed --> NoWorktree : WorktreeRemoved
+PrUnread --> PrAbsent : PrReadOk

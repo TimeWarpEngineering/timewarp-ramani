@@ -1,0 +1,24 @@
+---
+title: "nest"
+---
+stateDiagram-v2
+  [*] --> Style_2
+  state "Style" as Style_2 {
+    [*] --> Leaf
+    state "H" as Style_H
+    state "Leaf" as Leaf
+    Leaf : entry / ctx.N += 2
+    Leaf : Back
+    state "Other" as Other
+  }
+  note right of Style_2
+    entry / ctx.N++
+    exit / ctx.N--
+  end note
+  state "Away" as Away
+  Style_2 --> Other : «local» Go
+  Style_2 --> Away : Back
+  Away --> Style_H : Go
+  Style_H --> Leaf
+  classDef history font-weight:bold
+  class Style_H history

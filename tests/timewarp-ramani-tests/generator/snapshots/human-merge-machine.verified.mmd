@@ -1,0 +1,36 @@
+---
+title: "human-merge"
+---
+stateDiagram-v2
+  [*] --> Working
+  state "Working" as Working
+  Working : MergeVerb / defer
+  state "AwaitingHumanMerge" as AwaitingHumanMerge
+  AwaitingHumanMerge : entry / MergeActions.RecordPark
+  AwaitingHumanMerge : inv ClaimWorktreeExists #123;ctx.ClaimWorktreeExists#125;
+  state "Merging" as Merging
+  Merging : entry / MergeActions.Merge
+  state "KanbanDone" as KanbanDone
+  KanbanDone : entry / ctx.Log.Add("MoveDone")
+  state "LandDone" as LandDone
+  LandDone : entry / ctx.Log.Add("LandKitchen")
+  state "Gc" as Gc
+  Gc : entry / MergeActions.Collect
+  state "Refused" as Refused
+  Refused : entry / ctx.Log.Add("ReportRefusal")
+  state "MergedElsewhereTail" as MergedElsewhereTail
+  MergedElsewhereTail : entry / ctx.Log.Add("merged elsewhere#58; no re-claim")
+  state "Finished" as Finished
+  Working --> AwaitingHumanMerge : WalkReachedGate [ctx.BranchPushed]
+  Working --> Refused : WalkReachedGate [else]
+  AwaitingHumanMerge --> MergedElsewhereTail : InvariantViolated [ctx.PrMerged]
+  AwaitingHumanMerge --> Refused : InvariantViolated [else]
+  AwaitingHumanMerge --> Merging : MergeVerb
+  Merging --> KanbanDone
+  KanbanDone --> LandDone
+  LandDone --> Gc
+  Gc --> Finished
+  Refused --> AwaitingHumanMerge : WalkReachedGate [ctx.BranchPushed]
+  MergedElsewhereTail --> Merging
+  classDef final stroke-width:3px
+  class Finished final

@@ -1,0 +1,364 @@
+#region Purpose
+// UML 2.5.1 conformance for orthogonal states (060-010): one active substate per region (14.2.3.4.1,
+// 14.2.3.4.4), entering and exiting an orthogonal state (14.2.3.4.5, 14.2.3.4.6), one event offered to
+// every region in one run-to-completion step (14.2.3.9.1, 14.2.3.9.4), the conflict and priority rules of
+// 14.2.3.9.4, completion when all regions are final (14.2.3.8.3, 14.2.3.6), deferral and invariants over
+// the whole configuration (14.2.3.4.4, 060-007), and the configuration round trip (14.2.3.1). One test per
+// normative rule, named after it, citing the sub-clause.
+#endregion
+#region Design
+// The machines are in orthogonal-log-machines.cs. Each test sends one signal and checks the configuration
+// (outermost first, regions in declaration order) and the logged behaviors, so the order of exits, effects
+// and entries across regions is part of what is checked.
+#endregion
+
+using RamaniExamples;
+
+namespace RamaniUmlConformance;
+
+[TestTag("Uml")]
+public class OrthogonalState_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<OrthogonalState_Given_>();
+
+  private sealed class StepRecorder : IMachineStepObserver
+  {
+    public List<MachineStep> Steps { get; } = [];
+
+    public void OnStep(MachineStep step) => Steps.Add(step);
+  }
+
+  private static (OrthoLogMachine Machine, OrthoLog Log) Restored(params string[] activeStates)
+  {
+    OrthoLogMachine machine = new();
+    OrthoLog log = new();
+    machine.Restore(new MachineSnapshot(OrthoLogMachine.DefinitionHash, new MachineConfiguration(activeStates)), log);
+    return (machine, log);
+  }
+
+  private static void Send(OrthoLogMachine machine, OrthoLog log, ISignal signal, string[] configuration, string[] entries)
+  {
+    log.Entries.Clear();
+    machine.Send(signal);
+    machine.Configuration.ActiveStates.ShouldBe(configuration);
+    log.Entries.ShouldBe(entries);
+  }
+
+  private static (OrthoPumpMachine Machine, OrthoPumpLog Log, StepRecorder Steps) RestoredPump(params string[] activeStates)
+  {
+    OrthoPumpMachine machine = new();
+    OrthoPumpLog log = new();
+    StepRecorder steps = new();
+    machine.Restore(new MachineSnapshot(OrthoPumpMachine.DefinitionHash, new MachineConfiguration(activeStates)), log);
+    machine.StepObserver = steps;
+    return (machine, log, steps);
+  }
+
+  // UML 2.5.1 14.2.3.4.1: "A State that has more than one Region is an orthogonal State"; 14.2.3.2: each
+  // Region owns its own vertices and initial pseudostate; 14.5.8.6 owned: the regions are owned by the State.
+  public static async Task Orthogonal_state_Should_OwnTwoNamedRegions()
+  {
+    Region top = OrthoLogMachine.Definition().Regions[0];
+    State busy = top.Subvertices.OfType<State>().Single(static s => s.Name == "Busy");
+
+    busy.IsOrthogonal.ShouldBeTrue();
+    busy.IsComposite.ShouldBeTrue();
+    busy.Regions.Select(static region => region.Name).ShouldBe(["a", "b"]);
+    busy.Regions.ShouldAllBe(region => region.State == busy);
+    busy.Regions[0].Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["A1", "A2", "ADone"]);
+    busy.Regions[1].Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["B1", "B2", "BDone"]);
+    busy.Regions[1].Outgoing(busy.Regions[1].Initial).ShouldHaveSingleItem().Target.Name.ShouldBe("B1");
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.4.5 default entry: "the default entry ... for each of its orthogonal Regions", and
+  // 14.2.3.4.4: one active substate per region. Regions are entered in declaration order.
+  public static async Task Default_entry_Should_EnterEveryRegionByItsInitialTransition()
+  {
+    OrthoLogMachine machine = new();
+    OrthoLog log = new();
+    machine.Start(log);
+
+    Send(machine, log, new OrthoGo(), ["Busy", "A1", "B1"], ["exit Idle", "enter Busy", "enter A1", "enter B1"]);
+    machine.IsActive(Ortho.A1).ShouldBeTrue();
+    machine.IsActive(Ortho.B1).ShouldBeTrue();
+    machine.IsActive(Ortho.A2).ShouldBeFalse();
+    machine.ActiveStates.ShouldBe([Ortho.Busy, Ortho.A1, Ortho.B1]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.4.5 explicit entry: when the target is a substate in one region of an orthogonal State,
+  // "the other orthogonal Regions are entered by default" (their initial transitions).
+  public static async Task Explicit_entry_Should_EnterTheOtherRegionsByDefault()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Idle");
+
+    Send(machine, log, new OrthoGoB2(), ["Busy", "A1", "B2"], ["exit Idle", "enter Busy", "enter A1", "enter B2"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4: "it is possible to fire multiple Transitions as a result of the same Event
+  // occurrence — as many as one Transition in each Region"; 14.2.3.9.1: the occurrence is one
+  // run-to-completion step. Regions fire in declaration order (Ramani's defined order).
+  public static async Task One_event_in_every_region_Should_FireOneTransitionPerRegionInOneStep()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A1", "B1");
+    StepRecorder steps = new();
+    machine.StepObserver = steps;
+
+    Send
+    (
+      machine,
+      log,
+      new OrthoStep(),
+      ["Busy", "A2", "B2"],
+      ["exit A1", "effect A1 step", "enter A2", "exit B1", "effect B1 step", "enter B2"]
+    );
+
+    MachineStep step = steps.Steps.ShouldHaveSingleItem();
+    step.Outcome.ShouldBe(MachineStepOutcome.Taken);
+    step.Configuration.ActiveStates.ShouldBe(["Busy", "A2", "B2"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4 firing priorities: "a Transition originating from a substate has higher priority
+  // than a conflicting Transition originating from any of its containing States". 14.2.3.4.6: exiting an
+  // orthogonal State exits every region first (Ramani: in reverse declaration order), then the State.
+  public static async Task Firing_priority_Should_PreferTheSubstateTransitionOverItsContainers()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A1", "B1");
+
+    Send(machine, log, new OrthoLeave(), ["Out"], ["exit B1", "exit A1", "exit Busy", "effect A1 leave", "enter Out"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4: a container's transition is enabled from every region whose substate does not
+  // take the event, and it is selected once, exiting every region.
+  public static async Task Container_transition_Should_FireOnceWhenNoSubstateTakesTheEvent()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A2", "B1");
+
+    Send(machine, log, new OrthoLeave(), ["Idle"], ["exit B1", "exit A2", "exit Busy", "effect Busy leave", "enter Idle"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4: two Transitions conflict when "the intersection of the set of States they exit is
+  // non-empty", and priorities resolve only sources in a containment relationship. Ramani fails fast on the
+  // rest, before any behavior runs (060-004's rule for overlapping guards).
+  public static async Task Conflicting_transitions_without_priority_Should_ThrowBeforeAnyBehavior()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A1", "B1");
+
+    InvalidOperationException error = Should.Throw<InvalidOperationException>(() => machine.Send(new OrthoClash()));
+
+    error.Message.ShouldContain("'A1' and 'B1'");
+    error.Message.ShouldContain("14.2.3.9.4");
+    log.Entries.ShouldBeEmpty();
+    machine.Configuration.ActiveStates.ShouldBe(["Busy", "A1", "B1"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4: "An internal Transition in a State conflicts only with Transitions that cause an
+  // exit from that State", so the container's internal transition fires beside a region's transition.
+  public static async Task Internal_transition_conflict_Should_FireBesideARegionTransitionThatDoesNotExitIt()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A1", "B1");
+
+    Send(machine, log, new OrthoTick(), ["Busy", "A1", "B2"], ["effect Busy tick", "exit B1", "effect B1 tick", "enter B2"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.8.1 kind = local: the transition does not exit its containing State. Ramani exits only
+  // the region that holds the target (OrthogonalEmitter Design); the other regions stay as they are.
+  public static async Task Local_transition_Should_ExitOnlyTheRegionThatHoldsTheTarget()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A2", "B2");
+
+    Send(machine, log, new OrthoReset(), ["Busy", "A1", "B2"], ["exit A2", "effect Busy reset", "enter A1"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.8.1 with 14.2.3.4.5: a local transition into a nested composite of one region exits
+  // that region's active state only; the path's composites are entered explicitly, the target by default,
+  // and the other regions keep their active states and run no behavior (review M1 of 060-010).
+  public static async Task Local_transition_into_a_nested_composite_Should_LeaveTheOtherRegionsAlone()
+  {
+    (OrthoNestMachine fromSimple, OrthoLog simpleLog) = RestoredNest("Top", "L1", "R2");
+    SendNest
+    (
+      fromSimple,
+      simpleLog,
+      ["Top", "LNest", "N2", "M1", "R2"],
+      ["exit L1", "effect Top deep", "enter LNest", "enter N2", "enter M1"]
+    );
+
+    (OrthoNestMachine fromNested, OrthoLog nestedLog) = RestoredNest("Top", "LNest", "N1", "R2");
+    SendNest
+    (
+      fromNested,
+      nestedLog,
+      ["Top", "LNest", "N2", "M1", "R2"],
+      ["exit N1", "exit LNest", "effect Top deep", "enter LNest", "enter N2", "enter M1"]
+    );
+    await Task.CompletedTask;
+  }
+
+  private static (OrthoNestMachine Machine, OrthoLog Log) RestoredNest(params string[] activeStates)
+  {
+    OrthoNestMachine machine = new();
+    OrthoLog log = new();
+    machine.Restore(new MachineSnapshot(OrthoNestMachine.DefinitionHash, new MachineConfiguration(activeStates)), log);
+    return (machine, log);
+  }
+
+  private static void SendNest(OrthoNestMachine machine, OrthoLog log, string[] configuration, string[] entries)
+  {
+    log.Entries.Clear();
+    machine.Send(new OrthoDeep());
+    machine.Configuration.ActiveStates.ShouldBe(configuration);
+    log.Entries.ShouldBe(entries);
+  }
+
+  // UML 2.5.1 14.2.3.8.3 with 14.2.3.6: a composite State completes when "all its orthogonal Regions have
+  // reached a FinalState"; one final region is not enough.
+  public static async Task Completion_of_an_orthogonal_state_Should_WaitForEveryRegionToBeFinal()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A2", "B1");
+
+    Send(machine, log, new OrthoFinish(), ["Busy", "ADone", "B1"], ["exit A2"]);
+    Send(machine, log, new OrthoStep(), ["Busy", "ADone", "B2"], ["exit B1", "effect B1 step", "enter B2"]);
+    Send(machine, log, new OrthoFinish(), ["Out"], ["exit B2", "exit Busy", "effect Busy completed", "enter Out"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.1: an event that enables no transition in any region is discarded.
+  public static async Task Event_enabling_nothing_Should_BeDiscardedWithTheActiveLeaves()
+  {
+    (OrthoLogMachine machine, OrthoLog log) = Restored("Busy", "A1", "B1");
+
+    Send(machine, log, new OrthoBack(), ["Busy", "A1", "B1"], []);
+
+    machine.Unhandled.ShouldBe(["OrthoBack in A1/B1"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.1 and 14.2.3.4.4: the configuration holds every region's active state; a restored
+  // configuration equals the stored one and runs no behavior.
+  public static async Task Active_state_configuration_Should_RoundTripEveryRegion()
+  {
+    OrthoLogMachine running = new();
+    OrthoLog log = new();
+    running.Start(log);
+    running.Send(new OrthoGo());
+    running.Send(new OrthoStep());
+
+    (OrthoLogMachine restored, OrthoLog restoredLog) = Restored(running.Configuration.ActiveStates.ToArray());
+
+    restored.Configuration.ShouldBe(running.Configuration);
+    restored.Configuration.ActiveStates.ShouldBe(["Busy", "A2", "B2"]);
+    restoredLog.Entries.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.4.4: every active region has exactly one active state, so a stored configuration that
+  // misses a region, or names a state out of region order, is refused before anything changes.
+  public static async Task One_state_per_region_Should_RefuseAConfigurationMissingARegion()
+  {
+    OrthoLogMachine machine = new();
+
+    MachineConfigurationNotValidException missing = Should.Throw<MachineConfigurationNotValidException>
+    (
+      () => machine.Restore(new MachineSnapshot(OrthoLogMachine.DefinitionHash, new MachineConfiguration(["Busy", "A2"])), new OrthoLog())
+    );
+    MachineConfigurationNotValidException misplaced = Should.Throw<MachineConfigurationNotValidException>
+    (
+      () => machine.Restore(new MachineSnapshot(OrthoLogMachine.DefinitionHash, new MachineConfiguration(["Busy", "B1", "A1"])), new OrthoLog())
+    );
+
+    missing.Message.ShouldContain("region 'b' of 'Busy' has no active state");
+    misplaced.Message.ShouldContain("'B1' is not a state of region 'a' of 'Busy'");
+    machine.IsStarted.ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.4.4 Deferred Events with 14.2.3.9.4: a deferral holds only where no region takes the
+  // event. A transition in another region consumes it (Ramani's decision, OrthogonalEmitter Design).
+  public static async Task Deferral_in_one_region_Should_NotStopAnotherRegionTakingTheEvent()
+  {
+    (OrthoPumpMachine machine, OrthoPumpLog log, StepRecorder steps) = RestoredPump("Run", "Other1", "Waiting");
+
+    machine.Send(new OrthoJob(1));
+
+    log.Entries.ShouldBe(["side took job 1"]);
+    machine.Deferred.ShouldBeEmpty();
+    steps.Steps.ShouldHaveSingleItem().Outcome.ShouldBe(MachineStepOutcome.Taken);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.4.4: a deferred event is released when the deferring state is left; here the deferring
+  // region moves and its new state takes the event.
+  public static async Task Deferred_event_Should_BeReleasedWhenTheDeferringRegionChanges()
+  {
+    (OrthoPumpMachine machine, OrthoPumpLog log, StepRecorder steps) = RestoredPump("Run", "Other2", "Waiting");
+
+    machine.Send(new OrthoJob(2));
+    machine.Deferred.ShouldBe([new OrthoJob(2)]);
+    machine.Send(new OrthoOpen());
+
+    log.Entries.ShouldBe(["gate took job 2"]);
+    machine.Deferred.ShouldBeEmpty();
+    machine.Configuration.ActiveStates.ShouldBe(["Run", "Other2", "Ready"]);
+    steps.Steps.Select(static step => step.Outcome).ShouldBe([MachineStepOutcome.Deferred, MachineStepOutcome.Taken, MachineStepOutcome.Taken]);
+    await Task.CompletedTask;
+  }
+
+  // 060-007 release rule over the whole configuration: a change in any region releases the deferred queue,
+  // so a region that can now take the event does (UML 2.5.1 14.2.3.4.4, 14.2.3.9.4).
+  public static async Task Deferred_event_Should_BeReleasedWhenAnyRegionChanges()
+  {
+    (OrthoPumpMachine machine, OrthoPumpLog log, _) = RestoredPump("Run", "Other2", "Waiting");
+
+    machine.Send(new OrthoJob(3));
+    machine.Send(new OrthoPoke());
+
+    log.Entries.ShouldBe(["side took job 3"]);
+    machine.Deferred.ShouldBeEmpty();
+    machine.Configuration.ActiveStates.ShouldBe(["Run", "Other1", "Waiting"]);
+    await Task.CompletedTask;
+  }
+
+  // 060-007 invariant check at the start of a step, over every active state of every region: a signal for
+  // one region still finds the broken invariant of another region's state first.
+  public static async Task Invariants_Should_BeCheckedInEveryRegionAtStepStart()
+  {
+    (OrthoPumpMachine machine, OrthoPumpLog log, StepRecorder steps) = RestoredPump("Run", "Other2", "Waiting");
+    log.Healthy = false;
+
+    machine.Send(new OrthoOpen());
+
+    log.Entries.ShouldBe(["violated Other2.Healthy", "enter Fixed"]);
+    machine.Configuration.ActiveStates.ShouldBe(["Run", "Fixed", "Ready"]);
+    steps.Steps.ShouldHaveSingleItem().Violations.ShouldBe([new InvariantViolated("Other2", "Healthy")]);
+    await Task.CompletedTask;
+  }
+
+  // 060-007 invariant check on entry, UML 2.5.1 14.2.3.4.5 with 14.2.3.4.1: a state refused on entry is not
+  // entered, but the other regions of the orthogonal state still are, so each region has one active state.
+  public static async Task Refused_entry_in_one_region_Should_StillEnterTheOtherRegions()
+  {
+    OrthoPumpMachine machine = new();
+    OrthoPumpLog log = new() { Healthy = false };
+    StepRecorder steps = new();
+    machine.StepObserver = steps;
+
+    machine.Start(log);
+
+    log.Entries.ShouldBe(["enter Waiting", "violated Other2.Healthy", "enter Fixed"]);
+    machine.Configuration.ActiveStates.ShouldBe(["Run", "Fixed", "Waiting"]);
+    MachineStep started = steps.Steps.ShouldHaveSingleItem();
+    started.Outcome.ShouldBe(MachineStepOutcome.Started);
+    started.Violations.ShouldBe([new InvariantViolated("Other2", "Healthy")]);
+    await Task.CompletedTask;
+  }
+}

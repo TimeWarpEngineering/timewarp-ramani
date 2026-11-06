@@ -1,2 +1,15 @@
 <Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/ramani-aot-host/ramani-aot-host.csproj" />
+  </Folder>
+  <Folder Name="/source/">
+    <Project Path="source/timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
+    <Project Path="source/timewarp-ramani-generators/timewarp-ramani-generators.csproj" />
+    <Project Path="source/timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
+    <Project Path="source/timewarp-ramani/timewarp-ramani.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/timewarp-ramani-pele-tests/timewarp-ramani-pele-tests.csproj" />
+    <Project Path="tests/timewarp-ramani-tests/timewarp-ramani-tests.csproj" />
+  </Folder>
 </Solution>
