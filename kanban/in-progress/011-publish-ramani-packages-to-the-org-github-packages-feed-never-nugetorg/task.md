@@ -43,14 +43,44 @@ workflow-command.release.cs, workflow-command.cs).
 - `documentation/developer/guides/releasing.md`: state the feed, the one-time
   consumer setup (`gh auth refresh -s read:packages`), and that NuGet.org is
   never a target.
-- Bump `<Version>` to `1.0.0-beta.21` in `source/Directory.Build.props` so the
-  release flows from a commit that carries the fixed workflow. The dead
-  `v1.0.0-beta.20` tag and GitHub Release were never published anywhere; the
-  human decides whether to delete them (see Notes).
-- Verify: after merge and a green master run, `dev release --dry-run` passes,
-  `dev release` tags beta.21, and the `release:published` run pushes all
+- Do NOT bump the version. Nothing was published, so `1.0.0-beta.20` is still
+  the version to ship. The existing `v1.0.0-beta.20` tag and GitHub Release are
+  deleted by the human before the recut (see Notes); the recut tags the fixed
+  commit under the same version.
+- Verify: after merge, a green master run, and the tag deletion,
+  `dev release --dry-run` passes, `dev release` tags beta.20 on the fixed commit, and the `release:published` run pushes all
   packages to GitHub Packages. Confirm with
   `gh api orgs/TimeWarpEngineering/packages/nuget/TimeWarp.Ramani/versions`.
+
+## Goal (implementer restatement)
+
+Make Ramani's CI/CD publish only to the org GitHub Packages feed
+(`https://nuget.pkg.github.com/TimeWarpEngineering/index.json`), the way
+timewarp-taratibu does, and remove the NuGet.org OIDC scaffold.
+
+Acceptance criteria:
+
+- `workflow.yml` grants `packages: write`, has no `id-token`, no `nuget/login`
+  step, no `probe` mode, and passes `--api-key "${{ github.token }}"` in both
+  release paths. It keeps the self-hosted runner expression, the
+  `NuGetPackageSourceCredentials_github-timewarp` restore credential, and the
+  push path filter. The header says publishing targets GitHub Packages, never
+  NuGet.org.
+- `dev pack` packs every IsPackable project under `source/` into
+  `artifacts/packages` and verifies the set. Push/PR CI runs it, and the
+  `Packages-*` artifact is uploaded.
+- `dev workflow` is mode-aware: in release mode it runs tag-gate →
+  check-version → locate-run → download-artifact → verify → push. The push
+  goes to GitHub Packages with the job token, and a hard guard refuses any
+  nuget.org source.
+- check-version and `dev release` read the GitHub Packages feed. The shared
+  DevCli 4.0.0-beta.11 supports this through `.timewarp/dev.jsonc`
+  `checkVersionConfig.feeds = "github-packages"`, so no nuru follow-up is needed.
+- `documentation/developer/guides/releasing.md` names the feed, the consumer
+  setup (`gh auth refresh -s read:packages`), and says NuGet.org is never a target.
+- `<Version>` is `1.0.0-beta.21`.
+- The dev CLI builds, `dev pack` produces the expected nupkgs locally, and
+  `dev check-version` reads GitHub Packages.
 
 ## Checklist
 
@@ -59,7 +89,6 @@ workflow-command.release.cs, workflow-command.cs).
 - [ ] dev-cli release pipeline pushing to GitHub Packages with the job token
 - [ ] check-version and local guards read the GitHub Packages feed
 - [ ] releasing.md updated
-- [ ] Version bumped to 1.0.0-beta.21
 - [ ] Release cut from master after merge; packages visible on the org feed (human step, after merge)
 
 ## Session
@@ -70,5 +99,6 @@ workflow-command.release.cs, workflow-command.cs).
 
 Failed release run: https://github.com/TimeWarpEngineering/timewarp-ramani/actions/runs/42278110527.
 Dead tag/release: https://github.com/TimeWarpEngineering/timewarp-ramani/releases/tag/v1.0.0-beta.20.
-Deleting both is safe (nothing was published) but is the human's call; the
-release skill says never cut a second tag for the same version, hence the bump.
+Steve decided 2026-11-07: delete both, no bump. The release event runs the
+workflow file at the tagged commit (the broken OIDC one) and break-glass pins to
+the tag's commit, so the tag must go before the recut.
