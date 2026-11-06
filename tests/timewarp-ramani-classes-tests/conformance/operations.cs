@@ -58,6 +58,24 @@ public class Operations_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task CoreNameTakenByASiblingOperation_Should_FailCm008()
+  {
+    string message = Should.Throw<InvalidOperationException>(static () => CoreOperationClash.Define()).Message;
+
+    message.ShouldStartWith("CM008");
+    message.ShouldContain("operation 'Widget.Spin' is implemented by 'SpinCore', which is a member of 'Widget'");
+    await Task.CompletedTask;
+  }
+
+  public static async Task CoreNameTakenByAGeneralOperation_Should_FailCm008()
+  {
+    string message = Should.Throw<InvalidOperationException>(static () => InheritedCoreClash.Define()).Message;
+
+    message.ShouldStartWith("CM008");
+    message.ShouldContain("operation 'Child.Spin' is implemented by 'SpinCore', which is a member of 'Base'");
+    await Task.CompletedTask;
+  }
+
   public static async Task InheritedOperationRedeclared_Should_FailCm008()
   {
     string message = Should.Throw<InvalidOperationException>(static () => Redeclared.Define()).Message;
@@ -205,6 +223,26 @@ public class Operations_Given_
         .Class("Widget", static widget => widget
           .Attribute("SpinCore", "int")
           .Operation<Widget>("Spin", static _ => { }))
+        .Build();
+  }
+
+  private static class CoreOperationClash
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("bad")
+        .Class("Widget", static widget => widget
+          .Operation<Widget>("Spin", static _ => { })
+          .Operation<Widget>("SpinCore", static _ => { }))
+        .Build();
+  }
+
+  private static class InheritedCoreClash
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("bad")
+        .Abstract("Base", static general => general.Operation<Base>("SpinCore", static _ => { }))
+        .Class("Child", static specific => specific.Operation<Child>("Spin", static _ => { }))
+        .Generalization("Child", "Base")
         .Build();
   }
 

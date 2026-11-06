@@ -52,7 +52,7 @@ public class OperationsCompartment_Given_
   }
 
   private static string[] Lines(StateDb db, string id) =>
-    [.. db.States[id].Descriptions.Skip(1)];
+    [.. db.States[id].Descriptions.ShouldNotBeNull().Skip(1)];
 
   private static ClassModelDefinition ValveModel()
   {

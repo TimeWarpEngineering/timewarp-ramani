@@ -4,7 +4,8 @@
 #region Design
 // CM008: an operation name is unique in its class. It may not repeat another operation of the class or a
 // general (Ramani has no overriding or overloading), an attribute, a role or an invariant of the class
-// or a general, and its NameCore implementation method may not repeat a member either. Parameter names
+// or a general, and its NameCore implementation method may not repeat a member either, an operation
+// included, because the emitter writes NameCore beside the operation's public method. Parameter names
 // and condition names are unique within the operation.
 // CM009: a parameter type and a return type name a model class or enumeration, or a C# type in
 // ModelTypes. Attribute types stay unchecked, as task 001 decided.
@@ -59,7 +60,8 @@ internal static class OperationRules
         return;
       }
 
-      if (names.Contains(operation.Name + "Core"))
+      string core = operation.Name + "Core";
+      if (names.Contains(core) || hierarchy.Class(owner)?.Operations.Any(other => other.Name == core) == true)
       {
         diagnostics.Add(Error($"operation '{where}' is implemented by '{operation.Name}Core', which is a member of '{owner}'."));
         return;

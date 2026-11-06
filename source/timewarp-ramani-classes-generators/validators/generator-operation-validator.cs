@@ -6,7 +6,7 @@
 // a known C# type means the same thing. A name that is not a C# identifier is CM007, like the other names.
 // CM012 is generator only, because it needs the lambda syntax: each param.A.B chain a Pre or Post lambda
 // reads must name a declared attribute, role or operation of the class or a general. The walk follows a
-// member whose type is a model class with an upper bound of 1, so e.Period.IsOpen checks IsOpen on the
+// member whose type is a model class with an upper bound of 1 (1, 1..1 or 0..1), so e.Period.IsOpen checks IsOpen on the
 // period's class. It stops at a collection, an operation, an enumeration or a C# type, where the member
 // belongs to C# (e.Lines.Count) and the compiler checks it.
 #endregion
@@ -89,7 +89,8 @@ internal static class GeneratorOperationValidator
         return;
       }
 
-      if (members.TryGetValue(operation.Name + "Core", out Feature? core) && !core.IsOperation)
+      // An operation named NameCore clashes too: the emitter writes NameCore beside it.
+      if (members.ContainsKey(operation.Name + "Core"))
       {
         diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, "operation '" + where + "' is implemented by '" + operation.Name + "Core', which is a member of '" + owner + "'"));
         return;
@@ -250,10 +251,19 @@ internal static class GeneratorOperationValidator
     return features;
   }
 
+  // Single when the upper bound is 1, as Multiplicity parses it: 1, 1..1, 0..1, and digit spellings such as 01.
   private static bool IsSingle(string multiplicity)
   {
+    if (!GeneratorModelValidator.IsMultiplicity(multiplicity))
+    {
+      return false;
+    }
+
     string trimmed = multiplicity.Trim();
-    return trimmed is "1" or "0..1";
+    int separator = trimmed.IndexOf("..", StringComparison.Ordinal);
+    string upper = separator < 0 ? trimmed : trimmed.Substring(separator + 2);
+    return int.TryParse(upper, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int bound)
+      && bound == 1;
   }
 
   private static void RequireType
