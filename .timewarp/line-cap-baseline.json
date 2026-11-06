@@ -2,7 +2,6 @@
   "files": {
     "source/timewarp-ramani-pele/statement-writer.cs": 669,
     "source/timewarp-ramani/state-builder.cs": 801,
-    "source/timewarp-ramani/state-machine-builder.cs": 886,
-    "tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics.cs": 501
+    "source/timewarp-ramani/state-machine-builder.cs": 886
   }
 }
