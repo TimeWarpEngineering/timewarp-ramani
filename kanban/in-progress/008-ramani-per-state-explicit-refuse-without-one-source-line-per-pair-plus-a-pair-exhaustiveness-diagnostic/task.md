@@ -87,17 +87,50 @@ with no matching transition is discarded (unless deferred). What is missing is
   machine.
 - Release on the TimeWarp feed; note the version on ganda 551-003.
 
+## Goal (implementer restatement)
+
+Give Ramani machines three things without changing the UML default (no row → the signal is
+dropped): (1) visibility of every drop, (2) a one-line way to say "no" with a reason, and
+(3) an opt-in compile-time proof that no (state, signal) pair was forgotten.
+
+Acceptance, in my words:
+
+- `MachineStepOutcome` has `Ignored` (no row, no defer, no refusal: UML discard; replaces
+  `Discarded`, journal wire name kept as `discarded` so stored rows still read) and `Refused`
+  (an explicit refusal said no). `MachineStep.Reason` carries the refusal reason; the journal
+  row stores it. Generated machines raise `SignalIgnored` (signal, configuration, context) and
+  `SignalRefused` (same plus reason) events.
+- Hierarchical dispatch bubbles up through every active ancestor before an `Ignored` is
+  produced, and produces exactly one. Tests: substate miss handled by the parent (no Ignored);
+  miss all the way up (one Ignored, one event).
+- `StateBuilder.Refuse<TSignal>(reason)` (an explicit row, innermost-first like a transition)
+  and `StateBuilder.RefuseOthers(reasonFactory)` (a `default:` arm, consulted only after the
+  whole active chain has no transition, deferral or explicit refusal). The generator emits the
+  dispatch; the runtime builder records both on the UML `State`.
+- `SignalsHandledIn(s)` is unchanged (transitions only); new `SignalsRefusedIn(s)` and
+  `RefusesOthers(s)` report refusals; Mermaid draws them as `T / refuse` lines, distinct from
+  arrows and from absent pairs.
+- `.Exhaustive()` makes an undecided pair an error (SM027); without it the same pair is a
+  warning (SM028). The signal universe is every type in `On<T>`, `Defer<T>`, `Refuse<T>` plus
+  any `.Signals<...>()` declaration; the blind spot (a type nobody mentions) is documented and
+  covered by `.Signals<...>()`. `RefuseOthers` in an exhaustive machine gets an Info note
+  (SM029) that it weakens the proof. `OnUnhandled` stays; in an exhaustive machine it is
+  reachable only for signals outside the universe.
+- Tests named after the UML sub-clauses, a sample host showing `RefuseOthers` and one
+  `.Exhaustive()` machine, version bump for release on the TimeWarp feed.
+
 ## Checklist
 
-- [ ] Step outcome distinguishes Ignored and Refused(reason); observable events for both
-- [ ] Composite bubble-up completes before Ignored is reported; tests for both directions
-- [ ] `.Refuse<T>()` and `.RefuseOthers()` builder rows and emitted dispatch
-- [ ] `.Exhaustive()` diagnostic (error) and non-exhaustive warning
-- [ ] Signal universe: inferred rule documented; explicit declaration supported
-- [ ] Mermaid and `SignalsHandledIn` include refusals distinct from absent pairs
-- [ ] `RefuseOthers` weakening documented
-- [ ] Tests and sample host
-- [ ] Release on the TimeWarp feed; note the version on ganda 551-003
+- [x] Step outcome distinguishes Ignored and Refused(reason); observable events for both
+- [x] Composite bubble-up completes before Ignored is reported; tests for both directions
+- [x] `.Refuse<T>()` and `.RefuseOthers()` builder rows and emitted dispatch
+- [x] `.Exhaustive()` diagnostic (error) and non-exhaustive warning
+- [x] Signal universe: inferred rule documented; explicit declaration supported
+- [x] Mermaid and `SignalsHandledIn` include refusals distinct from absent pairs
+- [x] `RefuseOthers` weakening documented
+- [x] Tests and sample host
+- [ ] Release on the TimeWarp feed; note the version on ganda 551-003 (version bumped to
+      1.0.0-beta.20 on this branch; `dev release` runs from master after merge, see Results)
 
 ## Follow-up (not in this task)
 
@@ -106,7 +139,98 @@ with no matching transition is discarded (unless deferred). What is missing is
   reflection-based interim test with `.Exhaustive()` and keep the test as the
   trace.
 
+## Results
+
+### What changed
+
+Runtime (`TimeWarp.Ramani`)
+- `MachineStepOutcome`: `Discarded` is renamed `Ignored` (same value; JSON wire name kept as
+  `"Discarded"` with `JsonStringEnumMemberName`, so journals written earlier still read back),
+  and `Refused` is new. `MachineStep.Reason` holds the refusal reason.
+- `IgnoredSignal<TContext>` and `RefusedSignal<TContext>` are the payloads of the generated
+  `SignalIgnored` and `SignalRefused` events (signal, configuration, context, and the reason).
+- `StateBuilder.Refuse<TSignal>(reason)` and `StateBuilder.RefuseOthers(Func<TContext, ISignal, string>)`
+  (decisions in `state-builder.refusals.cs`). `StateMachineBuilder.Exhaustive()` and
+  `Signals<T1..T8>()` (decisions in `state-machine-builder.exhaustive.cs`). Build records
+  `State.Refusals`, `State.RefuseOthers`, `StateMachineDefinition.IsExhaustive` and `DeclaredSignals`,
+  and throws for a type refused twice, refused and deferred, or a second `RefuseOthers`.
+
+Generator (`TimeWarp.Ramani.Generators`)
+- Dispatch order at each level of the active chain, innermost first: transitions, then explicit
+  refusals, then deferral. After the whole chain, the innermost `RefuseOthers`. Only then is the
+  signal Ignored: `OnUnhandled`, then `SignalIgnored`, once per signal. Orthogonal `Plan` treats an
+  explicit refusal like a deferral: the walk stops, and container transitions are blocked.
+  As a submachine, Refused answers NotHandled.
+- Every machine gets `SignalIgnored`, `SignalRefused`, `SignalsRefusedIn(s)` and `RefusesOthers(s)`.
+  `SignalsHandledIn` is unchanged (transitions only). Mermaid and Pele draw `T / refuse` and
+  `others / refuse` state lines. The definition hash covers refusals but not `.Exhaustive()` or
+  `.Signals<...>()`.
+- New diagnostics: SM027 (Error, undecided pair in an exhaustive machine), SM028 (Warning, the
+  same pair without `.Exhaustive()`), SM029 (Info, `RefuseOthers` weakens the proof), SM030
+  (Warning, dead refusal). SM023 and SM012 cover the Build rules and a non-constant reason.
+- Journal (`TimeWarp.Ramani.Taratibu`): `MachineStepResult.Reason`, written only when present.
+- Docs: `documentation/refusals-and-exhaustiveness.md` (linked from the readme) covers the
+  inference rule and its blind spot, the `RefuseOthers` trade-off and the diagnostics table.
+
+Decisions beyond the kitchen (all recorded in Design regions):
+- `RefuseOthers` is consulted only after the whole active chain. If it were consulted at its own
+  level, a substate's `RefuseOthers` would swallow signals its container handles.
+- An explicit `Refuse<T>` has the priority of a transition of its state, so a substate's refusal
+  shadows a container transition (14.2.3.9.4). A guarded row next to a refusal of the same type
+  falls back to the refusal.
+- A group of guarded rows with no `.Else()` does not decide a pair. Final and composite states are
+  not checked. A submachine state is checked against its own rows and containers.
+- SM028 fires on every existing machine that relies on discard. The test projects set
+  `NoWarn SM028`. The 060-002 example machine suppresses it with its existing `#pragma`, because the
+  AOT sample builds with warnings as errors. The generator test driver drops SM028 unless a test
+  asks for it.
+- Boy scout: `ramani-diagnostics.cs` would have passed the 500-line cap, so the new descriptors are in
+  `refusal-diagnostics.cs`.
+
+### Gates run
+
+- `./bin/dev test`: 686 passed, 0 failed (new: `uml-conformance/refusal.cs` with 14 tests,
+  `generator/ramani-generator.exhaustive-diagnostics.cs` with 10, a submachine compile test, and
+  `journal/step-outcome-wire.cs` with 2). Eight generator snapshots were re-accepted; the only change
+  is the new event and query surface.
+- `./bin/dev verify-samples`: passed. `dotnet run --project samples/ramani-aot-host` prints the door
+  machine's Taken, Refused (with reason) and Ignored steps and ends with PASS.
+- `./bin/dev check-version`: 1.0.0-beta.20 is new and safe to release.
+- `ganda repo audit`: all checks pass.
+
+### Follow-ups
+
+- Release: after merge, run `dev release` from a clean, synced master (tw-release), then note
+  1.0.0-beta.20 on ganda 551-003. Releasing needs master, so it cannot happen on this branch.
+- ganda 551-003 (already planned): replace the throwing `OnUnhandled` with `RefuseOthers` and
+  `.Exhaustive()`, and print `MachineStep.Reason`. Consumers that build with warnings as errors will
+  see SM028 on machines that rely on discard. They can decide those pairs or set SM028 to none.
+- Breaking change for consumers: `MachineStepOutcome.Discarded` is now `Ignored` (source break; the
+  wire format is unchanged).
+
+### How to validate
+
+Smoke:
+```bash
+./bin/dev test
+dotnet run --project samples/ramani-aot-host
+```
+Expect: the test run reports 686 succeeded and 0 failed. The sample ends with
+`PASS: door outcomes and events.` after printing `CloseDoor -> Refused (the door is already closed)`,
+`LockDoor -> Refused (the door is open; LockDoor needs it closed)` and `Doorbell -> Ignored`.
+
+Smoke (exhaustive proof):
+```bash
+sed -i 's/.RefuseOthers(static (_, _) => "the door is locked")//' samples/ramani-aot-host/door-machine.cs
+dotnet build samples/ramani-aot-host; git checkout samples/ramani-aot-host/door-machine.cs
+```
+Expect: the build fails with `error SM027: Machine 'door' is .Exhaustive(), but state 'Locked' does
+not decide OpenDoor, LockDoor, CloseDoor, KnockDoor`. The `git checkout` then restores the file,
+which is committed on the task branch.
+
 ## Session
 
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 068
 - Rewritten: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), design review with Steve
+- Implemented: implement oracle (ganda task work, 2026-11-07)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 676ab69b-3ac8-4ef4-9ff1-4ae339f13a08, max-turns 500, Done — 2026-11-06T18:01:04Z
