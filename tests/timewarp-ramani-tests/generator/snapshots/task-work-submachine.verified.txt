@@ -460,6 +460,9 @@ stateDiagram-v2
     /// <summary>No transition of the submachine was enabled; the containing state's own transitions are tried next.</summary>
     NotHandled,
 
+    /// <summary>A Refuse or RefuseOthers row of the submachine refused the signal (reason in SubmachineRefusal); the containing machine reports Refused and its own transitions do not fire.</summary>
+    Refused,
+
     /// <summary>The submachine took the signal, or was entered, and is still active.</summary>
     Handled,
 
@@ -481,6 +484,9 @@ stateDiagram-v2
 
   /// <summary>Gets a value indicating whether this machine runs as the submachine of a containing machine's submachine state.</summary>
   public bool IsSubmachine { get; private set; }
+
+  /// <summary>Gets the reason of the last step DispatchAsSubmachine answered Refused, else null.</summary>
+  public string? SubmachineRefusal { get; private set; }
 
   /// <summary>
   /// Enters this machine as a submachine by default entry: its initial transition (UML 2.5.1 14.2.3.4.7). Binds the context of the containing machine and runs the completion events
@@ -578,6 +584,7 @@ stateDiagram-v2
     IsInStep = true;
     try
     {
+      SubmachineRefusal = null;
       SettleStepStart();
       bool isTaken = Dispatch(signal) == global::TimeWarp.Ramani.MachineStepOutcome.Taken;
       return EndSubmachineStep(isTaken, wasCompleted);
@@ -739,6 +746,35 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
+  public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>>? SignalIgnored;
+
+  /// <summary>Raised when a dispatched signal is refused by a Refuse or RefuseOthers row; the payload carries the reason.</summary>
+  #pragma warning disable CS0067
+  public event global::System.Action<global::TimeWarp.Ramani.RefusedSignal<global::RamaniExamples.StackCtx>>? SignalRefused;
+  #pragma warning restore CS0067
+
+  private void RaiseIgnored(global::TimeWarp.Ramani.ISignal signal)
+  {
+    if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>> handler)
+    {
+      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>(signal, Configuration, MachineContext));
+    }
+  }
+
+  /// <summary>Returns the signal types <paramref name="state"/> refuses with an explicit Refuse row (not its transitions, not RefuseOthers).</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The refused signal types, in declaration order.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsRefusedIn(global::RamaniExamples.TaskWorkState state) => state switch
+  {
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
+  /// <summary>Returns whether <paramref name="state"/> declares RefuseOthers, so it refuses every signal nothing else decides.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>True when the state refuses others.</returns>
+  public static bool RefusesOthers(global::RamaniExamples.TaskWorkState state) => false;
+
   /// <summary>
   /// Called when a dispatched signal enables no transition in the active state. The signal is
   /// discarded (UML 2.5.1 14.2.3.9.1). Implement it to log the signal, or throw to refuse it.
@@ -797,9 +833,10 @@ stateDiagram-v2
     if (!IsSubmachine)
     {
       OnUnhandled(signal, State);
+      RaiseIgnored(signal);
     }
 
-    return global::TimeWarp.Ramani.MachineStepOutcome.Discarded;
+    return global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
   }
 
   private static int SignalIdOf(global::TimeWarp.Ramani.ISignal signal) => signal switch

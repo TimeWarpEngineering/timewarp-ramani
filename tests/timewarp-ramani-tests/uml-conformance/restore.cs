@@ -113,7 +113,7 @@ public class Restore_Given_
 
     machine.Send(new Smash());
 
-    recorder.Steps[1].Outcome.ShouldBe(MachineStepOutcome.Discarded);
+    recorder.Steps[1].Outcome.ShouldBe(MachineStepOutcome.Ignored);
     recorder.Steps[1].Configuration.ActiveStates.ShouldBe(["Off"]);
     await Task.CompletedTask;
   }

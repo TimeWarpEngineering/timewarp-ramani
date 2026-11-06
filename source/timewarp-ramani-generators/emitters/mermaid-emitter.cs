@@ -16,6 +16,9 @@
 // lambda body with whitespace collapsed, cut to MaxBehaviorLength characters with an ellipsis. Signal
 // and type names drop namespaces (a trigger keeps its namespace only when two trigger types share a
 // simple name).
+// Refusals (task 008) are state description lines, `T / refuse` for each `.Refuse<T>()` and
+// `others / refuse` for `.RefuseOthers()`, beside `T / defer`: never an arrow (that is a transition),
+// and an ignored pair has no line at all.
 //
 // Escaping (any C# identifier, any pseudostate or connection-point string, any guard text):
 //   - Ids. A state's id is its name when the name is ASCII `[A-Za-z_][A-Za-z0-9_]*`, is not a Mermaid

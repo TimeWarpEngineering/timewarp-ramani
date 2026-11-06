@@ -61,7 +61,7 @@ public sealed partial class TaskPhaseMachine
 {
   public List<string> Discarded { get; } = [];
 
-#pragma warning disable SM001, SM010 // Restore-only states (see Design).
+#pragma warning disable SM001, SM010, SM028 // Restore-only states (see Design); discards are the 060-002 example (task 008).
   public static StateMachineDefinition Definition() =>
     Machine.Named<TaskPhase, TaskContext>("task-phase")
       .Initial(TaskPhase.Backlog)
@@ -101,7 +101,7 @@ public sealed partial class TaskPhaseMachine
         .Done()
       .Final(TaskPhase.Archived)
       .Build();
-#pragma warning restore SM001, SM010
+#pragma warning restore SM001, SM010, SM028
 
   partial void OnUnhandled(ISignal signal, TaskPhase state)
   {

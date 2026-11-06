@@ -84,6 +84,17 @@ internal sealed partial class StatementWriter
       lines.Add(Text($"{SignalName(deferred.SignalType)} / defer"));
     }
 
+    // Task 008: refusals as state lines, the generator's Mermaid mapping.
+    foreach (StateRefusal refusal in state.Refusals)
+    {
+      lines.Add(Text($"{SignalName(refusal.Trigger.SignalType)} / refuse"));
+    }
+
+    if (state.RefuseOthers is not null)
+    {
+      lines.Add(Text("others / refuse"));
+    }
+
     foreach (Constraint invariant in state.Invariants)
     {
       lines.Add(Text($"inv {invariant.Name} {{{Describe(invariant.Specification)}}}"));

@@ -125,7 +125,7 @@ public class GateJournal_Given_
 
     MachineJournalRow last = MachineJournalRow.Read(journal, "gate")[^1];
     last.Result.ActiveConfiguration.ActiveStates.ShouldBe(["Refused"]);
-    last.Result.Outcome.ShouldBe(MachineStepOutcome.Discarded);
+    last.Result.Outcome.ShouldBe(MachineStepOutcome.Ignored);
     last.Result.Violations.ShouldBe([new ViolationRecord("Awaiting", "WorktreeExists")]);
     MachineJournalRow.Read(journal, "gate")[0].Result.Violations.ShouldBeNull();
   }

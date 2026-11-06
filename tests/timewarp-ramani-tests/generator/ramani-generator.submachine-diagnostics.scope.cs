@@ -85,6 +85,30 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
+  // Task 008: refusals in a machine used as a submachine, and on a submachine state's container, generate
+  // and compile. As a submachine a refusal raises no event and answers Refused with its reason; the
+  // containing machine reports it (review M3, state-builder.refusals.cs).
+  public static async Task RefusalsInAndAroundASubmachine_Should_GenerateAndCompile()
+  {
+    RamaniGeneratorRun run = RamaniGeneratorDriver.Run
+    (
+      Source
+      (
+        ChildWith(".State(CS.Two, t => t", ".State(CS.Two, t => t.Refuse<Alt>(\"two\").RefuseOthers(static (_, _) => \"child\")"),
+        ParentWith(".State(S.Idle, i => i", ".State(S.Idle, i => i.Refuse<Finish>(\"idle\").RefuseOthers(static (_, _) => \"parent\")")
+      )
+    );
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    run.Errors.ShouldBeEmpty();
+    GeneratedFor(run, "Demo.C.Ramani.g.cs").ShouldContain("if (!IsSubmachine && SignalRefused is");
+    GeneratedFor(run, "Demo.P.Ramani.g.cs").ShouldContain("return Refuse(signal, refusal);");
+    GeneratedFor(run, "Demo.C.Ramani.g.cs").ShouldContain("return SubmachineResult.Refused;");
+    GeneratedFor(run, "Demo.P.Ramani.g.cs").ShouldContain("Refuse(signal, submachineReason)");
+    await Task.CompletedTask;
+  }
+
   private const string HistoryHolder = """
     public enum HS { Idle, Box, Hold, Out }
 

@@ -129,7 +129,7 @@ public partial class SubmachineDiagnostics_Given_
     string parent = GeneratedFor(run, "Demo.P.Ramani.g.cs");
     parent.ShouldContain("private readonly global::Demo.C HoldSubmachine = new();");
     parent.ShouldContain("enabled0 ? HoldSubmachine.EnterVia_in(MachineContext) : HoldSubmachine.EnterDefault(MachineContext)");
-    parent.ShouldContain("if (DispatchSubmachine(State, signal))");
+    parent.ShouldContain("if (DispatchSubmachine(State, signal, out string? submachineRefusal))");
     await Task.CompletedTask;
   }
 

@@ -30,3 +30,7 @@ SM023 | TimeWarp.Ramani | Error | Machine chain breaks a rule that Build() enfor
 SM024 | TimeWarp.Ramani | Warning | Fault transition on a state without a doActivity
 SM025 | TimeWarp.Ramani | Error | Feature not supported with submachines yet
 SM026 | TimeWarp.Ramani | Error | Feature not supported with orthogonal regions yet
+SM027 | TimeWarp.Ramani | Error | Exhaustive machine leaves a (state, signal) pair undecided
+SM028 | TimeWarp.Ramani | Warning | A (state, signal) pair is undecided and the signal is ignored
+SM029 | TimeWarp.Ramani | Info | RefuseOthers weakens the exhaustiveness proof
+SM030 | TimeWarp.Ramani | Warning | Refused signal is always handled by a transition

@@ -1,0 +1,315 @@
+#region Purpose
+// Task 008 conformance: the UML discard default (14.2.3.9.1) made observable as Ignored, explicit
+// refusals (Refused, with a reason) kept apart from it, and composite bubble-up (14.2.3.9.4,
+// 14.2.3.4.5) finishing before a signal is Ignored. One test per rule, named after it.
+#endregion
+#region Design
+// The machines are in refusal-log-machines.cs. Each test records the steps (IMachineStepObserver)
+// and the two events, so it asserts the outcome, the reason and the event count together.
+#endregion
+
+using RamaniExamples;
+
+namespace RamaniUmlConformance;
+
+[TestTag("Uml")]
+public class Refusal_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<Refusal_Given_>();
+
+  private sealed class Recorder : IMachineStepObserver
+  {
+    public List<MachineStep> Steps { get; } = [];
+
+    public List<string> Events { get; } = [];
+
+    public void OnStep(MachineStep step) => Steps.Add(step);
+
+    public MachineStep Last => Steps[^1];
+  }
+
+  private static (GateLogMachine Machine, RefusalLog Log, Recorder Recorder) Gate()
+  {
+    GateLogMachine machine = new();
+    RefusalLog log = new();
+    Recorder recorder = new();
+    machine.StepObserver = recorder;
+    machine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name} in {string.Join("/", ignored.Configuration.ActiveStates)}");
+    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    machine.Start(log);
+    return (machine, log, recorder);
+  }
+
+  private static (RefusalNestMachine Machine, Recorder Recorder) Nest()
+  {
+    RefusalNestMachine machine = new();
+    Recorder recorder = new();
+    machine.StepObserver = recorder;
+    machine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
+    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    machine.Start(new RefusalLog());
+    return (machine, recorder);
+  }
+
+  // UML 2.5.1 14.2.3.9.1: "If no Transition is enabled and the corresponding Event type is not in any of
+  // the deferrableTriggers lists of the active state configuration, the dispatched Event occurrence is
+  // discarded". With no refusal either, the step is Ignored, OnUnhandled runs, and SignalIgnored carries
+  // the signal, the configuration and the context.
+  public static async Task Event_discarded_Should_BeIgnoredAndRaiseOneSignalIgnored()
+  {
+    GateLogMachine machine = new();
+    RefusalLog log = new();
+    Recorder recorder = new();
+    machine.StepObserver = recorder;
+    List<IgnoredSignal<RefusalLog>> ignored = [];
+    machine.SignalIgnored += ignored.Add;
+    machine.Start(log);
+
+    machine.Send(new GatePing());
+
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Ignored);
+    recorder.Last.Reason.ShouldBeNull();
+    machine.State.ShouldBe(GateState.Idle);
+    machine.Unhandled.ShouldBe(["GatePing in Idle"]);
+    IgnoredSignal<RefusalLog> payload = ignored.ShouldHaveSingleItem();
+    payload.Signal.ShouldBeOfType<GatePing>();
+    payload.Configuration.ActiveStates.ShouldBe(["Idle"]);
+    payload.Context.ShouldBeSameAs(log);
+    await Task.CompletedTask;
+  }
+
+  // Task 008 (no UML counterpart: UML has no refusal). An explicit `.Refuse<T>(reason)` row consumes the
+  // signal without a transition, like a discard, but the step is Refused with the reason, OnUnhandled does
+  // not run, and SignalRefused is raised instead of SignalIgnored.
+  public static async Task Explicit_refusal_Should_BeRefusedWithItsReasonNotIgnored()
+  {
+    (GateLogMachine machine, _, Recorder recorder) = Gate();
+
+    machine.Send(new GateStop());
+
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("not running");
+    machine.Unhandled.ShouldBeEmpty();
+    recorder.Events.ShouldBe(["refused GateStop: not running"]);
+    machine.State.ShouldBe(GateState.Idle);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4: the transitions of a state are tried first; a refusal of the same state answers
+  // only when no transition is enabled. With the guard true the internal transition fires (Taken); with it
+  // false the refusal is the fallback (Refused), not a discard.
+  public static async Task Guarded_transition_beside_refusal_Should_FallBackToTheRefusalWhenTheGuardIsFalse()
+  {
+    (GateLogMachine machine, RefusalLog log, Recorder recorder) = Gate();
+
+    machine.Send(new GatePoke());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("poke not allowed");
+
+    log.AllowPoke = true;
+    machine.Send(new GatePoke());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
+    recorder.Last.Reason.ShouldBeNull();
+    log.Entries.ShouldBe(["poked"]);
+    await Task.CompletedTask;
+  }
+
+  // Task 008: `.RefuseOthers(reason)` is a default arm. It refuses whatever the state does not decide,
+  // with the reason its factory builds from the signal, and leaves the state's own transitions alone.
+  public static async Task RefuseOthers_Should_RefuseEverySignalTheStateDoesNotDecide()
+  {
+    (GateLogMachine machine, _, Recorder recorder) = Gate();
+    machine.Send(new GateGo());
+
+    machine.Send(new GatePing());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("busy: ping");
+    machine.Send(new GateGo());
+    recorder.Last.Reason.ShouldBe("busy");
+    machine.Send(new GateStop());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
+
+    machine.State.ShouldBe(GateState.Idle);
+    machine.Unhandled.ShouldBeEmpty();
+    recorder.Events.ShouldBe(["refused GatePing: busy: ping", "refused GateGo: busy"]);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4 and 14.2.3.4.5: a signal with no transition in the active substate is offered to
+  // each enclosing state in turn. A substate miss that the composite handles is Taken, and nothing is
+  // reported as ignored on the way up.
+  public static async Task Composite_bubble_up_Should_LetTheContainerTakeASubstateMissWithoutAnIgnored()
+  {
+    (RefusalNestMachine machine, Recorder recorder) = Nest();
+
+    machine.Send(new RnGo());
+
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
+    machine.State.ShouldBe(RefusalNest.Away);
+    machine.Unhandled.ShouldBeEmpty();
+    recorder.Events.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.1 after 14.2.3.9.4: only when no state of the active chain (substate, then each
+  // container) has an enabled transition is the signal discarded. It is Ignored once for the whole chain,
+  // not once per level: one step, one OnUnhandled call, one SignalIgnored.
+  public static async Task Composite_miss_all_the_way_up_Should_BeIgnoredExactlyOnce()
+  {
+    (RefusalNestMachine machine, Recorder recorder) = Nest();
+
+    machine.Send(new RnPing());
+
+    recorder.Steps.Count(static step => step.Outcome == MachineStepOutcome.Ignored).ShouldBe(1);
+    machine.Unhandled.ShouldBe(["RnPing in InnerA"]);
+    recorder.Events.ShouldBe(["ignored RnPing"]);
+    machine.State.ShouldBe(RefusalNest.InnerA);
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4 priority: "a Transition originating from a substate has higher priority than a
+  // conflicting Transition originating from any of its containing States". An explicit refusal is a row of
+  // its state, so a substate's refusal shadows the composite's transition on that signal.
+  public static async Task Substate_refusal_Should_ShadowTheContainersTransition()
+  {
+    (RefusalNestMachine machine, Recorder recorder) = Nest();
+    machine.Send(new RnNext());
+
+    machine.Send(new RnGo());
+
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("inner says no");
+    machine.State.ShouldBe(RefusalNest.InnerB);
+    await Task.CompletedTask;
+  }
+
+  // Task 008: RefuseOthers is consulted only after the whole chain, so a substate's RefuseOthers does not
+  // swallow a signal its container handles (14.2.3.9.4 still lets the container take it), and it answers
+  // a signal nothing in the chain decides.
+  public static async Task Substate_RefuseOthers_Should_YieldToTheContainerAndAnswerAFullMiss()
+  {
+    (RefusalNestMachine machine, Recorder recorder) = Nest();
+    machine.Send(new RnNext());
+
+    machine.Send(new RnPing());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("InnerB refuses ping");
+
+    machine.Send(new RnStop());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
+    machine.State.ShouldBe(RefusalNest.Away);
+    machine.Unhandled.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.4.4: a deferred signal is dispatched again once the configuration changes. If the
+  // new configuration refuses it, the released signal is a Refused step with the reason; it is not kept.
+  public static async Task Released_deferred_signal_Should_BeRefusedByTheNewConfiguration()
+  {
+    (RefusalNestMachine machine, Recorder recorder) = Nest();
+    machine.Send(new RnHold());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Deferred);
+
+    machine.Send(new RnNext());
+
+    MachineStep refused = recorder.Steps.Last(static step => step.Signal is RnHold);
+    refused.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    refused.Reason.ShouldBe("InnerB refuses");
+    machine.Deferred.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  // UML 2.5.1 14.2.3.9.4 (orthogonal regions): each region contributes at most one transition. A region
+  // that takes the signal makes the step Taken even when another region has no row for it; an explicit
+  // refusal in a region answers when no region takes it, and RefuseOthers after that.
+  public static async Task Orthogonal_regions_Should_TakeRefuseAndRefuseOthersInThatOrder()
+  {
+    RefusalOrthoMachine machine = new();
+    Recorder recorder = new();
+    machine.StepObserver = recorder;
+    machine.Start(new RefusalLog());
+
+    machine.Send(new SplitPing());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("b refuses others");
+
+    machine.Send(new SplitGo());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
+    machine.Configuration.ActiveStates.ShouldContain("A2");
+
+    machine.Send(new SplitGo());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.Last.Reason.ShouldBe("a2 says no");
+
+    machine.Send(new SplitStop());
+    recorder.Last.Reason.ShouldBe("b says stop is not legal");
+    await Task.CompletedTask;
+  }
+
+  // Task 008: SignalsHandledIn stays transitions only; refusals are reported by SignalsRefusedIn and
+  // RefusesOthers, so a transition, a refusal and an absent pair are three different answers.
+  public static async Task Refusal_queries_Should_KeepRefusalsApartFromTransitionsAndAbsentPairs()
+  {
+    GateLogMachine.SignalsHandledIn(GateState.Idle).ShouldBe([typeof(GateGo), typeof(GatePoke)]);
+    GateLogMachine.SignalsRefusedIn(GateState.Idle).ShouldBe([typeof(GateStop), typeof(GatePoke)]);
+    GateLogMachine.RefusesOthers(GateState.Idle).ShouldBeFalse();
+    GateLogMachine.SignalsRefusedIn(GateState.Busy).ShouldBeEmpty();
+    GateLogMachine.RefusesOthers(GateState.Busy).ShouldBeTrue();
+    TaskPhaseMachine.SignalsRefusedIn(TaskPhase.Backlog).ShouldBeEmpty();
+    TaskPhaseMachine.RefusesOthers(TaskPhase.Backlog).ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
+  // Task 008: Mermaid draws a refusal as a state line (`T / refuse`, `others / refuse`), never an arrow.
+  public static async Task Mermaid_Should_DrawRefusalsAsStateLines()
+  {
+    GateLogMachine.Mermaid.ShouldContain("GateStop / refuse");
+    GateLogMachine.Mermaid.ShouldContain("others / refuse");
+    GateLogMachine.Mermaid.ShouldNotContain("Idle --> Idle");
+    GateLogMachine.Mermaid.ShouldContain("Busy --> Idle : GateStop");
+    await Task.CompletedTask;
+  }
+
+  // Task 008: an `.Exhaustive()` machine compiles only when every pair of its universe is decided; it runs
+  // like any other machine. A signal outside the declared universe is refused by a RefuseOthers (Broken)
+  // and otherwise still Ignored (14.2.3.9.1).
+  public static async Task Exhaustive_machine_Should_RunAndStillIgnoreASignalOutsideItsUniverse()
+  {
+    LampMachine machine = new();
+    Recorder recorder = new();
+    machine.StepObserver = recorder;
+    machine.Start(new RefusalLog());
+
+    machine.Send(new LampRepair());
+    recorder.Last.Reason.ShouldBe("nothing to repair");
+    machine.Send(new LampBreak());
+    machine.Send(new LampSwitch());
+    recorder.Last.Reason.ShouldBe("the lamp is broken");
+    machine.Send(new GatePing());
+    recorder.Last.Reason.ShouldBe("the lamp is broken");
+    machine.Send(new LampRepair());
+    machine.Send(new GatePing());
+    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Ignored);
+    LampMachine.Definition().IsExhaustive.ShouldBeTrue();
+    LampMachine.Definition().DeclaredSignals.ShouldBe([typeof(LampSwitch), typeof(LampBreak), typeof(LampRepair)]);
+    await Task.CompletedTask;
+  }
+
+  // Task 008: the run-time definition keeps refusals beside the UML model (State.Refusals and
+  // State.RefuseOthers), and Build enforces what the generator reports as SM023.
+  public static async Task Definition_Should_RecordRefusalsAndRejectConflictingOnes()
+  {
+    StateMachineDefinition definition = GateLogMachine.Definition();
+    State idle = definition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Idle");
+    idle.Refusals.Select(static refusal => $"{refusal.Trigger.Name}: {refusal.Reason}").ShouldBe(["GateStop: not running", "GatePoke: poke not allowed"]);
+    idle.RefuseOthers.ShouldBeNull();
+    definition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Busy").RefuseOthers.ShouldNotBeNull();
+
+    Should.Throw<InvalidOperationException>(() => Machine.Named<GateState, RefusalLog>("dup").Initial(GateState.Idle).State(GateState.Idle).Refuse<GateStop>("a").Refuse<GateStop>("b"));
+    Should.Throw<InvalidOperationException>(() => Machine.Named<GateState, RefusalLog>("mix").Initial(GateState.Idle).State(GateState.Idle).Defer<GateStop>().Refuse<GateStop>("a"));
+    Should.Throw<InvalidOperationException>(() => Machine.Named<GateState, RefusalLog>("mix").Initial(GateState.Idle).State(GateState.Idle).Refuse<GateStop>("a").Defer<GateStop>());
+    Should.Throw<InvalidOperationException>(() => Machine.Named<GateState, RefusalLog>("two").Initial(GateState.Idle).State(GateState.Idle).RefuseOthers(static (_, _) => "a").RefuseOthers(static (_, _) => "b"));
+    await Task.CompletedTask;
+  }
+}

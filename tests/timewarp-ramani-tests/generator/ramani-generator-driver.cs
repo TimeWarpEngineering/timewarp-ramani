@@ -8,6 +8,10 @@
 // and the compiler diagnostics of the updated compilation, so a test can assert that the generated
 // code compiles together with the author's code. OutputCompilation is the updated compilation, so a
 // test can read a generated constant (Constant, 063-001).
+// Task 008: SM028 (an undecided pair, ignored by UML discard) is the generator's default warning on
+// almost every test chain, which relies on discard on purpose. Run drops it from GeneratorDiagnostics
+// unless keepUndecidedPairs is set, the way the test projects' NoWarn drops it from their own build;
+// the task 008 tests (ramani-generator.exhaustive-diagnostics.cs) set it and assert SM028 directly.
 // RunExample runs the generator over a committed example file (examples/task-phase-machine.cs by
 // default, examples/task-transition-machine.cs for 060-004, examples/review-loop-machine.cs for
 // 060-006, or examples/worktree-gc-machine.cs and examples/human-merge-machine.cs for 060-007), the same source the test project
@@ -97,7 +101,7 @@ internal static class RamaniGeneratorDriver
     throw new InvalidOperationException("Could not find timewarp-ramani.slnx above the test output or the working directory.");
   }
 
-  public static RamaniGeneratorRun Run(string source, string filePath = "", string? globalUsings = null)
+  public static RamaniGeneratorRun Run(string source, string filePath = "", string? globalUsings = null, bool keepUndecidedPairs = false)
   {
     CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
     SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, filePath);
@@ -127,6 +131,9 @@ internal static class RamaniGeneratorDriver
       parseOptions: parseOptions
     );
     driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
-    return new RamaniGeneratorRun(driver.GetRunResult(), generatorDiagnostics, output.GetDiagnostics(), output);
+    ImmutableArray<Diagnostic> kept = keepUndecidedPairs
+      ? generatorDiagnostics
+      : generatorDiagnostics.Where(static diagnostic => diagnostic.Id != "SM028").ToImmutableArray();
+    return new RamaniGeneratorRun(driver.GetRunResult(), kept, output.GetDiagnostics(), output);
   }
 }

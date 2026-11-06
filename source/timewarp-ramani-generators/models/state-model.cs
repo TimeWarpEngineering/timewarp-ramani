@@ -28,6 +28,9 @@
 //   Invariants  the `.Invariant(condition, name)` constraints, in declaration order.
 // 060-008, init-only and null by default:
 //   DoActivity  the `.Do(...)` doActivity (14.2.3.4.3), or null.
+// Task 008, init-only and empty or null by default so earlier models read as before:
+//   Refusals      the `.Refuse<T>(reason)` rows, in declaration order.
+//   RefuseOthers  the `.RefuseOthers(reason)` reason factory, or null.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -53,6 +56,12 @@ internal sealed record StateModel
   public EquatableArray<string> Deferred { get; init; }
 
   public EquatableArray<InvariantModel> Invariants { get; init; }
+
+  public EquatableArray<RefusalModel> Refusals { get; init; }
+
+  public ActivityModel? RefuseOthers { get; init; }
+
+  public bool HasRefusals => Refusals.Length > 0 || RefuseOthers is not null;
 
   public DoActivityModel? DoActivity { get; init; }
 

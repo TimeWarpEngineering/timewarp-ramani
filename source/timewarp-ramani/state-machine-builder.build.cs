@@ -102,6 +102,8 @@ public sealed partial class StateMachineBuilder<TState, TContext>
         {
           DoActivity = declaration.DoActivity?.Activity,
           Submachine = declaration.Submachine,
+          Refusals = declaration.Refusals,
+          RefuseOthers = declaration.RefuseOthers,
         };
       states.Add(declaration.Id, state);
     }
@@ -302,7 +304,11 @@ public sealed partial class StateMachineBuilder<TState, TContext>
 
     subvertices.AddRange(pseudostates.Values);
     Region region = new(Name, initial, subvertices, topTransitions);
-    return new StateMachineDefinition(Name, typeof(TState), typeof(TContext), [region], connectionPoints);
+    return new StateMachineDefinition(Name, typeof(TState), typeof(TContext), [region], connectionPoints)
+    {
+      IsExhaustive = IsExhaustiveMachine,
+      DeclaredSignals = DeclaredSignalTypes.ToArray(),
+    };
   }
 
   // 060-009: a submachine shares the context object of its containing machine (StateBuilder Design).

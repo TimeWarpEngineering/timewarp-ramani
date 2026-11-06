@@ -185,6 +185,11 @@ internal static partial class MachineEmitter
       initializers.Add("Violations = StepViolations.ToArray()");
     }
 
+    if (model.HasRefuseStep)
+    {
+      initializers.Add(RefusalReasonMember);
+    }
+
     string init = initializers.Count == 0 ? string.Empty : $" {{ {string.Join(", ", initializers)} }}";
     writer.Line($"StepObserver.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration){init});");
     writer.Close();
@@ -349,7 +354,10 @@ internal static partial class MachineEmitter
     writer.Line($"private bool WouldDefer({SignalType} signal, out {state} deferring)");
     writer.Open();
     writer.Line($"{state}[] leaves = ActiveLeaves();");
-    writer.Line($"int count = Plan(signal, leaves, new {state}[leaves.Length], new int[leaves.Length], out {state}? holder);");
+    // Task 008 review M1: Plan takes the refusal out parameter when a state refuses explicitly. Dispatch
+    // defers before it refuses, so a holder still means the signal would be deferred.
+    string refusalOut = HasExplicitRefusals(model) ? ", out _" : string.Empty;
+    writer.Line($"int count = Plan(signal, leaves, new {state}[leaves.Length], new int[leaves.Length], out {state}? holder{refusalOut});");
     writer.Line("deferring = holder ?? default;");
     writer.Line("return count == 0 && holder is not null;");
     writer.Close();

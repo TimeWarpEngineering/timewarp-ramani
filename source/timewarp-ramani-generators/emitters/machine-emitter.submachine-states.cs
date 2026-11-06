@@ -121,7 +121,8 @@ internal static partial class MachineEmitter
     }
 
     writer.Line("// 060-009: the signal reaches an active submachine first (UML 2.5.1 14.2.3.4.7); true when it took it.");
-    writer.Line($"private bool DispatchSubmachine({state} state, {SignalType} signal)");
+    writer.Line("// Task 008 review M3: a submachine that refused the signal consumed it too; refusal holds its reason.");
+    writer.Line($"private bool DispatchSubmachine({state} state, {SignalType} signal, out string? refusal)");
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
@@ -129,17 +130,35 @@ internal static partial class MachineEmitter
     {
       writer.Line($"case {state}.{s.Name}:");
       writer.Indent();
-      writer.Line($"return Settle{s.Name}Submachine({s.Name}Submachine.DispatchAsSubmachine(signal));");
+      writer.Line($"return Take{s.Name}Submachine({s.Name}Submachine.DispatchAsSubmachine(signal), out refusal);");
       writer.Outdent();
     }
 
     writer.Line("default:");
     writer.Indent();
+    writer.Line("refusal = null;");
     writer.Line("return false;");
     writer.Outdent();
     writer.Close();
     writer.Close();
     writer.Blank();
+
+    foreach (StateModel s in submachineStates)
+    {
+      string resultType = $"{s.Submachine!.TypeName}.SubmachineResult";
+      writer.Line($"private bool Take{s.Name}Submachine({resultType} result, out string? refusal)");
+      writer.Open();
+      writer.Line($"if (result == {resultType}.Refused)");
+      writer.Open();
+      writer.Line($"refusal = {s.Name}Submachine.SubmachineRefusal ?? string.Empty;");
+      writer.Line("return true;");
+      writer.Close();
+      writer.Blank();
+      writer.Line("refusal = null;");
+      writer.Line($"return Settle{s.Name}Submachine(result);");
+      writer.Close();
+      writer.Blank();
+    }
 
     writer.Line($"private {SubmachineSlotType}[]? SubmachineSlots()");
     writer.Open();

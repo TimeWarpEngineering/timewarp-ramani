@@ -20,6 +20,8 @@
 // `submachine 0..1`; the referenced StateMachine is another generated class, so the model keeps its
 // type, not its definition) and Connections its ConnectionPointReferences (`connection 0..*`). A State
 // has a submachine or regions, never both (14.5.9.8 submachine_or_regions).
+// Task 008: Refusals and RefuseOthers keep the state's explicit refusals beside the UML model (UML has
+// no refusal, see state-refusal.cs); both are empty for a FinalState.
 // The type is not sealed because FinalState is a State (14.5.2.3).
 #endregion
 
@@ -102,6 +104,16 @@ public class State : Vertex
   /// Gets the triggers this state defers (UML 2.5.1 14.5.9 deferrableTrigger).
   /// </summary>
   public IReadOnlyList<Trigger> DeferrableTriggers { get; }
+
+  /// <summary>
+  /// Gets the explicit refusals of this state, in declaration order (task 008; not a UML metaclass).
+  /// </summary>
+  public IReadOnlyList<StateRefusal> Refusals { get; internal init; } = [];
+
+  /// <summary>
+  /// Gets the reason factory of this state's <c>RefuseOthers</c> default refusal, or null when it has none (task 008).
+  /// </summary>
+  public Delegate? RefuseOthers { get; internal init; }
 
   /// <summary>
   /// Gets the state invariants, in declaration order (UML 2.5.1 14.5.9 stateInvariant).

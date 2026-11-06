@@ -29,6 +29,10 @@
 // 060-010: a state's named regions ("regions": name and initial, declaration order) and the region index
 // of a state in a region after the first ("region"), each written only when present, so a machine without
 // named regions hashes as before.
+// Task 008: a state's explicit refusals ("refusals": reason and signal type, declaration order) and its
+// RefuseOthers reason factory ("refuseOthers"), each written only when present, so a machine without
+// refusals hashes as before. `.Exhaustive()` and `.Signals<...>()` are compile-time checks that change
+// no dispatch, so they are not covered.
 // Not covered: where the chain lives (namespace, containing types, using directives), source
 // locations, and enum numeric values (configurations are stored by state name).
 //
@@ -181,6 +185,26 @@ internal static class MachineDefinitionHash
       if (state.Parent is string parent)
       {
         json.Member("parent").String(parent);
+      }
+
+      if (state.Refusals.Length > 0)
+      {
+        json.Member("refusals").OpenArray();
+        foreach (RefusalModel refusal in state.Refusals)
+        {
+          json.Open();
+          json.Member("reason").String(refusal.Reason);
+          json.Member("signal").String(refusal.SignalTypeName);
+          json.Close();
+        }
+
+        json.CloseArray();
+      }
+
+      if (state.RefuseOthers is ActivityModel refuseOthers)
+      {
+        json.Member("refuseOthers");
+        Behavior(json, refuseOthers);
       }
 
       if (state.Parent is not null && state.RegionIndex > 0)

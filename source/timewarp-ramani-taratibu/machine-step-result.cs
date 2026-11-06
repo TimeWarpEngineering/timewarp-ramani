@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // 060-005: the brief's { DefinitionHash, Signal, ActiveConfiguration } plus example.md's Outcome.
-// Outcome is accepted: an internal transition can leave the configuration unchanged, so "Discarded"
+// Outcome is accepted: an internal transition can leave the configuration unchanged, so "Ignored"
 // cannot be derived by comparing a row with the previous one, and a row per received signal keeps
 // step numbers equal to the count of signals received. Signal is null on the Started row (step 0).
 // ActiveConfiguration is Ramani's MachineConfiguration, so the row carries its history slots
@@ -14,6 +14,9 @@
 // it, because MachineConfiguration stays state names only (see StateBuilder Design in TimeWarp.Ramani).
 // Violations are the invariant violations the step handled (state and invariant names). Both are null
 // when empty, so a row without them serializes, and hashes, exactly as before.
+// Task 008: Reason is the refusal reason of a Refused step (MachineStep.Reason), null otherwise, so a
+// row without a refusal serializes and hashes as before. Outcome Ignored keeps the wire name
+// "Discarded" it had before the rename (MachineStepOutcome Design), so older rows read back.
 // Serialized only through MachineJournalJsonContext (source-generated, AOT-safe). ResultHash is
 // ProvenanceHash.Sha256Hex over that contract.
 #endregion
@@ -33,7 +36,8 @@ public sealed record MachineStepResult(
   MachineConfiguration ActiveConfiguration,
   MachineStepOutcome Outcome,
   IReadOnlyList<SignalRecord>? Deferred = null,
-  IReadOnlyList<ViolationRecord>? Violations = null);
+  IReadOnlyList<ViolationRecord>? Violations = null,
+  string? Reason = null);
 
 /// <summary>
 /// One invariant violation a journaled step handled (060-007).

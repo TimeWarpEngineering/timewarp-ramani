@@ -223,7 +223,7 @@ public class DoActivity_Given_
     await machine.WhenIdleAsync().WaitAsync(Timeout);
 
     machine.State.ShouldBe(DoLog.Finished);
-    steps.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken", "DoLeave:Discarded"]);
+    steps.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken", "DoLeave:Ignored"]);
   }
 
   // 14.2.3.9.1 (Ramani): a signal a behavior sends during a step is not handled re-entrantly; it runs

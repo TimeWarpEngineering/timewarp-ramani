@@ -315,7 +315,7 @@ stateDiagram-v2
       return;
     }
 
-    StepObserver.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));
+    StepObserver.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration) { Reason = outcome == global::TimeWarp.Ramani.MachineStepOutcome.Refused ? StepRefusal : null });
   }
 
   // A failed step: queued signals were sent from an aborted step and are dropped. Released deferred
@@ -395,6 +395,46 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
+  public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>>? SignalIgnored;
+
+  /// <summary>Raised when a dispatched signal is refused by a Refuse or RefuseOthers row; the payload carries the reason.</summary>
+  public event global::System.Action<global::TimeWarp.Ramani.RefusedSignal<global::RamaniExamples.StackCtx>>? SignalRefused;
+
+  private void RaiseIgnored(global::TimeWarp.Ramani.ISignal signal)
+  {
+    if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>> handler)
+    {
+      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>(signal, Configuration, MachineContext));
+    }
+  }
+
+  /// <summary>Returns the signal types <paramref name="state"/> refuses with an explicit Refuse row (not its transitions, not RefuseOthers).</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The refused signal types, in declaration order.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsRefusedIn(global::RamaniExamples.SetState state) => state switch
+  {
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
+  /// <summary>Returns whether <paramref name="state"/> declares RefuseOthers, so it refuses every signal nothing else decides.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>True when the state refuses others.</returns>
+  public static bool RefusesOthers(global::RamaniExamples.SetState state) => false;
+
+  private string? StepRefusal;
+
+  private global::TimeWarp.Ramani.MachineStepOutcome Refuse(global::TimeWarp.Ramani.ISignal signal, string reason)
+  {
+    StepRefusal = reason;
+    if (SignalRefused is global::System.Action<global::TimeWarp.Ramani.RefusedSignal<global::RamaniExamples.StackCtx>> handler)
+    {
+      handler(new global::TimeWarp.Ramani.RefusedSignal<global::RamaniExamples.StackCtx>(signal, Configuration, MachineContext, reason));
+    }
+
+    return global::TimeWarp.Ramani.MachineStepOutcome.Refused;
+  }
+
   /// <summary>
   /// Called when a dispatched signal enables no transition in the active state. The signal is
   /// discarded (UML 2.5.1 14.2.3.9.1). Implement it to log the signal, or throw to refuse it.
@@ -405,9 +445,9 @@ stateDiagram-v2
 
   private global::TimeWarp.Ramani.MachineStepOutcome Dispatch(global::TimeWarp.Ramani.ISignal signal)
   {
-    if (DispatchSubmachine(State, signal))
+    if (DispatchSubmachine(State, signal, out string? submachineRefusal))
     {
-      return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
+      return submachineRefusal is string submachineReason ? Refuse(signal, submachineReason) : global::TimeWarp.Ramani.MachineStepOutcome.Taken;
     }
 
     for (int signalId = SignalIdOf(signal); signalId >= 0; signalId = NextSignalIdOf(signal, signalId))
@@ -422,7 +462,8 @@ stateDiagram-v2
     }
 
     OnUnhandled(signal, State);
-    return global::TimeWarp.Ramani.MachineStepOutcome.Discarded;
+    RaiseIgnored(signal);
+    return global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
   }
 
   private static int SignalIdOf(global::TimeWarp.Ramani.ISignal signal) => signal switch
@@ -549,15 +590,29 @@ stateDiagram-v2
   }
 
   // 060-009: the signal reaches an active submachine first (UML 2.5.1 14.2.3.4.7); true when it took it.
-  private bool DispatchSubmachine(global::RamaniExamples.SetState state, global::TimeWarp.Ramani.ISignal signal)
+  // Task 008 review M3: a submachine that refused the signal consumed it too; refusal holds its reason.
+  private bool DispatchSubmachine(global::RamaniExamples.SetState state, global::TimeWarp.Ramani.ISignal signal, out string? refusal)
   {
     switch (state)
     {
       case global::RamaniExamples.SetState.Walking:
-        return SettleWalkingSubmachine(WalkingSubmachine.DispatchAsSubmachine(signal));
+        return TakeWalkingSubmachine(WalkingSubmachine.DispatchAsSubmachine(signal), out refusal);
       default:
+        refusal = null;
         return false;
     }
+  }
+
+  private bool TakeWalkingSubmachine(global::RamaniExamples.TaskWorkMachine.SubmachineResult result, out string? refusal)
+  {
+    if (result == global::RamaniExamples.TaskWorkMachine.SubmachineResult.Refused)
+    {
+      refusal = WalkingSubmachine.SubmachineRefusal ?? string.Empty;
+      return true;
+    }
+
+    refusal = null;
+    return SettleWalkingSubmachine(result);
   }
 
   private global::TimeWarp.Ramani.MachineSubmachineSlot[]? SubmachineSlots()

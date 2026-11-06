@@ -8,6 +8,10 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);CA1303;CA1307;CA2000;CA2007;CA1031;CA1515;CA1050;CA1052;CA1707;CS0050;RCS1046;RCS1102;RCS1110;IDE0211;CA2255</NoWarn>
+    <!-- Task 008: SM028 (an undecided state/signal pair is ignored) is the generator's default warning.
+         The example and conformance machines rely on UML discard on purpose (the discard tests need it),
+         so the test builds silence it; ramani-generator.exhaustive-diagnostics.cs asserts it directly. -->
+    <NoWarn>$(NoWarn);SM028</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
