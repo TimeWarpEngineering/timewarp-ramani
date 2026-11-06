@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2960
-- Effort: 3
+- Lines changed: 625
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -23,3 +23,11 @@
 - Do not invent issues to fill space; zero issues is a valid outcome
 - Address the diff and surrounding call sites; re-verify falsifiable claims against the repo
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-11-07
+**Diff scope:** `1f38e047` (round-1 base) .. `aff2492`. Product delta 17 files, +428/−33. The fix for M1, M2, and M3. Not the whole task diff.
+**Effort:** 2 (general only), as in the budget block above
+**Reviewer roster:** general
+**Session IDs:** grok `01a1b21c-44ea-7443-997a-642d170eacb6` (2026-11-07)
