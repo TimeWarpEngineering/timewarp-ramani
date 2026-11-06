@@ -15,6 +15,7 @@
 // inherited attributes and roles count as members too, so a specific class may not reuse a name a
 // general declares. Ramani has no {redefines}, and a generated record that hid an inherited property
 // would initialize the name twice in Materialize and bind links by the wrong end (task 003 review M1).
+// CM008 and CM009 are the operation rules (task 004). They live in OperationRules.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -42,6 +43,7 @@ public static class DefinitionValidator
     CheckAssociations(definition, classes, enumerationNames, diagnostics);
     CheckGeneralizations(definition, classes, diagnostics);
     CheckInheritedMembers(definition, classes, diagnostics);
+    OperationRules.Check(definition, diagnostics);
     CheckAbstractLeaves(definition, diagnostics);
     return diagnostics;
   }

@@ -8,12 +8,38 @@ internal sealed record ClassModelAttribute(string Name, string TypeName, string 
 
 internal sealed record ClassModelInvariant(string Name, string Predicate) : IEquatable<ClassModelInvariant>;
 
+internal sealed record ClassModelParameter(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelParameter>;
+
+/// <summary>One <c>param.A.B</c> chain read in a condition lambda. CM012 checks it against the model.</summary>
+internal sealed record ClassModelMemberPath(string Parameter, EquatableArray<string> Members, LocationInfo Location) : IEquatable<ClassModelMemberPath>;
+
+/// <summary>A Pre or Post call. <c>Lambda</c> is the lambda text the guard pastes.</summary>
+internal sealed record ClassModelCondition
+(
+  string Kind,
+  string Name,
+  string Lambda,
+  EquatableArray<ClassModelMemberPath> References
+) : IEquatable<ClassModelCondition>;
+
+/// <summary>An operation. A null <c>ReturnType</c> is void.</summary>
+internal sealed record ClassModelOperation
+(
+  string Name,
+  EquatableArray<ClassModelParameter> Parameters,
+  string? ReturnType,
+  string ReturnMultiplicity,
+  EquatableArray<ClassModelCondition> Conditions,
+  bool IsGuarded
+) : IEquatable<ClassModelOperation>;
+
 internal sealed record ClassModelClass
 (
   string Name,
   bool IsAbstract,
   EquatableArray<ClassModelAttribute> Attributes,
-  EquatableArray<ClassModelInvariant> Invariants
+  EquatableArray<ClassModelInvariant> Invariants,
+  EquatableArray<ClassModelOperation> Operations
 ) : IEquatable<ClassModelClass>;
 
 internal sealed record ClassModelEnum(string Name, EquatableArray<string> Literals) : IEquatable<ClassModelEnum>;

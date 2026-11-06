@@ -6,6 +6,8 @@
 // 50 USD at rate 2, so DebitsEqualCredits holds across currencies. Unbalanced credits 40 USD, so
 // 100 debited is not 80 credited, and the object model's only finding is that invariant (OM009).
 // The amounts are Money instances referenced from the line's Amount slot (UML InstanceValue).
+// Task 004 adds the accounting period, the account balances and the entry status the Post() contract
+// reads. ClosedPeriod is the balanced entry in a closed period, so Post() fails PeriodOpen.
 // Each link is written once, on the End1 side as the class model declares it. The opposite end
 // (JournalLine.Entry, Account.Chart, Account.Postings) is implied.
 #endregion
@@ -31,23 +33,36 @@ public static class LedgerObjects
   /// <returns>The built object model.</returns>
   public static ObjectModelDefinition Unbalanced() => OpeningEntry("je-2", creditUsd: 40m);
 
-  private static ObjectModelDefinition OpeningEntry(string entry, decimal creditUsd) =>
+  /// <summary>
+  /// A balanced opening entry in a closed period. Conforms to the ledger model, and cannot be posted.
+  /// </summary>
+  /// <returns>The built object model.</returns>
+  public static ObjectModelDefinition ClosedPeriod() => OpeningEntry("je-3", creditUsd: 50m, periodOpen: false);
+
+  private static ObjectModelDefinition OpeningEntry(string entry, decimal creditUsd, bool periodOpen = true) =>
     ObjectModel.Of(LedgerModel.Definition())
+      .Instance<AccountingPeriod>("2026-11", period => period
+        .Slot("Name", "2026-11")
+        .Slot("IsOpen", periodOpen))
       .Instance<ChartOfAccounts>("ifrs", static chart => chart
         .Slot("Name", "IFRS")
         .Link("Accounts", "cash", "capital"))
       .Instance<AssetAccount>("cash", static cash => cash
         .Slot("Code", "1000")
         .Slot("Name", "Cash")
-        .Slot("NormalBalance", NormalBalance.Debit))
+        .Slot("NormalBalance", NormalBalance.Debit)
+        .Slot("Balance", 0m))
       .Instance<LiabilityAccount>("capital", static capital => capital
         .Slot("Code", "3000")
         .Slot("Name", "Capital")
-        .Slot("NormalBalance", NormalBalance.Credit))
+        .Slot("NormalBalance", NormalBalance.Credit)
+        .Slot("Balance", 0m))
       .Instance<JournalEntry>(entry, journal => journal
         .Slot("OccurredOn", new DateOnly(2026, 11, 6))
         .Slot("Description", "Open the books")
-        .Link("Lines", entry + "-debit", entry + "-credit"))
+        .Slot("Status", EntryStatus.Draft)
+        .Link("Lines", entry + "-debit", entry + "-credit")
+        .Link("Period", "2026-11"))
       .Instance<JournalLine>(entry + "-debit", static line => line
         .Slot("Amount", ObjectModel.Ref("eur-100"))
         .Slot("FxRate", 1m)

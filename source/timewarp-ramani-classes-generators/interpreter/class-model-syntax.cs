@@ -127,7 +127,7 @@ internal static class ClassModelSyntax
     return expression;
   }
 
-  private static LambdaExpressionSyntax? AsLambda(ExpressionSyntax expression)
+  public static LambdaExpressionSyntax? AsLambda(ExpressionSyntax expression)
   {
     ExpressionSyntax unwrapped = Unwrap(expression);
     return unwrapped as LambdaExpressionSyntax;

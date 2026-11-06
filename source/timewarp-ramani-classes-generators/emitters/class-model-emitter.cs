@@ -18,6 +18,7 @@
 // once. On an abstract record it throws. Violations forwards to the instance Violations()
 // when the class or a general has an invariant, and is empty otherwise. The runtime names are written
 // with global:: so a model class named InstanceReader cannot capture them.
+// Operations are emitted by OperationEmitter after Violations (task 004).
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -165,6 +166,7 @@ internal static class ClassModelEmitter
       code.Append("    return violations;\n  }\n");
     }
 
+    OperationEmitter.Append(code, modelClass);
     AppendModelRecord(code, modelClass, parent, navigations, byName);
     code.Append("}\n\n");
   }
@@ -340,22 +342,7 @@ internal static class ClassModelEmitter
       code.Append("required ");
     }
 
-    if (collection)
-    {
-      code.Append("IReadOnlyList<");
-      code.Append(typeName);
-      code.Append('>');
-    }
-    else if (optional && !typeName.EndsWith("?", StringComparison.Ordinal))
-    {
-      code.Append(typeName);
-      code.Append('?');
-    }
-    else
-    {
-      code.Append(typeName);
-    }
-
+    code.Append(TypeOf(typeName, multiplicity));
     code.Append(' ');
     code.Append(name);
     code.Append(" { get; init; }");
@@ -365,6 +352,17 @@ internal static class ClassModelEmitter
     }
 
     code.Append('\n');
+  }
+
+  internal static string TypeOf(string typeName, string multiplicity)
+  {
+    Classify(multiplicity, out bool collection, out bool optional);
+    if (collection)
+    {
+      return "IReadOnlyList<" + typeName + ">";
+    }
+
+    return optional && !typeName.EndsWith("?", StringComparison.Ordinal) ? typeName + "?" : typeName;
   }
 
   private static void Classify(string multiplicity, out bool collection, out bool optional)

@@ -3,7 +3,8 @@
 #endregion
 #region Design
 // The outer chain is one expression. Class("Name") leaves the class open until Done().
-// Class("Name", lambda) reads attributes and invariants from the lambda and closes the class.
+// Class("Name", lambda) reads attributes, invariants and operations from the lambda and closes the class.
+// Inside a class, Done() closes an open Operation("Name") first (OperationInterpreter, task 004).
 // The same split applies to Abstract and Enumeration. String arguments must be compile-time constants
 // (CM010) because they become generated names and the invariant expression.
 // A configure argument that is not an inline lambda, a statement in that lambda that is not a call
@@ -81,6 +82,15 @@ internal static class ClassModelInterpreter
           break;
         case "Literal":
           ReadLiteral(semanticModel, call, location, diagnostics, openEnum, cancellationToken);
+          break;
+        case "Operation":
+          OperationInterpreter.ReadOperation(semanticModel, call, location, diagnostics, openClass, cancellationToken);
+          break;
+        case "Parameter" or "Returns" or "Pre" or "Post" or "Guarded":
+          OperationInterpreter.Apply(semanticModel, call, method, location, diagnostics, openClass?.Operation, cancellationToken);
+          break;
+        case "Done" when openClass?.Operation is not null:
+          openClass.CloseOperation();
           break;
         case "Done":
           Close(classes, enumerations, ref openClass, ref openEnum);
@@ -165,6 +175,15 @@ internal static class ClassModelInterpreter
             break;
           case "Invariant":
             ReadInvariant(semanticModel, inner, location, diagnostics, drafted, cancellationToken);
+            break;
+          case "Operation":
+            OperationInterpreter.ReadOperation(semanticModel, inner, location, diagnostics, drafted, cancellationToken);
+            break;
+          case string operationCall when OperationInterpreter.IsOperationCall(operationCall):
+            OperationInterpreter.Apply(semanticModel, inner, operationCall, location, diagnostics, drafted.Operation, cancellationToken);
+            break;
+          case "Done" when drafted.Operation is not null:
+            drafted.CloseOperation();
             break;
           case "Done":
             diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChain, LocationInfo.From(inner), "Done is not called inside a configure lambda"));
@@ -393,7 +412,7 @@ internal static class ClassModelInterpreter
     }
   }
 
-  private static string? RequiredString
+  internal static string? RequiredString
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax call,

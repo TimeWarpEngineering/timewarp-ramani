@@ -4,6 +4,7 @@
 # and it still asserts the diagnostic id and that nothing is emitted.
 # generalization.cs also raises CM006 (two generals). That id is silenced only on that file.
 # inherited-members.cs raises CM007 (a redeclared inherited name), silenced only on that file.
+# operations.cs raises the operation rules CM008 and CM009 (task 004), silenced only on that file.
 root = false
 
 [conformance/*.cs]
@@ -16,3 +17,7 @@ dotnet_diagnostic.CM006.severity = none
 
 [conformance/inherited-members.cs]
 dotnet_diagnostic.CM007.severity = none
+
+[conformance/operations.cs]
+dotnet_diagnostic.CM008.severity = none
+dotnet_diagnostic.CM009.severity = none

@@ -3,7 +3,9 @@
 #endregion
 #region Design
 // Pele 1.0.0-beta.1 draws state diagrams, and RenderResult can only be built by PeleRenderer.RenderState.
-// A class is a state whose compartment lists the stereotype, attributes, roles and invariant names.
+// A class is a state whose compartment lists the stereotype, attributes, roles, operations, invariant
+// names and operation condition names. An operation with a precondition or postcondition carries a
+// {pre, post} marker, plus guarded when the generated method checks them (task 004).
 // An edge label carries the UML kind (association, aggregation, composition, generalization), both roles
 // and both multiplicities. The role text is the navigation on the owning type; the drawing puts that
 // text on the edge because Pele has no separate end labels. Generalization points from the specific
@@ -80,9 +82,27 @@ internal sealed class ClassDiagramWriter
         }
       }
 
+      foreach (ModelOperation operation in modelClass.Operations)
+      {
+        doc.Add(Line(id, Text(Signature(operation))));
+      }
+
       foreach (ClassInvariant invariant in modelClass.Invariants)
       {
         doc.Add(Line(id, Text("inv " + invariant.Name)));
+      }
+
+      foreach (ModelOperation operation in modelClass.Operations)
+      {
+        foreach (OperationCondition condition in operation.Preconditions)
+        {
+          doc.Add(Line(id, Text("pre " + operation.Name + "." + condition.Name)));
+        }
+
+        foreach (OperationCondition condition in operation.Postconditions)
+        {
+          doc.Add(Line(id, Text("post " + operation.Name + "." + condition.Name)));
+        }
       }
     }
 
@@ -113,5 +133,45 @@ internal sealed class ClassDiagramWriter
     }
 
     return doc;
+  }
+
+  /// <summary>
+  /// The operations compartment line: <c>Post(period : AccountingPeriod [1]) : JournalEntry [1] {pre, post}</c>.
+  /// The braces are the constrained-operation marker. They list the kinds of condition and whether the
+  /// generated method guards them.
+  /// </summary>
+  internal static string Signature(ModelOperation operation)
+  {
+    StringBuilder text = new();
+    text.Append(operation.Name).Append('(');
+    text.AppendJoin(", ", operation.Parameters.Select(static parameter => parameter.Name + " : " + parameter.TypeName + " [" + parameter.Multiplicity + "]"));
+    text.Append(')');
+    if (operation.ReturnTypeName is string returnType)
+    {
+      text.Append(" : ").Append(returnType).Append(" [").Append(operation.ReturnMultiplicity).Append(']');
+    }
+
+    List<string> marker = [];
+    if (operation.Preconditions.Count > 0)
+    {
+      marker.Add("pre");
+    }
+
+    if (operation.Postconditions.Count > 0)
+    {
+      marker.Add("post");
+    }
+
+    if (operation.IsGuarded && marker.Count > 0)
+    {
+      marker.Add("guarded");
+    }
+
+    if (marker.Count > 0)
+    {
+      text.Append(" {").AppendJoin(", ", marker).Append('}');
+    }
+
+    return text.ToString();
   }
 }
