@@ -1,0 +1,359 @@
+#region Purpose
+// Driver coverage for the generator diagnostics the conformance fixtures silence or do not reach.
+#endregion
+
+namespace TimeWarp.Ramani.Classes.Tests;
+
+[TestTag("Generator")]
+public class ClassModelGeneratorDiagnostics_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<ClassModelGeneratorDiagnostics_Given_>();
+
+  public static async Task TwoComposites_Should_ReportCm002AndEmitNothing()
+  {
+    const string Source = """
+      public static class TwoComposites
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Entry").Done()
+            .Class("Batch").Done()
+            .Class("Line").Done()
+            .Composition("Entry", "Lines", "1..*", "Line", "Entry", "1")
+            .Composition("Batch", "Items", "0..*", "Line", "Batch", "1")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM002");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task ManyOwners_Should_ReportCm002AndEmitNothing()
+  {
+    const string Source = """
+      public static class ManyOwners
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Whole").Done()
+            .Class("Part").Done()
+            .Composition("Whole", "Parts", "*", "Part", "Owners", "*")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM002");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task OptionalOwner_Should_Emit()
+  {
+    const string Source = """
+      public static class OptionalOwner
+      {
+        public static void Define() =>
+          ClassModel.Named("ok")
+            .Class("Whole").Done()
+            .Class("Part").Done()
+            .Composition("Whole", "Parts", "0..1", "Part", "Owner", "0..1")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldBeEmpty();
+    run.GeneratedSources.ShouldHaveSingleItem();
+    await Task.CompletedTask;
+  }
+
+  public static async Task Cycle_Should_ReportOneCm003AndEmitNothing()
+  {
+    const string Source = """
+      public static class Cycle
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Alpha").Done()
+            .Class("Beta").Done()
+            .Generalization("Alpha", "Beta")
+            .Generalization("Beta", "Alpha")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnostics.Count(static diagnostic => diagnostic.Id == "CM003").ShouldBe(1);
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task AbstractLeaf_Should_ReportCm004AndStillEmit()
+  {
+    const string Source = """
+      public static class AbstractLeaf
+      {
+        public static void Define() =>
+          ClassModel.Named("warn")
+            .Abstract("Ghost").Done()
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM004");
+    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    source.ShouldContain("abstract partial record Ghost");
+    await Task.CompletedTask;
+  }
+
+  public static async Task KeywordName_Should_ReportCm007AndEmitNothing()
+  {
+    const string Source = """
+      public static class KeywordName
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("class").Done()
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM007");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task SpacedRole_Should_ReportCm007AndEmitNothing()
+  {
+    const string Source = """
+      public static class SpacedRole
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Holder").Done()
+            .Association("Holder", "Line Items", "1", "Holder", "Other", "1")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM007");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task SameModelNameInTwoTypes_Should_EmitBoth()
+  {
+    const string Source = """
+      namespace One
+      {
+        public static class LedgerHost
+        {
+          public static void Define() => ClassModel.Named("ledger").Class("A").Done().Build();
+        }
+      }
+
+      namespace Two
+      {
+        public static class LedgerHost
+        {
+          public static void Define() => ClassModel.Named("ledger").Class("B").Done().Build();
+        }
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratedSources.Length.ShouldBe(2);
+    run.GeneratedSources[0].HintName.ShouldNotBe(run.GeneratedSources[1].HintName);
+    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    await Task.CompletedTask;
+  }
+
+  public static async Task DotAndUnderscoreTypeKeys_Should_EmitBoth()
+  {
+    const string Source = """
+      namespace A
+      {
+        public static class B
+        {
+          public static void Define() => ClassModel.Named("x").Class("One").Done().Build();
+        }
+      }
+
+      public static class A_B
+      {
+        public static void Define() => ClassModel.Named("x").Class("Two").Done().Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    string[] hints = run.GeneratedSources.Select(static source => source.HintName).ToArray();
+    string emitted = string.Join('\n', run.GeneratedSources.Select(static source => source.SourceText.ToString()));
+
+    run.Exception.ShouldBeNull();
+    hints.Length.ShouldBe(2);
+    hints.ShouldContain("_0041_002E_0042_002Ex.g.cs");
+    hints.ShouldContain("_0041___0042_002Ex.g.cs");
+    emitted.ShouldContain("record One");
+    emitted.ShouldContain("record Two");
+    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    await Task.CompletedTask;
+  }
+
+  public static async Task CaseOnlyTypeKeys_Should_EmitBoth()
+  {
+    const string Source = """
+      namespace A
+      {
+        public static class Foo
+        {
+          public static void Define() => ClassModel.Named("x").Class("Upper").Done().Build();
+        }
+
+        public static class foo
+        {
+          public static void Define() => ClassModel.Named("x").Class("Lower").Done().Build();
+        }
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    string[] hints = run.GeneratedSources.Select(static source => source.HintName).ToArray();
+    string emitted = string.Join('\n', run.GeneratedSources.Select(static source => source.SourceText.ToString()));
+
+    run.Exception.ShouldBeNull();
+    hints.Length.ShouldBe(2);
+    hints.ShouldContain("_0041_002E_0046oo_002Ex.g.cs");
+    hints.ShouldContain("_0041_002Efoo_002Ex.g.cs");
+    hints[0].Equals(hints[1], StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
+    emitted.ShouldContain("record Upper");
+    emitted.ShouldContain("record Lower");
+    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    await Task.CompletedTask;
+  }
+
+  public static async Task MethodGroupConfigure_Should_ReportCm010AndEmitNothing()
+  {
+    const string Source = """
+      public static class MethodGroupConfigure
+      {
+        public static void Define() => ClassModel.Named("m").Class("A", Configure).Build();
+
+        private static void Configure(ClassBuilder builder) => builder.Attribute("X", "int");
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM010");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task UnrecognizedCall_Should_ReportCm010()
+  {
+    const string Source = """
+      public static class UnrecognizedCall
+      {
+        public static void Define() =>
+          ClassModel.Named("m")
+            .Class("A", static item => { item.Attribute("X", "int").ToString(); })
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM010");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task UnreadStatement_Should_ReportCm010()
+  {
+    const string Source = """
+      public static class UnreadStatement
+      {
+        public static void Define() =>
+          ClassModel.Named("m")
+            .Class("A", static item =>
+            {
+              int ignored = 1;
+              item.Attribute("X", "int");
+              _ = ignored;
+            })
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldContain("CM010");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task InheritedInvariant_Should_OverrideAndIncludeTheAncestor()
+  {
+    const string Source = """
+      public static class HierarchyProbe
+      {
+        public static void Define() =>
+          ClassModel.Named("amounts")
+            .Class("Base", static model => model.Attribute("Amount", "int").Invariant("NonNegative", "Amount >= 0"))
+            .Class("Child", static model => model.Invariant("UnderLimit", "Amount <= 10"))
+            .Generalization("Child", "Base")
+            .Build();
+
+        public static int ThroughChild()
+        {
+          Child child = new() { Amount = -5 };
+          return child.Violations().Count;
+        }
+
+        public static int ThroughBase()
+        {
+          Base viewed = new Child() { Amount = -5 };
+          return viewed.Violations().Count;
+        }
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+
+    run.Exception.ShouldBeNull();
+    source.ShouldContain("public virtual IReadOnlyList<InvariantViolation> Violations()");
+    source.ShouldContain("public override IReadOnlyList<InvariantViolation> Violations()");
+    source.ShouldContain("base.Violations()");
+    ClassModelGeneratorDriver.Invoke(run, "HierarchyProbe", "ThroughChild").ShouldBe(1);
+    ClassModelGeneratorDriver.Invoke(run, "HierarchyProbe", "ThroughBase").ShouldBe(1);
+    await Task.CompletedTask;
+  }
+}

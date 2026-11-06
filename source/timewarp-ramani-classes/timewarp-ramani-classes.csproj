@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>TimeWarp.Ramani.Classes</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Classes</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Fluent UML 2.5.1 class model DSL. The model is the source of the generated records.</Description>
+    <PackageTags>timewarp;ramani;uml;class-model;source-generator;aot</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Builder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-classes-generators/timewarp-ramani-classes-generators.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <PrivateAssets>all</PrivateAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../timewarp-ramani-classes-generators/bin/$(Configuration)/netstandard2.0/TimeWarp.Ramani.Classes.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+</Project>
