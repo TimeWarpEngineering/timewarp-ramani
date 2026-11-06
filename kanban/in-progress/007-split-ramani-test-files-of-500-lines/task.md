@@ -16,12 +16,64 @@ See **Split rules** below.
 
 Delete this file's entry from `.timewarp/line-cap-baseline.json` in the same PR.
 
+## Goal (implementer restatement)
+
+Split `tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics.cs` (501 lines)
+into cohesive `partial` files by test concern, each under 500 lines, as pure moves: no test renamed,
+no assertion or fixture text changed, so generated source and test outcomes stay identical.
+
+Acceptance criteria:
+
+- `SubmachineDiagnostics_Given_` becomes a `partial` class over several dot-suffixed kebab-case files,
+  each with `#region Purpose` (and the shared `Design` kept with the fixtures).
+- Every resulting file is under 500 lines.
+- The file's entry is removed from `.timewarp/line-cap-baseline.json`.
+- `./bin/dev build` and `./bin/dev test` pass with the same test count as before (0 failed);
+  `ganda repo audit` passes.
+
 ## Checklist
 
-- [ ] Record the test count before (`./bin/dev test`)
-- [ ] Split `tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics.cs`
-- [ ] Every resulting file under 500 lines (exceptions recorded with reason)
-- [ ] `./bin/dev build`, `./bin/dev test` (same count, 0 failed), `ganda repo audit`
+- [x] Record the test count before (`./bin/dev test`)
+- [x] Split `tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics.cs`
+- [x] Every resulting file under 500 lines (exceptions recorded with reason)
+- [x] `./bin/dev build`, `./bin/dev test` (same count, 0 failed), `ganda repo audit`
+
+## Results
+
+`SubmachineDiagnostics_Given_` is now a `public partial class` over three files in
+`tests/timewarp-ramani-tests/generator/`, split by test concern as pure line moves (no test renamed,
+no fixture or assertion text changed):
+
+| Lines | File | Concern |
+|------:|------|---------|
+| 208 | `ramani-generator.submachine-diagnostics.cs` | Purpose, Design, `[TestTag]`, module initializer, shared fixtures (`Child`, `Parent`, `Source`) and helpers, the clean pair, three levels, definition-hash tests (4 tests) |
+| 178 | `ramani-generator.submachine-diagnostics.connection-points.cs` | SM017, SM018, SM021, SM023 Build rules, SM003, SM001 (13 tests) |
+| 136 | `ramani-generator.submachine-diagnostics.scope.cs` | SM025 out-of-scope features, `HistoryHolder` fixture, deep/shallow history, SM022 containment (6 tests) |
+
+- Test count: before 660 total (481 in timewarp-ramani-tests; 23 methods in this class), after 660
+  total (481; 4 + 13 + 6 = 23), 0 failed.
+- Move check: sorted non-blank lines of the old class body (lines 22–501) are a subset of the new
+  files; the only added lines are the per-file `#region Purpose` headers, `namespace`, and the
+  `partial` class wrappers.
+- `.timewarp/line-cap-baseline.json`: removed the entry for this file.
+- No exceptions: every resulting file is under 500 lines.
+- Decision: the `Design` region describes the shared Child/Parent fixtures, so it stays with them in
+  the main file; each partial's Purpose points back there.
+- Gates: `./bin/dev build` passed; `./bin/dev test` 660/660; `ganda repo audit` passed all checks
+  (`source-file-line-cap`: no C# file exceeds the cap). No audit fixes were needed.
+
+### How to validate
+
+Smoke:
+
+```bash
+./bin/dev test
+wc -l tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics*.cs
+ganda repo audit
+```
+
+Expect: test summary `total: 660`, `failed: 0`; each of the three files under 500 lines (208, 178,
+136); audit prints "Repository passes all audit checks." with `source-file-line-cap` PASS.
 
 ## Split rules (from taratibu 066)
 
@@ -43,3 +95,4 @@ Delete this file's entry from `.timewarp/line-cap-baseline.json` in the same PR.
 ## Session
 
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 066-007
+- Implemented 2026-11-06 (implementer-claude, ganda task work): split into 3 partial files, gates green
