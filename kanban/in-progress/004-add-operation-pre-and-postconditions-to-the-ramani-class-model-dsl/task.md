@@ -63,13 +63,107 @@ Acceptance criteria, as I read them:
 
 ## Checklist
 
-- [ ] Read 001 and 003 as landed
-- [ ] `Operation`, `Pre`, `Post` on the builder and definition
-- [ ] Validator rules with failing-input tests
-- [ ] Generator emits signatures and contract guard
-- [ ] Pele operations compartment
-- [ ] `JournalEntry.Post()` example tests
+- [x] Read 001 and 003 as landed
+- [x] `Operation`, `Pre`, `Post` on the builder and definition
+- [x] Validator rules with failing-input tests
+- [x] Generator emits signatures and contract guard
+- [x] Pele operations compartment
+- [x] `JournalEntry.Post()` example tests
 - [ ] PR open, CI green
+
+## Results
+
+### What landed
+
+- **Builder (`TimeWarp.Ramani.Classes`)**: `ClassBuilder.Operation<T>(name)` (nested form, `Done()` returns the
+  class) and `Operation<T>(name, configure)`. `OperationBuilder<T>` has `Parameter(name, type, multiplicity = "1")`,
+  `Returns(type, multiplicity = "1")`, `Pre(name, Func<T, bool>)`, `Post(name, Func<T, T, bool>)` and `Guarded()`.
+  `T` is the generated record of the declaring class. It is checked through `IModelRecord<T>.ClassName`, so
+  `Operation<Widget>` on class `Gadget` throws. Names must be C# identifiers. A second `Returns`, `Done` inside a lambda,
+  and any call after completion all throw.
+- **Definition**: `ModelClass.Operations` holds immutable `ModelOperation` values (name, `Parameters`,
+  `ReturnTypeName`/`ReturnMultiplicity`, `Preconditions`, `Postconditions`, `IsGuarded`, `IsConstrained`).
+  `OperationCondition` (`Name`, `Kind`, `Holds(state)`, `Holds(before, after)`) evaluates the compiled lambda
+  against any record, and throws `ArgumentException` for a record of another class. `ConditionKind` is
+  Precondition or Postcondition.
+- **Validator rules** (`OperationRules`, called from `DefinitionValidator`; `Build()` throws):
+  - CM008: an operation name is unique in its class. It may not repeat another operation, an attribute, a role or
+    an invariant of the class or a general. A general's operation counts too, because Ramani has no overriding or
+    overloading. The `NameCore` method name may not be taken either. Parameter names and condition names are
+    unique within the operation.
+  - CM009: parameter and return types name a model class or enumeration, or a known C# type (`ModelTypes`: the
+    keyword types, `object`, `DateOnly`, `DateTime`, `DateTimeOffset`, `TimeOnly`, `TimeSpan`, `Guid`, `Uri`;
+    a trailing `?` and a `System.` prefix are allowed).
+  - CM001: parameter and return multiplicities are well-formed.
+- **Generator**: it reads `Operation<T>`, `Parameter`, `Returns`, `Pre`, `Post`, `Guarded` and `Done`, in the nested
+  form and the lambda form. `GeneratorOperationValidator` mirrors CM001, CM007 (identifiers), CM008 and CM009, and
+  adds **CM012**: every `param.A.B` chain a condition lambda reads must name a declared attribute, role or
+  operation of the class or a general. The walk follows single-valued model-class members, so
+  `journal.Period.IsOpen` checks `IsOpen` on `AccountingPeriod`. A condition lambda must be an inline `static`
+  lambda with one parameter (Pre) or two (Post), otherwise CM010. A wrong `Operation<T>` type argument is CM010.
+  Each operation is emitted as `public R Name(params)` plus `private partial R NameCore(params);`. When the
+  operation is guarded, the method calls `ContractGuard.Require` for each precondition on `this`, then calls
+  `NameCore`, then calls `ContractGuard.Ensure` for each postcondition on `(this, post-state)`. The pasted lambda is
+  cast to its `Func` type, and the guard throws `ContractViolationException` (`ClassName`, `OperationName`,
+  `ConditionName`, `Kind`). Without `Guarded()` the method only forwards.
+- **Locator fix**: when a condition lambda names the record its own chain generates, `Class(...)` fails overload
+  resolution in the generator's input compilation, so `Build()` binds to nothing. The locator now accepts an
+  unbound `Build()` when the chain starts at a bound `ClassModel.Named`. A `Build()` bound to another type is
+  still ignored.
+- **Pele**: the class box lists the operations after the attributes and roles, written as
+  `Name(p : T [m]) : R [m]`. A constrained operation carries a `{pre, post, guarded}` marker. The box then lists the
+  condition names as `pre Post.Balanced` and `post Post.Immutable`, after the `inv` lines.
+- **Example**: the ledger model gains `EntryStatus`, `AccountingPeriod` (`Name`, `IsOpen`), `Account.Balance`,
+  `JournalEntry.Status` and the role `JournalEntry.Period`. It also gains the guarded operation `JournalEntry.Post()`
+  with preconditions Balanced, PeriodOpen and Draft, and postconditions BalancesMoved and Immutable.
+  `examples/journal-entry.cs` implements `PostCore`. `LedgerObjects` adds the period, balances and status to the
+  003 fixtures, plus `ClosedPeriod()`.
+- **Glossary**: Operation, Precondition, Postcondition, Contract guard.
+
+### Tests
+
+- New: `operations/journal-entry-post.cs` (the example tests run on the 003 fixtures), `conformance/operations.cs`
+  (failing inputs for CM008 ×6, CM009 ×2 and CM001, plus builder-misuse throws), `generator/class-model-generator.operations.cs`
+  (signatures, the guard run end to end through the driver, CM012 ×3, CM008 ×2, CM009, CM010 ×3, a declared-member
+  pass and a shadowed nested lambda), and `pele/operations-compartment.cs`.
+- Updated: the ledger trace and object tests for the new members (enumerations 3, associations 4, instances 9,
+  links 7). The generator driver also compiles the hand-written `PostCore` partial.
+- `./bin/dev test`: 656 passed, 0 failed (classes suite 119). `./bin/dev build`: 0 warnings. `ganda repo audit`:
+  "Repository passes all audit checks." It found no failures, so nothing was fixed under the boy-scout rule.
+
+### How to validate
+
+- **Smoke**: `./bin/dev test` from the task worktree. For the class-model suite only:
+  `dotnet run --project tests/timewarp-ramani-classes-tests -c Release`.
+- **Expect**: every suite passes, 656 in total, with 119 in the classes suite. In particular:
+  - `JournalEntryPost_Given_.BalancedEntryInAnOpenPeriod_Should_PostAndMoveTheBalances`: `Post()` on the
+    materialized `je-1` returns a Posted entry. Cash ends at 100 and capital at -100, and both postconditions hold.
+  - `UnbalancedEntry_Should_FailBalanced`: `je-2` throws `ContractViolationException` with `ConditionName` "Balanced",
+    `Kind` Precondition and the message `JournalEntry.Post: precondition 'Balanced' does not hold.`
+  - `ClosedPeriod_Should_FailPeriodOpen`: `je-3` throws with `ConditionName` "PeriodOpen".
+  - `Operations_Given_.*`: each failing input throws, with a message that starts with CM008, CM009 or CM001 and names
+    the operation.
+  - `ClassModelGeneratorOperations_Given_.UndeclaredMember_Should_ReportCm012AndEmitNothing`: the generator reports
+    `precondition 'Ready' of 'Widget.Spin' reads 'w.IsReady', and 'Widget' declares no attribute, role or operation
+    'IsReady'` and emits nothing.
+  - `GuardedOperation_Should_NameTheFailingCondition`: the compiled `Grow` returns 3, a failing precondition is
+    caught as "BelowLimit", and a failing postcondition as "Grew".
+  - `ganda repo audit` reports "Repository passes all audit checks."
+
+### Follow-ups and risks
+
+- Conditions see only the pre-state and the post-state, not the operation's parameters or a non-self return value.
+  Supporting `Pre(name, (self, arg) => ...)` needs one delegate shape per arity. That belongs in a later task.
+- A guarded wrapper throws on the first condition that fails, in declaration order. It does not collect every
+  failing condition.
+- A pasted lambda compiles in the generated file, which imports only `System`, `System.Collections.Generic`,
+  `System.Linq` and `TimeWarp.Ramani.Classes` and is in the model's namespace. The same limit already applies to
+  invariant strings.
+- CM012 checks member chains rooted at the lambda's parameters. A helper method that receives the record is not
+  inspected. The C# compiler still checks everything else.
+- The wrapper's local `ramaniResult` would clash with a parameter of the same name.
+- `class-model-interpreter.cs` (480 lines) and `class-model-emitter.cs` (473 lines) are close to the 500-line cap.
+  Task 005 (split the generator files) should include them.
 
 ## Depends on
 
@@ -79,6 +173,8 @@ Acceptance criteria, as I read them:
 ## Session
 
 - Created: 4df4e9dc-17e2-4bc6-92fe-aa6f93b85096 (2026-11-06)
+- Implemented: ganda task work implement oracle, Claude Opus 5.5 (2026-11-06). Gates: `./bin/dev test` 656/656,
+  `./bin/dev build` 0 warnings, `ganda repo audit` clean.
 
 ## Notes
 
@@ -87,3 +183,20 @@ Acceptance criteria, as I read them:
   deliberately not planned.
 - Relationship to Ramani state machines: a transition effect that calls an operation gets
   its guard and postcondition from here. Wiring that is a later task, not this one.
+- Guard decision (task 004): **generated wrapper**, with a small runtime throw helper. The generated `Name()`
+  evaluates the pasted lambdas inline and calls `ContractGuard.Require` and `Ensure`, which throw
+  `ContractViolationException`. Reasons: the guard is plain compiled code with no lookup by name and no reflection,
+  so it stays AOT and trim safe. It needs no handle to the `ClassModelDefinition`, which the record cannot reach,
+  because the chain lives in an arbitrary method. And the conditions run the same way the invariants already do,
+  as pasted source. The definition still keeps the compiled delegates, so a test can evaluate any condition through
+  `OperationCondition.Holds`. The guard is opt-in per operation with `Guarded()`. The author always implements
+  `NameCore`, so turning the guard on or off does not change hand-written code.
+- Conditions are typed lambdas, not strings like invariants. 001 recorded that a lambda cannot name the generated
+  record. In fact the final compilation has the record, because the generator adds it. Only the generator's
+  input compilation lacks it, and the locator now tolerates that (see Results). Lambdas give real type checking,
+  and they make "reads only declared members" checkable from syntax (CM012).
+- CM012 is generator only. A compiled delegate does not keep its syntax, so `DefinitionValidator` cannot inspect
+  the members a lambda reads.
+- Post-state: records are immutable, so an operation that changes state returns the new record. The post-state is
+  that result when the return type is the declaring class with multiplicity 1, and `this` otherwise.
+
