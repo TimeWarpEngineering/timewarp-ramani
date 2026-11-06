@@ -180,7 +180,12 @@ Round 1 (effort 3, roster general) found two bugs, M1 and M2. Both are fixed, wi
 `review/round-1/merged.md`:
 - M1: CM008 now also catches an operation named `{Name}Core` on the class or a general. Both validators do this.
 - M2: the guard post-state and the CM012 walk now read `1..1` the same way as `1`.
-Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Round 2 (effort 2, roster general) reviewed the fix delta `3ea69dc..5d1ad9f`. M1 and M2 stay fixed.
+No new findings. Counts: bug 0 open / 2 fixed / 0 wontfix. Disposition: **clean** (`review/disposition.md`).
+Classes suite re-run: 123 passed, 0 failed. Full `./bin/dev test` and `ganda repo audit` were not re-run this round.
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+`review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Depends on
 
@@ -198,11 +203,12 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
   `pele/operations-compartment.cs`. Gates: `./bin/dev test` 660/660, `./bin/dev build` 0 errors (the only warning
   is CM004 from the deliberate abstract-leaf fixture), and `ganda repo audit` clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b123-b601-7d33-ac78-b1ed39605f8b, max-turns 200, artifacts general.md, merged.md — 2026-11-06T14:05:35Z
+- Review round 2: grok session 01a1b131-9b17-7d41-ae7f-07fa1dc6144f (2026-11-06). Roster general, effort 2, turn cap 120. Re-reviewed `3ea69dc..5d1ad9f`. M1 and M2 stay fixed. No new findings. Disposition clean. Classes suite 123 passed, 0 failed.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Origin: Steve asked 2026-11-06 what else from UML 2.5 the agent wants. Second of two
