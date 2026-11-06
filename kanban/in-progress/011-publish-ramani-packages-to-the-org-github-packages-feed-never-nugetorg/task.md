@@ -78,7 +78,7 @@ Acceptance criteria:
   `checkVersionConfig.feeds = "github-packages"`, so no nuru follow-up is needed.
 - `documentation/developer/guides/releasing.md` names the feed, the consumer
   setup (`gh auth refresh -s read:packages`), and says NuGet.org is never a target.
-- `<Version>` is `1.0.0-beta.21`.
+- `<Version>` stays `1.0.0-beta.20`; no bump (Steve, 2026-11-07).
 - The dev CLI builds, `dev pack` produces the expected nupkgs locally, and
   `dev check-version` reads GitHub Packages.
 
