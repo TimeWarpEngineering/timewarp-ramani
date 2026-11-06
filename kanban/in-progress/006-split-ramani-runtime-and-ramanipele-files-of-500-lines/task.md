@@ -62,6 +62,7 @@ Acceptance criteria:
 
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 066-002
 - Implement (2026-11-06): split the three files into partial classes; baseline 660 tests, after 660, 0 failed.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8ca339f9-a27b-4d33-b6c9-cbcb136acbcc, max-turns 500, Done — 2026-11-06T15:29:01Z
 
 ## Results
 
