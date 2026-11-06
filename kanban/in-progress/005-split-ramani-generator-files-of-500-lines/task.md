@@ -129,3 +129,4 @@ project's `obj/gen-check`.
 
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 066-001
 - 2026-11-06 implement oracle: baseline 660 tests; split 5 files into 39 files (34 new partials); build, test (660/660), generated-output diff and audit all green.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 880a4d41-a0f3-4ee6-8ae1-f2fe5b491197, max-turns 500, Done — 2026-11-06T14:57:50Z
