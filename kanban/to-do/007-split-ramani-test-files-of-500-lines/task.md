@@ -1,18 +1,45 @@
 # Split Ramani test files of 500+ lines
 
+Re-homed from timewarp-taratibu task 066-007 (2026-11-06): these files moved here with
+timewarp-ramani task 002; taratibu archived its copy.
+
 ## Description
 
-[Brief description of the task]
+Split every file below (500+ lines; counts as recorded in `.timewarp/line-cap-baseline.json`) into cohesive
+files under 500 lines, with no behaviour change. Area: Ramani tests (every test keeps its name).
+
+| Lines | File |
+|------:|------|
+| 501 | `tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics.cs` |
+
+See **Split rules** below.
+
+Delete this file's entry from `.timewarp/line-cap-baseline.json` in the same PR.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Record the test count before (`./bin/dev test`)
+- [ ] Split `tests/timewarp-ramani-tests/generator/ramani-generator.submachine-diagnostics.cs`
+- [ ] Every resulting file under 500 lines (exceptions recorded with reason)
+- [ ] `./bin/dev build`, `./bin/dev test` (same count, 0 failed), `ganda repo audit`
+
+## Split rules (from taratibu 066)
+
+- **No behaviour change.** Pure moves and partial-class splits; no public API rename, no
+  logic edits. Generated source text from the Ramani generator stays byte-identical (the
+  generator snapshot tests prove it).
+- **Split by responsibility**, not by line count. C# `partial` types with dot-suffixed
+  kebab-case file names that name the concern (`machine-emitter.orthogonal.cs`).
+- Every resulting file under 500 lines (aim 150–400); a single member over 500 lines is
+  extracted only as a pure move, otherwise recorded under Results as an exception.
+- `#region Purpose` on every new file; move the matching `Design` content with it.
+- Tests keep their names; equal test count before and after, both recorded under Results.
+- **Line-cap baseline:** delete each file's entry from `.timewarp/line-cap-baseline.json`
+  in the same PR once it is at or under 500 lines (a stale entry fails
+  `source-file-line-cap`).
+- Gates: build, full test suite (same count, 0 failed), `ganda repo audit`.
+- Agents decide open questions themselves and record them under Results; no human wait.
 
 ## Session
 
-- Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06)
-
-## Notes
-
-[Additional context]
+- Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 066-007
