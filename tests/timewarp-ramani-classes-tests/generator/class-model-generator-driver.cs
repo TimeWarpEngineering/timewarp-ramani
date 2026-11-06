@@ -32,16 +32,25 @@ internal static class ClassModelGeneratorDriver
 {
   public const string ExampleRelativePath = "tests/timewarp-ramani-classes-tests/examples/ledger-model.cs";
 
+  // The hand-written PostCore body of the ledger's Post() operation (task 004).
+  public const string ExamplePartialRelativePath = "tests/timewarp-ramani-classes-tests/examples/journal-entry.cs";
+
   // The default context refuses a second LoadFromStream of the same assembly name.
   private static readonly Dictionary<Compilation, Assembly> LoadedAssemblies = [];
 
   public static ClassModelGeneratorRun RunExample()
   {
-    string path = Path.Combine(FindRepoRoot(), ExampleRelativePath);
-    return Run(File.ReadAllText(path), path);
+    string root = FindRepoRoot();
+    string path = Path.Combine(root, ExampleRelativePath);
+    string partialPath = Path.Combine(root, ExamplePartialRelativePath);
+    return Run(File.ReadAllText(path), path, File.ReadAllText(partialPath));
   }
 
-  public static ClassModelGeneratorRun Run(string source, string filePath = "")
+  /// <summary>
+  /// Runs the generator over <paramref name="source"/> and any hand-written <paramref name="partials"/>,
+  /// such as an operation's NameCore body.
+  /// </summary>
+  public static ClassModelGeneratorRun Run(string source, string filePath = "", params string[] partials)
   {
     const string GlobalUsings = """
       global using System;
@@ -50,6 +59,10 @@ internal static class ClassModelGeneratorDriver
     CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
     SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, filePath);
     SyntaxTree usings = CSharpSyntaxTree.ParseText(GlobalUsings, parseOptions, "global-usings.cs");
+    IEnumerable<SyntaxTree> partialTrees = partials.Select
+    (
+      (partial, index) => CSharpSyntaxTree.ParseText(partial, parseOptions, "partial-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".cs")
+    );
 
     HashSet<string> paths = new(StringComparer.Ordinal);
     string trustedAssemblies = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
@@ -64,7 +77,7 @@ internal static class ClassModelGeneratorDriver
     CSharpCompilation compilation = CSharpCompilation.Create
     (
       assemblyName: "ClassModelGeneratorTestInput_" + Guid.NewGuid().ToString("N"),
-      syntaxTrees: [tree, usings],
+      syntaxTrees: [tree, usings, .. partialTrees],
       references: paths.Select(static path => MetadataReference.CreateFromFile(path)),
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );

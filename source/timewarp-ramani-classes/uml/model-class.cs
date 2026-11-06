@@ -14,13 +14,15 @@ public sealed class ModelClass
     string name,
     bool isAbstract,
     IReadOnlyList<ModelAttribute> attributes,
-    IReadOnlyList<ClassInvariant> invariants
+    IReadOnlyList<ClassInvariant> invariants,
+    IReadOnlyList<ModelOperation> operations
   )
   {
     Name = name;
     IsAbstract = isAbstract;
     Attributes = attributes;
     Invariants = invariants;
+    Operations = operations;
   }
 
   /// <summary>Gets the class name.</summary>
@@ -34,4 +36,7 @@ public sealed class ModelClass
 
   /// <summary>Gets the invariants, in declaration order.</summary>
   public IReadOnlyList<ClassInvariant> Invariants { get; }
+
+  /// <summary>Gets the operations, in declaration order.</summary>
+  public IReadOnlyList<ModelOperation> Operations { get; }
 }

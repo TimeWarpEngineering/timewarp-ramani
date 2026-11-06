@@ -28,8 +28,8 @@ public class LedgerTrace_Given_
     definition.Diagnostics.ShouldBeEmpty();
     definition.Classes.ShouldContain(static modelClass => modelClass.Name == "JournalEntry" && !modelClass.IsAbstract);
     definition.Classes.ShouldContain(static modelClass => modelClass.Name == "Account" && modelClass.IsAbstract);
-    definition.Enumerations.Count.ShouldBe(2);
-    definition.Associations.Count.ShouldBe(3);
+    definition.Enumerations.Count.ShouldBe(3);
+    definition.Associations.Count.ShouldBe(4);
     definition.Generalizations.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
@@ -63,6 +63,7 @@ public class LedgerTrace_Given_
       Code = "1000",
       Name = "Cash",
       NormalBalance = NormalBalance.Debit,
+      Balance = 0m,
       Chart = chart,
     };
     LiabilityAccount capital = new()
@@ -70,12 +71,15 @@ public class LedgerTrace_Given_
       Code = "3000",
       Name = "Capital",
       NormalBalance = NormalBalance.Credit,
+      Balance = 0m,
       Chart = chart,
     };
     JournalEntry entry = new()
     {
       OccurredOn = new DateOnly(2026, 11, 6),
       Description = "Open the books",
+      Status = EntryStatus.Draft,
+      Period = new AccountingPeriod { Name = "2026-11", IsOpen = true },
       Lines = [],
     };
     JournalLine debitLine = Line(debit, EntrySide.Debit, cash, entry);

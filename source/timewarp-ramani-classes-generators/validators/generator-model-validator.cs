@@ -9,6 +9,7 @@
 // CM003 reports each cycle once. CM006 is a class with more than one general.
 // CM007 also rejects a specific class that reuses an attribute or role name its general declares, so
 // Materialize never initializes a name twice and no generated property hides an inherited one.
+// The operation rules (CM001, CM008, CM009 and the generator-only CM012) are GeneratorOperationValidator.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -150,6 +151,7 @@ internal static class GeneratorModelValidator
 
     ReportCycles(diagnostics, model, parent);
     ReportInheritedMembers(diagnostics, model, classes, parent);
+    GeneratorOperationValidator.Validate(diagnostics, model, classes, enumerations, parent);
 
     HashSet<string> generals = new(StringComparer.Ordinal);
     foreach (ClassModelGeneralization generalization in model.Generalizations)

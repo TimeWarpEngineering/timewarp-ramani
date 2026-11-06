@@ -23,8 +23,8 @@ public class LedgerObjects_Given_
 
     balanced.Diagnostics.ShouldBeEmpty();
     balanced.ClassModel.Name.ShouldBe("ledger");
-    balanced.Instances.Count.ShouldBe(8);
-    balanced.Links.Count.ShouldBe(6);
+    balanced.Instances.Count.ShouldBe(9);
+    balanced.Links.Count.ShouldBe(7);
     balanced.Links.ShouldAllBe(static link => link.Association != null);
     await Task.CompletedTask;
   }

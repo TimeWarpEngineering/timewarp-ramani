@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Compile Include="..\timewarp-ramani-classes\csharp-names.cs" Link="validators\csharp-names.cs" />
+    <Compile Include="..\timewarp-ramani-classes\model-types.cs" Link="validators\model-types.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,7 @@
 #region Purpose
-// Diagnostics the class-model generator reports. CM001 to CM007 match DefinitionValidator.
-// CM006 is a class with more than one general. CM003 is only a cycle.
+// Diagnostics the class-model generator reports. CM001 to CM009 match DefinitionValidator.
+// CM006 is a class with more than one general. CM003 is only a cycle. CM008 and CM009 are the
+// operation rules, and CM012 (a condition reads an undeclared member) is generator only (task 004).
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -79,6 +80,36 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
+  public static readonly DiagnosticDescriptor DuplicateOperation = new
+  (
+    id: "CM008",
+    title: "Operation name is not unique",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor UnresolvedType = new
+  (
+    id: "CM009",
+    title: "Operation type does not resolve",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor UndeclaredMember = new
+  (
+    id: "CM012",
+    title: "Condition reads a member the model does not declare",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
   public static readonly DiagnosticDescriptor UnreadableChain = new
   (
     id: "CM010",
@@ -114,6 +145,9 @@ internal static class ClassModelDiagnostics
     "CM006" => MultipleGenerals,
     "CM005" => UnknownClassifier,
     "CM007" => DuplicateMember,
+    "CM008" => DuplicateOperation,
+    "CM009" => UnresolvedType,
+    "CM012" => UndeclaredMember,
     "CM011" => NotGenerated,
     _ => UnreadableChain,
   };

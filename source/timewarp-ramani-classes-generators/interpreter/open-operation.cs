@@ -1,0 +1,36 @@
+#region Purpose
+// An operation that is still open while the interpreter reads its parameters and conditions.
+#endregion
+
+namespace TimeWarp.Ramani.Classes.Generators;
+
+internal sealed class OpenOperation
+{
+  public OpenOperation(string name)
+  {
+    Name = name;
+  }
+
+  public string Name { get; }
+
+  public List<ClassModelParameter> Parameters { get; } = [];
+
+  public string? ReturnType { get; set; }
+
+  public string ReturnMultiplicity { get; set; } = "1";
+
+  public List<ClassModelCondition> Conditions { get; } = [];
+
+  public bool IsGuarded { get; set; }
+
+  public ClassModelOperation ToModel() =>
+    new
+    (
+      Name,
+      new EquatableArray<ClassModelParameter>(Parameters.ToImmutableArray()),
+      ReturnType,
+      ReturnMultiplicity,
+      new EquatableArray<ClassModelCondition>(Conditions.ToImmutableArray()),
+      IsGuarded
+    );
+}

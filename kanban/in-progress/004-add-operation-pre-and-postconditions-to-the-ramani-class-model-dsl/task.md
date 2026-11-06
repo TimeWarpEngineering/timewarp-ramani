@@ -31,6 +31,36 @@ the conditions.
   holds; an unbalanced entry fails the precondition by name; a closed period fails by name.
 - Repo audit passes. tw-csharp conventions throughout.
 
+## Goal (implementer restatement)
+
+Let a class in a Ramani class model declare UML operations (9.6) whose preconditions and
+postconditions are C# predicates, so the behavior a class exposes is part of the model, is checked
+by the validators, is emitted by the generator with an optional runtime guard, and is drawn by Pele.
+
+Acceptance criteria, as I read them:
+
+1. Builder: `ClassBuilder.Operation<T>("Post")` (nested form with `Done()`, or a configure lambda) with
+   `Parameter(name, type, multiplicity)`, `Returns(type, multiplicity)`, named `Pre(name, static e => ...)`,
+   named `Post(name, static (before, after) => ...)` and an opt-in `Guarded()`. `T` is the generated record
+   of the declaring class. Types and multiplicities use the attribute vocabulary. The built
+   `ModelClass.Operations` is immutable and carries the conditions as evaluable delegates.
+2. Validator rules, each with a failing-input test: operation names are unique per class (against other
+   operations and the class's and its generals' members); parameter and return types resolve to a model
+   classifier or a known C# type; pre and post lambdas read only declared members of the model
+   (attributes, roles, operations, walking single-valued navigations). The member rule needs the
+   lambda syntax, so the generator owns it.
+3. Generator: each operation becomes a public method on the record with the declared signature, backed by a
+   `private partial ... NameCore(...)` the author implements. `Guarded()` makes that method evaluate each
+   precondition before the call and each postcondition after it, with the pre-state and post-state, and
+   throw a `ContractViolationException` that names the condition. The choice of generated wrapper over a
+   runtime helper is recorded in Notes.
+4. Pele: the class box gets an operations compartment, and an operation with conditions carries a marker.
+5. Examples: the ledger model gets an accounting period, account balances and an entry status, and
+   `JournalEntry.Post()` with named conditions. On the 003 object-model fixtures, a balanced entry in an
+   open period posts and its postconditions hold; an unbalanced entry fails precondition `Balanced`; an
+   entry in a closed period fails precondition `PeriodOpen`.
+6. `ganda repo audit` passes; tw-csharp conventions throughout.
+
 ## Checklist
 
 - [ ] Read 001 and 003 as landed
