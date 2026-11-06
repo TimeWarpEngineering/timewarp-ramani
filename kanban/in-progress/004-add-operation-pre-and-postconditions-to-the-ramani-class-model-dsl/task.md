@@ -204,6 +204,7 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
   is CM004 from the deliberate abstract-leaf fixture), and `ganda repo audit` clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b123-b601-7d33-ac78-b1ed39605f8b, max-turns 200, artifacts general.md, merged.md — 2026-11-06T14:05:35Z
 - Review round 2: grok session 01a1b131-9b17-7d41-ae7f-07fa1dc6144f (2026-11-06). Roster general, effort 2, turn cap 120. Re-reviewed `3ea69dc..5d1ad9f`. M1 and M2 stay fixed. No new findings. Disposition clean. Classes suite 123 passed, 0 failed.
+- Installed ganda changed during this walk: was 50015920 bytes 0d995e20b8aa8c64aea28984907c8d872ebf1217162335ee5c353232f130d18c; now 50015920 bytes 41c825a54e209608244892d50a017b84dfe0fdf452f7b38b65df962185e124cb
 
 ## Review
 
