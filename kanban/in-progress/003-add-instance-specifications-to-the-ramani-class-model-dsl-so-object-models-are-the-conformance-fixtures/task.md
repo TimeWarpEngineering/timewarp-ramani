@@ -26,15 +26,107 @@ Builds on the class model DSL from task 001. Reuses its types, validator, and re
   conformance violation naming the invariant.
 - Repo audit passes. tw-csharp conventions throughout.
 
+## Goal (implementer restatement)
+
+Let a test author write a concrete object graph (UML instance specifications, slots and links)
+against a built 001 class model, have Ramani check that the graph conforms to the model, turn the
+graph into the generated C# records, and draw it as an SVG object diagram.
+
+Acceptance criteria, as I read them:
+
+1. `ObjectModel.Of(classModel).Instance<T>("name", i => i.Slot(...).Link(...)) ... .Build()` yields
+   an immutable `ObjectModelDefinition` bound to that `ClassModelDefinition`. `T` is a generated
+   record; the instance's class is the record's model class.
+2. A conformance validator with one rule id per check, each with a failing-input test:
+   unknown class, abstract class, unknown slot attribute, wrong slot value type, attribute
+   multiplicity (including a missing required slot), bad link (unknown role, unknown or
+   non-conforming target, duplicate), link multiplicity, composite owner (exactly one owner when
+   the part end requires it, never two), and a false class invariant (named in the message).
+3. Materialize: the object model produces the generated records from 001 (AOT-safe, no reflection),
+   so a fixture is a usable C# object graph whose `Violations()` runs the real invariant.
+4. `RamaniObjectDiagram.Render(...)` in the Pele package draws the instances and links as SVG.
+5. Examples: a balanced sample journal entry (conforms) and an unbalanced one whose only finding
+   is the `DebitsEqualCredits` violation.
+6. `ganda repo audit` passes; tw-csharp conventions throughout.
+
+Design choices made here: the generator now makes every record implement
+`IModelRecord<TSelf>` (static abstract `ClassName`, `Materialize(InstanceReader)`, `Violations`),
+which is how the runtime library builds records and evaluates string invariants without
+reflection. `Build()` throws on structural errors (OM001–OM008) like `ClassModelBuilder.Build`;
+invariant violations (OM009) are kept on `Diagnostics`, because a deliberately broken fixture
+is a legitimate negative example.
+
 ## Checklist
 
-- [ ] Read the 001 builder, validator, generator, and renderer as landed
-- [ ] `ObjectModel` builder and `ObjectModelDefinition`
-- [ ] Conformance validator with failing-input tests
-- [ ] Materialize object model to generated records
-- [ ] Pele object diagram renderer
-- [ ] Balanced and unbalanced journal entry examples as tests
+- [x] Read the 001 builder, validator, generator, and renderer as landed
+- [x] `ObjectModel` builder and `ObjectModelDefinition`
+- [x] Conformance validator with failing-input tests
+- [x] Materialize object model to generated records
+- [x] Pele object diagram renderer
+- [x] Balanced and unbalanced journal entry examples as tests
 - [ ] PR open, CI green
+
+## Results
+
+### What landed
+
+- **Runtime (`TimeWarp.Ramani.Classes`)**: `ObjectModel.Of(classModel)` / `ObjectModel.Ref(name)`,
+  `ObjectModelBuilder` (`Instance<T>(name)` + `Done()`, or `Instance<T>(name, configure)`), `InstanceBuilder`
+  (`Slot(attribute, params values)`, `Link(role, params targets)`), immutable `ObjectModelDefinition`
+  (`ClassModel`, `Instances`, `Links`, `Diagnostics`, `Materialize()`, `Materialize<T>(name)`),
+  `ObjectGraph`, `ObjectModelValidator`, and the UML types `InstanceSpecification`, `Slot`, `InstanceLink`
+  and `InstanceValue`.
+- **Conformance rules**: OM001 the instance names a class in the model (not an enumeration); OM002 that class is concrete;
+  OM003 the slot names a declared or inherited attribute (with a "write it as a Link" hint);
+  OM004 the value type fits (C# aliases, model enumerations by literal, model classes by `Ref` or record, base types walked);
+  OM005 the attribute multiplicity holds, including a missing required slot; OM006 the link resolves
+  (role, target, target class) and is declared once; OM007 the end multiplicity holds; OM008 a composite part has exactly
+  one owner (none is allowed when the part end is 0..1) and ownership has no cycle; OM009 a class invariant holds.
+  `Build()` throws on OM001 to OM008, the way `ClassModelBuilder.Build` throws. OM009 is kept on `Diagnostics`.
+- **Generator**: every emitted record now implements `IModelRecord<TSelf>` explicitly (static `ClassName`,
+  `Materialize(InstanceReader)` and `Violations`). That is how the runtime builds records and runs the string
+  invariants without reflection, so it stays AOT and trim safe. Abstract records throw from `Materialize`.
+- **Materialize**: one direction of each link holds the full record: End1 to End2, the declared direction
+  (whole to part, and the side written first). The back-reference holds a *shell*: the same attributes,
+  empty collections, and shells for single navigations. That is the 001 hand-written trace pattern, done
+  automatically. Full records are memoized, so two lines that post to one account share its record.
+  On a required one-to-one loop, the innermost shell's back pointer is null.
+- **Pele**: `RamaniObjectDiagram.Render/ToStateDb` with `ObjectDiagramOptions`. Each instance is drawn as
+  `name : Class` with `Attribute = value` lines. Links are edges labeled with both roles and
+  «composition» or «aggregation». The id allocation and statement helpers moved out of
+  `ClassDiagramWriter` into the shared `PeleIds` and `PeleStatements` classes.
+- **Examples**: `LedgerObjects.Balanced()` debits 100 EUR at rate 1 and credits 50 USD at rate 2, and it
+  conforms. `LedgerObjects.Unbalanced()` credits 40 USD, and its only finding is
+  `OM009 … violates invariant 'DebitsEqualCredits'`. `RosterModel` is a second small model that covers
+  multi-valued and optional slots, a required composite owner, a one-to-one pair, and a self-composition.
+- **Glossary**: added the terms Object model, Instance specification, Slot, Link, Materialize and Shell.
+
+### Tests
+
+- New: `objects/ledger-objects.cs`, `objects/classifier-conformance.cs`, `objects/slot-conformance.cs`,
+  `objects/link-conformance.cs`, `objects/roster-materialize.cs`, `objects/object-builder.cs`,
+  `pele/ledger-object-diagram.cs`. The generator emit test also asserts the `IModelRecord`
+  members and that the generated code compiles without errors.
+- `./bin/dev test`: 584 passed, 0 failed.
+
+### How to validate
+
+- **Smoke**: `./bin/dev test` from the task worktree. To look at only the new suites, run
+  `dotnet run --project tests/timewarp-ramani-classes-tests -c Release`.
+- **Expect**: every suite passes. The classes suite reports 77 succeeded and 0 failed. In particular
+  `LedgerObjects_Given_.Unbalanced_Should_ViolateDebitsEqualCredits` sees exactly one OM009 finding that names
+  `DebitsEqualCredits` and `je-2`, and `Materialize_Should_BuildTheGeneratedRecords` gets a `JournalEntry`
+  with two lines whose `Violations()` is empty. `ganda repo audit` reports
+  "Repository passes all audit checks."
+
+### Follow-ups and risks
+
+- `class-model-emitter.cs` and `object-model-validator.cs` are both 474 lines, close to the 500-line cap.
+  Task 005, which splits the generator files, should include the emitter.
+- Generated records now carry the `IModelRecord<TSelf>` base. A consumer's hand-written partial of a
+  generated record must not declare its own explicit `IModelRecord` members.
+- Shells are an inherent limit of immutable records with cycles. A test that walks a back-reference
+  (`line.Entry.Lines`) sees an empty collection, not the full entry.
 
 ## Depends on
 
@@ -43,6 +135,8 @@ Builds on the class model DSL from task 001. Reuses its types, validator, and re
 ## Session
 
 - Created: 4df4e9dc-17e2-4bc6-92fe-aa6f93b85096 (2026-11-06)
+- Implemented: ganda task work implement oracle, Claude Opus 5.5 (2026-11-06). Gates: `./bin/dev test`
+  584/584 green, `./bin/dev build` with no new warnings, `ganda repo audit` clean (38 pass, 0 fail).
 
 ## Notes
 
