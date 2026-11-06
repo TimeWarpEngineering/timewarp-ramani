@@ -145,13 +145,12 @@ is a legitimate negative example.
 
 ### Review
 
-- Round 1, effort 3, roster: general. Session `01a1b0e2-26d1-7170-ab4c-863cf4d2f057` (2026-11-06).
-- Counts: bug 1 open, 0 fixed, 0 wontfix. No suggestions or nits.
-- Open finding M1: a subclass that redeclares an inherited member name makes `Materialize` emit a duplicate object initializer (CS1912), and `FindEnd` can bind the general's role instead of the specific one. See `review/round-1/merged.md`.
-- Disposition is not written. The exit bar is 0 open findings.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Rounds: 2. Roster: general. Round 1 effort 3, session `01a1b0e2-26d1-7170-ab4c-863cf4d2f057`. Round 2 effort 2, turn cap 120, session `01a1b0f8-06d7-70d3-9551-4d4896ec59d0` (2026-11-06).
+- Final counts: bug 0 open, 1 fixed, 0 wontfix. Suggestions 0. Nits 0.
+- Disposition: **clean**. M1 is fixed. Round 2 found no new issues. No wontfix and no escalation.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 - The implementer restatement matches the original task. No misread recorded.
-- Re-checked this round: `dotnet run --project tests/timewarp-ramani-classes-tests -c Release` — 77 passed, 0 failed. Full `./bin/dev test` (584) and `ganda repo audit` were not re-run.
+- Round 2 re-check: `dotnet run --project tests/timewarp-ramani-classes-tests -c Release` — 84 passed, 0 failed. Full `./bin/dev test` and `ganda repo audit` were not re-run this round. The fix pass recorded `./bin/dev test` 591/591 and a clean audit.
 
 ## Depends on
 
@@ -168,12 +167,13 @@ is a legitimate negative example.
 
 - Fix pass round 1 (implement-fix-2 oracle), Claude Opus 5.5 (2026-11-06): M1 fixed (CM007 across the lineage,
   `FindEnd` most specific first). Gates: `./bin/dev test` 591/591, `./bin/dev build` succeeded, `ganda repo audit` clean.
+- Review oracle round 2: general reviewer (grok, vendor xai, model grok-4.7), session `01a1b0f8-06d7-70d3-9551-4d4896ec59d0`, effort 2, turn cap 120, disposition clean — 2026-11-06
 
 ## Review
 
 - Round 1: Blocked — open M1
 - Round 1 fix pass: M1 fixed. See the disposition notes in `review/round-1/merged.md`.
-
+- Round 2: Done
 ## Notes
 
 - Origin: Steve asked 2026-11-06 what else from UML 2.5 the agent wants after class diagrams.
