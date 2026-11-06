@@ -1,4 +1,5 @@
 <Project>
+  <!-- Import parent Directory.Build.props -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
   <PropertyGroup>
@@ -11,8 +12,13 @@
 
   <ItemGroup>
     <PackageReference Include="Shouldly" />
+    <PackageReference Include="TimeWarp.Amuru" />
     <PackageReference Include="TimeWarp.Jaribu" />
+    <PackageReference Include="TimeWarp.Terminal" />
+    <Using Include="TimeWarp.Amuru" />
+    <Using Include="TimeWarp.Terminal" />
     <Using Include="Shouldly" />
+    <Using Include="System.Console" Static="true" />
     <Using Include="System.Runtime.CompilerServices" />
     <Using Include="TimeWarp.Jaribu" />
     <Using Include="TimeWarp.Jaribu.TestRunner" Static="true" />

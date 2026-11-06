@@ -1,0 +1,41 @@
+[*] --> InProgress
+state InProgress <default> "InProgress"
+state InProgress <default> "GcRequest / defer"
+state PrOpen <default> "PrOpen"
+state PrOpen <default> "GcRequest / defer"
+state Merged <default> "Merged"
+state Merged <default> "GcRequest […] / …"
+state Collecting <default> "Collecting" {
+  [*] --> Releasing
+  state Releasing <default> "Releasing"
+  state Releasing <default> "entry / …"
+  state Releasing <default> "inv OwnClaim {…}"
+  state Removing <default> "Removing"
+  state Removing <default> "entry / …"
+  state DeletingBranch <default> "DeletingBranch"
+  state DeletingBranch <default> "entry / …"
+}
+note right of Collecting : inv NoReleaseWithoutProof {…} | inv ProofIsNotUnknown {…} | inv CleanTree {…}
+state Collected <default> "Collected"
+state Collected <default> "entry / …"
+state Collected <default> "GcRequest / …"
+state Collected <default> "ProgressWrite / …"
+state Collected <default> "inv Collected {…}"
+state GcRefused <default> "GcRefused"
+state GcRefused <default> "entry / …"
+state Abandonable <default> "Abandonable"
+state Abandonable <default> "GcRequest / defer"
+state Archived <default> "Archived"
+InProgress --> PrOpen : PrOpened
+PrOpen --> Merged : PrMerged
+PrOpen --> Abandonable : PrClosedUnmerged
+Merged --> Collecting : GcRequest [else]
+Releasing --> Removing : […]
+Releasing --> DeletingBranch : [else]
+Removing --> DeletingBranch
+DeletingBranch --> Collected
+Collecting --> GcRefused : InvariantViolated / …
+GcRefused --> Merged
+Abandonable --> Archived : AbandonRequest
+classDef final stroke-width:3px
+class Archived final

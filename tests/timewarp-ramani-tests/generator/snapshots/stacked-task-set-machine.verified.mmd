@@ -1,0 +1,36 @@
+---
+title: "stacked-task-set"
+---
+stateDiagram-v2
+  [*] --> Walking
+  state "Walking" as Walking
+  Walking : «submachine» TaskWorkMachine
+  Walking : entry / SetActions.NextChild
+  Walking : via entry claim
+  Walking : via entry resume [SetGuards.ChildIsJournaled]
+  state "Summarizing" as Summarizing
+  Summarizing : entry / SetActions.Summarize
+  state "OpeningMasterPr" as OpeningMasterPr
+  OpeningMasterPr : entry / SetActions.OpenMasterPr
+  state "AwaitingMasterMerge" as AwaitingMasterMerge
+  state "Cascading" as Cascading
+  state "Stopped" as Stopped
+  state "Done" as Done
+  Walking --> Walking : via exit done [SetGuards.HasNext] / SetActions.MergeIntoFeature
+  Walking --> Summarizing : via exit done [else] / SetActions.MergeIntoFeature
+  Walking --> Walking : via exit parked [SetGuards.HasNext] / SetActions.ParkChild(ctx, blocked#58; false)
+  Walking --> Summarizing : via exit parked [else] / SetActions.ParkChild(ctx, blocked#58; false)
+  Walking --> Walking : via exit blocked [SetGuards.HasNext] / SetActions.ParkChild(ctx, blocked#58; true)
+  Walking --> Summarizing : via exit blocked [else] / SetActions.ParkChild(ctx, blocked#58; true)
+  Walking --> Stopped : via exit failed [ctx.FailFast]
+  Walking --> Walking : via exit failed [SetGuards.ContinuesAfterFailure] / SetActions.ParkChild(ctx, blocked#58; false)
+  Walking --> Summarizing : via exit failed [else] / SetActions.ParkChild(ctx, blocked#58; false)
+  Summarizing --> Stopped : [SetGuards.NothingLanded]
+  Summarizing --> OpeningMasterPr : [else]
+  OpeningMasterPr --> AwaitingMasterMerge
+  AwaitingMasterMerge --> Cascading : MasterMerged
+  Cascading --> Done : / SetActions.StackCascadeDone
+  classDef final stroke-width:3px
+  class Stopped,Done final
+  classDef submachine stroke-dasharray:6 3
+  class Walking submachine

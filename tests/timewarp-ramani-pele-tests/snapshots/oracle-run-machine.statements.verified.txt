@@ -1,0 +1,22 @@
+[*] --> Implementing
+state Implementing <default> "Implementing"
+state Implementing <default> "entry / …"
+state Implementing <default> "do / …"
+state Implementing <default> "exit / …"
+state Implementing <default> "LivenessReport / …"
+state Implementing <default> "Heartbeat / …"
+state ParkedBlocked <default> "ParkedBlocked"
+state ParkedBlocked <default> "entry / …"
+state Done <default> "Done"
+state Failed <default> "Failed"
+state Stopped <default> "Stopped"
+Implementing --> Done : […] / …
+Implementing --> ParkedBlocked : […]
+Implementing --> Implementing : […] / …
+Implementing --> Failed : [else] / …
+Implementing --> Failed : DoActivityFaulted(OracleMaxTurnsException) / …
+Implementing --> Failed : DoActivityFaulted(Exception) / …
+Implementing --> Stopped : StopRequested / …
+ParkedBlocked --> Stopped : StopRequested
+classDef final stroke-width:3px
+class Done,Failed,Stopped final

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Blazor's HtmlRenderer and the DI container for the component smoke test. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
+    <!-- The 060 example machines compile against the generated partials (one example has test seams over
+         generated members), so the generator runs here as an analyzer. -->
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The 060 example machines, shared with timewarp-ramani-tests (not copied). -->
+    <Compile Include="../timewarp-ramani-tests/examples/*.cs" Link="examples/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

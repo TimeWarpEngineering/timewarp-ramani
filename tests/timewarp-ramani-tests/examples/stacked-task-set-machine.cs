@@ -1,0 +1,274 @@
+#region Purpose
+// The 060-009 validation example: ganda's stacked-task-set walk (the parent) driving one task-work walk
+// per child id (the submachine), modelled locally (no ganda reference). Source: kanban/.../060-009-.../
+// example.md, sections "DSL sketch: child", "DSL sketch: parent" and the two traces.
+#endregion
+#region Design
+// Child, TaskWorkMachine ("task-work"): entry points claim (fresh) and resume (journal exists), exit
+// points done, parked, blocked and failed. Parent, StackedTaskSetMachine ("stacked-task-set"): Walking
+// is a submachine state holding TaskWorkMachine; each re-entry of Walking walks the next child.
+//
+// Differences from the sketches, each recorded in the task's Results:
+// - Both machines share one context type, StackCtx: a submachine shares its containing machine's
+//   context object (060-009 decision, StateBuilder Design). The sketch has TaskWorkContext and SetContext.
+// - `failed` is reached from a composite Running that holds every child state: `.On<NodeFailed>()`
+//   on Running, so an exception in any node leaves through it. The sketch names the exit point but no
+//   transition to it.
+// - Every transition ends with `.Done()`, as Ramani's builders require; `S.` is spelled out.
+// - parked and blocked have two bindings each, `When(HasNext) -> Walking` and `Else -> Summarizing`.
+//   The sketch always went back to Walking, which after the last child has no child to walk.
+// - failed has three bindings: FailFast -> Stopped; not FailFast with a next child -> Walking; Else ->
+//   Summarizing. The sketch's `.GoTo(a).When(g).Else(b)` puts two targets on one transition.
+// - Summarizing's second completion row is `.Else()` (060-004: guards of one source are exclusive).
+// - The sketch's SetState.Merging is unused there and is dropped (it would be SM001 unreachable).
+// - Walking's entry behavior selects the child: the next id the ledger says to walk (ShouldRewalk:
+//   not landed). The exit point bindings run their effect after Walking is exited, so the effect still
+//   sees the child that just ran; the next entry moves on.
+// - ChildContinueGate (stacked runs auto-merge) is the host sending MergeApproved; MergeWithheld is the
+//   non-stacked park. The oracle answers are the Answer signal. Review-skip is omitted, as in the sketch.
+#endregion
+
+namespace RamaniExamples;
+
+public enum TaskWorkState
+{
+  Running,
+  Claiming,
+  Implementing,
+  Reviewing,
+  OpeningPr,
+  AwaitingMerge,
+  Merging,
+  MarkingDone,
+  Collecting,
+}
+
+public enum SetState
+{
+  Walking,
+  Summarizing,
+  OpeningMasterPr,
+  AwaitingMasterMerge,
+  Cascading,
+  Stopped,
+  Done,
+}
+
+public enum Continue
+{
+  Done,
+  Blocked,
+}
+
+/// <summary>An oracle's answer (implement or review node).</summary>
+public sealed record Answer(Continue Value) : ISignal;
+
+/// <summary>The child's human-merge gate continues (ChildContinueGate under a stack).</summary>
+public sealed record MergeApproved : ISignal;
+
+/// <summary>The child's human-merge gate parks (a non-stacked run).</summary>
+public sealed record MergeWithheld : ISignal;
+
+/// <summary>A node of the child walk threw: oracle or merge failure, stale branch, no CI.</summary>
+public sealed record NodeFailed(string Reason) : ISignal;
+
+/// <summary>The feature branch's master PR merged.</summary>
+public sealed record MasterMerged : ISignal;
+
+public sealed class StackCtx
+{
+  public List<int> Ids { get; init; } = [];
+
+  public string Into { get; init; } = "feature/x";
+
+  public int Index { get; set; } = -1;
+
+  public int Current => Ids[Index];
+
+  public bool FailFast { get; init; }
+
+  // Child ids whose task-work journal has a completed node (claim): they resume.
+  public HashSet<int> Journaled { get; } = [];
+
+  // The resume ledger (park.cs): children merged onto the feature branch, and parked ones.
+  public List<int> Landed { get; } = [];
+
+  public List<(int Id, bool Blocked)> Parked { get; } = [];
+
+  public string? Failure { get; set; }
+
+  public List<string> Log { get; } = [];
+
+  public bool ShouldRewalk(int id) => !Landed.Contains(id);
+
+  public int NextIndex(int after)
+  {
+    for (int i = after + 1; i < Ids.Count; i++)
+    {
+      if (ShouldRewalk(Ids[i]))
+      {
+        return i;
+      }
+    }
+
+    return -1;
+  }
+}
+
+public static class TaskWorkActions
+{
+  public static void Claim(StackCtx ctx) => ctx.Log.Add($"claim {ctx.Current}");
+
+  public static void LandClaim(StackCtx ctx)
+  {
+    ctx.Journaled.Add(ctx.Current);
+    ctx.Log.Add($"land-claim {ctx.Current}");
+  }
+
+  public static void Implement(StackCtx ctx) => ctx.Log.Add($"implement {ctx.Current}");
+
+  public static void Review(StackCtx ctx) => ctx.Log.Add($"review {ctx.Current}");
+
+  public static void OpenPr(StackCtx ctx) => ctx.Log.Add($"open-pr {ctx.Current}");
+
+  public static void HumanMergeGate(StackCtx ctx) => ctx.Log.Add($"human-merge {ctx.Current}");
+
+  public static void Merge(StackCtx ctx) => ctx.Log.Add($"merge {ctx.Current} onto {ctx.Into}");
+
+  public static void MarkDone(StackCtx ctx) => ctx.Log.Add($"kanban-done {ctx.Current}");
+
+  public static void Collect(StackCtx ctx) => ctx.Log.Add($"gc {ctx.Current}");
+
+  public static void RecordFailure(StackCtx ctx, NodeFailed signal)
+  {
+    ctx.Failure = signal.Reason;
+    ctx.Log.Add($"failed {ctx.Current}: {signal.Reason}");
+  }
+}
+
+public static class TaskWorkGuards
+{
+  public static bool IsDone(StackCtx ctx, Answer answer) => answer.Value == Continue.Done;
+
+  public static bool IsBlocked(StackCtx ctx, Answer answer) => answer.Value == Continue.Blocked;
+}
+
+public static class SetActions
+{
+  // Walking's entry: the next child the ledger says to walk (ShouldRewalk, park.cs:177).
+  public static void NextChild(StackCtx ctx)
+  {
+    ctx.Index = ctx.NextIndex(ctx.Index);
+    ctx.Log.Add($"walk {ctx.Current}");
+  }
+
+  public static void MergeIntoFeature(StackCtx ctx)
+  {
+    ctx.Landed.Add(ctx.Current);
+    ctx.Parked.RemoveAll(parked => parked.Id == ctx.Current);
+    ctx.Log.Add($"landed {ctx.Current} on {ctx.Into}");
+  }
+
+  public static void ParkChild(StackCtx ctx, bool blocked)
+  {
+    ctx.Parked.RemoveAll(parked => parked.Id == ctx.Current);
+    ctx.Parked.Add((ctx.Current, blocked));
+    ctx.Log.Add($"task-work {ctx.Current}: walk-set parked{(blocked ? " (blocked)" : string.Empty)}. The set continues.");
+  }
+
+  public static void Summarize(StackCtx ctx) =>
+    ctx.Log.Add($"summary landed [{string.Join(", ", ctx.Landed.Order())}] parked [{string.Join(", ", ctx.Parked.Select(static parked => parked.Id).Order())}]");
+
+  public static void OpenMasterPr(StackCtx ctx) => ctx.Log.Add($"master PR [{string.Join(", ", ctx.Landed.Order())}]");
+
+  public static void StackCascadeDone(StackCtx ctx) => ctx.Log.Add($"cascade done [{string.Join(", ", ctx.Landed.Order())}]");
+}
+
+public static class SetGuards
+{
+  public static bool HasNext(StackCtx ctx) => ctx.NextIndex(ctx.Index) >= 0;
+
+  public static bool ChildIsJournaled(StackCtx ctx) => ctx.Journaled.Contains(ctx.Current);
+
+  public static bool NothingLanded(StackCtx ctx) => ctx.Parked.Count > 0 && ctx.Landed.Count == 0;
+
+  public static bool ContinuesAfterFailure(StackCtx ctx) => !ctx.FailFast && HasNext(ctx);
+}
+
+public sealed partial class TaskWorkMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<TaskWorkState, StackCtx>("task-work")
+      .EntryPoint("claim", to: TaskWorkState.Claiming)
+      .EntryPoint("resume", to: TaskWorkState.Implementing)
+      .ExitPoint("done")
+      .ExitPoint("parked")
+      .ExitPoint("blocked")
+      .ExitPoint("failed")
+      .Initial(TaskWorkState.Running)
+      .State(TaskWorkState.Running, r => r
+        .Initial(TaskWorkState.Claiming)
+        .On<NodeFailed>().ExitVia("failed").Effect(TaskWorkActions.RecordFailure).Done()
+        .State(TaskWorkState.Claiming, s => s
+          .Entry(TaskWorkActions.Claim)
+          .OnCompletion().GoTo(TaskWorkState.Implementing).Effect(TaskWorkActions.LandClaim).Done())
+        .State(TaskWorkState.Implementing, s => s
+          .Entry(TaskWorkActions.Implement)
+          .On<Answer>().When(TaskWorkGuards.IsDone).GoTo(TaskWorkState.Reviewing).Done()
+          .On<Answer>().When(TaskWorkGuards.IsBlocked).ExitVia("blocked").Done())
+        .State(TaskWorkState.Reviewing, s => s
+          .Entry(TaskWorkActions.Review)
+          .On<Answer>().When(TaskWorkGuards.IsDone).GoTo(TaskWorkState.OpeningPr).Done()
+          .On<Answer>().When(TaskWorkGuards.IsBlocked).ExitVia("blocked").Done())
+        .State(TaskWorkState.OpeningPr, s => s
+          .Entry(TaskWorkActions.OpenPr)
+          .OnCompletion().GoTo(TaskWorkState.AwaitingMerge).Done())
+        .State(TaskWorkState.AwaitingMerge, s => s
+          .Entry(TaskWorkActions.HumanMergeGate)
+          .On<MergeApproved>().GoTo(TaskWorkState.Merging).Done()
+          .On<MergeWithheld>().ExitVia("parked").Done())
+        .State(TaskWorkState.Merging, s => s
+          .Entry(TaskWorkActions.Merge)
+          .OnCompletion().GoTo(TaskWorkState.MarkingDone).Done())
+        .State(TaskWorkState.MarkingDone, s => s
+          .Entry(TaskWorkActions.MarkDone)
+          .OnCompletion().GoTo(TaskWorkState.Collecting).Done())
+        .State(TaskWorkState.Collecting, s => s
+          .Entry(TaskWorkActions.Collect)
+          .OnCompletion().ExitVia("done").Done()))
+      .Build();
+}
+
+public sealed partial class StackedTaskSetMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<SetState, StackCtx>("stacked-task-set")
+      .Initial(SetState.Walking)
+      .Submachine<TaskWorkMachine>(SetState.Walking, sm => sm
+        .Entry(SetActions.NextChild)
+        .ViaEntry("claim")
+        .ViaEntry("resume", when: SetGuards.ChildIsJournaled)
+        .ViaExit("done", x => x.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(SetActions.MergeIntoFeature))
+        .ViaExit("done", x => x.Else().GoTo(SetState.Summarizing).Effect(SetActions.MergeIntoFeature))
+        .ViaExit("parked", x => x.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false)))
+        .ViaExit("parked", x => x.Else().GoTo(SetState.Summarizing).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false)))
+        .ViaExit("blocked", x => x.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(static ctx => SetActions.ParkChild(ctx, blocked: true)))
+        .ViaExit("blocked", x => x.Else().GoTo(SetState.Summarizing).Effect(static ctx => SetActions.ParkChild(ctx, blocked: true)))
+        .ViaExit("failed", x => x.When(static ctx => ctx.FailFast).GoTo(SetState.Stopped))
+        .ViaExit("failed", x => x.When(SetGuards.ContinuesAfterFailure).GoTo(SetState.Walking).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false)))
+        .ViaExit("failed", x => x.Else().GoTo(SetState.Summarizing).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false))))
+      .State(SetState.Summarizing, s => s
+        .Entry(SetActions.Summarize)
+        .OnCompletion().When(SetGuards.NothingLanded).GoTo(SetState.Stopped).Done()
+        .OnCompletion().Else().GoTo(SetState.OpeningMasterPr).Done())
+      .State(SetState.OpeningMasterPr, s => s
+        .Entry(SetActions.OpenMasterPr)
+        .OnCompletion().GoTo(SetState.AwaitingMasterMerge).Done())
+      .State(SetState.AwaitingMasterMerge, s => s
+        .On<MasterMerged>().GoTo(SetState.Cascading).Done())
+      .State(SetState.Cascading, s => s
+        .OnCompletion().GoTo(SetState.Done).Effect(SetActions.StackCascadeDone).Done())
+      .Final(SetState.Stopped)
+      .Final(SetState.Done)
+      .Build();
+}

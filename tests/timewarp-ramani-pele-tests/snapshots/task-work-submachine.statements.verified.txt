@@ -1,0 +1,50 @@
+[*] --> Running
+state Running <default> "Running" {
+  [*] --> Claiming
+  state Claiming <default> "Claiming"
+  state Claiming <default> "entry / …"
+  state Implementing <default> "Implementing"
+  state Implementing <default> "entry / …"
+  state Reviewing <default> "Reviewing"
+  state Reviewing <default> "entry / …"
+  state OpeningPr <default> "OpeningPr"
+  state OpeningPr <default> "entry / …"
+  state AwaitingMerge <default> "AwaitingMerge"
+  state AwaitingMerge <default> "entry / …"
+  state Merging <default> "Merging"
+  state Merging <default> "entry / …"
+  state MarkingDone <default> "MarkingDone"
+  state MarkingDone <default> "entry / …"
+  state Collecting <default> "Collecting"
+  state Collecting <default> "entry / …"
+}
+state claim <default> "claim"
+state claim <default> "«entryPoint»"
+state resume <default> "resume"
+state resume <default> "«entryPoint»"
+state done <default> "done"
+state done <default> "«exitPoint»"
+state parked <default> "parked"
+state parked <default> "«exitPoint»"
+state blocked <default> "blocked"
+state blocked <default> "«exitPoint»"
+state failed <default> "failed"
+state failed <default> "«exitPoint»"
+claim --> Claiming
+resume --> Implementing
+Claiming --> Implementing : / …
+Implementing --> Reviewing : Answer […]
+Implementing --> blocked : Answer […]
+Reviewing --> OpeningPr : Answer […]
+Reviewing --> blocked : Answer […]
+OpeningPr --> AwaitingMerge
+AwaitingMerge --> Merging : MergeApproved
+AwaitingMerge --> parked : MergeWithheld
+Merging --> MarkingDone
+MarkingDone --> Collecting
+Collecting --> done
+Running --> failed : NodeFailed / …
+classDef entryPoint fill:white,stroke-dasharray:2 2
+class claim,resume entryPoint
+classDef exitPoint fill:white,stroke-dasharray:2 2
+class done,parked,blocked,failed exitPoint

@@ -1,0 +1,52 @@
+[*] --> Reviewing
+state Reviewing <default> "Reviewing" {
+  [*] --> ReviewRound
+  state Reviewing_H <default> "H&#42;"
+  state ReviewRound <default> "ReviewRound" {
+    [*] --> Launch
+    state Launch <default> "Launch"
+    state Launch <default> "entry / …"
+    state Launch <default> "exit / …"
+    state Classify <default> "Classify"
+    state Classify <default> "entry / …"
+    state Classify <default> "exit / …"
+  }
+  note right of ReviewRound : entry / … | exit / …
+  state FixPass <default> "FixPass" {
+    [*] --> FixLaunch
+    state FixLaunch <default> "FixLaunch"
+    state FixLaunch <default> "entry / …"
+    state FixLaunch <default> "exit / …"
+    state Land <default> "Land"
+    state Land <default> "entry / …"
+    state Land <default> "exit / …"
+  }
+  note right of FixPass : entry / … | exit / …
+}
+note right of Reviewing : entry / … | exit / …
+state ParkedExhausted <default> "ParkedExhausted"
+state ParkedExhausted <default> "entry / …"
+state ParkedExhausted <default> "exit / …"
+state ParkedTerminal <default> "ParkedTerminal"
+state ParkedTerminal <default> "entry / …"
+state ParkedTerminal <default> "exit / …"
+state ParkedFixBlocked <default> "ParkedFixBlocked"
+state ParkedFixBlocked <default> "entry / …"
+state ParkedFixBlocked <default> "exit / …"
+state Continuing <default> "Continuing"
+Launch --> Classify : ReviewReturned / …
+Classify --> Continuing : Evaluate […] / …
+Classify --> FixPass : Evaluate […] / …
+Classify --> ParkedExhausted : Evaluate […] / …
+Classify --> ParkedTerminal : Evaluate [else] / …
+FixLaunch --> ParkedFixBlocked : FixReturned […]
+FixLaunch --> Land : FixReturned [else] / …
+Land --> ReviewRound : Landed / …
+ParkedExhausted --> Reviewing_H : Resume
+ParkedTerminal --> Launch : Resume / …
+ParkedFixBlocked --> FixLaunch : Resume
+Reviewing_H --> Classify
+classDef final stroke-width:3px
+class Continuing final
+classDef history font-weight:bold
+class Reviewing_H history

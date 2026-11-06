@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>TimeWarp.Ramani</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Fluent UML 2.5.1 behavior state machine DSL with a source generator; no reflection, AOT-compatible</Description>
+    <PackageTags>timewarp;ramani;state-machine;uml;source-generator;aot</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+
+    <!-- AOT Compatibility -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Builder" />
+  </ItemGroup>
+
+  <!-- The generator runs in consumers of this package. It builds first (ReferenceOutputAssembly=false)
+       and its DLL is packed under analyzers/dotnet/cs. Ramani does not reference Taratibu. -->
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-generators/timewarp-ramani-generators.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <PrivateAssets>all</PrivateAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../timewarp-ramani-generators/bin/$(Configuration)/netstandard2.0/TimeWarp.Ramani.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

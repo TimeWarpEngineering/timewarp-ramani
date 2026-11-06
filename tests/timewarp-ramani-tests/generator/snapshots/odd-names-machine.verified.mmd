@@ -1,0 +1,28 @@
+---
+title: "odd \"name\" #1: {x}"
+---
+stateDiagram-v2
+  [*] --> State_2
+  state "State" as State_2
+  State_2 : entry / ctx.Last = "a#58; b#59; #123;c#125; #lt;d#gt; #amp; e #37; f #35; g #96; #92;#92; h"
+  state "Note" as Note_2
+  state "end" as end_2
+  state "Écoute" as _coute
+  state "Run_start" as Run_start_2
+  state "Class" as Class_2
+  Class_2 : Stop / ctx.N--
+  state "Done" as Done
+  state "j #quot;q#quot; #35;#58; #123;#125;" as JQ
+  JQ : «junction»
+  State_2 --> Note_2 : Go [go.Text is #123; Length#58; #gt; 0 #125; #amp;#amp; go.Text != "x#58;y"] / #123; ctx.Last = $"#123;go.Text#125;"#59; ctx.N++#59; #125;
+  State_2 --> JQ : Go [else]
+  Note_2 --> end_2 : Stop
+  end_2 --> _coute : Stop
+  _coute --> Done : Stop
+  Run_start_2 --> Done : Stop
+  JQ --> Run_start_2 : [ctx.N #gt; 1]
+  JQ --> Class_2 : [else]
+  classDef final stroke-width:3px
+  class Done final
+  classDef junction fill:black,color:white
+  class JQ junction

@@ -1,0 +1,90 @@
+@namespace TimeWarp.Ramani.Blazor
+@*
+  Purpose: draws a Ramani machine as a UML state diagram (SVG markup) with the C# Pele port (task 064-009).
+  Design:
+  - The SVG is drawn in C# during render (RamaniStateDiagram.Render), so Server, prerender and WebAssembly
+    give the same markup and hydration matches. Pele's default measurer (the Arial advance table) is used
+    unless RenderOptions names another; a JS-interop canvas measurer is not the default because it is
+    WebAssembly-only and breaks prerender-to-hydrate equality (task 064 Results, section 4).
+  - The wrapper pins --pele-font to Arial / Liberation Sans in its style attribute, so a page font cannot
+    make drawn widths differ from measured ones. It is an inline style, not CSS isolation, because the pin
+    is a correctness setting that must hold even when the host page does not link the scoped-CSS bundle.
+    A caller's own style is appended after it, so a caller can still override the font on purpose.
+  - Pele escapes all text and drops unsafe links (064-008 security specs), so the SVG is rendered as
+    MarkupString. A PeleException (output limit) is shown as a message instead of failing the render.
+  - The SVG is redrawn only when a parameter reference changes; options are treated as immutable.
+*@
+
+@code {
+  /// <summary>The style that pins the drawing font to the one the labels were measured in.</summary>
+  public const string FontStyle = "--pele-font: Arial, 'Liberation Sans', sans-serif;";
+
+  private StateMachineDefinition? DrawnDefinition;
+  private RamaniDiagramOptions? DrawnOptions;
+  private RenderOptions? DrawnRenderOptions;
+  private RenderResult? Result;
+  private string? Error;
+
+  /// <summary>Gets or sets the built machine to draw.</summary>
+  [Parameter, EditorRequired]
+  public StateMachineDefinition Definition { get; set; } = default!;
+
+  /// <summary>Gets or sets the labels, title and direction.</summary>
+  [Parameter]
+  public RamaniDiagramOptions? Options { get; set; }
+
+  /// <summary>Gets or sets Pele's render options. The font family defaults to Arial.</summary>
+  [Parameter]
+  public RenderOptions? RenderOptions { get; set; }
+
+  /// <summary>Gets or sets attributes added to the wrapper element.</summary>
+  [Parameter(CaptureUnmatchedValues = true)]
+  public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  /// <summary>Gets the last drawing, or null before the first render or after an error.</summary>
+  public RenderResult? Drawing => Result;
+
+  protected override void OnParametersSet()
+  {
+    ArgumentNullException.ThrowIfNull(Definition);
+    if (ReferenceEquals(Definition, DrawnDefinition) && ReferenceEquals(Options, DrawnOptions) && ReferenceEquals(RenderOptions, DrawnRenderOptions))
+    {
+      return;
+    }
+
+    DrawnDefinition = Definition;
+    DrawnOptions = Options;
+    DrawnRenderOptions = RenderOptions;
+    try
+    {
+      Result = RamaniStateDiagram.Render(Definition, Options, RenderOptions);
+      Error = null;
+    }
+    catch (PeleException exception)
+    {
+      Result = null;
+      Error = exception.Message;
+    }
+  }
+
+  private string WrapperStyle =>
+    AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out object? style) && style is not null
+      ? FontStyle + style
+      : FontStyle;
+
+  private string WrapperClass =>
+    AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("class", out object? css) && css is not null
+      ? "ramani-state-diagram " + css
+      : "ramani-state-diagram";
+}
+
+<div @attributes="AdditionalAttributes" class="@WrapperClass" style="@WrapperStyle" data-machine="@Definition.Name">
+  @if (Result is not null)
+  {
+    @((MarkupString)Result.Svg)
+  }
+  else if (Error is not null)
+  {
+    <p class="ramani-state-diagram-error" role="alert">@Error</p>
+  }
+</div>

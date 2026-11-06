@@ -1,0 +1,49 @@
+---
+title: "task-gc"
+---
+stateDiagram-v2
+  [*] --> InProgress
+  state "InProgress" as InProgress
+  InProgress : GcRequest / defer
+  state "PrOpen" as PrOpen
+  PrOpen : GcRequest / defer
+  state "Merged" as Merged
+  Merged : GcRequest [ctx.Foreign] / ctx.Log.Add("Skip foreign claim")
+  state "Collecting" as Collecting {
+    [*] --> Releasing
+    state "Releasing" as Releasing
+    Releasing : entry / GcActions.ReleaseClaim
+    Releasing : inv OwnClaim #123;GcInvariants.OwnClaim#125;
+    state "Removing" as Removing
+    Removing : entry / GcActions.RemoveWorktree
+    state "DeletingBranch" as DeletingBranch
+    DeletingBranch : entry / GcActions.DeleteLocalBranch
+  }
+  note right of Collecting
+    inv NoReleaseWithoutProof #123;GcInvariants.NoReleaseWithoutProof#125;
+    inv ProofIsNotUnknown #123;GcInvariants.ProofIsNotUnknown#125;
+    inv CleanTree #123;GcInvariants.CleanTree#125;
+  end note
+  state "Collected" as Collected
+  Collected : entry / ctx.Log.Add("entry Collected")
+  Collected : GcRequest / ctx.Log.Add("already gone")
+  Collected : ProgressWrite / ctx.Log.Add($"dropped write under removed worktree#58; #123;write.Path#125;")
+  Collected : inv Collected #123;GcInvariants.IsCollected#125;
+  state "GcRefused" as GcRefused
+  GcRefused : entry / ctx.Log.Add($"refused#58; #123;ctx.Refusal#125;")
+  state "Abandonable" as Abandonable
+  Abandonable : GcRequest / defer
+  state "Archived" as Archived
+  InProgress --> PrOpen : PrOpened
+  PrOpen --> Merged : PrMerged
+  PrOpen --> Abandonable : PrClosedUnmerged
+  Merged --> Collecting : GcRequest [else]
+  Releasing --> Removing : [ctx.PathPresent]
+  Releasing --> DeletingBranch : [else]
+  Removing --> DeletingBranch
+  DeletingBranch --> Collected
+  Collecting --> GcRefused : InvariantViolated / GcActions.Refuse
+  GcRefused --> Merged
+  Abandonable --> Archived : AbandonRequest
+  classDef final stroke-width:3px
+  class Archived final

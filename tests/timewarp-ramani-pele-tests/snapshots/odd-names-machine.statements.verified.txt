@@ -1,0 +1,24 @@
+[*] --> State_2
+state State_2 <default> "State"
+state State_2 <default> "entry / …"
+state Note_2 <default> "Note"
+state end_2 <default> "end"
+state _coute <default> "Écoute"
+state Run_start_2 <default> "Run&#95;start"
+state Class_2 <default> "Class"
+state Class_2 <default> "Stop / …"
+state Done <default> "Done"
+state JQ <default> "j "q" #&#58; {}"
+state JQ <default> "«junction»"
+State_2 --> Note_2 : Go [OddBehaviors.HasText] / …
+State_2 --> JQ : Go [else]
+Note_2 --> end_2 : Stop
+end_2 --> _coute : Stop
+_coute --> Done : Stop
+Run_start_2 --> Done : Stop
+JQ --> Run_start_2 : [OddBehaviors.Many]
+JQ --> Class_2 : [else]
+classDef final stroke-width:3px
+class Done final
+classDef junction fill:black,color:white
+class JQ junction
