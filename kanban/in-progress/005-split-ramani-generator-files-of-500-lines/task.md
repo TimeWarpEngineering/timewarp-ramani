@@ -125,8 +125,22 @@ base and the branch with `-p:EmitCompilerGeneratedFiles=true
 -p:CompilerGeneratedFilesOutputPath=obj/gen-check` and `cmp` the Ramani files under each
 project's `obj/gen-check`.
 
+### Review
+
+Round 1, effort 3, roster general (Grok session 01a1b15e-6d62-7422-a53b-510ea93f46d6, 2026-11-06). Disposition: **clean**. Final counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. No findings were raised. The goal restatement matches the original task; no misread.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+The review compared every member of the four split types with the parent of b8e3012 (118 + 124 + 20 + 14 members, signatures and text). The only text differences are the two comment edits already recorded above. It re-ran `./bin/dev build` (succeeded), `./bin/dev test` (total 660, failed 0, skipped 0), and `ganda repo audit` (38 passed, 0 failed, including `source-file-line-cap` and `kebab-path`).
+
 ## Session
 
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 066-001
 - 2026-11-06 implement oracle: baseline 660 tests; split 5 files into 39 files (34 new partials); build, test (660/660), generated-output diff and audit all green.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 880a4d41-a0f3-4ee6-8ae1-f2fe5b491197, max-turns 500, Done — 2026-11-06T14:57:50Z
+- Review oracle: round 1, effort 3, roster general. Grok session 01a1b15e-6d62-7422-a53b-510ea93f46d6, turn cap 200. Disposition clean (0 findings). Build, 660 tests, and ganda repo audit re-run green — 2026-11-06
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b15e-6d62-7422-a53b-510ea93f46d6, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-06T15:10:06Z
+
+## Review
+
+- Round 1: Done
