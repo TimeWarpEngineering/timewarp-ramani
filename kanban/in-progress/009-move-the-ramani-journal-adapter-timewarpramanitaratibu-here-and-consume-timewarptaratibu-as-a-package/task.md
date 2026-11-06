@@ -83,6 +83,9 @@ longer carries Ramani code. Taratibu task **071** deletes its copy after this me
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), from the taratibu 071 premise check
 - Implementation: implementer-grok (2026-11-06)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b0ce-865c-7e10-84fb-12aad9543bf6, max-turns 500, Done — 2026-11-06T12:32:30Z
+- Review oracle: tw-implementation-review, claude (claude-opus-5-5), headless ganda task work,
+  effort 3, roster general, turn cap 200 — round 1, disposition clean (2026-11-06)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d19d6cee-810a-41ef-83a0-9df59841bd2f, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-06T12:36:23Z
 
 ## Results
 
@@ -136,3 +139,19 @@ Expect:
 - `ganda repo audit` passes (38 passed, 0 failed on this walk).
 - Local restore needs `read:packages`. `./bin/dev` fills
   `NuGetPackageSourceCredentials_github-timewarp` from `gh auth token` when it is unset.
+
+### Review
+
+- Rounds: 1. Effort 3 (by-diff, 2307 lines). Roster: general.
+- Final counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0).
+- Disposition: **clean**. No wontfix, no escalation.
+- The reviewer re-ran the gates. Build: 0 errors. Tests: 568 passed, 0 failed, with the
+  adapter at 30/0. Pack: beta.19 nupkg, dependencies correct. `ganda repo audit`: passes.
+  Copy fidelity: `diff -r` against taratibu `794f6d9` shows only the intended csproj changes.
+- The open operator grant for CI restore (above) is not a review finding.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`,
+  `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
