@@ -162,9 +162,14 @@ only for signals outside the universe.
 
 ## Submachines
 
-In a machine that runs as a submachine (060-009), a refusal answers `NotHandled` to the containing
-machine, the same as an ignored signal. The containing state's own rows decide next, and neither event
-is raised by the submachine.
+In a machine that runs as a submachine (060-009), a refusal consumes the signal, the same as a
+substate's refusal does. `DispatchAsSubmachine` answers `SubmachineResult.Refused`, and the reason is in
+`SubmachineRefusal`. The containing state's own rows do not run, so a transition of the submachine state
+on that signal does not fire. The containing machine reports the step as `Refused` with the
+submachine's reason and raises `SignalRefused` once. The submachine raises neither event.
+
+A signal the submachine ignores answers `NotHandled`. The containing state's own rows decide next, and
+the signal is `Ignored` only when nothing in the containing machine decides it either.
 
 ## Example
 

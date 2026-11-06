@@ -215,6 +215,18 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
+    if (HasExplicitRefusals(model))
+    {
+      // Task 008 review M2: Dispatch tries a level's explicit refusals before its deferral; a refused
+      // signal is not deferred, so a full deferred queue does not throw for it.
+      writer.Line("if (ExplicitRefusalOf(source, signal) is not null)");
+      writer.Open();
+      writer.Line("deferring = default;");
+      writer.Line("return false;");
+      writer.Close();
+      writer.Blank();
+    }
+
     writer.Line("if (Defers(source, signal))");
     writer.Open();
     writer.Line("deferring = source;");

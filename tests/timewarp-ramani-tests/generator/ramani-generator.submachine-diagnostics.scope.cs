@@ -86,7 +86,8 @@ public partial class SubmachineDiagnostics_Given_
   }
 
   // Task 008: refusals in a machine used as a submachine, and on a submachine state's container, generate
-  // and compile. As a submachine a refusal answers NotHandled and raises no event (state-builder.refusals.cs).
+  // and compile. As a submachine a refusal raises no event and answers Refused with its reason; the
+  // containing machine reports it (review M3, state-builder.refusals.cs).
   public static async Task RefusalsInAndAroundASubmachine_Should_GenerateAndCompile()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run
@@ -103,6 +104,8 @@ public partial class SubmachineDiagnostics_Given_
     run.Errors.ShouldBeEmpty();
     GeneratedFor(run, "Demo.C.Ramani.g.cs").ShouldContain("if (!IsSubmachine && SignalRefused is");
     GeneratedFor(run, "Demo.P.Ramani.g.cs").ShouldContain("return Refuse(signal, refusal);");
+    GeneratedFor(run, "Demo.C.Ramani.g.cs").ShouldContain("return SubmachineResult.Refused;");
+    GeneratedFor(run, "Demo.P.Ramani.g.cs").ShouldContain("Refuse(signal, submachineReason)");
     await Task.CompletedTask;
   }
 

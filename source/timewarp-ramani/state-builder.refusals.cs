@@ -34,9 +34,11 @@
 // exhaustive machine. Rejected: a refusal that throws (UML has no such outcome, and OnUnhandled already
 // lets a host throw).
 //
-// In a machine used as a submachine (060-009) a refusal answers NotHandled to the containing machine,
-// like an ignored signal, so the containing state's own rows decide next; the events are raised only
-// by a machine that is not running as a submachine.
+// In a machine used as a submachine (060-009) a refusal consumes the signal like a substate's refusal
+// does: the containing machine reports Refused with the submachine's reason, and the submachine
+// state's own rows do not run (task 008 review M3). An ignored signal still falls through to them.
+// The events are raised only by a machine that is not running as a submachine, so a refusal is
+// raised once, by the outermost machine.
 #endregion
 
 namespace TimeWarp.Ramani;

@@ -68,9 +68,11 @@ internal static partial class MachineEmitter
       if (model.HasSubmachineStates)
       {
         // 060-009: an active submachine sees the signal before its state's own rows (14.2.3.4.7).
-        writer.Line($"if (DispatchSubmachine({(hierarchy is null ? "State" : "source")}, signal))");
+        // Task 008 review M3: a submachine's refusal is this machine's step outcome, with its reason;
+        // the containing state's rows do not run (the submachine consumed the signal).
+        writer.Line($"if (DispatchSubmachine({(hierarchy is null ? "State" : "source")}, signal, out string? submachineRefusal))");
         writer.Open();
-        writer.Line(taken);
+        writer.Line($"return submachineRefusal is string submachineReason ? Refuse(signal, submachineReason) : {OutcomeType}.Taken;");
         writer.Close();
         if (signalRows.Length > 0)
         {

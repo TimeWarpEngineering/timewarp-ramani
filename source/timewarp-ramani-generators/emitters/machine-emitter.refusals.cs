@@ -24,8 +24,13 @@
 //
 // Refuse(signal, reason) commits the signal (ReleasedInFlight, 060-007 review M9), records the reason
 // for the step report (StepRefusal, read by NotifyStep into MachineStep.Reason), raises SignalRefused
-// and returns Refused. As a submachine (060-009) neither event is raised: Refused and Ignored both
-// answer NotHandled, and the containing machine decides.
+// and returns Refused. As a submachine (060-009) neither event is raised. Ignored answers NotHandled,
+// and the containing state's rows decide. Refused answers SubmachineResult.Refused with the reason in
+// SubmachineRefusal (review M3): the signal is consumed, the containing state's rows do not run, and
+// the containing machine calls its own Refuse, so its step reports Refused with the reason and it
+// raises SignalRefused once. HasRefuseStep (HasRefusals or a submachine state) emits StepRefusal and
+// Refuse for that. WouldDefer asks ExplicitRefusalOf before Defers at each level, as Dispatch does
+// (review M2), so a full deferred queue does not throw for a signal Dispatch would refuse.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -46,14 +51,14 @@ internal static partial class MachineEmitter
     writer.Line($"public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<{context}>>? SignalIgnored;");
     writer.Blank();
     writer.Line("/// <summary>Raised when a dispatched signal is refused by a Refuse or RefuseOthers row; the payload carries the reason.</summary>");
-    if (!model.HasRefusals)
+    if (!model.HasRefuseStep)
     {
       // Declared on every machine so a host subscribes the same way; this one never raises it.
       writer.Line("#pragma warning disable CS0067");
     }
 
     writer.Line($"public event global::System.Action<global::TimeWarp.Ramani.RefusedSignal<{context}>>? SignalRefused;");
-    if (!model.HasRefusals)
+    if (!model.HasRefuseStep)
     {
       writer.Line("#pragma warning restore CS0067");
     }
@@ -104,7 +109,7 @@ internal static partial class MachineEmitter
       : $"public static bool RefusesOthers({state} state) => state is {string.Join(" or ", others)};");
     writer.Blank();
 
-    if (!model.HasRefusals)
+    if (!model.HasRefuseStep)
     {
       return;
     }

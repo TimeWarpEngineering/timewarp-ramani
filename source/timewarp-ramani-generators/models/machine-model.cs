@@ -68,6 +68,10 @@ internal sealed record MachineModel
 
   public bool DispatchReturnsOutcome => HasRunToCompletionPump || HasRefusals;
 
+  // Task 008 review M3: a step of this machine can be Refused, by its own rows or by a submachine that
+  // refused the signal (the containing machine reports it). Emits StepRefusal, Refuse and the step's Reason.
+  public bool HasRefuseStep => HasRefusals || HasSubmachineStates;
+
   // 060-009: a submachine's exit or completion reaches its submachine state through the completion pool.
   public bool HasCompletions => Transitions.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
 

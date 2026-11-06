@@ -7,8 +7,8 @@
 // Submachines (060-009), emitted only for a machine with connection points or used as a submachine
 // (HasSubmachineProtocol) and for a machine with a submachine state (HasSubmachineStates); any other
 // machine keeps the code above. Decisions are in StateBuilder Design; the mechanics:
-// - Submachine side (EmitSubmachineProtocol): a nested `SubmachineResult` enum (NotHandled, Handled,
-//   Completed, ExitedVia_<point>), IsSubmachine, EnterDefault and EnterVia_<point> (bind the context,
+// - Submachine side (EmitSubmachineProtocol): a nested `SubmachineResult` enum (NotHandled, Refused,
+//   Handled, Completed, ExitedVia_<point>; Refused carries SubmachineRefusal, task 008), IsSubmachine, EnterDefault and EnterVia_<point> (bind the context,
 //   enter the path to the target, settle completion events), DispatchAsSubmachine (SettleStepStart,
 //   Dispatch, SettleStepEnd unless an exit point was reached), ExitAsSubmachine (ExitConfiguration:
 //   innermost first) and RestoreAsSubmachine (Restore(snapshot) under its own hash). A transition to an
@@ -38,6 +38,9 @@ internal static partial class MachineEmitter
     writer.Line("/// <summary>No transition of the submachine was enabled; the containing state's own transitions are tried next.</summary>");
     writer.Line("NotHandled,");
     writer.Blank();
+    writer.Line("/// <summary>A Refuse or RefuseOthers row of the submachine refused the signal (reason in SubmachineRefusal); the containing machine reports Refused and its own transitions do not fire.</summary>");
+    writer.Line("Refused,");
+    writer.Blank();
     writer.Line("/// <summary>The submachine took the signal, or was entered, and is still active.</summary>");
     writer.Line("Handled,");
     writer.Blank();
@@ -55,6 +58,9 @@ internal static partial class MachineEmitter
 
     writer.Line("/// <summary>Gets a value indicating whether this machine runs as the submachine of a containing machine's submachine state.</summary>");
     writer.Line("public bool IsSubmachine { get; private set; }");
+    writer.Blank();
+    writer.Line("/// <summary>Gets the reason of the last step DispatchAsSubmachine answered Refused, else null.</summary>");
+    writer.Line("public string? SubmachineRefusal { get; private set; }");
     writer.Blank();
 
     void EmitEnter(string method, string summary, Action body)
@@ -122,17 +128,30 @@ internal static partial class MachineEmitter
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
+    writer.Line("SubmachineRefusal = null;");
     if (isPump)
     {
       writer.Line("SettleStepStart();");
-      writer.Line($"bool isTaken = Dispatch(signal) == {OutcomeType}.Taken;");
+    }
+
+    if (model.HasRefuseStep)
+    {
+      // Task 008 review M3: a refusal is reported to the containing machine with its reason, not as NotHandled.
+      writer.Line($"{OutcomeType} outcome = Dispatch(signal);");
+      writer.Line($"SubmachineResult result = EndSubmachineStep(outcome == {OutcomeType}.Taken, wasCompleted);");
+      writer.Line($"if (outcome == {OutcomeType}.Refused)");
+      writer.Open();
+      writer.Line("SubmachineRefusal = StepRefusal;");
+      writer.Line("return SubmachineResult.Refused;");
+      writer.Close();
+      writer.Blank();
+      writer.Line("return result;");
     }
     else
     {
       writer.Line(model.DispatchReturnsOutcome ? $"bool isTaken = Dispatch(signal) == {OutcomeType}.Taken;" : "bool isTaken = Dispatch(signal);");
+      writer.Line("return EndSubmachineStep(isTaken, wasCompleted);");
     }
-
-    writer.Line("return EndSubmachineStep(isTaken, wasCompleted);");
     writer.Close();
     EmitSubmachineCatchFinally(writer, isPump);
     writer.Close();

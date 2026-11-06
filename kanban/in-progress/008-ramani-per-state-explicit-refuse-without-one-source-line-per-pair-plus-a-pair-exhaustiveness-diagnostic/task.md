@@ -160,7 +160,8 @@ Generator (`TimeWarp.Ramani.Generators`)
   refusals, then deferral. After the whole chain, the innermost `RefuseOthers`. Only then is the
   signal Ignored: `OnUnhandled`, then `SignalIgnored`, once per signal. Orthogonal `Plan` treats an
   explicit refusal like a deferral: the walk stops, and container transitions are blocked.
-  As a submachine, Refused answers NotHandled.
+  As a submachine, Refused answers `SubmachineResult.Refused` with the reason in `SubmachineRefusal`, and
+  the containing machine reports the step as Refused (review M3, below).
 - Every machine gets `SignalIgnored`, `SignalRefused`, `SignalsRefusedIn(s)` and `RefusesOthers(s)`.
   `SignalsHandledIn` is unchanged (transitions only). Mermaid and Pele draw `T / refuse` and
   `others / refuse` state lines. The definition hash covers refusals but not `.Exhaustive()` or
@@ -187,8 +188,35 @@ Decisions beyond the kitchen (all recorded in Design regions):
 - Boy scout: `ramani-diagnostics.cs` would have passed the 500-line cap, so the new descriptors are in
   `refusal-diagnostics.cs`.
 
+### Review round 1 fixes (implement-fix, 2026-11-07)
+
+- M1: the orthogonal `WouldDefer` passes `out _` for Plan's refusal parameter when a state refuses
+  explicitly (`machine-emitter.orthogonal-pump.cs`). Dispatch defers before it refuses, so the holder
+  check is unchanged.
+- M2: the hierarchical `WouldDefer` asks `ExplicitRefusalOf(level, signal)` before `Defers` at each level,
+  the same order as Dispatch (`machine-emitter.deferral.cs`). A full deferred queue no longer throws for a
+  signal Dispatch would refuse.
+- M3: `SubmachineResult` has a `Refused` member and the submachine exposes `SubmachineRefusal`.
+  `DispatchAsSubmachine` answers Refused with the reason. The containing machine's
+  `DispatchSubmachine(state, signal, out string? refusal)` reports it, and its Dispatch returns
+  `Refuse(signal, reason)`. The submachine state's own rows do not run, the step is Refused with the
+  reason, and `SignalRefused` is raised once, by the containing machine. A machine with a submachine
+  state now emits `StepRefusal` and `Refuse` (`MachineModel.HasRefuseStep`). Design regions and
+  `documentation/refusals-and-exhaustiveness.md` (Submachines) are updated.
+- Tests: `uml-conformance/refusal-composition.cs` (5 new) with the machines in
+  `refusal-composition-machines.cs`: inner refusal under an outer deferral and a refused subtype of a
+  deferred type, both with the deferred queue full (M2); an orthogonal machine that defers and refuses,
+  compiled and run with the deferred queue full (M1); a submachine refusal against a parent transition
+  and against a parent with no row (M3). Two generator snapshots (`task-work-submachine`,
+  `stacked-task-set-machine`) were re-accepted for the new submachine surface, and two generator string
+  assertions follow the new `DispatchSubmachine` signature.
+- Not changed: `WouldDefer` still does not ask an active submachine first. This gap predates task 008
+  (a submachine that takes a signal its state defers was already missed).
+
 ### Gates run
 
+- Fix pass: `./bin/dev test` 691 passed, 0 failed; `./bin/dev verify-samples` passed; `ganda repo audit`
+  all checks pass.
 - `./bin/dev test`: 686 passed, 0 failed (new: `uml-conformance/refusal.cs` with 14 tests,
   `generator/ramani-generator.exhaustive-diagnostics.cs` with 10, a submachine compile test, and
   `journal/step-outcome-wire.cs` with 2). Eight generator snapshots were re-accepted; the only change
@@ -215,7 +243,7 @@ Smoke:
 ./bin/dev test
 dotnet run --project samples/ramani-aot-host
 ```
-Expect: the test run reports 686 succeeded and 0 failed. The sample ends with
+Expect: the test run reports 691 succeeded and 0 failed. The sample ends with
 `PASS: door outcomes and events.` after printing `CloseDoor -> Refused (the door is already closed)`,
 `LockDoor -> Refused (the door is open; LockDoor needs it closed)` and `Doorbell -> Ignored`.
 
@@ -228,9 +256,39 @@ Expect: the build fails with `error SM027: Machine 'door' is .Exhaustive(), but 
 not decide OpenDoor, LockDoor, CloseDoor, KnockDoor`. The `git checkout` then restores the file,
 which is committed on the task branch.
 
+### Review
+
+Round 1 (effort 3, roster general): M1, M2 and M3 fixed in the implement-fix pass. Round 2 re-reviews.
+
+| Severity | open | fixed | wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 3 | 0 |
+| suggestion | 0 | 0 | 0 |
+| nit | 0 | 0 | 0 |
+
+- M1: orthogonal `WouldDefer` calls `Plan` without the new `out string? refusal` argument, so an orthogonal machine that both defers and uses `.Refuse<T>()` does not compile.
+- M2: hierarchical `WouldDefer` skips `ExplicitRefusalOf`, so a full deferred queue throws for a signal `Dispatch` would refuse.
+- M3: a refusal inside a submachine is `NotHandled` to the parent, so the caller sees `Ignored` or `Taken` and the reason is dropped.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Terms used two ways are in `glossary.md`.
+
+## Learnings
+
+- Misread: the task and the checklist say `SignalsHandledIn(s)` shows refusals. The restatement keeps that method as transitions only and adds `SignalsRefusedIn` and `RefusesOthers`. The implementation follows the restatement. Mermaid still draws refusals as `T / refuse` lines, distinct from arrows and from absent pairs. The split keeps refusals off the transition list, which the same sentence also asks for. Not filed as a finding.
+- Misread: the restatement says the journal wire name is kept as `discarded`. The historical wire string is `"Discarded"` (`JsonStringEnumMemberName`), and the journal test asserts that. Results already say `"Discarded"`. The implementation matches stored rows.
+- Misread: the task says a machine that calls `.Exhaustive()` and still reaches `OnUnhandled` is a generator error. The restatement says `OnUnhandled` stays reachable for signals outside the universe. The same task requires that blind spot. SM027 is an error for an in-universe undecided pair and the machine is not emitted, so a generated exhaustive machine does not reach `OnUnhandled` for a universe signal. Out-of-universe signals still do. Not filed as a finding.
+
 ## Session
 
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 068
 - Rewritten: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), design review with Steve
 - Implemented: implement oracle (ganda task work, 2026-11-07)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 676ab69b-3ac8-4ef4-9ff1-4ae339f13a08, max-turns 500, Done — 2026-11-06T18:01:04Z
+- Reviewer: grok session 01a1b206-2a32-7652-a229-df604f61e075 (2026-11-07), effort 3, roster general, round 1 open (M1, M2, M3)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b206-2a32-7652-a229-df604f61e075, max-turns 200, artifacts general.md, merged.md — 2026-11-06T18:17:48Z
+- Implement-fix oracle (round 1 findings M1, M2, M3): implementer-claude, model claude-opus-5-5 — 2026-11-07
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+- Round 1 fix pass: M1, M2, M3 fixed (implement-fix, 2026-11-07); round 2 pending

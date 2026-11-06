@@ -460,6 +460,9 @@ stateDiagram-v2
     /// <summary>No transition of the submachine was enabled; the containing state's own transitions are tried next.</summary>
     NotHandled,
 
+    /// <summary>A Refuse or RefuseOthers row of the submachine refused the signal (reason in SubmachineRefusal); the containing machine reports Refused and its own transitions do not fire.</summary>
+    Refused,
+
     /// <summary>The submachine took the signal, or was entered, and is still active.</summary>
     Handled,
 
@@ -481,6 +484,9 @@ stateDiagram-v2
 
   /// <summary>Gets a value indicating whether this machine runs as the submachine of a containing machine's submachine state.</summary>
   public bool IsSubmachine { get; private set; }
+
+  /// <summary>Gets the reason of the last step DispatchAsSubmachine answered Refused, else null.</summary>
+  public string? SubmachineRefusal { get; private set; }
 
   /// <summary>
   /// Enters this machine as a submachine by default entry: its initial transition (UML 2.5.1 14.2.3.4.7). Binds the context of the containing machine and runs the completion events
@@ -578,6 +584,7 @@ stateDiagram-v2
     IsInStep = true;
     try
     {
+      SubmachineRefusal = null;
       SettleStepStart();
       bool isTaken = Dispatch(signal) == global::TimeWarp.Ramani.MachineStepOutcome.Taken;
       return EndSubmachineStep(isTaken, wasCompleted);

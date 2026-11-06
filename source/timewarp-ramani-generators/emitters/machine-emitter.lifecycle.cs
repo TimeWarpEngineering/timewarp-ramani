@@ -325,7 +325,7 @@ internal static partial class MachineEmitter
 
     writer.Line($"private void NotifyStep({SignalType}? signal, {OutcomeType} outcome)");
     writer.Open();
-    writer.Line(model.HasRefusals
+    writer.Line(model.HasRefuseStep
       ? $"StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration) {{ {RefusalReasonMember} }});"
       : "StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));");
     writer.Close();

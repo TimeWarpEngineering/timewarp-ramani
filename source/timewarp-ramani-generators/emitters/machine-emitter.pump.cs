@@ -264,7 +264,7 @@ internal static partial class MachineEmitter
       members.Add("Violations = StepViolations.ToArray()");
     }
 
-    if (model.HasRefusals)
+    if (model.HasRefuseStep)
     {
       members.Add(RefusalReasonMember);
     }
