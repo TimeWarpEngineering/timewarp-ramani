@@ -3,6 +3,7 @@
 # compile so the throw is what fails the check. The in-process driver does not load this file,
 # and it still asserts the diagnostic id and that nothing is emitted.
 # generalization.cs also raises CM006 (two generals). That id is silenced only on that file.
+# inherited-members.cs raises CM007 (a redeclared inherited name), silenced only on that file.
 root = false
 
 [conformance/*.cs]
@@ -12,3 +13,6 @@ dotnet_diagnostic.CM003.severity = none
 
 [conformance/generalization.cs]
 dotnet_diagnostic.CM006.severity = none
+
+[conformance/inherited-members.cs]
+dotnet_diagnostic.CM007.severity = none

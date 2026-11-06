@@ -7,6 +7,8 @@
 // into this assembly, so a name the runtime rejects is CM007 here and emission stops.
 // CM002 checks the part-to-whole upper bound and the stricter one-composition rule.
 // CM003 reports each cycle once. CM006 is a class with more than one general.
+// CM007 also rejects a specific class that reuses an attribute or role name its general declares, so
+// Materialize never initializes a name twice and no generated property hides an inherited one.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -147,6 +149,7 @@ internal static class GeneratorModelValidator
     }
 
     ReportCycles(diagnostics, model, parent);
+    ReportInheritedMembers(diagnostics, model, classes, parent);
 
     HashSet<string> generals = new(StringComparer.Ordinal);
     foreach (ClassModelGeneralization generalization in model.Generalizations)
@@ -163,6 +166,65 @@ internal static class GeneratorModelValidator
     }
 
     return diagnostics;
+  }
+
+  private static void ReportInheritedMembers
+  (
+    List<DiagnosticInfo> diagnostics,
+    ClassModelModel model,
+    Dictionary<string, ClassModelClass> classes,
+    Dictionary<string, string> parent
+  )
+  {
+    Dictionary<string, List<string>> features = new(StringComparer.Ordinal);
+    foreach (ClassModelClass modelClass in classes.Values)
+    {
+      List<string> names = [];
+      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      {
+        names.Add(attribute.Name);
+      }
+
+      features[modelClass.Name] = names;
+    }
+
+    foreach (ClassModelAssociation association in model.Associations)
+    {
+      if (features.TryGetValue(association.Type1, out List<string>? first))
+      {
+        first.Add(association.Role1);
+      }
+
+      if (features.TryGetValue(association.Type2, out List<string>? second))
+      {
+        second.Add(association.Role2);
+      }
+    }
+
+    foreach (KeyValuePair<string, List<string>> owner in features)
+    {
+      HashSet<string> reported = new(StringComparer.Ordinal);
+      foreach (string member in owner.Value)
+      {
+        if (!reported.Add(member))
+        {
+          continue;
+        }
+
+        HashSet<string> seen = new(StringComparer.Ordinal) { owner.Key };
+        string current = owner.Key;
+        while (parent.TryGetValue(current, out string? general) && seen.Add(general))
+        {
+          if (features.TryGetValue(general, out List<string>? inherited) && inherited.Contains(member))
+          {
+            diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, "'" + owner.Key + "' redeclares '" + member + "', which it inherits from '" + general + "'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10)"));
+            break;
+          }
+
+          current = general;
+        }
+      }
+    }
   }
 
   private static void RequireClass

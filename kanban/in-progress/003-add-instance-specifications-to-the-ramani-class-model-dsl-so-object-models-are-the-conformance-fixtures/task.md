@@ -109,14 +109,29 @@ is a legitimate negative example.
   members and that the generated code compiles without errors.
 - `./bin/dev test`: 584 passed, 0 failed.
 
+### Review fix (round 1, M1)
+
+- CM007 now covers the lineage. A specific class may not reuse an attribute or role name that a general
+  declares, at any depth. That covers attribute over attribute, role over role, and attribute over role.
+  `DefinitionValidator` makes `Build()` throw. `GeneratorModelValidator` reports the same CM007 and emits nothing,
+  so a redeclared inherited `Name` is a generator diagnostic, not a CS1912 in the consumer. Why reject instead of
+  "most specific wins": UML 2.5.1 7.8.10 counts inherited members as members that must stay distinguishable, and
+  Ramani has no `{redefines}`. A hiding C# property would also break when the hidden member is `required`.
+- `ClassHierarchy.FindEnd` walks the ancestry most specific first, so a general's end can never shadow a specific
+  one, even on a draft.
+- Tests: `conformance/inherited-members.cs` (4 failing inputs, CM007 silenced on that file only in the test
+  `.editorconfig`). The generator diagnostics suite gained a redeclared-attribute CM007 test, a redeclared-role
+  CM007 test, and a distinct-names subclass that compiles with each lineage member assigned once.
+
 ### How to validate
 
 - **Smoke**: `./bin/dev test` from the task worktree. To look at only the new suites, run
   `dotnet run --project tests/timewarp-ramani-classes-tests -c Release`.
-- **Expect**: every suite passes. The classes suite reports 77 succeeded and 0 failed. In particular
+- **Expect**: every suite passes. The classes suite reports 84 succeeded and 0 failed (591 across `./bin/dev test`). In particular
   `LedgerObjects_Given_.Unbalanced_Should_ViolateDebitsEqualCredits` sees exactly one OM009 finding that names
   `DebitsEqualCredits` and `je-2`, and `Materialize_Should_BuildTheGeneratedRecords` gets a `JournalEntry`
-  with two lines whose `Violations()` is empty. `ganda repo audit` reports
+  with two lines whose `Violations()` is empty. `InheritedMembers_Given_.RedeclaredAttribute_Should_FailCm007`
+  sees `'Child' redeclares 'Name', which it inherits from 'Base'`. `ganda repo audit` reports
   "Repository passes all audit checks."
 
 ### Follow-ups and risks
@@ -128,6 +143,16 @@ is a legitimate negative example.
 - Shells are an inherent limit of immutable records with cycles. A test that walks a back-reference
   (`line.Entry.Lines`) sees an empty collection, not the full entry.
 
+### Review
+
+- Round 1, effort 3, roster: general. Session `01a1b0e2-26d1-7170-ab4c-863cf4d2f057` (2026-11-06).
+- Counts: bug 1 open, 0 fixed, 0 wontfix. No suggestions or nits.
+- Open finding M1: a subclass that redeclares an inherited member name makes `Materialize` emit a duplicate object initializer (CS1912), and `FindEnd` can bind the general's role instead of the specific one. See `review/round-1/merged.md`.
+- Disposition is not written. The exit bar is 0 open findings.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- The implementer restatement matches the original task. No misread recorded.
+- Re-checked this round: `dotnet run --project tests/timewarp-ramani-classes-tests -c Release` — 77 passed, 0 failed. Full `./bin/dev test` (584) and `ganda repo audit` were not re-run.
+
 ## Depends on
 
 - 001
@@ -138,6 +163,16 @@ is a legitimate negative example.
 - Implemented: ganda task work implement oracle, Claude Opus 5.5 (2026-11-06). Gates: `./bin/dev test`
   584/584 green, `./bin/dev build` with no new warnings, `ganda repo audit` clean (38 pass, 0 fail).
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3588ed54-1feb-446a-8edd-0a366ec51a6d, max-turns 500, Done — 2026-11-06T12:42:04Z
+- Review oracle: round 1 general reviewer (grok, vendor xai, model grok-4.7), session 01a1b0e2-26d1-7170-ab4c-863cf4d2f057, effort 3, turn cap 200, open finding M1 — 2026-11-06
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b0e2-26d1-7170-ab4c-863cf4d2f057, max-turns 200, artifacts general.md, merged.md — 2026-11-06T12:59:53Z
+
+- Fix pass round 1 (implement-fix-2 oracle), Claude Opus 5.5 (2026-11-06): M1 fixed (CM007 across the lineage,
+  `FindEnd` most specific first). Gates: `./bin/dev test` 591/591, `./bin/dev build` succeeded, `ganda repo audit` clean.
+
+## Review
+
+- Round 1: Blocked — open M1
+- Round 1 fix pass: M1 fixed. See the disposition notes in `review/round-1/merged.md`.
 
 ## Notes
 

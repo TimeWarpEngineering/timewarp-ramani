@@ -163,6 +163,84 @@ public class ClassModelGeneratorDiagnostics_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task RedeclaredInheritedAttribute_Should_ReportCm007AndEmitNothing()
+  {
+    const string Source = """
+      public static class RedeclaredAttribute
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Base", static general => general.Attribute("Name", "string", "0..1"))
+            .Class("Child", static specific => specific.Attribute("Name", "string", "0..1"))
+            .Generalization("Child", "Base")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldBe(["CM007"]);
+    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Child' redeclares 'Name', which it inherits from 'Base'");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task RedeclaredInheritedRole_Should_ReportCm007AndEmitNothing()
+  {
+    const string Source = """
+      public static class RedeclaredRole
+      {
+        public static void Define() =>
+          ClassModel.Named("bad")
+            .Class("Holder").Done()
+            .Class("Base").Done()
+            .Class("Child").Done()
+            .Generalization("Child", "Base")
+            .Association("Base", "Owner", "0..1", "Holder", "Bases", "0..*")
+            .Association("Child", "Owner", "0..1", "Holder", "Children", "0..*")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldBe(["CM007"]);
+    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task DistinctInheritedNames_Should_CompileTheSubclass()
+  {
+    const string Source = """
+      public static class DistinctNames
+      {
+        public static void Define() =>
+          ClassModel.Named("good")
+            .Class("Holder").Done()
+            .Class("Base", static general => general.Attribute("Name", "string", "0..1"))
+            .Class("Child", static specific => specific.Attribute("Nickname", "string", "0..1"))
+            .Generalization("Child", "Base")
+            .Association("Base", "Owner", "0..1", "Holder", "Bases", "0..*")
+            .Association("Child", "Keeper", "0..1", "Holder", "Children", "0..*")
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+
+    run.Exception.ShouldBeNull();
+    run.GeneratorDiagnosticIds.ShouldBeEmpty();
+    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    source.ShouldContain("Name = reader.Value<string?>(\"Name\"),");
+    source.ShouldContain("Owner = reader.Value<Holder?>(\"Owner\"),");
+    source.ShouldContain("Keeper = reader.Value<Holder?>(\"Keeper\"),");
+    run.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
   public static async Task SameModelNameInTwoTypes_Should_EmitBoth()
   {
     const string Source = """

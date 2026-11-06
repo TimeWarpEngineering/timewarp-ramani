@@ -76,23 +76,27 @@ internal sealed class ClassHierarchy
   }
 
   /// <summary>
-  /// Finds the association end named <paramref name="role"/> that the class or a general owns.
+  /// Finds the association end named <paramref name="role"/> that the class or a general owns. The most
+  /// specific owner wins. CM007 keeps a role name unique across the lineage of a built model, so the
+  /// order only matters for a draft.
   /// </summary>
   public Association? FindEnd(string className, string role, out bool isEnd1)
   {
-    List<string> ancestry = Ancestry(className);
-    foreach (Association association in Definition.Associations)
+    foreach (string owner in Ancestry(className))
     {
-      if (association.End1.Role == role && ancestry.Contains(association.End1.TypeName))
+      foreach (Association association in Definition.Associations)
       {
-        isEnd1 = true;
-        return association;
-      }
+        if (association.End1.Role == role && association.End1.TypeName == owner)
+        {
+          isEnd1 = true;
+          return association;
+        }
 
-      if (association.End2.Role == role && ancestry.Contains(association.End2.TypeName))
-      {
-        isEnd1 = false;
-        return association;
+        if (association.End2.Role == role && association.End2.TypeName == owner)
+        {
+          isEnd1 = false;
+          return association;
+        }
       }
     }
 
