@@ -34,7 +34,7 @@ public static class RamaniClassDiagram
     db.SetRootDoc(new ClassDiagramWriter(definition).Write(options));
     if (options.ShowTitle)
     {
-      db.Title = ClassDiagramWriter.Text(definition.Name);
+      db.Title = PeleStatements.Text(definition.Name);
     }
 
     return db;
@@ -59,7 +59,7 @@ public static class RamaniClassDiagram
     return PeleRenderer.RenderState(db, PinFont(renderOptions));
   }
 
-  private static RenderOptions PinFont(RenderOptions? options)
+  internal static RenderOptions PinFont(RenderOptions? options)
   {
     if (options is null)
     {

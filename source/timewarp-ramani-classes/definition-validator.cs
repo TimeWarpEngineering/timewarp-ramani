@@ -11,7 +11,10 @@
 // CM004 abstract leaf: an abstract class with no specific is uninstantiable. UML allows it; Ramani warns.
 // CM005: an association end or a generalization names a declared class. Attribute types may be C# types
 // that are not in the model (`string`, `decimal`, `DateOnly`).
-// CM007: attribute and role names are distinct on a class (7.8.10 members distinguishable).
+// CM007: attribute and role names are distinct on a class (7.8.10 members distinguishable). The
+// inherited attributes and roles count as members too, so a specific class may not reuse a name a
+// general declares. Ramani has no {redefines}, and a generated record that hid an inherited property
+// would initialize the name twice in Materialize and bind links by the wrong end (task 003 review M1).
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -38,6 +41,7 @@ public static class DefinitionValidator
     CheckMembers(definition, classes, diagnostics);
     CheckAssociations(definition, classes, enumerationNames, diagnostics);
     CheckGeneralizations(definition, classes, diagnostics);
+    CheckInheritedMembers(definition, classes, diagnostics);
     CheckAbstractLeaves(definition, diagnostics);
     return diagnostics;
   }
@@ -289,6 +293,61 @@ public static class DefinitionValidator
 
         path.Add(current);
         current = next;
+      }
+    }
+  }
+
+  private static void CheckInheritedMembers
+  (
+    ClassModelDefinition definition,
+    Dictionary<string, ModelClass> classes,
+    List<ConformanceDiagnostic> diagnostics
+  )
+  {
+    Dictionary<string, List<string>> features = new(StringComparer.Ordinal);
+    foreach (ModelClass modelClass in classes.Values)
+    {
+      features[modelClass.Name] = [.. modelClass.Attributes.Select(static attribute => attribute.Name)];
+    }
+
+    foreach (Association association in definition.Associations)
+    {
+      features.GetValueOrDefault(association.End1.TypeName)?.Add(association.End1.Role);
+      features.GetValueOrDefault(association.End2.TypeName)?.Add(association.End2.Role);
+    }
+
+    Dictionary<string, string> parent = new(StringComparer.Ordinal);
+    foreach (Generalization generalization in definition.Generalizations)
+    {
+      if (classes.ContainsKey(generalization.Specific) && classes.ContainsKey(generalization.General))
+      {
+        parent.TryAdd(generalization.Specific, generalization.General);
+      }
+    }
+
+    foreach (KeyValuePair<string, List<string>> owner in features)
+    {
+      foreach (string member in owner.Value.Distinct(StringComparer.Ordinal))
+      {
+        HashSet<string> seen = new(StringComparer.Ordinal) { owner.Key };
+        string current = owner.Key;
+        while (parent.TryGetValue(current, out string? general) && seen.Add(general))
+        {
+          if (features[general].Contains(member, StringComparer.Ordinal))
+          {
+            diagnostics.Add
+            (
+              Error
+              (
+                "CM007",
+                $"CM007: '{owner.Key}' redeclares '{member}', which it inherits from '{general}'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10), and Ramani has no {{redefines}}."
+              )
+            );
+            break;
+          }
+
+          current = general;
+        }
       }
     }
   }

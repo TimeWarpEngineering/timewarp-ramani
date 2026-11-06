@@ -8,36 +8,29 @@
 // and both multiplicities. The role text is the navigation on the owning type; the drawing puts that
 // text on the edge because Pele has no separate end labels. Generalization points from the specific
 // to the general.
-// A Pele id that is a keyword, or that ends with _start or _end, is not stored as itself. The fallback
-// starts at a _c suffix, so the unsafe name is not the id.
+// Ids come from PeleIds and the statement helpers from PeleStatements, shared with ObjectDiagramWriter.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
 
+using static TimeWarp.Ramani.Classes.Pele.PeleStatements;
+
 internal sealed class ClassDiagramWriter
 {
-  private static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
-  {
-    "accDescr", "accTitle", "as", "call", "callback", "choice", "class", "classDef", "click", "concurrent",
-    "default", "direction", "end", "fork", "hide", "hide_empty", "href", "join", "left", "link", "note",
-    "of", "over", "right", "root", "scale", "state", "style",
-  };
-
   private readonly ClassModelDefinition Definition;
-  private readonly Dictionary<string, string> Ids = new(StringComparer.Ordinal);
-  private readonly HashSet<string> Used = new(StringComparer.Ordinal);
+  private readonly PeleIds Ids = new();
 
   public ClassDiagramWriter(ClassModelDefinition definition)
   {
     Definition = definition;
     foreach (ModelEnumeration enumeration in definition.Enumerations)
     {
-      Assign(enumeration.Name);
+      Ids.Assign(enumeration.Name);
     }
 
     foreach (ModelClass modelClass in definition.Classes)
     {
-      Assign(modelClass.Name);
+      Ids.Assign(modelClass.Name);
     }
   }
 
@@ -95,7 +88,7 @@ internal sealed class ClassDiagramWriter
 
     foreach (Generalization generalization in Definition.Generalizations)
     {
-      if (Ids.ContainsKey(generalization.Specific) && Ids.ContainsKey(generalization.General))
+      if (Ids.Contains(generalization.Specific) && Ids.Contains(generalization.General))
       {
         doc.Add(Relation(Ids[generalization.Specific], Ids[generalization.General], Text("«generalization»")));
       }
@@ -103,7 +96,7 @@ internal sealed class ClassDiagramWriter
 
     foreach (Association association in Definition.Associations)
     {
-      if (!Ids.ContainsKey(association.End1.TypeName) || !Ids.ContainsKey(association.End2.TypeName))
+      if (!Ids.Contains(association.End1.TypeName) || !Ids.Contains(association.End2.TypeName))
       {
         continue;
       }
@@ -120,110 +113,5 @@ internal sealed class ClassDiagramWriter
     }
 
     return doc;
-  }
-
-  private void Assign(string name)
-  {
-    if (IsSafe(name) && Used.Add(name))
-    {
-      Ids[name] = name;
-      return;
-    }
-
-    int suffix = 2;
-    string candidate = Suffixed(name, suffix: null);
-    while (!IsSafe(candidate) || !Used.Add(candidate))
-    {
-      candidate = Suffixed(name, suffix);
-      suffix++;
-    }
-
-    Ids[name] = candidate;
-  }
-
-  private static string Suffixed(string name, int? suffix)
-  {
-    StringBuilder stem = new();
-    foreach (char character in name)
-    {
-      stem.Append(IsPart(character) ? character : '_');
-    }
-
-    if (stem.Length == 0 || !IsStart(stem[0]))
-    {
-      stem.Insert(0, '_');
-    }
-
-    stem.Append("_c");
-    if (suffix is int number)
-    {
-      stem.Append(number.ToString(CultureInfo.InvariantCulture));
-    }
-
-    return stem.ToString();
-  }
-
-  private static bool IsSafe(string name)
-  {
-    if (name.Length == 0 || Keywords.Contains(name) || name.EndsWith("_start", StringComparison.Ordinal) || name.EndsWith("_end", StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    if (!IsStart(name[0]))
-    {
-      return false;
-    }
-
-    for (int index = 1; index < name.Length; index++)
-    {
-      if (!IsPart(name[index]))
-      {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  private static bool IsStart(char character) =>
-    character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or '_';
-
-  private static bool IsPart(char character) => IsStart(character) || character is >= '0' and <= '9';
-
-  private static StateStmt Declared(string id, string name) => new(id) { Type = "default", Description = Text(name) };
-
-  private static StateStmt Line(string id, string line) => new(id) { Type = "default", Description = line };
-
-  private static RelationStmt Relation(string from, string to, string label) =>
-    new(new StateStmt(from) { Type = "default", Description = "" }, new StateStmt(to) { Type = "default", Description = "" }, label);
-
-  /// <summary>
-  /// <paramref name="text"/> as Pele label text. Characters Pele reads as markup are numeric entities.
-  /// </summary>
-  public static string Text(string text)
-  {
-    StringBuilder escaped = new(text.Length);
-    foreach (char character in text.Trim())
-    {
-      escaped.Append
-      (
-        character switch
-        {
-          '&' => "&amp;",
-          '<' => "&lt;",
-          '>' => "&gt;",
-          '\\' => "&#92;",
-          '*' => "&#42;",
-          '_' => "&#95;",
-          '$' => "&#36;",
-          ':' => "&#58;",
-          _ when char.IsControl(character) => " ",
-          _ => character.ToString(),
-        }
-      );
-    }
-
-    return escaped.ToString().Trim();
   }
 }

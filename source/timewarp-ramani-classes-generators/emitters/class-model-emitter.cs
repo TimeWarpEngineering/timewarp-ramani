@@ -12,6 +12,12 @@
 // consumer's implicit usings.
 // A concrete class with no subclass is sealed. An abstract class stays abstract. A class with a general
 // extends that record.
+// Every record implements IModelRecord of itself, explicitly, so an object model can build and check it
+// without reflection (task 003). Materialize sets every member, inherited ones included, from an
+// InstanceReader. CM007 keeps attribute and role names unique across a lineage, so each name is set
+// once. On an abstract record it throws. Violations forwards to the instance Violations()
+// when the class or a general has an invariant, and is empty otherwise. The runtime names are written
+// with global:: so a model class named InstanceReader cannot capture them.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -106,12 +112,14 @@ internal static class ClassModelEmitter
     }
 
     code.Append(modelClass.Name);
+    code.Append(" : ");
     if (parent.TryGetValue(modelClass.Name, out string? general))
     {
-      code.Append(" : ");
       code.Append(general);
+      code.Append(", ");
     }
 
+    code.Append(ContractOf(modelClass.Name));
     code.Append("\n{\n");
     foreach (ClassModelAttribute attribute in modelClass.Attributes)
     {
@@ -157,7 +165,105 @@ internal static class ClassModelEmitter
       code.Append("    return violations;\n  }\n");
     }
 
+    AppendModelRecord(code, modelClass, parent, navigations, byName);
     code.Append("}\n\n");
+  }
+
+  private static string ContractOf(string name) => "global::TimeWarp.Ramani.Classes.IModelRecord<" + name + ">";
+
+  private static void AppendModelRecord
+  (
+    StringBuilder code,
+    ClassModelClass modelClass,
+    Dictionary<string, string> parent,
+    Dictionary<string, List<Navigation>> navigations,
+    Dictionary<string, ClassModelClass> byName
+  )
+  {
+    string self = modelClass.Name;
+    string contract = ContractOf(self);
+    if (code[code.Length - 2] != '{')
+    {
+      code.Append('\n');
+    }
+
+    code.Append("  static string ");
+    code.Append(contract);
+    code.Append(".ClassName => \"");
+    code.Append(self);
+    code.Append("\";\n\n  static ");
+    code.Append(self);
+    code.Append(' ');
+    code.Append(contract);
+    code.Append(".Materialize(global::TimeWarp.Ramani.Classes.InstanceReader reader)");
+    if (modelClass.IsAbstract)
+    {
+      code.Append(" =>\n    throw new global::System.InvalidOperationException(\"'");
+      code.Append(self);
+      code.Append("' is abstract and has no direct instances.\");\n");
+    }
+    else
+    {
+      code.Append(" =>\n    new()\n    {\n");
+      foreach (string name in Lineage(self, parent))
+      {
+        if (byName.TryGetValue(name, out ClassModelClass? owner))
+        {
+          foreach (ClassModelAttribute attribute in owner.Attributes)
+          {
+            AppendRead(code, attribute.Name, attribute.TypeName, attribute.Multiplicity);
+          }
+        }
+
+        if (navigations.TryGetValue(name, out List<Navigation>? owned))
+        {
+          foreach (Navigation navigation in owned)
+          {
+            AppendRead(code, navigation.Role, navigation.TypeName, navigation.Multiplicity);
+          }
+        }
+      }
+
+      code.Append("    };\n");
+    }
+
+    bool checks = modelClass.Invariants.Length > 0 || AncestorHasInvariant(self, parent, byName);
+    code.Append("\n  static IReadOnlyList<InvariantViolation> ");
+    code.Append(contract);
+    code.Append(".Violations(");
+    code.Append(self);
+    code.Append(checks ? " record) => record.Violations();\n" : " record) => [];\n");
+  }
+
+  private static void AppendRead(StringBuilder code, string name, string typeName, string multiplicity)
+  {
+    Classify(multiplicity, out bool collection, out bool optional);
+    code.Append("      ");
+    code.Append(name);
+    code.Append(collection ? " = reader.List<" : " = reader.Value<");
+    code.Append(typeName);
+    if (!collection && optional && !typeName.EndsWith("?", StringComparison.Ordinal))
+    {
+      code.Append('?');
+    }
+
+    code.Append(">(\"");
+    code.Append(name);
+    code.Append("\"),\n");
+  }
+
+  private static List<string> Lineage(string name, Dictionary<string, string> parent)
+  {
+    List<string> lineage = [];
+    HashSet<string> seen = new(StringComparer.Ordinal);
+    string? current = name;
+    while (current is not null && seen.Add(current))
+    {
+      lineage.Insert(0, current);
+      current = parent.TryGetValue(current, out string? general) ? general : null;
+    }
+
+    return lineage;
   }
 
   private static bool AncestorHasInvariant
