@@ -47,7 +47,7 @@ jobs:
       contents: read
       id-token: write  # Required for NuGet Trusted Publishing (OIDC)
       actions: read    # Release mode lists CI runs and downloads their package artifacts
-      packages: read   # Restore the private TimeWarp.Pele package from GitHub Packages
+      packages: read   # Restore the private TimeWarp.Pele and TimeWarp.Taratibu packages from GitHub Packages
 
     steps:
       - name: Create job-local directories
@@ -129,8 +129,8 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
         env:
           GH_TOKEN: ${{ github.token }}
-          # nuget.config source key github-timewarp serves the private TimeWarp.Pele package.
-          # Every nested dotnet restore inherits this. The package must grant this repo Actions read access.
+          # nuget.config source key github-timewarp serves the private TimeWarp.Pele and TimeWarp.Taratibu packages.
+          # Every nested dotnet restore inherits this. Each package must grant this repo Actions read access.
           NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" == "release" ]; then

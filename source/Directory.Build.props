@@ -4,7 +4,7 @@
 
   <!-- Package metadata for NuGet publishing -->
   <PropertyGroup Label="Package Metadata">
-    <!-- 1.0.0-beta.18 of TimeWarp.Ramani is already published from timewarp-taratibu. -->
+    <!-- 1.0.0-beta.18 of TimeWarp.Ramani and TimeWarp.Ramani.Taratibu is already published from timewarp-taratibu. -->
     <Version>1.0.0-beta.19</Version>
     <Authors>TimeWarpEngineering</Authors>
     <PackageProjectUrl>https://timewarp.software/projects/timewarp-ramani/</PackageProjectUrl>

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 060-005: the Taratibu IJournal adapter for Ramani machines. A third project so that
+       TimeWarp.Ramani does not reference TimeWarp.Taratibu (see machine-journal.cs, Design).
+       TimeWarp.Taratibu is the 1.0.0-beta.18 package (Directory.Packages.props, github-timewarp).
+       TimeWarp.Ramani stays a project reference. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <AssemblyName>TimeWarp.Ramani.Taratibu</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Taratibu</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Journals TimeWarp.Ramani state machine steps through a TimeWarp.Taratibu IJournal and restores them without replaying actions</Description>
+    <PackageTags>timewarp;ramani;taratibu;state-machine;journal;aot</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+
+    <!-- AOT Compatibility -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani/timewarp-ramani.csproj" />
+    <PackageReference Include="TimeWarp.Taratibu" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>
