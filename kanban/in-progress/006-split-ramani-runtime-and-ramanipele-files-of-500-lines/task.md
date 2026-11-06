@@ -63,6 +63,9 @@ Acceptance criteria:
 - Created: e93afde0-a8e8-4d87-9185-4a1ecd25089e (2026-11-06), re-homed from timewarp-taratibu 066-002
 - Implement (2026-11-06): split the three files into partial classes; baseline 660 tests, after 660, 0 failed.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8ca339f9-a27b-4d33-b6c9-cbcb136acbcc, max-turns 500, Done — 2026-11-06T15:29:01Z
+- Review oracle: round 1, effort 3, roster general. Grok session 01a1b17a-efd9-79c3-8b6c-aff97d017a58, turn cap 200. Disposition clean (0 findings). Build, 660 tests, and ganda repo audit re-run green — 2026-11-06
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a1b17a-efd9-79c3-8b6c-aff97d017a58, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-06
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b17a-efd9-79c3-8b6c-aff97d017a58, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-06T15:40:34Z
 
 ## Results
 
@@ -107,3 +110,15 @@ wc -l source/timewarp-ramani/state-machine-builder*.cs source/timewarp-ramani/st
 
 Expect: build succeeds with 0 warnings; tests report `total: 660`, `failed: 0`; the audit prints
 "Repository passes all audit checks." with `source-file-line-cap` PASS; every listed file is under 500 lines.
+
+### Review
+
+Round 1, effort 3, roster general (Grok session 01a1b17a-efd9-79c3-8b6c-aff97d017a58, 2026-11-06). Disposition: **clean**. Final counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. No findings were raised. The goal restatement matches the original task; no misread.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+The review compared class-level member fragments of `StateMachineBuilder`, `StateBuilder`, and `StatementWriter` with the parent of 8a6c165. The whitespace-collapsed multiset matches. The only text differences are the comment edits and the `GuardOf` indent already recorded above. It re-ran `./bin/dev build` (succeeded, 0 errors; the one warning is the pre-existing CM004 on the untouched `abstract-leaf.cs` fixture), `./bin/dev test` (total 660, failed 0, skipped 0), and `ganda repo audit` (38 passed, 0 failed, including `source-file-line-cap` and `kebab-path`).
+
+## Review
+
+- Round 1: Done
