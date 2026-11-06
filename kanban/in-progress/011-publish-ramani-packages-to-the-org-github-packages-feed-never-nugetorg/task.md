@@ -98,6 +98,8 @@ Acceptance criteria:
   taratibu, built the dev CLI (`self-install`), and ran `dev check-version`, `dev pack`, `dev build`, `dev test`, and
   `ganda repo audit`. All pass. Committed and pushed.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9668ba13-298c-4c9c-926f-d2f81bf2186e, max-turns 500, Done — 2026-11-06T19:57:54Z
+- Review oracle: grok, session 01a1b271-1af5-7b12-b360-6c2bd8b31269 (2026-11-07), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b271-1af5-7b12-b360-6c2bd8b31269, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-06T20:02:00Z
 
 ## Results
 
@@ -154,6 +156,14 @@ Expect:
 - The grep shows `packages: write` and two `--api-key "${{ github.token }}"` lines, and no `id-token`,
   `nuget/login`, or `probe`.
 - After the recut, the `gh api` list includes `1.0.0-beta.20`.
+
+### Review disposition
+
+Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all statuses 0). Disposition: **clean**. No wontfix and no escalation. The implementer restatement matches the original task; no misread. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
