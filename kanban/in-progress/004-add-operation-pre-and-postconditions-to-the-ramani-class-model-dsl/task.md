@@ -128,14 +128,18 @@ Acceptance criteria, as I read them:
   pass and a shadowed nested lambda), and `pele/operations-compartment.cs`.
 - Updated: the ledger trace and object tests for the new members (enumerations 3, associations 4, instances 9,
   links 7). The generator driver also compiles the hand-written `PostCore` partial.
-- `./bin/dev test`: 656 passed, 0 failed (classes suite 119). `./bin/dev build`: 0 warnings. `ganda repo audit`:
+- Review fix pass (round 1, M1 and M2): `conformance/operations.cs` has two more CM008 inputs, a sibling `SpinCore`
+  and a general's `SpinCore`. `generator/class-model-generator.operations.cs` has a guarded `Step` returning
+  `Counter` `1..1`, a CM008 for a sibling `SpinCore`, and a CM012 past the `1..1` role `Maker`.
+- `./bin/dev test`: 656 passed, 0 failed (classes suite 119). After the review fix pass: 660 passed, 0 failed
+  (classes suite 123). `./bin/dev build`: 0 warnings. `ganda repo audit`:
   "Repository passes all audit checks." It found no failures, so nothing was fixed under the boy-scout rule.
 
 ### How to validate
 
 - **Smoke**: `./bin/dev test` from the task worktree. For the class-model suite only:
   `dotnet run --project tests/timewarp-ramani-classes-tests -c Release`.
-- **Expect**: every suite passes, 656 in total, with 119 in the classes suite. In particular:
+- **Expect**: every suite passes, 660 in total, with 123 in the classes suite. In particular:
   - `JournalEntryPost_Given_.BalancedEntryInAnOpenPeriod_Should_PostAndMoveTheBalances`: `Post()` on the
     materialized `je-1` returns a Posted entry. Cash ends at 100 and capital at -100, and both postconditions hold.
   - `UnbalancedEntry_Should_FailBalanced`: `je-2` throws `ContractViolationException` with `ConditionName` "Balanced",
@@ -147,7 +151,12 @@ Acceptance criteria, as I read them:
     `precondition 'Ready' of 'Widget.Spin' reads 'w.IsReady', and 'Widget' declares no attribute, role or operation
     'IsReady'` and emits nothing.
   - `GuardedOperation_Should_NameTheFailingCondition`: the compiled `Grow` returns 3, a failing precondition is
-    caught as "BelowLimit", and a failing postcondition as "Grew".
+    caught as "BelowLimit", and a failing postcondition as "Grew". `Step` (returns `Counter` `1..1`) returns 2,
+    because its postcondition `after.Value == before.Value + 1` is evaluated on the returned record.
+  - `Operations_Given_.CoreNameTakenByASiblingOperation_Should_FailCm008`: a class with operations `Spin` and
+    `SpinCore` throws `CM008 … operation 'Widget.Spin' is implemented by 'SpinCore', which is a member of 'Widget'`.
+  - `ClassModelGeneratorOperations_Given_.UndeclaredMemberThroughAOneToOneRole_Should_ReportCm012`: the generator
+    reports `reads 'w.Maker.Label', and 'Gadget' declares no attribute, role or operation 'Label'`.
   - `ganda repo audit` reports "Repository passes all audit checks."
 
 ### Follow-ups and risks
@@ -165,6 +174,14 @@ Acceptance criteria, as I read them:
 - `class-model-interpreter.cs` (480 lines) and `class-model-emitter.cs` (473 lines) are close to the 500-line cap.
   Task 005 (split the generator files) should include them.
 
+### Review
+
+Round 1 (effort 3, roster general) found two bugs, M1 and M2. Both are fixed, with dispositions in
+`review/round-1/merged.md`:
+- M1: CM008 now also catches an operation named `{Name}Core` on the class or a general. Both validators do this.
+- M2: the guard post-state and the CM012 walk now read `1..1` the same way as `1`.
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
 ## Depends on
 
 - 001
@@ -176,6 +193,15 @@ Acceptance criteria, as I read them:
 - Implemented: ganda task work implement oracle, Claude Opus 5.5 (2026-11-06). Gates: `./bin/dev test` 656/656,
   `./bin/dev build` 0 warnings, `ganda repo audit` clean.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2b1981da-2ba5-4c40-a9c2-454c45089d2d, max-turns 500, Done — 2026-11-06T13:53:44Z
+- Review round 1: grok session 01a1b123-b601-7d33-ac78-b1ed39605f8b (2026-11-06). Roster general, effort 3, turn cap 200. Open findings M1, M2. No disposition.
+- Review fix pass (implement-fix-2), Claude Opus 5.5 (2026-11-06): fixed M1 and M2. Also fixed a CS8604 warning in
+  `pele/operations-compartment.cs`. Gates: `./bin/dev test` 660/660, `./bin/dev build` 0 errors (the only warning
+  is CM004 from the deliberate abstract-leaf fixture), and `ganda repo audit` clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b123-b601-7d33-ac78-b1ed39605f8b, max-turns 200, artifacts general.md, merged.md — 2026-11-06T14:05:35Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -200,4 +226,8 @@ Acceptance criteria, as I read them:
   the members a lambda reads.
 - Post-state: records are immutable, so an operation that changes state returns the new record. The post-state is
   that result when the return type is the declaring class with multiplicity 1, and `this` otherwise.
+
+## Learnings
+
+- Misread: the task lists "pre and post reference only declared members" with the other validator rules, each with a failing-input test. The restatement gives that rule to the generator only (CM012), because a compiled delegate does not keep the lambda syntax. The check and its failing-input tests exist on the generator, so the requirement is not dropped. The rest of the restatement matches the task. Condition names, `Operation<T>`, `Guarded()`, and `NameCore` fill in the sketch. "Fails by name" and the opt-in guard require the names and `Guarded()`.
 
