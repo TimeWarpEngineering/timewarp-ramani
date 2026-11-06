@@ -73,7 +73,7 @@ public class TaskPhaseJournal_Given_
       "2 machine:task-phase:step:1 Taken [ToDo]",
       "3 machine:task-phase:step:2 Taken [Claimed]",
       "4 machine:task-phase:step:3 Taken [InProgress]",
-      "5 machine:task-phase:step:4 Discarded [InProgress]",
+      "5 machine:task-phase:step:4 Ignored [InProgress]",
       "6 machine:task-phase:step:5 Taken [Done]",
       "7 machine:task-phase:step:6 Taken [Collected]",
     ]);
@@ -124,7 +124,7 @@ public class TaskPhaseJournal_Given_
     context.Log.ShouldBe(["exit InProgress", "entry Done"]);
     journal.Entries.Skip(4).Select(static e => $"{e.EventId} {e.NodeId} {ResultOf(e).Outcome} {ResultOf(e).ActiveConfiguration}").ShouldBe
     ([
-      "5 machine:task-phase:step:4 Discarded [InProgress]",
+      "5 machine:task-phase:step:4 Ignored [InProgress]",
       "6 machine:task-phase:step:5 Taken [Done]",
     ]);
   }

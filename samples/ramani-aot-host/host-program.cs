@@ -12,6 +12,9 @@
 // (signal, expected state) and the expected entry-action log, discard records and completion.
 // After the traces the machine is drawn as SVG (064-009), so the adapter and the Pele renderer are
 // trimmed and AOT-compiled here as well.
+// Task 008: then the exhaustive DoorMachine (door-machine.cs) runs one trace that prints each step's
+// outcome: Taken, Refused with the reason from MachineStep.Reason and the SignalRefused event, and
+// Ignored for a signal outside the declared universe (SignalIgnored).
 // A mismatch prints FAIL with the trace and the step, and Main returns 1.
 //
 // No new UML semantics (task 060-003). The rules the traces touch are 14.2.3.9.1 (run-to-completion
@@ -126,7 +129,7 @@ public static class HostProgram
     }
 
     Out($"PASS: {traces.Length} traces.");
-    return DrawDiagram() ? 0 : 1;
+    return DrawDiagram() && RunDoor() ? 0 : 1;
   }
 
   // 064-009: the machine drawn as a state diagram through TimeWarp.Ramani.Pele and the C# Pele port, so the
@@ -141,6 +144,47 @@ public static class HostProgram
     }
 
     Out($"PASS: state diagram, {svg.Length} characters of SVG.");
+    return true;
+  }
+
+  // Task 008: Taken, Refused (with its reason) and Ignored, each told apart by the step outcome.
+  private static bool RunDoor()
+  {
+    DoorMachine machine = new();
+    DoorLog log = new();
+    StepRecorder recorder = new();
+    machine.StepObserver = recorder;
+    machine.SignalRefused += refused => log.Entries.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    machine.SignalIgnored += ignored => log.Entries.Add($"ignored {ignored.Signal.GetType().Name} in {string.Join(", ", ignored.Configuration.ActiveStates)}");
+    machine.Start(log);
+    ISignal[] signals = [new CloseDoor(), new OpenDoor(), new LockDoor(), new CloseDoor(), new Doorbell()];
+    foreach (ISignal signal in signals)
+    {
+      machine.Send(signal);
+    }
+
+    string[] outcomes = recorder.Steps.Skip(1).Select(static step => step.Reason is string reason ? $"{step.Outcome} ({reason})" : step.Outcome.ToString()).ToArray();
+    string[] expected =
+    [
+      "Refused (the door is already closed)",
+      "Taken",
+      "Refused (the door is open; LockDoor needs it closed)",
+      "Taken",
+      "Ignored",
+    ];
+    Out("Door (exhaustive, task 008)");
+    foreach (string line in outcomes.Zip(signals, static (outcome, signal) => $"  {signal.GetType().Name,-10} -> {outcome}"))
+    {
+      Out(line);
+    }
+
+    if (!outcomes.SequenceEqual(expected, StringComparer.Ordinal) || log.Entries.Count != 3 || machine.State != DoorState.Closed)
+    {
+      Err($"FAIL: door outcomes [{string.Join("; ", outcomes)}], events [{string.Join("; ", log.Entries)}], state {machine.State}.");
+      return false;
+    }
+
+    Out("PASS: door outcomes and events.");
     return true;
   }
 
@@ -213,6 +257,16 @@ public static class HostProgram
 #pragma warning restore RS0030
 
   private sealed record TraceStep(ISignal Signal, TaskPhase Expected);
+
+  // A signal outside the door's declared universe: UML discards it, so it is Ignored.
+  private sealed record Doorbell : ISignal;
+
+  private sealed class StepRecorder : IMachineStepObserver
+  {
+    public List<MachineStep> Steps { get; } = [];
+
+    public void OnStep(MachineStep step) => Steps.Add(step);
+  }
 
   private sealed record Trace(
     string Name,

@@ -26,7 +26,8 @@
 //
 // Partial files (task 005): dispatch, states, regions, pseudostates, transitions, triggers, arguments,
 // deferral-invariants, activities, submachines and pending are in machine-interpreter.<concern>.cs,
-// each holding its part of this Design.
+// each holding its part of this Design. Task 008 adds refusals (Refuse, RefuseOthers, Exhaustive,
+// Signals and the pair-exhaustiveness check).
 #endregion
 
 using Microsoft.CodeAnalysis.Text;
@@ -254,6 +255,8 @@ internal sealed partial class MachineInterpreter
     bool[,] mayShareSubtype = MayShareSubtype();
     ReportAmbiguousTriggers(transitions, mayShareSubtype);
     ReportDeadDeferrals(transitions);
+    ReportDeadRefusals(transitions);
+    ReportUndecidedPairs(byName, transitions);
     ReportUnraisedFaults(byName, transitions);
     return new InterpretedMachine
     (

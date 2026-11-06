@@ -1,7 +1,7 @@
 #region Purpose
 // Diagnostic descriptors for the Ramani generator (SM001, SM002, SM003, SM004, SM005, SM006, SM007,
 // SM008, SM010, SM012, SM013, SM014, SM015, SM016, SM017, SM018, SM019, SM020, SM021, SM022, SM023,
-// SM024, SM025, SM011, SM026).
+// SM024, SM025, SM011, SM026, SM027, SM028, SM029, SM030).
 #endregion
 #region Design
 // Ids follow the parent draft's table (SM001-SM021). Phase 1 (060-002) implements:
@@ -136,6 +136,19 @@
 //                  local transitions from an orthogonal state. The model is legal UML; the orthogonal
 //                  emitter does not generate those parts (060-010 Results lists why), and SM025 set
 //                  the precedent for a scope diagnostic.
+// Task 008, refusals and pair exhaustiveness, descriptors in refusal-diagnostics.cs (decisions in TimeWarp.Ramani's
+// state-machine-builder.exhaustive.cs and state-builder.refusals.cs; reported by
+// machine-interpreter.refusals.cs, one diagnostic per state listing its undecided signal types):
+//   SM027 Error    the machine is `.Exhaustive()` and a state decides no transition, deferral or refusal
+//                  for a signal type of the machine's signal universe (on the state or a container).
+//   SM028 Warning  the same condition without `.Exhaustive()`. Legal UML: the signal is ignored
+//                  (14.2.3.9.1). Warning, not Info, because an ignored pair may be a forgotten one; a
+//                  host that relies on discards sets dotnet_diagnostic.SM028.severity = none.
+//   SM029 Info     a RefuseOthers in an exhaustive machine: it decides every remaining pair of its
+//                  state with one generic reason, so a forgotten pair there is hidden (like a C# switch
+//                  default arm, an accepted trade).
+//   SM030 Warning  a `.Refuse<T>()` behind an unguarded transition (or an Else) of the same state on T or
+//                  a supertype of T: the transition is tried first, so the refusal never takes effect.
 // A machine with any Error is not emitted, so the author sees the diagnostic, not follow-on
 // compiler errors in generated code.
 #endregion
@@ -410,6 +423,10 @@ internal static class RamaniDiagnostics
 
   private static readonly ImmutableDictionary<string, DiagnosticDescriptor> ById = new[]
   {
+    RefusalDiagnostics.UndecidedPairInExhaustiveMachine,
+    RefusalDiagnostics.UndecidedPair,
+    RefusalDiagnostics.RefuseOthersWeakensProof,
+    RefusalDiagnostics.DeadRefusal,
     CrossRegionTransition,
     OrthogonalScope,
     UnknownConnectionPoint,

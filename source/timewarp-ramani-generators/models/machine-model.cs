@@ -60,6 +60,14 @@ internal sealed record MachineModel
 
   public bool HasInvariants => States.Any(static state => state.Invariants.Length > 0);
 
+  // Task 008: a state with `.Refuse<T>(reason)` or `.RefuseOthers(...)`. Dispatch then returns the step
+  // outcome (Refused is a third answer), even without the run-to-completion pump.
+  public bool HasRefusals => States.Any(static state => state.HasRefusals);
+
+  public bool HasRefuseOthers => States.Any(static state => state.RefuseOthers is not null);
+
+  public bool DispatchReturnsOutcome => HasRunToCompletionPump || HasRefusals;
+
   // 060-009: a submachine's exit or completion reaches its submachine state through the completion pool.
   public bool HasCompletions => Transitions.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
 

@@ -166,7 +166,7 @@ public class Deferral_Given_
     machine.Configuration.ActiveStates.ShouldBe(["Done"]);
     machine.Deferred.ShouldBeEmpty();
     context.Log.ShouldBe(["discarded DeferHold in Done"]);
-    steps.Steps[^1].Outcome.ShouldBe(MachineStepOutcome.Discarded);
+    steps.Steps[^1].Outcome.ShouldBe(MachineStepOutcome.Ignored);
     await Task.CompletedTask;
   }
 

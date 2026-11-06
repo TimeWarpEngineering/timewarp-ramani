@@ -302,6 +302,18 @@ internal static partial class MermaidEmitter
         lines.Add(Escape($"{ShortType(deferred)} / defer"));
       }
 
+      // Task 008: a refusal is a state line, like a deferral, so it reads apart from an arrow
+      // (a transition) and from nothing at all (an ignored pair).
+      foreach (RefusalModel refusal in state.Refusals)
+      {
+        lines.Add(Escape($"{refusal.SimpleName} / refuse"));
+      }
+
+      if (state.RefuseOthers is not null)
+      {
+        lines.Add(Escape("others / refuse"));
+      }
+
       foreach (InvariantModel invariant in state.Invariants)
       {
         lines.Add(Escape($"inv {invariant.Name} {{{Behavior(invariant.Condition)}}}"));

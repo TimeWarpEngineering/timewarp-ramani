@@ -79,7 +79,7 @@ internal sealed partial class MachineInterpreter
       (
         location,
         $"'{name}' is not a Ramani builder call. The generator reads only Initial, State, Final, History, Choice, Junction, " +
-        "Entry, Exit, Do, Defer, Invariant, On, OnCompletion, OnViolation, OnFault, When, Else, Internal, GoTo, GoToLocal, GoToHistory, " +
+        "Entry, Exit, Do, Defer, Refuse, RefuseOthers, Exhaustive, Signals, Invariant, On, OnCompletion, OnViolation, OnFault, When, Else, Internal, GoTo, GoToLocal, GoToHistory, " +
         "GoToChoice, GoToJunction, Effect, Done, Submachine, EntryPoint, ExitPoint, ViaEntry, ViaExit, ExitVia and Region in a Machine.Named(...)...Build() chain."
       );
       IsStopped = resolved is null;
@@ -206,6 +206,18 @@ internal sealed partial class MachineInterpreter
         break;
       case (StateBuilderName, "Defer"):
         DispatchDefer(method, location);
+        break;
+      case (StateBuilderName, "Refuse"):
+        DispatchRefuse(call, method, location);
+        break;
+      case (StateBuilderName, "RefuseOthers"):
+        DispatchRefuseOthers(call, location);
+        break;
+      case (MachineBuilderName, "Exhaustive"):
+        IsExhaustiveMachine = true;
+        break;
+      case (MachineBuilderName, "Signals"):
+        DispatchSignals(method, location);
         break;
       case (StateBuilderName, "Invariant"):
         DispatchInvariant(call, location);

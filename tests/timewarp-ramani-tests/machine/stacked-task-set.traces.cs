@@ -198,7 +198,7 @@ public class StackedTaskSetTrace_Given_
     StepLog steps = new();
     machine.StepObserver = steps;
     Step(machine, context, new MasterMerged(), WalkingIn("Running", "Implementing"), []);
-    steps.Steps.ShouldHaveSingleItem().Outcome.ShouldBe(MachineStepOutcome.Discarded);
+    steps.Steps.ShouldHaveSingleItem().Outcome.ShouldBe(MachineStepOutcome.Ignored);
     await Task.CompletedTask;
   }
 

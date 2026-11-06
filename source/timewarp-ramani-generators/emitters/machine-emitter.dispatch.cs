@@ -13,6 +13,10 @@
 //   the enabled one, falls back to the Else transition, and returns false when none is enabled.
 //   On false the dispatch loop tries the signal's next compatible listed type, then OnUnhandled
 //   (the signal is discarded, 14.2.3.9.1).
+// - Task 008: at each level, after its rows, ExplicitRefusalOf(level, signal) answers a `.Refuse<T>()`
+//   (Refused, with the reason); after every level, DefaultRefusalOf(State, signal) answers the innermost
+//   `.RefuseOthers(...)`. Only then is the signal Ignored: OnUnhandled runs and SignalIgnored is raised,
+//   once per signal, never once per level (machine-emitter.refusals.cs).
 // - internal transition: only the effect runs; no Exit_ or Enter_ call (14.2.3.8.1).
 #endregion
 
@@ -47,11 +51,12 @@ internal static partial class MachineEmitter
   private static void EmitDispatch(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? hierarchy)
   {
     TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
-    bool isPump = model.HasRunToCompletionPump;
+    bool isPump = model.DispatchReturnsOutcome;
+    bool hasExplicitRefusals = HasExplicitRefusals(model);
     string taken = isPump ? $"return {OutcomeType}.Taken;" : "return true;";
     writer.Line(isPump ? $"private {OutcomeType} Dispatch({SignalType} signal)" : $"private bool Dispatch({SignalType} signal)");
     writer.Open();
-    if (signalRows.Length > 0 || model.HasDeferrals || model.HasSubmachineStates)
+    if (signalRows.Length > 0 || model.HasDeferrals || model.HasSubmachineStates || hasExplicitRefusals)
     {
       if (hierarchy is not null)
       {
@@ -107,9 +112,23 @@ internal static partial class MachineEmitter
         writer.Close();
       }
 
+      if (hasExplicitRefusals)
+      {
+        // Task 008: a state's explicit refusals come after its transitions and before its deferral.
+        if (signalRows.Length > 0 || model.HasSubmachineStates)
+        {
+          writer.Blank();
+        }
+
+        writer.Line($"if (ExplicitRefusalOf({(hierarchy is null ? "State" : "source")}, signal) is string refusal)");
+        writer.Open();
+        writer.Line("return Refuse(signal, refusal);");
+        writer.Close();
+      }
+
       if (model.HasDeferrals)
       {
-        if (signalRows.Length > 0)
+        if (signalRows.Length > 0 || hasExplicitRefusals)
         {
           writer.Blank();
         }
@@ -130,6 +149,16 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
+    if (model.HasRefuseOthers)
+    {
+      // Task 008: RefuseOthers is the default arm, consulted after the whole active chain.
+      writer.Line("if (DefaultRefusalOf(State, signal) is string otherwise)");
+      writer.Open();
+      writer.Line("return Refuse(signal, otherwise);");
+      writer.Close();
+      writer.Blank();
+    }
+
     if (model.HasDeferrals)
     {
       // 060-007 review M9: a discarded signal is committed before the hook runs; a throwing hook does
@@ -143,15 +172,17 @@ internal static partial class MachineEmitter
       writer.Line("if (!IsSubmachine)");
       writer.Open();
       writer.Line("OnUnhandled(signal, State);");
+      writer.Line(IgnoredEvent(model));
       writer.Close();
       writer.Blank();
     }
     else
     {
       writer.Line("OnUnhandled(signal, State);");
+      writer.Line(IgnoredEvent(model));
     }
 
-    writer.Line(isPump ? $"return {OutcomeType}.Discarded;" : "return false;");
+    writer.Line(isPump ? $"return {OutcomeType}.Ignored;" : "return false;");
     writer.Close();
     writer.Blank();
   }

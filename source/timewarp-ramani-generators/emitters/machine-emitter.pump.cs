@@ -264,6 +264,11 @@ internal static partial class MachineEmitter
       members.Add("Violations = StepViolations.ToArray()");
     }
 
+    if (model.HasRefusals)
+    {
+      members.Add(RefusalReasonMember);
+    }
+
     string initializer = members.Count == 0 ? string.Empty : " { " + string.Join(", ", members) + " }";
     writer.Line($"StepObserver.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration){initializer});");
     writer.Close();

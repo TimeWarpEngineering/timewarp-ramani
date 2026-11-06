@@ -129,7 +129,7 @@ internal static partial class MachineEmitter
     }
     else
     {
-      writer.Line("bool isTaken = Dispatch(signal);");
+      writer.Line(model.DispatchReturnsOutcome ? $"bool isTaken = Dispatch(signal) == {OutcomeType}.Taken;" : "bool isTaken = Dispatch(signal);");
     }
 
     writer.Line("return EndSubmachineStep(isTaken, wasCompleted);");

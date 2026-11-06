@@ -44,6 +44,10 @@ internal sealed record StateDeclaration<TState, TContext>
 
   public IReadOnlyList<Type> Deferred { get; init; } = [];
 
+  public IReadOnlyList<StateRefusal> Refusals { get; init; } = [];
+
+  public Func<TContext, ISignal, string>? RefuseOthers { get; init; }
+
   public IReadOnlyList<InvariantDeclaration<TContext>> Invariants { get; init; } = [];
 
   public DoActivityDeclaration? DoActivity { get; init; }

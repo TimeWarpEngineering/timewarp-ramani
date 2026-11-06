@@ -3,7 +3,8 @@
 // or `.State(id, s => s.Initial(..).State(..).History(..))` for a composite state (060-006), and
 // (060-007) `.Defer<T>()`, `.Invariant(ctx => .., name)`, `.OnViolation()` and `.OnCompletion()`,
 // and (060-008) `.Do(...)` and `.OnFault<TException>()`, and (060-009) `.Submachine<T>(id, s => ...)`,
-// `.ViaEntry(...)` and `.ViaExit(...)` for submachine states.
+// `.ViaEntry(...)` and `.ViaExit(...)` for submachine states, and (task 008) `.Refuse<T>(reason)` and
+// `.RefuseOthers(reason)` (decisions in state-builder.refusals.cs).
 #endregion
 #region Design
 // Implements TimeWarp.Builder INestedBuilder<StateMachineBuilder<TState, TContext>>. Done() builds a
@@ -297,6 +298,8 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
       History = HistoryPseudostate,
       HistoryDefault = HistoryDefault,
       Deferred = DeferredTypes.ToArray(),
+      Refusals = RefusalDeclarations.ToArray(),
+      RefuseOthers = RefuseOthersReason,
       Invariants = InvariantDeclarations.ToArray(),
       DoActivity = DoActivityDeclaration,
       Submachine = SubmachineType,

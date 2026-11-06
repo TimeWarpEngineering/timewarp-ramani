@@ -335,7 +335,7 @@ public class OracleRunTrace_Given_
     machine.State.ShouldBe(OracleState.Done);
     string[] signals = steps.Signals();
     int handled = signals.Count(static signal => signal is "Heartbeat:Taken" or "LivenessReport:Taken");
-    int discarded = signals.Count(static signal => signal is "Heartbeat:Discarded" or "LivenessReport:Discarded");
+    int discarded = signals.Count(static signal => signal is "Heartbeat:Ignored" or "LivenessReport:Ignored");
     (handled + discarded).ShouldBe(Producers * PerProducer);
     context.Log.Count(static line => line.StartsWith("heartbeat", StringComparison.Ordinal)).ShouldBe
     (

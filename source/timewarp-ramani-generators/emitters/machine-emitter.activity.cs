@@ -203,7 +203,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("// A start-of-step violation transition left the state: the end is stale now.");
     writer.Line("global::System.Threading.Interlocked.Increment(ref DroppedActivityEndCount);");
-    writer.Line($"outcome = {OutcomeType}.Discarded;");
+    writer.Line($"outcome = {OutcomeType}.Ignored;");
     writer.Close();
     writer.Blank();
     writer.Line("SettleStepEnd();");
@@ -309,7 +309,7 @@ internal static partial class MachineEmitter
     writer.Line("throw new global::TimeWarp.Ramani.MachineDoActivityFaultedException(MachineName, faulted.State, faulted.Exception);");
     writer.Close();
     writer.Blank();
-    writer.Line($"return {OutcomeType}.Discarded;");
+    writer.Line($"return {OutcomeType}.Ignored;");
     writer.Close();
     writer.Blank();
 

@@ -395,6 +395,35 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
+  public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>>? SignalIgnored;
+
+  /// <summary>Raised when a dispatched signal is refused by a Refuse or RefuseOthers row; the payload carries the reason.</summary>
+  #pragma warning disable CS0067
+  public event global::System.Action<global::TimeWarp.Ramani.RefusedSignal<global::RamaniExamples.StackCtx>>? SignalRefused;
+  #pragma warning restore CS0067
+
+  private void RaiseIgnored(global::TimeWarp.Ramani.ISignal signal)
+  {
+    if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>> handler)
+    {
+      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>(signal, Configuration, MachineContext));
+    }
+  }
+
+  /// <summary>Returns the signal types <paramref name="state"/> refuses with an explicit Refuse row (not its transitions, not RefuseOthers).</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The refused signal types, in declaration order.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsRefusedIn(global::RamaniExamples.SetState state) => state switch
+  {
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
+  /// <summary>Returns whether <paramref name="state"/> declares RefuseOthers, so it refuses every signal nothing else decides.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>True when the state refuses others.</returns>
+  public static bool RefusesOthers(global::RamaniExamples.SetState state) => false;
+
   /// <summary>
   /// Called when a dispatched signal enables no transition in the active state. The signal is
   /// discarded (UML 2.5.1 14.2.3.9.1). Implement it to log the signal, or throw to refuse it.
@@ -422,7 +451,8 @@ stateDiagram-v2
     }
 
     OnUnhandled(signal, State);
-    return global::TimeWarp.Ramani.MachineStepOutcome.Discarded;
+    RaiseIgnored(signal);
+    return global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
   }
 
   private static int SignalIdOf(global::TimeWarp.Ramani.ISignal signal) => signal switch

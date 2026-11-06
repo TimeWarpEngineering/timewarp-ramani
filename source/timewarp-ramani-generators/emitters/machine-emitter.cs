@@ -21,6 +21,12 @@
 //                         build a "legal here" refusal like ganda's (example.md, discard vs refuse).
 //   OnUnhandled           partial void hook, called when a dispatched signal enables no transition.
 //                         The signal is discarded (14.2.3.9.1); the hook may log or throw to refuse.
+//   SignalIgnored         event (task 008), raised after OnUnhandled with signal, configuration and
+//                         context, once per ignored signal.
+//   SignalRefused         event (task 008), raised when a `.Refuse<T>()` or `.RefuseOthers()` row refuses
+//                         a signal, with the reason (also MachineStep.Reason, outcome Refused).
+//   SignalsRefusedIn(s)   the `.Refuse<T>()` types of s; RefusesOthers(s) whether s has `.RefuseOthers()`.
+//                         SignalsHandledIn stays transitions only, so the three answers stay apart.
 //
 // Context: the context object is bound once (Start/Restore) and passed to every behavior, matching
 // UML's context Classifier object that owns the execution (14.2.3.1). Rejected: a context parameter
@@ -57,7 +63,7 @@
 // Partial files (task 005): each concern is emitted by its own machine-emitter.<concern>.cs, which
 // holds that concern's Design: lifecycle (Start, Restore, Send), enter-exit, behaviors, dispatch, fire,
 // pseudostates, hierarchy, pump, settle, deferral, invariants, activity, submachine-protocol,
-// submachine-states and writer. "The code above" in this Design means the non-orthogonal path.
+// submachine-states, refusals (task 008) and writer. "The code above" in this Design means the non-orthogonal path.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -214,6 +220,7 @@ internal static partial class MachineEmitter
     }
 
     EmitSignalsHandledIn(writer, states, transitions, state);
+    EmitRefusalSurface(writer, model, state, hierarchy is not null);
 
     writer.Line("/// <summary>");
     writer.Line("/// Called when a dispatched signal enables no transition in the active state. The signal is");

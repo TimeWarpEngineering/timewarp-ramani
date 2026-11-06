@@ -1,0 +1,173 @@
+# Refusals and exhaustiveness
+
+This page covers how a Ramani machine answers a signal it has no transition for, how a state refuses
+a signal with a reason, and how `.Exhaustive()` proves at compile time that every (state, signal) pair
+has an answer.
+
+## The default: an unmatched signal is ignored
+
+UML 2.5.1 14.2.3.9.1 says that a signal with no enabled transition, which no active state defers, is
+discarded. Ramani keeps that rule. It does not throw by default.
+
+A discarded signal is now visible to the caller:
+
+- The step reports `MachineStepOutcome.Ignored`. Before task 008 this value was named `Discarded`.
+  The journal still writes it as `"Discarded"`, so rows written before the rename still read back.
+- The `OnUnhandled` partial hook runs, as before. A host can still implement it to log the signal or
+  throw.
+- The generated machine raises `SignalIgnored` with an `IgnoredSignal<TContext>`: the signal, the
+  active configuration and the context.
+
+In a composite state, the signal goes to the innermost active state first, then to each state that
+contains it (14.2.3.9.4). It is ignored only after the whole chain has no transition, deferral or
+refusal for it. A machine reports one `Ignored` step and raises one event per signal, never one per
+level.
+
+## Refusing a signal
+
+A refusal is a decision the author writes down: "this signal is not legal here, and here is why".
+It is reported apart from `Ignored` in every place a result shows up:
+
+| Where | Ignored | Refused |
+|-------|---------|---------|
+| `MachineStep.Outcome` | `Ignored` | `Refused` |
+| `MachineStep.Reason` | null | the reason |
+| Event | `SignalIgnored` | `SignalRefused` (`RefusedSignal<TContext>.Reason`) |
+| `OnUnhandled` | runs | does not run |
+| Journal row | `"outcome":"Discarded"` | `"outcome":"Refused"`, `"reason":"..."` |
+
+A refusal fires no transition and runs no behavior.
+
+### `.Refuse<TSignal>(reason)`
+
+```csharp
+.State(Door.Closed)
+  .On<OpenDoor>().GoTo(Door.Opened).Done()
+  .Refuse<CloseDoor>("the door is already closed")
+  .Done()
+```
+
+- The reason must be a compile-time constant string.
+- It is a row of its state, so it has the same priority as that state's transitions. In each state of
+  the active chain, innermost first, Ramani tries the state's transitions, then its explicit refusals,
+  then its deferral. So a substate's refusal shadows a container's transition on the same signal.
+- A guarded transition next to a refusal of the same type falls back to the refusal when every guard
+  is false.
+- A signal of a subtype is refused too. When two refused types both match, the most specific one wins.
+- A state lists each type once, and cannot both defer and refuse one type. Build throws, and the
+  generator reports SM023.
+
+### `.RefuseOthers(reasonFactory)`
+
+```csharp
+.State(Door.Locked)
+  .On<UnlockDoor>().GoTo(Door.Closed).Done()
+  .RefuseOthers(static (context, signal) => "the door is locked")
+  .Done()
+```
+
+`RefuseOthers` works like the `default:` arm of a C# `switch`. It refuses every signal that nothing
+else in the active configuration decides. Ramani asks it only after the whole chain (the state and
+every container) has no transition, explicit refusal or deferral for the signal. A `RefuseOthers` on
+a substate therefore never swallows a signal that its container handles. If several states in the
+chain declare one, the innermost one answers. The factory is a static method, or a lambda that captures
+nothing, that takes the context and the signal.
+
+A `RefuseOthers` also catches signals outside the machine's signal universe.
+
+**Trade-off:** `RefuseOthers` satisfies `.Exhaustive()` for its state, and for every state inside it,
+with one generic reason. A pair the author forgot is then refused rather than reported. That trade is
+accepted, as with a `switch` default arm. In an exhaustive machine the generator notes each
+`RefuseOthers` with SM029.
+
+### Queries and diagrams
+
+- `SignalsHandledIn(state)`: the signal types that have a transition from the state (unchanged).
+- `SignalsRefusedIn(state)`: the types of the state's `.Refuse<T>()` rows.
+- `RefusesOthers(state)`: whether the state declares `.RefuseOthers(...)`.
+- Mermaid (`Mermaid` constant) and the Pele diagram draw a refusal as a line inside the state,
+  `CloseDoor / refuse` or `others / refuse`, like `T / defer`. A refusal is never an arrow (an arrow is
+  a transition). An ignored pair has no line at all.
+
+## Proving exhaustiveness: `.Exhaustive()`
+
+A (state, signal) pair is **decided** when the state, or a state that contains it, has one of these
+for the signal's type or a supertype of it:
+
+- a transition that is always enabled: an unguarded row, or an `.Else()` row;
+- a `.Defer<T>()`;
+- a `.Refuse<T>(reason)`;
+- a `.RefuseOthers(...)`, which decides every type.
+
+A group of guarded rows with no `.Else()` does not decide a pair: when every guard is false, the signal
+is ignored. Add `.Else()`, or a `.Refuse<T>()` for the fallback.
+
+| Machine | Undecided pair | Severity |
+|---------|----------------|----------|
+| without `.Exhaustive()` | SM028 | Warning (the signal is ignored; legal UML) |
+| with `.Exhaustive()` | SM027 | Error (the machine is not generated) |
+
+The generator reports one diagnostic per state and lists that state's undecided signal types. It checks
+every state that can be the innermost active state:
+
+- A composite state is not checked on its own. Its substates are checked, with the composite as their
+  container.
+- Final states are not checked.
+- A submachine state is checked against its own rows and its containers. The generator cannot see the
+  submachine's rows.
+- In an orthogonal state, each region's states are checked against their own container chain. A signal
+  that one region takes must therefore be decided in the sibling regions too. A `RefuseOthers` on the
+  orthogonal state does that for every region.
+
+To accept discards in a machine that is not exhaustive, set `dotnet_diagnostic.SM028.severity = none`
+in `.editorconfig`, or wrap the chain in `#pragma warning disable SM028`.
+
+`.Exhaustive()` and `.Signals<...>()` are compile-time checks only. They change no generated dispatch
+and do not change the definition hash.
+
+### The signal universe
+
+By default the universe is **inferred**: every signal type that the chain names in `.On<T>()`,
+`.Defer<T>()` or `.Refuse<T>()`. The machine's own records (`InvariantViolated`,
+`DoActivityCompleted`, `DoActivityFaulted`) are left out.
+
+**Blind spot:** a signal type that no state mentions is not in the inferred universe. A machine that
+forgot that type everywhere is not caught, and at run time the signal is ignored like any unknown
+signal.
+
+Declare the universe to close the gap:
+
+```csharp
+Machine.Named<Door, DoorLog>("door")
+  .Exhaustive()
+  .Signals<OpenDoor, CloseDoor, LockDoor, UnlockDoor, KnockDoor>()
+  ...
+```
+
+`.Signals<...>()` takes up to eight types and can be called more than once. The universe is the union
+of the declared types and the inferred ones. A signal sent at run time that is outside the universe is
+still ignored, or refused by a `RefuseOthers`. In an exhaustive machine, `OnUnhandled` therefore runs
+only for signals outside the universe.
+
+## Diagnostics
+
+| Id | Severity | Meaning |
+|----|----------|---------|
+| SM027 | Error | `.Exhaustive()` machine with an undecided pair |
+| SM028 | Warning | undecided pair in a machine that is not exhaustive (the signal is ignored) |
+| SM029 | Info | `RefuseOthers` in an exhaustive machine weakens the proof for its state |
+| SM030 | Warning | `.Refuse<T>()` behind an unguarded transition (or an `.Else()`) on T or a supertype of T: it never takes effect |
+| SM023 | Error | a type refused twice, refused and deferred, or `RefuseOthers` declared twice |
+| SM012 | Error | a `.Refuse<T>()` reason that is not a non-empty compile-time constant |
+
+## Submachines
+
+In a machine that runs as a submachine (060-009), a refusal answers `NotHandled` to the containing
+machine, the same as an ignored signal. The containing state's own rows decide next, and neither event
+is raised by the submachine.
+
+## Example
+
+`samples/ramani-aot-host/door-machine.cs` is an exhaustive machine with a declared universe. It uses
+explicit refusals in one state and `RefuseOthers` in two. The host prints each step's outcome and
+reason.

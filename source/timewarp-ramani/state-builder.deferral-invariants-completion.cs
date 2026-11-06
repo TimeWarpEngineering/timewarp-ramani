@@ -128,6 +128,7 @@ public sealed partial class StateBuilder<TState, TContext>
       );
     }
 
+    ThrowIfRefused(typeof(TSignal));
     DeferredTypes.Add(typeof(TSignal));
     return this;
   }

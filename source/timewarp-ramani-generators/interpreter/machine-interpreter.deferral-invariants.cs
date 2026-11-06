@@ -56,6 +56,12 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
+    if (state.Refusals.Any(refusal => SymbolEqualityComparer.Default.Equals(refusal.Type, signalType)))
+    {
+      IllFormed(location, $"state '{state.Name}' refuses {signalType.Name} and cannot also defer it (a deferred signal is kept, a refused one is consumed; Build throws)");
+      return;
+    }
+
     state.Deferred.Add((signalType, location));
   }
 

@@ -316,12 +316,15 @@ internal sealed partial class MachineInterpreter
       Regions = new EquatableArray<RegionModel>(state.Regions.Select(static region => new RegionModel(region.Name ?? string.Empty, region.Initial, region.Location)).ToImmutableArray()),
       Deferred = new EquatableArray<string>(state.Deferred.Select(static deferred => deferred.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).ToImmutableArray()),
       Invariants = new EquatableArray<InvariantModel>(state.Invariants.ToImmutableArray()),
+      Refusals = RefusalModelsOf(state),
+      RefuseOthers = state.RefuseOthers,
       DoActivity = state.DoActivity,
       Submachine = state.SubmachineType is string submachineType
         ? new SubmachineModel(submachineType, new EquatableArray<EntryReferenceModel>(state.Entries.ToImmutableArray()), state.Location)
         : null,
     };
     DeferredTypesByState[state.Name] = state.Deferred;
+    RefusalsByState[state.Name] = state;
     if (AddState(model, state.Order))
     {
       Transitions.AddRange(state.Transitions);

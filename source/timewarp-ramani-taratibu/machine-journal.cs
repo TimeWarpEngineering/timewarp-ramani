@@ -17,7 +17,7 @@
 // Timestamp comes from the options' TimeProvider, ResultHash is ProvenanceHash.Sha256Hex over the
 // source-generated contract, PreviousEntryHash is ProvenanceHash.EntrySha256Hex of the last entry.
 // Step 0 is the Started row, so "never started" (no rows) differs from "started and waiting". Every
-// signal the machine dispatches gets a row (Taken or Discarded), so n is the count of signals
+// signal the machine dispatches gets a row (Taken, Ignored or Refused), so n is the count of signals
 // dispatched. A step that throws gets no row, as RoutineHost does not journal a failed node.
 // Unique (NestPath, NodeId) per step, so InMemoryJournal accepts every row.
 //
@@ -229,7 +229,8 @@ public sealed class MachineJournal<TContext>
         step.Configuration,
         step.Outcome,
         step.Deferred.Count == 0 ? null : step.Deferred.Select(signal => SignalRecordOf(signal)!).ToArray(),
-        step.Violations.Count == 0 ? null : step.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray()
+        step.Violations.Count == 0 ? null : step.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray(),
+        step.Reason
       );
       IReadOnlyList<JournalEntry> existing = Journal.Entries;
       JournalEntry? previous = existing.Count == 0 ? null : existing[existing.Count - 1];

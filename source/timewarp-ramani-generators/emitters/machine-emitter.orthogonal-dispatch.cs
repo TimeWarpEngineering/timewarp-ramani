@@ -29,6 +29,10 @@
 //   transition per region fire) and consuming it in one region while keeping a copy deferred for
 //   another (one occurrence would be dispatched twice). With nothing left, the signal is deferred when
 //   a region holds it, else discarded (OnUnhandled with the active leaves).
+// - Refusals (task 008, machine-emitter.refusals.cs). A walk that reaches a state refusing the signal
+//   explicitly stops there and blocks the containers' transitions, like a holding state. With nothing
+//   left to fire and no deferral, the first explicit refusal answers, then the innermost RefuseOthers of
+//   each active leaf in configuration order; only then is the signal ignored (OnUnhandled, SignalIgnored).
 // - Release. The step compares the whole configuration (every region slot) before and after; any change
 //   in any region releases the deferred queue, as 060-007 does for a single region.
 #endregion
@@ -51,6 +55,9 @@ internal static partial class MachineEmitter
   )
   {
     EmitSignalsHandledIn(writer, model.States.ToArray(), transitions, state);
+    EmitRefusalSurface(writer, model, state, isHierarchical: true);
+    bool hasExplicitRefusals = HasExplicitRefusals(model);
+    string refusalOut = hasExplicitRefusals ? ", out string? refusal" : string.Empty;
 
     writer.Line("/// <summary>");
     writer.Line("/// Called when a dispatched signal enables no transition in any active region. The signal is");
@@ -67,8 +74,8 @@ internal static partial class MachineEmitter
     writer.Line($"{state}[] sources = new {state}[leaves.Length];");
     writer.Line("int[] rows = new int[leaves.Length];");
     writer.Line(model.HasDeferrals
-      ? $"int count = Plan(signal, leaves, sources, rows, out {state}? holder);"
-      : "int count = Plan(signal, leaves, sources, rows, out _);");
+      ? $"int count = Plan(signal, leaves, sources, rows, out {state}? holder{refusalOut});"
+      : $"int count = Plan(signal, leaves, sources, rows, out _{refusalOut});");
     writer.Line("if (count == 0)");
     writer.Open();
     if (model.HasDeferrals)
@@ -79,11 +86,37 @@ internal static partial class MachineEmitter
       writer.Line($"return {OutcomeType}.Deferred;");
       writer.Close();
       writer.Blank();
+    }
+
+    if (hasExplicitRefusals)
+    {
+      writer.Line("if (refusal is string refused)");
+      writer.Open();
+      writer.Line("return Refuse(signal, refused);");
+      writer.Close();
+      writer.Blank();
+    }
+
+    if (model.HasRefuseOthers)
+    {
+      writer.Line($"foreach ({state} leaf in leaves)");
+      writer.Open();
+      writer.Line("if (DefaultRefusalOf(leaf, signal) is string otherwise)");
+      writer.Open();
+      writer.Line("return Refuse(signal, otherwise);");
+      writer.Close();
+      writer.Close();
+      writer.Blank();
+    }
+
+    if (model.HasDeferrals)
+    {
       writer.Line("ReleasedInFlight = null;");
     }
 
     writer.Line("OnUnhandled(signal, leaves);");
-    writer.Line($"return {OutcomeType}.Discarded;");
+    writer.Line(IgnoredEvent(model));
+    writer.Line($"return {OutcomeType}.Ignored;");
     writer.Close();
     writer.Blank();
     if (model.HasDeferrals)
@@ -106,13 +139,19 @@ internal static partial class MachineEmitter
     writer.Line("// From each active leaf, the innermost state with an enabled transition (guards only, no behavior), or the");
     writer.Line("// state that defers the signal; then the transitions a holding state blocks and the conflicts are removed");
     writer.Line("// (UML 2.5.1 14.2.3.9.4). Returns how many transitions fire; sources and rows hold them, in order.");
-    writer.Line($"private int Plan({SignalType} signal, {state}[] leaves, {state}[] sources, int[] rows, out {state}? holder)");
+    writer.Line($"private int Plan({SignalType} signal, {state}[] leaves, {state}[] sources, int[] rows, out {state}? holder{refusalOut})");
     writer.Open();
     writer.Line("int count = 0;");
     writer.Line("holder = null;");
     if (model.HasDeferrals)
     {
       writer.Line($"global::System.Collections.Generic.List<{state}>? holding = null;");
+    }
+
+    if (hasExplicitRefusals)
+    {
+      writer.Line("refusal = null;");
+      writer.Line($"global::System.Collections.Generic.List<{state}>? refusing = null;");
     }
 
     writer.Line($"foreach ({state} leaf in leaves)");
@@ -136,6 +175,18 @@ internal static partial class MachineEmitter
     writer.Blank();
     writer.Line("break;");
     writer.Close();
+    if (hasExplicitRefusals)
+    {
+      // Task 008: an explicit refusal stops the walk, like a deferral, and blocks the containers.
+      writer.Blank();
+      writer.Line("if (ExplicitRefusalOf(source, signal) is string reason)");
+      writer.Open();
+      writer.Line("(refusing ??= new()).Add(source);");
+      writer.Line("refusal ??= reason;");
+      writer.Line("break;");
+      writer.Close();
+    }
+
     if (model.HasDeferrals)
     {
       writer.Blank();
@@ -162,6 +213,33 @@ internal static partial class MachineEmitter
       writer.Line($"foreach ({state} held in holding)");
       writer.Open();
       writer.Line("isBlocked |= IsInside(held, sources[i]);");
+      writer.Close();
+      writer.Blank();
+      writer.Line("if (!isBlocked)");
+      writer.Open();
+      writer.Line("sources[kept] = sources[i];");
+      writer.Line("rows[kept] = rows[i];");
+      writer.Line("kept++;");
+      writer.Close();
+      writer.Close();
+      writer.Blank();
+      writer.Line("count = kept;");
+      writer.Close();
+      writer.Blank();
+    }
+
+    if (hasExplicitRefusals)
+    {
+      writer.Line("if (refusing is not null)");
+      writer.Open();
+      writer.Line("// A container's transition never fires while a state inside it refuses the signal.");
+      writer.Line("int kept = 0;");
+      writer.Line("for (int i = 0; i < count; i++)");
+      writer.Open();
+      writer.Line("bool isBlocked = false;");
+      writer.Line($"foreach ({state} refuser in refusing)");
+      writer.Open();
+      writer.Line("isBlocked |= IsInside(refuser, sources[i]);");
       writer.Close();
       writer.Blank();
       writer.Line("if (!isBlocked)");

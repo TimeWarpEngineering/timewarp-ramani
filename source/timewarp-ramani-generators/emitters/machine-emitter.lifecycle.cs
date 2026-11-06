@@ -8,8 +8,9 @@
 //   DefinitionHash        const, MachineDefinitionHash over the model (see machine-definition-hash.cs).
 //   Configuration         the active configuration by state name (14.2.3.1); Empty before Start.
 //   StepObserver          told after every completed step: Start reports Started after the initial
-//                         entry; each dispatched signal reports Taken or Discarded. Dispatch returns
-//                         whether a transition fired. A step that throws reports nothing.
+//                         entry; each dispatched signal reports Taken or Ignored (task 008: or Refused,
+//                         with its reason). Dispatch returns whether a transition fired, or the outcome
+//                         when the machine has refusals. A step that throws reports nothing.
 //   Restore(snapshot, ctx) refuses a different DefinitionHash, a configuration that is not exactly one
 //                         known state name, then sets State and binds the context. No behavior runs
 //                         (14.2.3.4.5) and no step is reported. StateNameOf/TryStateOf map names with
@@ -317,14 +318,16 @@ internal static partial class MachineEmitter
     writer.Line("while (EventPool.Count > 0)");
     writer.Open();
     writer.Line($"{SignalType} signal = EventPool.Dequeue();");
-    writer.Line($"NotifyStep(signal, Dispatch(signal) ? {OutcomeType}.Taken : {OutcomeType}.Discarded);");
+    writer.Line(model.DispatchReturnsOutcome ? "NotifyStep(signal, Dispatch(signal));" : $"NotifyStep(signal, Dispatch(signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored);");
     writer.Close();
     writer.Close();
     writer.Blank();
 
     writer.Line($"private void NotifyStep({SignalType}? signal, {OutcomeType} outcome)");
     writer.Open();
-    writer.Line("StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));");
+    writer.Line(model.HasRefusals
+      ? $"StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration) {{ {RefusalReasonMember} }});"
+      : "StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));");
     writer.Close();
     writer.Blank();
   }

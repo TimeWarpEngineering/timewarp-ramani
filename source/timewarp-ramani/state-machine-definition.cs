@@ -63,4 +63,16 @@ public sealed class StateMachineDefinition
   /// leaves this machine (UML 2.5.1 14.5.10 connectionPoint).
   /// </summary>
   public IReadOnlyList<Pseudostate> ConnectionPoints { get; }
+
+  /// <summary>
+  /// Gets a value indicating whether the chain called <c>.Exhaustive()</c>: the generator then proves that every
+  /// state decides every signal of the machine's signal universe (task 008).
+  /// </summary>
+  public bool IsExhaustive { get; internal init; }
+
+  /// <summary>
+  /// Gets the signal types declared with <c>.Signals&lt;...&gt;()</c>, in declaration order (task 008). The
+  /// generator adds them to the signal types the chain mentions to form the signal universe.
+  /// </summary>
+  public IReadOnlyList<Type> DeclaredSignals { get; internal init; } = [];
 }

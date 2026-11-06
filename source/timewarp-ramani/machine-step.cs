@@ -15,6 +15,8 @@
 // 060-008: the end of a doActivity is a step of its own, reported with the pump's record as Signal
 // (DoActivityCompleted, outcome Taken; DoActivityFaulted, Taken when a fault transition fired). An end
 // dropped as stale is not a step and is not reported.
+// Task 008: Reason is the refusal reason of a Refused step, null for every other outcome, so the
+// caller reads why a signal was refused from the step itself, not from a log.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -36,4 +38,10 @@ public sealed record MachineStep(ISignal? Signal, MachineStepOutcome Outcome, Ma
   /// Gets the invariant violations the step handled, in order (060-007).
   /// </summary>
   public IReadOnlyList<InvariantViolated> Violations { get; init; } = Array.Empty<InvariantViolated>();
+
+  /// <summary>
+  /// Gets the refusal reason of a <see cref="MachineStepOutcome.Refused"/> step; null for every other
+  /// outcome (task 008).
+  /// </summary>
+  public string? Reason { get; init; }
 }
