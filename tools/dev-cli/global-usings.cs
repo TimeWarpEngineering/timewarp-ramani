@@ -11,6 +11,7 @@ global using System.Collections.Generic;
 global using System.Diagnostics;
 global using System.Runtime.CompilerServices;
 global using System.Runtime.InteropServices;
+global using System.Globalization;
 global using System.Xml.Linq;
 global using System.Net.Http;
 global using System.Text.Json;

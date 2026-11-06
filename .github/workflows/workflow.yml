@@ -3,9 +3,9 @@ name: CI/CD
 # Thin trigger. The pipeline lives in C# — invoke the runfile, not ./bin/dev.
 # bin/dev is gitignored, so a fresh CI checkout does not have it. The factory
 # `workflow` command self-installs first, then runs ./bin/dev clean|build|test.
-# push/PR: verify (and pack if the repo's workflow command packs).
+# push/PR: self-install → clean → build → test → pack IsPackable into artifacts/packages.
 # release: promote the CI-built Packages-* artifact (no rebuild).
-# Publishing uses OIDC Trusted Publishing (no stored API key).
+# Publishing targets the org GitHub Packages feed (never NuGet.org).
 on:
   push:
     branches: [ master, main ]
@@ -28,12 +28,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Pipeline mode. merge = build and test only (default). release = break-glass publish; also requires confirm. probe = trusted-publishing check only (OIDC login, no build, no publish).'
+        description: 'Pipeline mode. merge = clean, build, test, and pack (default). release = break-glass publish; also requires confirm.'
         type: choice
         options:
           - merge
           - release
-          - probe
         default: merge
       confirm:
         description: 'Break-glass guard: type the word release to confirm publishing when mode is release. Ignored otherwise.'
@@ -45,9 +44,8 @@ jobs:
     runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "twe-001"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
-      id-token: write  # Required for NuGet Trusted Publishing (OIDC)
+      packages: write  # Release mode pushes nupkgs to GitHub Packages with GITHUB_TOKEN; also restores the private TimeWarp.Pele and TimeWarp.Taratibu packages
       actions: read    # Release mode lists CI runs and downloads their package artifacts
-      packages: read   # Restore the private TimeWarp.Pele and TimeWarp.Taratibu packages from GitHub Packages
 
     steps:
       - name: Create job-local directories
@@ -114,19 +112,7 @@ jobs:
           echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
           exit 1
 
-      - name: NuGet login (OIDC Trusted Publishing)
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'probe')
-        id: nuget-login
-        uses: nuget/login@v1
-        with:
-          user: TimeWarp.Enterprises
-
-      - name: Trusted publishing probe result
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
-        run: echo "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml. (A failure of the NuGet login step above means the policy is missing or misconfigured on NuGet.org.)"
-
       - name: Run CI Pipeline
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
         env:
           GH_TOKEN: ${{ github.token }}
           # nuget.config source key github-timewarp serves the private TimeWarp.Pele and TimeWarp.Taratibu packages.
@@ -134,9 +120,9 @@ jobs:
           NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" == "release" ]; then
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key "${{ github.token }}"
           elif [ "${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}" == "true" ]; then
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key "${{ github.token }}"
           else
             # The Mermaid parse check fails instead of skipping without Node or its install.
             export RAMANI_REQUIRE_MERMAID=1
@@ -144,13 +130,17 @@ jobs:
           fi
 
       - name: Upload Artifacts
-        # Skip in release mode: release promotes the already-uploaded merge artifact.
-        if: always() && github.event_name != 'release' && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release')
+        # Release promotes the already-uploaded merge artifact. Break-glass release
+        # skips upload so artifacts/packages from promote is not re-claimed.
+        if: >-
+          success() &&
+          github.event_name != 'release' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.mode == 'release')
         uses: actions/upload-artifact@v4
         with:
           name: Packages-${{ github.run_number }}
           path: artifacts/packages/*.nupkg
-          if-no-files-found: ignore
+          if-no-files-found: error
       - name: Clean runner state
         if: ${{ !cancelled() }}
         run: |

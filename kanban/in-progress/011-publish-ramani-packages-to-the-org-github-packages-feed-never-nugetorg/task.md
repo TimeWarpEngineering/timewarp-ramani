@@ -84,16 +84,75 @@ Acceptance criteria:
 
 ## Checklist
 
-- [ ] workflow.yml on the taratibu GitHub Packages pattern; no OIDC, no probe
-- [ ] dev-cli `pack` command and `Packages-*` artifact upload on push
-- [ ] dev-cli release pipeline pushing to GitHub Packages with the job token
-- [ ] check-version and local guards read the GitHub Packages feed
-- [ ] releasing.md updated
+- [x] workflow.yml on the taratibu GitHub Packages pattern; no OIDC, no probe
+- [x] dev-cli `pack` command and `Packages-*` artifact upload on push
+- [x] dev-cli release pipeline pushing to GitHub Packages with the job token
+- [x] check-version and local guards read the GitHub Packages feed
+- [x] releasing.md updated
 - [ ] Release cut from master after merge; packages visible on the org feed (human step, after merge)
 
 ## Session
 
 - Created: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), after the beta.20 release run failed
+- 2026-11-07 implement (implementer-claude, headless): the prior session left the port uncommitted in the worktree. I reviewed it against
+  taratibu, built the dev CLI (`self-install`), and ran `dev check-version`, `dev pack`, `dev build`, `dev test`, and
+  `ganda repo audit`. All pass. Committed and pushed.
+
+## Results
+
+- `.github/workflows/workflow.yml`: `packages: write` replaces `packages: read`. `id-token: write`, the
+  `nuget/login@v1` step, the trusted-publishing probe step, and the `probe` dispatch option are gone. Both release
+  paths pass `--api-key "${{ github.token }}"`. The upload step runs only on success, uses `if-no-files-found: error`,
+  and is skipped in every release mode. The self-hosted runner expression, the
+  `NuGetPackageSourceCredentials_github-timewarp` env credential, and the push path filter are unchanged. The header
+  says publishing targets the org GitHub Packages feed (never NuGet.org).
+- `tools/dev-cli/endpoints/pack-command.cs` (new, ported from taratibu): packs every IsPackable project into
+  `artifacts/packages` and checks the set with `CiRunPromotion`.
+- `tools/dev-cli/endpoints/workflow-command.cs`: now mode-aware. PR/merge runs
+  self-install -> clean -> build -> test -> pack. Release runs the new partials
+  `workflow-command.release.cs`, `workflow-command.release-gate.cs`, and `workflow-command.release-publish.cs`:
+  tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push to
+  `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` with the job token and `--skip-duplicate`.
+  `AssertAllowedPublishSource` refuses any nuget.org source. Version reads use the shared DevCli
+  `PropsVersionReader` instead of taratibu's private copy.
+- `.timewarp/dev.jsonc` (new): `checkVersionConfig.feeds = "github-packages"`. With DevCli 4.0.0-beta.11, both
+  `dev check-version` and the `dev release` "not yet published" guard read only GitHub Packages, so timewarp-nuru
+  needs no follow-up.
+- `documentation/developer/guides/releasing.md` (new): names the feed, says NuGet.org is never a target, and
+  describes the release flow, break-glass/resume, and the one-time consumer setup
+  (`gh auth refresh -h github.com -s read:packages`).
+- Version stays `1.0.0-beta.20` (no bump).
+- Gates: `ganda repo audit` passes every check. `./bin/dev build` passes. `./bin/dev test` passes 691/691.
+  `./bin/dev pack` produced the six nupkgs below and printed "Packed set verified", and the generators ship as
+  analyzers inside their parents. `./bin/dev check-version` reported latest 1.0.0-beta.18, which is the version on
+  GitHub Packages per `gh api`, and "safe to release".
+- Not run locally: `dev workflow --mode release`. Release mode needs the Actions event context (tag ref, CI run
+  lookup, job token), and a local run could push.
+- Remaining human steps after merge, in order: delete the `v1.0.0-beta.20` tag and GitHub Release; wait for a green
+  master run; run `dev release --dry-run`, then `dev release`; confirm the `release: published` run pushes to GitHub
+  Packages.
+
+### How to validate
+
+Smoke:
+
+```bash
+dotnet run --file tools/dev-cli/dev.cs -- self-install
+./bin/dev check-version
+./bin/dev pack && ls artifacts/packages
+grep -nE 'id-token|nuget/login|probe|packages: write|github.token' .github/workflows/workflow.yml
+# after merge + tag deletion + release:
+gh api orgs/TimeWarpEngineering/packages/nuget/TimeWarp.Ramani/versions --jq '.[].name'
+```
+
+Expect:
+
+- `check-version` prints `Latest NuGet version: 1.0.0-beta.18` (the GitHub Packages latest) and "safe to release".
+- `artifacts/packages` holds exactly six `*.1.0.0-beta.20.nupkg` files: TimeWarp.Ramani, .Blazor, .Classes,
+  .Classes.Pele, .Pele, and .Taratibu. The pack output ends with "Packed set verified".
+- The grep shows `packages: write` and two `--api-key "${{ github.token }}"` lines, and no `id-token`,
+  `nuget/login`, or `probe`.
+- After the recut, the `gh api` list includes `1.0.0-beta.20`.
 
 ## Notes
 
