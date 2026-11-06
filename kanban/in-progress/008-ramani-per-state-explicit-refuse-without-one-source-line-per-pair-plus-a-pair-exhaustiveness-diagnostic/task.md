@@ -258,7 +258,8 @@ which is committed on the task branch.
 
 ### Review
 
-Round 1 (effort 3, roster general): M1, M2 and M3 fixed in the implement-fix pass. Round 2 re-reviews.
+Round 1 (effort 3, roster general): M1, M2 and M3 fixed in the implement-fix pass.
+Round 2 (effort 2, roster general, 2026-11-07): re-reviewed the fix delta `1f38e047`..`aff2492` only. M1, M2 and M3 stay fixed. No new findings. Disposition: clean.
 
 | Severity | open | fixed | wontfix |
 |----------|------|-------|---------|
@@ -266,11 +267,13 @@ Round 1 (effort 3, roster general): M1, M2 and M3 fixed in the implement-fix pas
 | suggestion | 0 | 0 | 0 |
 | nit | 0 | 0 | 0 |
 
-- M1: orthogonal `WouldDefer` calls `Plan` without the new `out string? refusal` argument, so an orthogonal machine that both defers and uses `.Refuse<T>()` does not compile.
-- M2: hierarchical `WouldDefer` skips `ExplicitRefusalOf`, so a full deferred queue throws for a signal `Dispatch` would refuse.
-- M3: a refusal inside a submachine is `NotHandled` to the parent, so the caller sees `Ignored` or `Taken` and the reason is dropped.
+- M1: orthogonal `WouldDefer` calls `Plan` without the new `out string? refusal` argument, so an orthogonal machine that both defers and uses `.Refuse<T>()` does not compile. Fixed; round 2 re-checked the call and the full-queue test.
+- M2: hierarchical `WouldDefer` skips `ExplicitRefusalOf`, so a full deferred queue throws for a signal `Dispatch` would refuse. Fixed; round 2 re-checked the walk order and both full-queue tests.
+- M3: a refusal inside a submachine is `NotHandled` to the parent, so the caller sees `Ignored` or `Taken` and the reason is dropped. Fixed; round 2 re-checked the protocol and the two runtime tests.
 
-Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Terms used two ways are in `glossary.md`.
+Round 2 checks: `RefusalComposition` 5 passed; `RefusalsInAndAroundASubmachine` passed. Full `./bin/dev test` was not re-run this round.
+
+Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 files stay as written. Terms used two ways are in `glossary.md`.
 
 ## Learnings
 
@@ -287,8 +290,10 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 - Reviewer: grok session 01a1b206-2a32-7652-a229-df604f61e075 (2026-11-07), effort 3, roster general, round 1 open (M1, M2, M3)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b206-2a32-7652-a229-df604f61e075, max-turns 200, artifacts general.md, merged.md — 2026-11-06T18:17:48Z
 - Implement-fix oracle (round 1 findings M1, M2, M3): implementer-claude, model claude-opus-5-5 — 2026-11-07
+- Reviewer round 2: grok session 01a1b21c-44ea-7443-997a-642d170eacb6 (2026-11-07), effort 2, roster general, disposition clean
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-- Round 1 fix pass: M1, M2, M3 fixed (implement-fix, 2026-11-07); round 2 pending
+- Round 1 fix pass: M1, M2, M3 fixed (implement-fix, 2026-11-07)
+- Round 2: Done
