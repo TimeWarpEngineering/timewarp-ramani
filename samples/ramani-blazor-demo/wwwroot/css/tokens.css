@@ -14,6 +14,19 @@
   --demo-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --demo-sans: "Segoe UI", "Helvetica Neue", sans-serif;
   color-scheme: light;
+
+  /* Pele reads these from the host page. Mixing ink into the panel darkens
+     fills here and lightens them once the dark query flips ink and panel.
+     --demo-line is a hairline (~1.6:1); state strokes need about 3:1, so the
+     border is an ink mix near the gray Pele uses when the page sets nothing. */
+  --pele-bg: var(--demo-panel);
+  --pele-fg: var(--demo-ink);
+  --pele-muted: color-mix(in srgb, var(--demo-ink) 65%, var(--demo-panel));
+  --pele-line: var(--demo-ink);
+  --pele-surface: color-mix(in srgb, var(--demo-ink) 6%, var(--demo-panel));
+  --pele-surface-alt: color-mix(in srgb, var(--demo-ink) 12%, var(--demo-panel));
+  --pele-border: color-mix(in srgb, var(--demo-ink) 54%, var(--demo-panel));
+  --pele-accent: var(--demo-accent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,5 +44,14 @@
     --demo-danger-tint: #3a2822;
     --demo-focus: #e08a72;
     color-scheme: dark;
+
+    --pele-bg: var(--demo-panel);
+    --pele-fg: var(--demo-ink);
+    --pele-muted: color-mix(in srgb, var(--demo-ink) 72%, var(--demo-panel));
+    --pele-line: var(--demo-ink);
+    --pele-surface: color-mix(in srgb, var(--demo-ink) 8%, var(--demo-panel));
+    --pele-surface-alt: color-mix(in srgb, var(--demo-ink) 16%, var(--demo-panel));
+    --pele-border: color-mix(in srgb, var(--demo-ink) 50%, var(--demo-panel));
+    --pele-accent: var(--demo-accent);
   }
 }
