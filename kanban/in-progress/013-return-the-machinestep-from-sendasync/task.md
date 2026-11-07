@@ -79,8 +79,10 @@ Expect: both commands exit 0. `Send` of a refused signal returns `Outcome = Refu
 - M1 fixed: `documentation/refusals-and-exhaustiveness.md` states that a `machine.Send` method group does not convert to `Action<ISignal>` on a machine with no do-activity, and names the lambda. Results records the same source break.
 - M2 fixed: `SendAsync_QueuedByAThrowingEffect_Should_FaultThatWaiterAndKeepRunning` in `send-step.cs`.
 - M3 fixed: `MachineMailbox` `process` XML doc and the generated `ProcessPumpItem` comment. The oracle-run snapshot matches the comment.
-- Disposition: fixed on this id. Round 2 is the host's review node.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, general reviewer, fix delta `8af2f4a..7225553`): M1, M2, and M3 were verified as fixed, and no new findings were raised. The reviewer re-ran the gates: `./bin/dev build` exit 0, `./bin/dev test` 720/720, `ganda repo audit` exit 0.
+- Final counts: bug 0, suggestion 2 fixed, nit 1 fixed. Open 0, wontfix 0.
+- Disposition: **clean** (2 rounds, every raised finding fixed on this id).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -91,6 +93,7 @@ Expect: both commands exit 0. `Send` of a refused signal returns `Outcome = Refu
 - Review oracle round 1: claude-opus-5-5 (Claude Code headless), effort 3, roster general, turn cap 200. 3 open findings (M1 to M3), fix pass requested. 2026-11-07
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 15e55297-621c-4077-b72f-f53f61ef32c0, max-turns 200, artifacts general.md, merged.md — 2026-11-07T16:54:39Z
 - Fix pass (round 1 findings M1–M3): implement-fix-2, implementer-grok, session 01a1b6ef-072c-79f2-88cc-bfcbd36ada4d, 2026-11-07. `./bin/dev build` exit 0, `./bin/dev test` 720/720, `ganda repo audit` exit 0 (39 passed, 1 skipped).
+- Review oracle round 2: claude-opus-5-5 (Claude Code headless), effort 1, roster general, turn cap 80. Fix delta `8af2f4a..7225553`: 0 open, disposition clean. 2026-11-08
 
 ## Learnings
 
@@ -99,8 +102,8 @@ Expect: both commands exit 0. `Send` of a refused signal returns `Outcome = Refu
 
 ## Review
 
-- Round 1: findings M1, M2, M3 fixed on this id. Round 2 has not run.
-
+- Round 1: findings M1, M2, M3 fixed on this id.
+- Round 2: Done
 ## Notes
 
 Filed from the Amuru task 139 review on 2026-11-07. Run-to-completion is not in question: entry, exit and effects stay synchronous. This task only exposes a result the pump already has.
