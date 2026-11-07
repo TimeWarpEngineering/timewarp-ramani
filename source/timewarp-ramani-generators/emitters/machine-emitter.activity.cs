@@ -7,9 +7,12 @@
 // (MachineModel.HasDoActivities); any other machine keeps the code above. Decisions are in StateBuilder
 // Design and MachineMailbox Design (TimeWarp.Ramani); the mechanics are at EmitActivityPump:
 // - Start and Restore run as the pump's consumer (MachineMailbox.RunExclusive). Send posts to the
-//   mailbox and returns; SendAsync returns the step's task; from a behavior both put the signal in the
-//   run-to-completion pool. Completion, WhenIdleAsync, HostCancellation and DroppedActivityEnds are
-//   the host's view of the pump. IsInStep is not emitted: the mailbox knows whether a step runs.
+//   mailbox and returns; SendAsync returns Task<MachineStep> for that signal (the observer's instance).
+//   From a behavior both put the signal in the run-to-completion pool. SendAsync's task completes with
+//   the step after the current one (a TaskCompletionSource on the pool entry, not Task.CompletedTask).
+//   Awaiting it from that behavior deadlocks. Completion, WhenIdleAsync, HostCancellation and
+//   DroppedActivityEnds are the host's view of the pump. IsInStep is not emitted: the mailbox knows
+//   whether a step runs.
 // - Enter_X starts the activity after the entry behavior and does not queue X's completion event (a
 //   state with a doActivity completes when the activity completes); Exit_X aborts it before the exit
 //   behavior. A final substate queues its composite's completion only when the composite's activity
@@ -24,12 +27,13 @@ namespace TimeWarp.Ramani.Generators;
 internal static partial class MachineEmitter
 {
   // 060-008: Send and SendAsync of a machine with a doActivity. Every host signal goes through the pump
-  // (MachineMailbox): Send posts and returns, SendAsync returns the step's task. A signal sent by a
-  // behavior during a step (the calling thread is the consumer) stays in the run-to-completion pool and
-  // runs after the current step, before the next posted item (14.2.3.9.1).
+  // (MachineMailbox): Send posts and returns, SendAsync returns the signal's MachineStep. A signal sent
+  // by a behavior during a step (the calling thread is the consumer) stays in the run-to-completion pool
+  // and runs after the current step, before the next posted item (14.2.3.9.1). SendAsync from that
+  // thread returns a task completed with the step when the pool reaches it.
   private static void EmitActivitySend(Writer writer, MachineModel model, string nameText)
   {
-    string add = model.HasDeferrals ? "EventPool.AddLast(signal);" : "EventPool.Enqueue(signal);";
+    bool linked = model.HasDeferrals;
     writer.Line("/// <summary>");
     writer.Line("/// Sends a signal through the event pump: it runs in its own run-to-completion step on the pump, after the");
     writer.Line("/// items already queued (UML 2.5.1 14.2.3.9.1). Safe from any thread; returns before the step runs. From a");
@@ -42,7 +46,7 @@ internal static partial class MachineEmitter
     EmitStartedCheck(writer, nameText);
     writer.Line("if (PumpMailbox.IsConsumerThread)");
     writer.Open();
-    writer.Line(add);
+    EmitEnqueuePooled(writer, linked, "signal", "null", "false");
     writer.Line("return;");
     writer.Close();
     writer.Blank();
@@ -51,18 +55,22 @@ internal static partial class MachineEmitter
     writer.Blank();
 
     writer.Line("/// <summary>");
-    writer.Line("/// Sends a signal through the event pump and returns a task that completes when its step has run, or");
-    writer.Line("/// faults with the exception the step threw (the machine keeps running). From a behavior it is Send.");
+    writer.Line("/// Sends a signal through the event pump and returns a task that completes with that signal's");
+    writer.Line("/// <see cref=\"global::TimeWarp.Ramani.MachineStep\"/>, the same instance reported to");
+    writer.Line("/// <see cref=\"global::TimeWarp.Ramani.IMachineStepObserver.OnStep\"/>, or faults with the exception");
+    writer.Line("/// the step threw (the machine keeps running). From a behavior the signal is queued and the task");
+    writer.Line("/// completes after the current step. Awaiting it from that behavior deadlocks.");
     writer.Line("/// </summary>");
     writer.Line("/// <param name=\"signal\">The signal.</param>");
-    writer.Line("/// <returns>The step's task.</returns>");
-    writer.Line($"public {TaskType} SendAsync({SignalType} signal)");
+    writer.Line("/// <returns>A task that completes with the signal's step.</returns>");
+    writer.Line($"public {TaskType}<{StepType}> SendAsync({SignalType} signal)");
     writer.Open();
     EmitStartedCheck(writer, nameText);
     writer.Line("if (PumpMailbox.IsConsumerThread)");
     writer.Open();
-    writer.Line(add);
-    writer.Line($"return {TaskType}.CompletedTask;");
+    writer.Line($"global::System.Threading.Tasks.TaskCompletionSource<{StepType}> done = new(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);");
+    EmitEnqueuePooled(writer, linked, "signal", "done", "false");
+    writer.Line("return done.Task;");
     writer.Close();
     writer.Blank();
     writer.Line("return PumpMailbox.PostAndWaitAsync(signal);");
@@ -146,20 +154,23 @@ internal static partial class MachineEmitter
     writer.Blank();
 
     writer.Line("// One item from the pump: a host signal joins the run-to-completion pool; an activity end is its own step.");
-    writer.Line($"private void ProcessPumpItem({SignalType} item, bool isActivityEnd)");
+    writer.Line("// Returns the host signal's step (the mailbox completes PostAndWaitAsync with it). An activity end");
+    writer.Line("// returns its step, or null when the end was dropped.");
+    writer.Line($"private {StepType}? ProcessPumpItem({SignalType} item, bool isActivityEnd)");
     writer.Open();
+    writer.Line($"{StepType}? step;");
     writer.Line("try");
     writer.Open();
     writer.Line("if (isActivityEnd)");
     writer.Open();
-    writer.Line("StepActivityEnd(item);");
+    writer.Line("step = StepActivityEnd(item);");
+    writer.Line("DispatchEventPool();");
     writer.Close();
     writer.Line("else");
     writer.Open();
-    writer.Line(model.HasDeferrals ? "EventPool.AddLast(item);" : "EventPool.Enqueue(item);");
+    EmitEnqueuePooled(writer, model.HasDeferrals, "item", "null", "true");
+    writer.Line("step = DispatchEventPool();");
     writer.Close();
-    writer.Blank();
-    writer.Line("DispatchEventPool();");
     writer.Close();
     writer.Line("catch");
     writer.Open();
@@ -171,16 +182,18 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("PumpMailbox.Complete();");
     writer.Close();
+    writer.Blank();
+    writer.Line("return step;");
     writer.Close();
     writer.Blank();
 
     writer.Line("// A doActivity end: dropped when its activation is not current, else one run-to-completion step.");
-    writer.Line($"private void StepActivityEnd({SignalType} end)");
+    writer.Line($"private {StepType}? StepActivityEnd({SignalType} end)");
     writer.Open();
     writer.Line("if (!IsCurrentActivation(end))");
     writer.Open();
     writer.Line("global::System.Threading.Interlocked.Increment(ref DroppedActivityEndCount);");
-    writer.Line("return;");
+    writer.Line("return null;");
     writer.Close();
     writer.Blank();
     if (model.HasDeferrals)
@@ -207,7 +220,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
     writer.Line("SettleStepEnd();");
-    writer.Line("NotifyStep(end, outcome);");
+    writer.Line($"{StepType}? step = NotifyStep(end, outcome);");
     if (model.HasDeferrals)
     {
       writer.Line("if (State != before && DeferredPool.Count > 0)");
@@ -216,6 +229,7 @@ internal static partial class MachineEmitter
       writer.Close();
     }
 
+    writer.Line("return step;");
     writer.Close();
     writer.Blank();
 

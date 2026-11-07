@@ -32,7 +32,7 @@ public class Deferral_Given_
   {
     DeferLogMachine machine = new();
     DeferCtx context = new();
-    context.Raise = machine.Send;
+    context.Raise = signal => machine.Send(signal);
     StepRecorder steps = new();
     machine.StepObserver = steps;
     machine.Start(context);

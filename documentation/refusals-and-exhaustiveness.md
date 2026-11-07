@@ -38,6 +38,58 @@ It is reported apart from `Ignored` in every place a result shows up:
 
 A refusal fires no transition and runs no behavior.
 
+## The caller reads the step
+
+`Send` and `SendAsync` hand back the step for the signal that was passed. It is the same instance
+`IMachineStepObserver.OnStep` receives, so a host reads accepted, ignored, deferred or refused without
+putting a `TaskCompletionSource` on the signal. A refusal is `Outcome = Refused`, and
+`MachineStep.Reason` is the reason from `.Refuse<T>` or `.RefuseOthers`. The observer and
+`SignalRefused` still run.
+
+```csharp
+MachineStep? step = machine.Send(new CloseDoor());
+if (step is { Outcome: MachineStepOutcome.Refused })
+{
+  log.Write(step.Reason);
+}
+```
+
+A machine with no do-activity returns that step from `Send` when this call ran it. Orthogonal machines
+and submachine hosts use the same `Send`. A send from inside a behavior sees the step already running,
+so the signal is queued until this step finishes and `Send` returns null. The queued step is reported
+to the observer before the outer `Send` returns. There is no `Queued` outcome: `Deferred` already means
+the signal was deferred.
+
+A machine with a do-activity keeps `Send` as `void` (it posts and returns before the step runs).
+`SendAsync` returns `Task<MachineStep>`. From the pump's consumer thread (a behavior, or `Start`),
+`SendAsync` queues the signal and the task completes with the step after the current one. Awaiting
+that task from the behavior that is still running the step deadlocks: the pool cannot reach the queued
+signal until the behavior returns. Read the task after the behavior returns. By then it is already
+complete, because the pool drains the queued signal before the outer step's call returns.
+
+```csharp
+.On<Ask>().Internal().Effect(static (ctx, _) =>
+{
+  ctx.Answer = ctx.Machine.SendAsync(new Ping());
+}).Done()
+// after SendAsync(new Ask()) has returned:
+MachineStep ping = await ctx.Answer;
+```
+
+A step that throws has no step. Synchronous `Send` throws. `SendAsync` faults its task. The machine
+keeps running, and a later send still runs. A signal a behavior queued in that same drain is dropped,
+and its task faults too. When the throw happens inside a drain a host is awaiting, that host task
+faults as well.
+
+`IRestorableMachine<T>.Send` stays `void`. A journal calls that and reads the step from the observer.
+The public `Send` (no do-activity) or `SendAsync` (do-activity) is what a caller awaits.
+
+In a submachine, the containing machine's `Send` returns the step. A refusal inside the submachine is
+that step, `Refused`, with the submachine's reason. See Submachines below.
+
+The pool entry is a struct beside the step the pump already builds. A `TaskCompletionSource` is
+allocated only for a `SendAsync` made from a behavior. Nothing uses reflection.
+
 ### `.Refuse<TSignal>(reason)`
 
 ```csharp

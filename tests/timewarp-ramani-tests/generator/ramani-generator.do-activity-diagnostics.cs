@@ -90,7 +90,7 @@ public class DoActivityDiagnostics_Given_
     string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private void StartBusyActivity()");
     text.ShouldContain("private static async global::System.Threading.Tasks.Task WaitDoActivity(");
-    text.ShouldContain("public global::System.Threading.Tasks.Task SendAsync(");
+    text.ShouldContain("public global::System.Threading.Tasks.Task<global::TimeWarp.Ramani.MachineStep> SendAsync(");
     text.ShouldContain("signal.Exception is global::System.TimeoutException");
     await Task.CompletedTask;
   }

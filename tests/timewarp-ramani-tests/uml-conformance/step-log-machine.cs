@@ -41,6 +41,8 @@ public sealed class StepLog
 
   public bool SendGoOnEnterB { get; set; }
 
+  public MachineStep? SentFromEntry { get; set; }
+
   public void Add(string what) => Entries.Add($"{what} in {Machine?.State}");
 }
 
@@ -68,7 +70,7 @@ public sealed partial class StepLogMachine
           log.Add("enter B");
           if (log.SendGoOnEnterB)
           {
-            log.Machine!.Send(new Go());
+            log.SentFromEntry = log.Machine!.Send(new Go());
           }
 
           log.Add("enter B done");

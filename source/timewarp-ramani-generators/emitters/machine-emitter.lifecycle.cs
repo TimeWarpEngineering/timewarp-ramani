@@ -276,11 +276,14 @@ internal static partial class MachineEmitter
   {
     writer.Line("/// <summary>");
     writer.Line("/// Sends a signal. It is dispatched now, or after the current step when sent from a behavior");
-    writer.Line("/// (UML 2.5.1 14.2.3.9.1 run-to-completion). A signal that enables no transition is discarded");
-    writer.Line("/// and reported to OnUnhandled.");
+    writer.Line("/// (UML 2.5.1 14.2.3.9.1 run-to-completion). Returns the step this call ran, the same instance");
+    writer.Line("/// reported to <see cref=\"global::TimeWarp.Ramani.IMachineStepObserver.OnStep\"/>. From a behavior");
+    writer.Line("/// the signal is queued and this call returns null; that step is reported when the pool drains it.");
+    writer.Line("/// A signal that enables no transition is discarded and reported to OnUnhandled.");
     writer.Line("/// </summary>");
     writer.Line("/// <param name=\"signal\">The signal.</param>");
-    writer.Line($"public void Send({SignalType} signal)");
+    writer.Line("/// <returns>The step this call ran, or null when the signal was queued from a behavior.</returns>");
+    writer.Line($"public {StepType}? Send({SignalType} signal)");
     writer.Open();
     writer.Line("global::System.ArgumentNullException.ThrowIfNull(signal);");
     writer.Line("if (!IsStarted)");
@@ -289,20 +292,22 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
     EmitSubmachineSendCheck(writer, model, nameText);
-    writer.Line("EventPool.Enqueue(signal);");
     writer.Line("if (IsInStep)");
     writer.Open();
-    writer.Line("return;");
+    EmitEnqueuePooled(writer, linked: false, "signal", "null", "false");
+    writer.Line("return null;");
     writer.Close();
     writer.Blank();
+    EmitEnqueuePooled(writer, linked: false, "signal", "null", "true");
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
-    writer.Line("DispatchEventPool();");
+    writer.Line("return DispatchEventPool();");
     writer.Close();
     EmitCatchClearFinally(writer);
     writer.Close();
     writer.Blank();
+    EmitExplicitInterfaceSend(writer, model.ContextTypeName);
 
     writer.Line("private void ThrowIfStarted()");
     writer.Open();
@@ -313,22 +318,34 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    writer.Line("private void DispatchEventPool()");
+    writer.Line($"private {StepType}? DispatchEventPool()");
     writer.Open();
+    writer.Line($"{StepType}? answer = null;");
     writer.Line("while (EventPool.Count > 0)");
     writer.Open();
-    writer.Line($"{SignalType} signal = EventPool.Dequeue();");
-    writer.Line(model.DispatchReturnsOutcome ? "NotifyStep(signal, Dispatch(signal));" : $"NotifyStep(signal, Dispatch(signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored);");
+    writer.Line("PooledSignal pooled = EventPool.Dequeue();");
+    writer.Line("try");
+    writer.Open();
+    string outcome = model.DispatchReturnsOutcome
+      ? "Dispatch(pooled.Signal)"
+      : $"Dispatch(pooled.Signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored";
+    writer.Line($"{StepType}? step = NotifyStep(pooled.Signal, {outcome}, pooled.ReturnsStep || pooled.Waiter is not null);");
+    EmitCompleteWaiter(writer);
+    writer.Line("if (pooled.ReturnsStep)");
+    writer.Open();
+    writer.Line("answer = step;");
     writer.Close();
+    writer.Close();
+    writer.Line("catch (global::System.Exception exception)");
+    writer.Open();
+    writer.Line("pooled.Waiter?.TrySetException(exception);");
+    writer.Line("throw;");
+    writer.Close();
+    writer.Close();
+    writer.Line("return answer;");
     writer.Close();
     writer.Blank();
 
-    writer.Line($"private void NotifyStep({SignalType}? signal, {OutcomeType} outcome)");
-    writer.Open();
-    writer.Line(model.HasRefuseStep
-      ? $"StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration) {{ {RefusalReasonMember} }});"
-      : "StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));");
-    writer.Close();
-    writer.Blank();
+    EmitNotifyStep(writer, model);
   }
 }
