@@ -64,6 +64,20 @@ public class StatementWriter_Given_
     await Task.CompletedTask;
   }
 
+  // Task 012: a machine-wide RefuseOthers is one machine-level note left of the initial state; the state-level
+  // one stays a line of its state, and no other state gets a synthesized line.
+  public static async Task MachineWideRefuseOthers_Should_BeOneMachineLevelNote()
+  {
+    List<Stmt> statements = Statements(WideMachine.Definition());
+
+    StateStmt note = statements.OfType<StateStmt>().Single(static s => s.Note is not null);
+    note.Id.ShouldBe("Open");
+    note.Note!.Position.ShouldBe("left of");
+    note.Note.Text.ShouldBe("«machine» others / refuse");
+    statements.OfType<StateStmt>().Where(static s => s.Description?.Text == "others / refuse").Select(static s => s.Id).ShouldBe(["Shut"]);
+    await Task.CompletedTask;
+  }
+
   public static async Task Text_Should_EscapeWhatPeleReadsAsMarkup()
   {
     StatementWriter.Text(" a & <b> \\n *c* _d_ $$e$$ fa:fa-car ﬂ\tf ").ShouldBe(

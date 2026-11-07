@@ -16,7 +16,8 @@
 // - Task 008: at each level, after its rows, ExplicitRefusalOf(level, signal) answers a `.Refuse<T>()`
 //   (Refused, with the reason); after every level, DefaultRefusalOf(State, signal) answers the innermost
 //   `.RefuseOthers(...)`. Only then is the signal Ignored: OnUnhandled runs and SignalIgnored is raised,
-//   once per signal, never once per level (machine-emitter.refusals.cs).
+//   once per signal, never once per level (machine-emitter.refusals.cs). Task 012: a machine-wide
+//   `.RefuseOthers(...)` answers after DefaultRefusalOf, and the Ignored path is then not emitted.
 // - internal transition: only the effect runs; no Exit_ or Enter_ call (14.2.3.8.1).
 #endregion
 
@@ -159,6 +160,15 @@ internal static partial class MachineEmitter
       writer.Line("return Refuse(signal, otherwise);");
       writer.Close();
       writer.Blank();
+    }
+
+    if (model.MachineRefuseOthers is ActivityModel machineWide)
+    {
+      // Task 012: the machine-wide RefuseOthers answers last, so no signal is Ignored.
+      writer.Line(MachineRefusal(machineWide, "State"));
+      writer.Close();
+      writer.Blank();
+      return;
     }
 
     if (model.HasDeferrals)

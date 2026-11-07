@@ -269,6 +269,8 @@ internal sealed partial class MachineInterpreter
     )
     {
       ConnectionPoints = new EquatableArray<ConnectionPointModel>(ConnectionPoints.ToImmutableArray()),
+      MachineRefuseOthers = MachineRefuseOthers,
+      MachineRefuseOthersLocation = MachineRefuseOthersLocation,
     };
   }
 
@@ -380,4 +382,9 @@ internal sealed record InterpretedMachine
 )
 {
   public EquatableArray<ConnectionPointModel> ConnectionPoints { get; init; }
+
+  // Task 012: the machine-wide RefuseOthers reason factory and where it is declared, or null.
+  public ActivityModel? MachineRefuseOthers { get; init; }
+
+  public LocationInfo? MachineRefuseOthersLocation { get; init; }
 }

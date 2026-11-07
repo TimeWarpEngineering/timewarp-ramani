@@ -145,18 +145,23 @@ internal static partial class MachineEmitter
 
     writer.Line($"private void FireRow(int row, {SignalType}? signal)");
     writer.Open();
-    writer.Line("switch (row)");
-    writer.Open();
-    for (int i = 0; i < transitions.Length; i++)
+    if (transitions.Length > 0)
     {
-      writer.Line($"case {i.ToString(System.Globalization.CultureInfo.InvariantCulture)}:");
-      writer.Indent();
-      EmitOrthogonalRowBody(writer, layout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: false);
-      writer.Line("return;");
-      writer.Outdent();
+      // Task 012: a machine with no rows (one that only refuses) gets an empty body, not an empty switch (CS1522).
+      writer.Line("switch (row)");
+      writer.Open();
+      for (int i = 0; i < transitions.Length; i++)
+      {
+        writer.Line($"case {i.ToString(System.Globalization.CultureInfo.InvariantCulture)}:");
+        writer.Indent();
+        EmitOrthogonalRowBody(writer, layout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: false);
+        writer.Line("return;");
+        writer.Outdent();
+      }
+
+      writer.Close();
     }
 
-    writer.Close();
     writer.Close();
     writer.Blank();
 

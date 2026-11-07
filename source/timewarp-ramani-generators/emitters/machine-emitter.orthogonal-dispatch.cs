@@ -32,7 +32,8 @@
 // - Refusals (task 008, machine-emitter.refusals.cs). A walk that reaches a state refusing the signal
 //   explicitly stops there and blocks the containers' transitions, like a holding state. With nothing
 //   left to fire and no deferral, the first explicit refusal answers, then the innermost RefuseOthers of
-//   each active leaf in configuration order; only then is the signal ignored (OnUnhandled, SignalIgnored).
+//   each active leaf in configuration order, then (task 012) the machine-wide RefuseOthers with the first
+//   active leaf as its state; only then is the signal ignored (OnUnhandled, SignalIgnored).
 // - Release. The step compares the whole configuration (every region slot) before and after; any change
 //   in any region releases the deferred queue, as 060-007 does for a single region.
 #endregion
@@ -109,14 +110,23 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.HasDeferrals)
+    if (model.MachineRefuseOthers is ActivityModel machineWide)
     {
-      writer.Line("ReleasedInFlight = null;");
+      // Task 012: the machine-wide RefuseOthers answers last; its state is the first active leaf.
+      writer.Line(MachineRefusal(machineWide, "leaves[0]"));
+    }
+    else
+    {
+      if (model.HasDeferrals)
+      {
+        writer.Line("ReleasedInFlight = null;");
+      }
+
+      writer.Line("OnUnhandled(signal, leaves);");
+      writer.Line(IgnoredEvent(model));
+      writer.Line($"return {OutcomeType}.Ignored;");
     }
 
-    writer.Line("OnUnhandled(signal, leaves);");
-    writer.Line(IgnoredEvent(model));
-    writer.Line($"return {OutcomeType}.Ignored;");
     writer.Close();
     writer.Blank();
     if (model.HasDeferrals)

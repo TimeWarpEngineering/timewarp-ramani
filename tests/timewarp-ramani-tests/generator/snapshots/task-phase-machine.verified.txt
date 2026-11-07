@@ -341,6 +341,9 @@ stateDiagram-v2
   /// <returns>True when the state refuses others.</returns>
   public static bool RefusesOthers(global::RamaniExamples.TaskPhase state) => false;
 
+  /// <summary>Gets whether the machine declares a machine-wide RefuseOthers, so it refuses every signal no active state decides (task 012).</summary>
+  public static bool MachineRefusesOthers => false;
+
   /// <summary>
   /// Called when a dispatched signal enables no transition in the active state. The signal is
   /// discarded (UML 2.5.1 14.2.3.9.1). Implement it to log the signal, or throw to refuse it.

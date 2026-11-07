@@ -15,6 +15,8 @@
 //   4. entry-point edges, external and local transitions (internal ones are compartment lines),
 //      history default edges, then choice and junction branches;
 //   5. one classDef and one class statement per style class, sorted by name.
+// Task 012: a machine-wide RefuseOthers is one `note left of` the top region's initial state, with the line
+// `«machine» others / refuse`, after the top-level states (the generator's mapping); no per-state line.
 // UML 2.5.1 -> state diagram mapping (063-001's table; Pele has no shape for the rows marked *):
 //   State, simple / composite            a state / a state with a document
 //   Region of an orthogonal state        a divider between region documents (regions draw without names)
@@ -144,6 +146,11 @@ internal sealed partial class StatementWriter
           WriteState(doc, state);
         }
       }
+    }
+
+    if (Definition.RefuseOthers is not null && InitialTarget(top) is Vertex machineNoteTarget)
+    {
+      doc.Add(new StateStmt(IdOf(machineNoteTarget)) { Note = new StateNote(Text("«machine» others / refuse"), "left of") });
     }
 
     foreach (Pseudostate point in Definition.ConnectionPoints)

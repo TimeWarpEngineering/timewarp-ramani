@@ -21,6 +21,12 @@
 //                  catches a pair forgotten there.
 //   SM030 Warning  a refusal behind an always-enabled transition group of its state on the same type or
 //                  a supertype never takes effect (the SM014 rule for deferrals).
+//
+// Task 012: the machine builder's `.RefuseOthers(reason)` is read like the state-level one (a static
+// method or a non-capturing lambda, here of (context, state, signal)); a second one is SM023. It decides
+// every pair of every state (IsDecided), so SM027 and SM028 never fire, and in an exhaustive machine
+// SM029 reports it once, saying the proof is the machine-wide fallback, not per-state decisions. SM031
+// (a hook it makes dead) is reported by the locator, which has the machine type's symbol.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -30,6 +36,9 @@ internal sealed partial class MachineInterpreter
   private readonly List<(ITypeSymbol Type, LocationInfo Location)> DeclaredSignals = [];
   private readonly Dictionary<string, PendingState> RefusalsByState = new(StringComparer.Ordinal);
   private bool IsExhaustiveMachine;
+  private bool HasMachineRefuseOthers;
+  private ActivityModel? MachineRefuseOthers;
+  private LocationInfo? MachineRefuseOthersLocation;
 
   private void DispatchRefuse(InvocationExpressionSyntax call, IMethodSymbol method, LocationInfo location)
   {
@@ -86,6 +95,26 @@ internal sealed partial class MachineInterpreter
     state.HasRefuseOthers = true;
     state.RefuseOthers = ReadActivity(call.ArgumentList.Arguments[0].Expression, ActivityRole.Behavior);
     state.RefuseOthersLocation = location;
+  }
+
+  // Task 012: the machine-wide default refusal (TimeWarp.Ramani's state-machine-builder.refusals.cs).
+  private void DispatchMachineRefuseOthers(InvocationExpressionSyntax call, LocationInfo location)
+  {
+    if (call.ArgumentList.Arguments.Count != 1)
+    {
+      Unreadable(location, "'RefuseOthers' needs a reason factory");
+      return;
+    }
+
+    if (HasMachineRefuseOthers)
+    {
+      IllFormed(location, "the machine already declares a machine-wide RefuseOthers (a machine has one default refusal; the call throws)");
+      return;
+    }
+
+    HasMachineRefuseOthers = true;
+    MachineRefuseOthers = ReadActivity(call.ArgumentList.Arguments[0].Expression, ActivityRole.Behavior);
+    MachineRefuseOthersLocation = location;
   }
 
   private void DispatchSignals(IMethodSymbol method, LocationInfo location)
@@ -181,8 +210,34 @@ internal sealed partial class MachineInterpreter
     {
       if (entry.Value.RefuseOthersLocation is LocationInfo location)
       {
-        Diagnostics.Add(DiagnosticInfo.Create(RefusalDiagnostics.RefuseOthersWeakensProof, location, MachineName, entry.Key));
+        Diagnostics.Add
+        (
+          DiagnosticInfo.Create
+          (
+            RefusalDiagnostics.RefuseOthersWeakensProof,
+            location,
+            MachineName,
+            $"state '{entry.Key}'",
+            ".Exhaustive() no longer catches a pair forgotten in that state or in the states inside it"
+          )
+        );
       }
+    }
+
+    if (MachineRefuseOthersLocation is LocationInfo machineWide)
+    {
+      Diagnostics.Add
+      (
+        DiagnosticInfo.Create
+        (
+          RefusalDiagnostics.RefuseOthersWeakensProof,
+          machineWide,
+          MachineName,
+          "the machine (machine-wide)",
+          ".Exhaustive() is satisfied for every state by this machine-wide fallback, not by per-state decisions: it proves " +
+          "nothing per (state, signal) pair, and a pair forgotten in any state is refused instead of reported"
+        )
+      );
     }
   }
 
@@ -211,9 +266,15 @@ internal sealed partial class MachineInterpreter
   }
 
   // A pair is decided when the state or a container has an always-enabled group, a deferral, an
-  // explicit refusal on the signal's type or a supertype, or a RefuseOthers.
+  // explicit refusal on the signal's type or a supertype, or a RefuseOthers; or when the machine has a
+  // machine-wide RefuseOthers (task 012), which decides every pair.
   private bool IsDecided(Dictionary<string, StateModel> byName, List<TransitionModel> transitions, StateModel state, ITypeSymbol signal)
   {
+    if (HasMachineRefuseOthers)
+    {
+      return true;
+    }
+
     Compilation compilation = SemanticModel.Compilation;
     for (StateModel? level = state; level is not null; level = level.Parent is string parent && byName.TryGetValue(parent, out StateModel? container) ? container : null)
     {

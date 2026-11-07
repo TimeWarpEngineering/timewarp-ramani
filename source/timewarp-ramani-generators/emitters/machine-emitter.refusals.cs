@@ -22,6 +22,13 @@
 // left: a deferral wins (the signal is kept), then the first explicit refusal, then DefaultRefusalOf
 // for each active leaf in configuration order, then Ignored.
 //
+// Task 012: after DefaultRefusalOf, the machine-wide RefuseOthers (MachineModel.MachineRefuseOthers)
+// answers whatever is left, with MachineRefusalReason(context, state, signal), where state is the
+// innermost active state (State), or in an orthogonal machine the first active leaf. Dispatch then never
+// reaches the Ignored path, so it is not emitted (OnUnhandled is still declared, for a host's build; the
+// generator reports SM031 when the host implements it). MachineRefusesOthers, emitted on every machine
+// beside RefusesOthers(state), answers for the machine; the per-state queries never synthesize a row.
+//
 // Refuse(signal, reason) commits the signal (ReleasedInFlight, 060-007 review M9), records the reason
 // for the step report (StepRefusal, read by NotifyStep into MachineStep.Reason), raises SignalRefused
 // and returns Refused. As a submachine (060-009) neither event is raised. Ignored answers NotHandled,
@@ -109,6 +116,10 @@ internal static partial class MachineEmitter
       : $"public static bool RefusesOthers({state} state) => state is {string.Join(" or ", others)};");
     writer.Blank();
 
+    writer.Line("/// <summary>Gets whether the machine declares a machine-wide RefuseOthers, so it refuses every signal no active state decides (task 012).</summary>");
+    writer.Line($"public static bool MachineRefusesOthers => {(model.MachineRefuseOthers is null ? "false" : "true")};");
+    writer.Blank();
+
     if (!model.HasRefuseStep)
     {
       return;
@@ -155,6 +166,11 @@ internal static partial class MachineEmitter
       writer.Line("_ => null,");
       writer.Close(";");
       writer.Blank();
+    }
+
+    if (model.MachineRefuseOthers is ActivityModel machineWide)
+    {
+      EmitBehaviorMethod(writer, machineWide, MachineRefusalReasonName, [context, state, SignalType], "string");
     }
 
     StateModel[] defaults = states.Where(static s => s.RefuseOthers is not null).ToArray();
@@ -207,4 +223,10 @@ internal static partial class MachineEmitter
   }
 
   private static string RefusalReasonName(StateModel state) => $"{state.Name}RefusalReason";
+
+  private const string MachineRefusalReasonName = "MachineRefusalReason";
+
+  // Task 012: the machine-wide refusal, the last answer of Dispatch; leaf is the state the factory gets.
+  private static string MachineRefusal(ActivityModel machineWide, string leaf) =>
+    $"return Refuse(signal, {CallTarget(machineWide, MachineRefusalReasonName)}(MachineContext, {leaf}, signal));";
 }

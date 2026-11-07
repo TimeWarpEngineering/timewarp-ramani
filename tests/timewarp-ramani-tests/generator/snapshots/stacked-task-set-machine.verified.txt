@@ -422,6 +422,9 @@ stateDiagram-v2
   /// <returns>True when the state refuses others.</returns>
   public static bool RefusesOthers(global::RamaniExamples.SetState state) => false;
 
+  /// <summary>Gets whether the machine declares a machine-wide RefuseOthers, so it refuses every signal no active state decides (task 012).</summary>
+  public static bool MachineRefusesOthers => false;
+
   private string? StepRefusal;
 
   private global::TimeWarp.Ramani.MachineStepOutcome Refuse(global::TimeWarp.Ramani.ISignal signal, string reason)
