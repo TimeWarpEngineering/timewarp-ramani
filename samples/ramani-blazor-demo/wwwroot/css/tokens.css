@@ -1,0 +1,35 @@
+:root {
+  --demo-paper: #f3ecdf;
+  --demo-ink: #1c1915;
+  --demo-panel: #fffdf8;
+  --demo-line: #c8bba6;
+  --demo-bar: #243126;
+  --demo-on-bar: #f3ecdf;
+  --demo-on-bar-muted: #c9d2c4;
+  --demo-accent: #8c3a2f;
+  --demo-accent-tint: #f3ddd6;
+  --demo-danger: #8c3a2f;
+  --demo-danger-tint: #f6e4dc;
+  --demo-focus: #8c3a2f;
+  --demo-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --demo-sans: "Segoe UI", "Helvetica Neue", sans-serif;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --demo-paper: #161410;
+    --demo-ink: #f3ecdf;
+    --demo-panel: #221f1a;
+    --demo-line: #4a4338;
+    --demo-bar: #101610;
+    --demo-on-bar: #f3ecdf;
+    --demo-on-bar-muted: #b7c2b2;
+    --demo-accent: #e08a72;
+    --demo-accent-tint: #3a2822;
+    --demo-danger: #e08a72;
+    --demo-danger-tint: #3a2822;
+    --demo-focus: #e08a72;
+    color-scheme: dark;
+  }
+}

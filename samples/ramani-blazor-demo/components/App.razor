@@ -1,0 +1,21 @@
+@namespace RamaniBlazorDemo.Components
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
+  <link rel="stylesheet" href="@Assets["css/tokens.css"]" />
+  <link rel="stylesheet" href="@Assets["app.css"]" />
+  <link rel="stylesheet" href="@Assets["ramani-blazor-demo.styles.css"]" />
+  <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+  <Routes />
+  <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

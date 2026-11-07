@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Blazor Server demo for StateMachineDiagram (task 015). Server rendering is enough: the component
+       draws the SVG in C# during render. WebAssembly is not referenced. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>RamaniBlazorDemo</RootNamespace>
+    <AssemblyName>ramani-blazor-demo</AssemblyName>
+    <!-- The linked conformance examples discard undecided pairs on purpose, the same as the test project. -->
+    <NoWarn>$(NoWarn);SM028</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
+    <!-- The generator runs as an analyzer only; nothing at run time loads it. -->
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Conformance machines, compiled from their one source so the demo cannot drift from the tests. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-tests/examples/*.cs"
+             Link="examples/%(Filename)%(Extension)" />
+    <!-- DoorMachine is the AOT host sample, not an examples/ file. Linked, not copied. -->
+    <Compile Include="$(SamplesDirectory)ramani-aot-host/door-machine.cs"
+             Link="examples/door-machine.cs" />
+  </ItemGroup>
+
+</Project>

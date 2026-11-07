@@ -1,0 +1,14 @@
+@namespace RamaniBlazorDemo.Components
+
+<Router AppAssembly="typeof(Program).Assembly">
+  <Found Context="routeData">
+    <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+    <FocusOnNavigate RouteData="routeData" Selector="h1" />
+  </Found>
+  <NotFound>
+    <PageTitle>Not found</PageTitle>
+    <LayoutView Layout="typeof(MainLayout)">
+      <p class="demo-missing" role="alert">That page is not in the demo.</p>
+    </LayoutView>
+  </NotFound>
+</Router>
