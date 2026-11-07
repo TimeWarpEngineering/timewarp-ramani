@@ -49,27 +49,129 @@ Machine-wide refusal is UML-consistent: it is the same as `RefuseOthers` on the 
   machine-level note in Mermaid and a machine-level entry alongside
   `SignalsHandledIn`, not as one synthesized row per state. Tests cover it.
 
+## Goal (implementer restatement)
+
+Give the machine builder one `.RefuseOthers(reasonFactory)` that acts as the refusal of the implicit
+top state: after the whole active chain (every transition, explicit refusal, deferral and state-level
+`RefuseOthers`) has not decided a signal, the machine refuses it with the factory's reason instead of
+ignoring it. ganda's task machine can then declare one rule instead of one per top-level state.
+
+Acceptance criteria:
+
+- `Machine.Named<…>(…).RefuseOthers(reasonFactory)` exists; the factory receives the context, the
+  active state and the signal (`Func<TContext, TState, ISignal, string>`), and a second call throws at
+  Build time and is SM023 in the generator.
+- Generated dispatch consults it last (after state-level `RefuseOthers`, which still wins), reports
+  `Refused` with the reason, raises `SignalRefused`, writes the journal row like any refusal, and never
+  runs `OnUnhandled`. Signals outside the universe are refused too.
+- The generator treats it as deciding every pair, so SM027/SM028 do not fire; SM029 (Info) reports it
+  once in an exhaustive machine and says the proof comes from the machine-wide fallback, not per-state
+  decisions.
+- A new warning names both when a machine declares machine-wide `RefuseOthers` and implements
+  `OnUnhandled` (the hook can never run).
+- The definition hash writes it only when present, so other machines keep their hash.
+- `SignalsHandledIn`/`RefusesOthers(state)` stay per state; a machine-level `MachineRefusesOthers` query
+  sits beside them, and Mermaid/Pele draw it once as a machine-level note, never as per-state rows.
+- Docs (`documentation/refusals-and-exhaustiveness.md`) gain a section; the suppression paragraph
+  still says suppression is only for hosts that accept discards.
+- Tests: precedence, outside-universe signal, hash stable when absent, SM028/SM027 satisfied, SM029
+  text, dead-OnUnhandled warning, duplicate call, Mermaid/query surface.
+
 ## Checklist
 
-- [ ] Machine builder API and duplicate-call guard
-- [ ] Generated dispatch fallback
-- [ ] Generator `IsDecided` and diagnostics
-- [ ] Definition hash
-- [ ] Docs
-- [ ] Tests
-- [ ] Factory signature carries the active state; documented
-- [ ] SM029 text and docs state Exhaustive is satisfied by the fallback
-- [ ] Warning for machine-wide RefuseOthers plus OnUnhandled
-- [ ] Machine-level refusal in SignalsHandledIn and Mermaid, once
-- [ ] Release so ganda task 566 can use it
+- [x] Machine builder API and duplicate-call guard
+- [x] Generated dispatch fallback
+- [x] Generator `IsDecided` and diagnostics
+- [x] Definition hash
+- [x] Docs
+- [x] Tests
+- [x] Factory signature carries the active state; documented
+- [x] SM029 text and docs state Exhaustive is satisfied by the fallback
+- [x] Warning for machine-wide RefuseOthers plus OnUnhandled
+- [x] Machine-level refusal in SignalsHandledIn and Mermaid, once
+- [ ] Release so ganda task 566 can use it (version bumped to 1.0.0-beta.21 here; `dev release` after merge, tw-release)
+
+## Results
+
+### What changed
+
+- **API.** `StateMachineBuilder.RefuseOthers(Func<TContext, TState, ISignal, string> reason)`
+  (`source/timewarp-ramani/state-machine-builder.refusals.cs`, Design holds the decisions). A second
+  call throws `InvalidOperationException`; Build lowers it into the new
+  `StateMachineDefinition.RefuseOthers` (Delegate?).
+- **Factory signature.** `(context, state, signal)`. `state` is the innermost active state; in an
+  orthogonal machine it is the first active leaf in configuration order. Rejected: passing
+  `MachineConfiguration` (string state names a host would parse back to `TState`).
+- **Dispatch.** Flat/hierarchical and orthogonal Dispatch call `MachineRefusalReason(...)` after
+  `DefaultRefusalOf` (state-level RefuseOthers still wins), via the existing `Refuse` helper, so the
+  outcome is `Refused`, `SignalRefused` fires, the step reason and journal row are a refusal. With it
+  the Ignored path (OnUnhandled, SignalIgnored) is not emitted at all. `HasRefusals` includes it, so
+  Dispatch returns the outcome.
+- **Generator.** `(StateMachineBuilder, "RefuseOthers")` is read like the state-level one; a second one
+  is SM023. `IsDecided` returns true for every pair when present (SM027/SM028 satisfied). SM029's message
+  is now `RefuseOthers on {1} ... so {2}`; state-level text is unchanged, machine-wide text says the
+  proof is "satisfied for every state by this machine-wide fallback, not by per-state decisions". New
+  **SM031** (Warning, AnalyzerReleases.Unshipped.md): machine-wide RefuseOthers beside an implemented
+  `OnUnhandled`, reported at the hook by the locator (it has the type symbol).
+- **Hash.** Machine-level `"refuseOthers"` member only when present. All 8 example snapshot
+  `DefinitionHash` constants are unchanged (only the new `MachineRefusesOthers => false;` line moved
+  in the snapshots).
+- **Queries/diagrams.** `MachineRefusesOthers` static property on every generated machine;
+  `SignalsHandledIn`, `SignalsRefusedIn`, `RefusesOthers(state)` unchanged (no synthesized per-state
+  rows). Mermaid and Pele draw one `note left of <initial state>` with `«machine» others / refuse`.
+- **Docs.** New "Machine-wide `.RefuseOthers(reasonFactory)`" section in
+  `documentation/refusals-and-exhaustiveness.md` (order, result, factory, outside-universe, SM023,
+  SM031, hash, and "Exhaustiveness becomes vacuous"); queries/diagrams, decided-pair list, suppression
+  paragraph (suppression is only for hosts that accept discards) and diagnostics table updated.
+- **Version.** `source/Directory.Build.props` 1.0.0-beta.20 -> 1.0.0-beta.21 so the post-merge release
+  carries the API for ganda task 566.
+- **Boy-scout.** The orthogonal emitter wrote an empty `switch (row) {}` (CS1522) for a machine with
+  no rows; it now writes an empty body. `ganda repo audit --fix` recreated the gitignored
+  `.vscode/settings.json` (vscode-window-icon advisory); nothing tracked changed.
+
+### Tests
+
+- `tests/timewarp-ramani-tests/uml-conformance/machine-refusal.cs` (+ machines file): full miss refused
+  with the innermost state, state-level precedence, transitions/deferrals first (released deferred
+  signal refused in the new state), outside-universe signal, exhaustive machine decided only by the
+  fallback (method-group factory), orthogonal first-leaf state, machine-level query/Mermaid surface,
+  builder lowering and duplicate-call throw. OnUnhandled is implemented (SM031 pragma) and asserted
+  never to run.
+- `generator/ramani-generator.exhaustive-diagnostics.cs`: SM027/SM028 satisfied, SM029 once with the
+  fallback wording, SM023 on a second call, SM031 beside OnUnhandled (and absent without it), hash
+  covers the factory and its body.
+- `timewarp-ramani-pele-tests/adapter/statement-writer.cs`: one machine-level note, state-level line kept.
+- `RAMANI_REQUIRE_MERMAID=1 ./bin/dev test`: 704/704 passed (Mermaid parse of every emitted diagram,
+  the new machines included). `ganda repo audit`: passes all checks.
+
+### How to validate
+
+Smoke:
+
+```bash
+npm ci --prefix tests/mermaid-parse
+RAMANI_REQUIRE_MERMAID=1 ./bin/dev test
+ganda repo audit
+```
+
+Expect:
+
+- Test run summary `failed: 0` (704 tests), including `MachineRefusal_Given_` (8 tests),
+  `ExhaustiveDiagnostics_Given_.MachineWideRefuseOthers_*` and `DefinitionHash_Should_CoverTheMachineWideRefuseOthersOnlyWhenPresent`,
+  and `MermaidParse_Given_.EveryEmittedDiagram_Should_ParseWithMermaid`.
+- No `warning SM0xx` or `warning CS1522` in the build output.
+- `git diff master -- tests/timewarp-ramani-tests/generator/snapshots | grep DefinitionHash` prints nothing.
+- `ganda repo audit` ends with "Repository passes all audit checks."
 
 ## Session
 
 - Created: ce78d74c-d916-4e0c-8c43-5fcc55be4ed1 (2026-11-07)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6962db3e-fb93-4af5-9044-b16492033bdf, max-turns 500, Done — 2026-11-07T10:57:16Z
 
 ## Session
 
 - Amended: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), review with Steve
+- Implemented: ganda task work implement oracle (2026-11-07); results under ## Results.
 
 ## Notes
 
