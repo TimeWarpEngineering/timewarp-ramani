@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/ramani-aot-host/ramani-aot-host.csproj" />
+    <Project Path="samples/ramani-blazor-demo/ramani-blazor-demo.csproj" />
   </Folder>
   <Folder Name="/source/">
     <Project Path="source/timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />

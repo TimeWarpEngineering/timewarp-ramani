@@ -1,0 +1,34 @@
+.demo-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--demo-paper);
+  color: var(--demo-ink);
+}
+
+.demo-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--demo-bar);
+  color: var(--demo-on-bar);
+}
+
+.demo-mark {
+  margin: 0;
+  font-family: var(--demo-serif);
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
+
+.demo-tag {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--demo-on-bar-muted);
+}
+
+.demo-main {
+  flex: 1;
+  padding: 1.5rem;
+}
