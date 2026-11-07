@@ -43,11 +43,25 @@ Expect: the list includes `TaskPhaseMachine` and `DoorMachine`. `TaskPhaseMachin
 
 `dev build` succeeded. The only warning is the pre-existing CM004 on `tests/timewarp-ramani-classes-tests/conformance/abstract-leaf.cs`. `dev test` passed 720, failed 0. `dev self-install` rebuilt `./bin/dev`, and `dev --help` lists `run`. `ganda repo audit` passes. `--fix` wrote the ignored `.vscode/settings.json` window title for `vscode-window-icon`.
 
+### Review
+
+- Rounds: 1. Effort 2, roster: general.
+- Final counts: bug 0, suggestion 0, nit 1 (wontfix). Open: 0.
+- Disposition: **accepted-exceptions**. M1 (nit): the one-page demo keeps handler state on the page and the chrome in `MainLayout`, instead of using TimeWarp.State and a cascaded shell. The task limited tw-blazor to CSS isolation, no `<style>`, and naming, and all three hold.
+- The reviewer checked: the demo builds with 0 warnings, `dev --help` lists `run`, all 10 example machines plus `DoorMachine` are linked, and the output-limit path shows Pele's message. The Goal restatement matches the task, so it is not a misread.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: ses_e48cc44abffe5bzBCN0qze1aUp (2026-11-07)
 - Implementation: 2026-11-08
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b75a-c005-77c1-ac5f-10c604f658a6, max-turns 500, Done — 2026-11-07T19:12:53Z
+- Review oracle: claude (claude-opus-5-5), effort 2, roster general, turn cap 120, round 1, disposition accepted-exceptions — 2026-11-08
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0dc0d603-8856-46b3-83f2-0defa2fc34f4, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-11-07T19:15:16Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
