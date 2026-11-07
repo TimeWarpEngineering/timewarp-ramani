@@ -27,6 +27,28 @@ Machine-wide refusal is UML-consistent: it is the same as `RefuseOthers` on the 
 - Docs: `documentation/refusals-and-exhaustiveness.md` gets a section, and the pragma / `.editorconfig` paragraph keeps saying suppression is only for hosts that accept discards.
 - Tests: precedence (state-level over machine-level), outside-universe signal, hash stable when absent, SM028/SM027 satisfied.
 
+### Added 2026-11-07 after review (Steve, session d4c18e2e)
+
+- **Reason factory sees the state.** The state-level signature is
+  `Func<TContext, ISignal, string>` because the state is implied there. The
+  machine-wide factory needs the active state (or configuration) as a parameter
+  so hosts can produce per-state messages, which is ganda's whole purpose.
+  Define the signature (for example `Func<TContext, TState, ISignal, string>`,
+  or pass the active configuration) and document it.
+- **Exhaustive becomes vacuous and the diagnostics say so.** With a machine-wide
+  default arm, `.Exhaustive()` proves nothing per state. SM027/SM028 are
+  satisfied, but the SM029 Info text and `refusals-and-exhaustiveness.md` must
+  state plainly that the proof is supplied by the machine-wide fallback, not by
+  per-state decisions, so a reader does not mistake it for per-pair coverage.
+- **Dead `OnUnhandled` is a warning.** A machine that declares machine-wide
+  `RefuseOthers` and also an `OnUnhandled` hook has a hook that can never run.
+  Emit a generator warning naming both. This is ganda's current state and the
+  thing it should delete.
+- **`SignalsHandledIn` and Mermaid.** Task 008 made refusals visible and
+  distinct from absent pairs. Say how a machine-wide refusal appears: once, as a
+  machine-level note in Mermaid and a machine-level entry alongside
+  `SignalsHandledIn`, not as one synthesized row per state. Tests cover it.
+
 ## Checklist
 
 - [ ] Machine builder API and duplicate-call guard
@@ -35,11 +57,19 @@ Machine-wide refusal is UML-consistent: it is the same as `RefuseOthers` on the 
 - [ ] Definition hash
 - [ ] Docs
 - [ ] Tests
+- [ ] Factory signature carries the active state; documented
+- [ ] SM029 text and docs state Exhaustive is satisfied by the fallback
+- [ ] Warning for machine-wide RefuseOthers plus OnUnhandled
+- [ ] Machine-level refusal in SignalsHandledIn and Mermaid, once
 - [ ] Release so ganda task 566 can use it
 
 ## Session
 
 - Created: ce78d74c-d916-4e0c-8c43-5fcc55be4ed1 (2026-11-07)
+
+## Session
+
+- Amended: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), review with Steve
 
 ## Notes
 
