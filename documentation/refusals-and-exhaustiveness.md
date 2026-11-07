@@ -80,14 +80,56 @@ with one generic reason. A pair the author forgot is then refused rather than re
 accepted, as with a `switch` default arm. In an exhaustive machine the generator notes each
 `RefuseOthers` with SM029.
 
+### Machine-wide `.RefuseOthers(reasonFactory)`
+
+```csharp
+Machine.Named<TaskPhase, TaskLog>("task")
+  .RefuseOthers(static (context, state, signal) => $"{signal.GetType().Name} is not legal in {state}")
+  .Initial(TaskPhase.Backlog)
+  ...
+```
+
+A host whose rule is "anything not handled here is refused, never silently ignored" declares that rule
+once, on the machine builder, instead of a `RefuseOthers` on every top-level state or an artificial root
+composite around every state. It is the same as a `RefuseOthers` on UML's implicit top state, whose
+region contains every state.
+
+- **Order.** Ramani asks it last: after the whole active chain has no transition, explicit refusal or
+  deferral for the signal, and after every state-level `RefuseOthers`. A state-level `RefuseOthers`
+  therefore still takes precedence (the innermost declarer answers).
+- **Result.** The same as a state-level refusal: `Outcome = Refused` with the reason, `SignalRefused`,
+  and a `"Refused"` journal row. `OnUnhandled` never runs, and no signal is ever `Ignored`.
+- **Factory.** `Func<TContext, TState, ISignal, string>`: the context, the innermost active state and
+  the signal, so the reason can name the state. In an orthogonal machine the state is the first active
+  leaf in configuration order (the leaf of the first region); the full configuration is on the
+  `SignalRefused` payload. Like every factory it is a static method or a lambda that captures nothing.
+- **Signals outside the universe** are refused too, as a state-level `RefuseOthers` refuses them.
+- **One per machine.** A second call throws, and the generator reports SM023.
+- **Dead `OnUnhandled`.** A machine that declares it and also implements `OnUnhandled` has a hook that
+  can never run. The generator reports SM031 (Warning) at the hook. Delete the hook, or drop the
+  machine-wide refusal if undecided signals should be ignored again.
+- **Definition hash.** Written only when present, so a machine without it keeps its hash.
+
+**Exhaustiveness becomes vacuous.** A machine-wide `RefuseOthers` decides every (state, signal) pair, so
+`.Exhaustive()` is satisfied and SM027 and SM028 never fire. That proof is supplied by the machine-wide
+fallback, not by per-state decisions: it says nothing about which pairs each state answers on purpose,
+and a pair forgotten in any state is refused with the generic reason instead of reported. In an
+exhaustive machine the generator says this once, with SM029 (Info). Keep `.Exhaustive()` if you want the
+note; the per-pair coverage it used to prove is gone either way.
+
 ### Queries and diagrams
 
 - `SignalsHandledIn(state)`: the signal types that have a transition from the state (unchanged).
 - `SignalsRefusedIn(state)`: the types of the state's `.Refuse<T>()` rows.
-- `RefusesOthers(state)`: whether the state declares `.RefuseOthers(...)`.
+- `RefusesOthers(state)`: whether the state declares `.RefuseOthers(...)`. A machine-wide one does not
+  make it true for any state.
+- `MachineRefusesOthers`: whether the machine declares a machine-wide `.RefuseOthers(...)`. It is the
+  machine-level entry beside the per-state queries. No query synthesizes a row per state for it.
 - Mermaid (`Mermaid` constant) and the Pele diagram draw a refusal as a line inside the state,
   `CloseDoor / refuse` or `others / refuse`, like `T / defer`. A refusal is never an arrow (an arrow is
   a transition). An ignored pair has no line at all.
+- A machine-wide `RefuseOthers` is drawn once, as a machine-level note `«machine» others / refuse` to the
+  left of the top region's initial state (Mermaid has no free-standing note). It adds no line to any state.
 
 ## Proving exhaustiveness: `.Exhaustive()`
 
@@ -97,7 +139,9 @@ for the signal's type or a supertype of it:
 - a transition that is always enabled: an unguarded row, or an `.Else()` row;
 - a `.Defer<T>()`;
 - a `.Refuse<T>(reason)`;
-- a `.RefuseOthers(...)`, which decides every type.
+- a `.RefuseOthers(...)`, which decides every type;
+- or, for every state at once, a machine-wide `.RefuseOthers(...)` (see above: the proof is then the
+  fallback's, not the states').
 
 A group of guarded rows with no `.Else()` does not decide a pair: when every guard is false, the signal
 is ignored. Add `.Else()`, or a `.Refuse<T>()` for the fallback.
@@ -120,7 +164,9 @@ every state that can be the innermost active state:
   orthogonal state does that for every region.
 
 To accept discards in a machine that is not exhaustive, set `dotnet_diagnostic.SM028.severity = none`
-in `.editorconfig`, or wrap the chain in `#pragma warning disable SM028`.
+in `.editorconfig`, or wrap the chain in `#pragma warning disable SM028`. Suppression is only for a host
+that accepts discards. A host that wants undecided signals refused declares a `RefuseOthers` (per state
+or machine-wide) instead, and does not suppress SM028.
 
 `.Exhaustive()` and `.Signals<...>()` are compile-time checks only. They change no generated dispatch
 and do not change the definition hash.
@@ -147,7 +193,7 @@ Machine.Named<Door, DoorLog>("door")
 `.Signals<...>()` takes up to eight types and can be called more than once. The universe is the union
 of the declared types and the inferred ones. A signal sent at run time that is outside the universe is
 still ignored, or refused by a `RefuseOthers`. In an exhaustive machine, `OnUnhandled` therefore runs
-only for signals outside the universe.
+only for signals outside the universe, and with a machine-wide `RefuseOthers` it never runs.
 
 ## Diagnostics
 
@@ -155,9 +201,10 @@ only for signals outside the universe.
 |----|----------|---------|
 | SM027 | Error | `.Exhaustive()` machine with an undecided pair |
 | SM028 | Warning | undecided pair in a machine that is not exhaustive (the signal is ignored) |
-| SM029 | Info | `RefuseOthers` in an exhaustive machine weakens the proof for its state |
+| SM029 | Info | `RefuseOthers` in an exhaustive machine weakens the proof for its state; for a machine-wide one, the proof is the fallback's, not per-state decisions |
 | SM030 | Warning | `.Refuse<T>()` behind an unguarded transition (or an `.Else()`) on T or a supertype of T: it never takes effect |
-| SM023 | Error | a type refused twice, refused and deferred, or `RefuseOthers` declared twice |
+| SM023 | Error | a type refused twice, refused and deferred, or `RefuseOthers` declared twice (on a state or on the machine) |
+| SM031 | Warning | a machine-wide `RefuseOthers` beside an `OnUnhandled` implementation: the hook can never run |
 | SM012 | Error | a `.Refuse<T>()` reason that is not a non-empty compile-time constant |
 
 ## Submachines

@@ -163,7 +163,23 @@ internal static class MachineChainLocator
     )
     {
       ConnectionPoints = interpreted.ConnectionPoints,
+      MachineRefuseOthers = interpreted.MachineRefuseOthers,
     };
+
+    // Task 012, SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
+    // implemented can never run. The generator's own defining declaration is not in this compilation, so
+    // every OnUnhandled member found here is the author's.
+    if (interpreted.MachineRefuseOthersLocation is not null)
+    {
+      foreach (IMethodSymbol hook in machineSymbol.GetMembers("OnUnhandled").OfType<IMethodSymbol>())
+      {
+        Location? hookLocation = hook.Locations.FirstOrDefault(static location => location.IsInSource);
+        if (hookLocation is not null)
+        {
+          diagnostics.Add(DiagnosticInfo.Create(RefusalDiagnostics.DeadOnUnhandled, LocationInfo.From(hookLocation), machineName, machineSymbol.Name));
+        }
+      }
+    }
 
     return new MachineExtraction(typeKey, filePath, position, model, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
   }

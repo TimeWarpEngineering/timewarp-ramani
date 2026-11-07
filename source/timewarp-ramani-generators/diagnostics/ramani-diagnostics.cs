@@ -149,6 +149,11 @@
 //                  default arm, an accepted trade).
 //   SM030 Warning  a `.Refuse<T>()` behind an unguarded transition (or an Else) of the same state on T or
 //                  a supertype of T: the transition is tried first, so the refusal never takes effect.
+// Task 012, the machine-wide RefuseOthers (decisions in TimeWarp.Ramani's state-machine-builder.refusals.cs):
+//   SM029 Info     also reported once for a machine-wide RefuseOthers in an exhaustive machine, saying the
+//                  proof is supplied by that fallback, not by per-state decisions.
+//   SM031 Warning  a machine-wide RefuseOthers beside an OnUnhandled implementation: the hook can never
+//                  run. Reported at the hook (the code to delete) by the locator, which has the type symbol.
 // A machine with any Error is not emitted, so the author sees the diagnostic, not follow-on
 // compiler errors in generated code.
 #endregion
@@ -427,6 +432,7 @@ internal static class RamaniDiagnostics
     RefusalDiagnostics.UndecidedPair,
     RefusalDiagnostics.RefuseOthersWeakensProof,
     RefusalDiagnostics.DeadRefusal,
+    RefusalDiagnostics.DeadOnUnhandled,
     CrossRegionTransition,
     OrthogonalScope,
     UnknownConnectionPoint,

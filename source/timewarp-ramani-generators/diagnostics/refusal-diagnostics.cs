@@ -1,5 +1,6 @@
 #region Purpose
-// Diagnostic descriptors for task 008, refusals and pair exhaustiveness (SM027, SM028, SM029, SM030).
+// Diagnostic descriptors for task 008, refusals and pair exhaustiveness (SM027, SM028, SM029, SM030), and
+// task 012's SM031 (an OnUnhandled hook a machine-wide RefuseOthers makes dead).
 #endregion
 #region Design
 // A class of its own beside RamaniDiagnostics (whose Design lists every id), so that file stays under
@@ -41,8 +42,7 @@ internal static class RefusalDiagnostics
   (
     id: "SM029",
     title: "RefuseOthers weakens the exhaustiveness proof",
-    messageFormat: "Machine '{0}': RefuseOthers on state '{1}' decides every remaining signal with one generic reason, so .Exhaustive() " +
-      "no longer catches a pair forgotten in that state or in the states inside it",
+    messageFormat: "Machine '{0}': RefuseOthers on {1} decides every remaining signal with one generic reason, so {2}",
     category: Category,
     defaultSeverity: DiagnosticSeverity.Info,
     isEnabledByDefault: true
@@ -54,6 +54,17 @@ internal static class RefusalDiagnostics
     title: "Refused signal is always handled by a transition",
     messageFormat: "Machine '{0}': state '{1}' refuses {2} but handles {4} with {3}, which is always enabled and is tried first, so the " +
       "refusal never takes effect. Guard the transition or remove .Refuse.",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Warning,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor DeadOnUnhandled = new
+  (
+    id: "SM031",
+    title: "OnUnhandled can never run beside a machine-wide RefuseOthers",
+    messageFormat: "Machine '{0}' declares a machine-wide RefuseOthers, which refuses every signal no state decides, so its OnUnhandled hook " +
+      "on '{1}' can never run. Remove OnUnhandled, or remove the machine-wide RefuseOthers to let undecided signals be ignored.",
     category: Category,
     defaultSeverity: DiagnosticSeverity.Warning,
     isEnabledByDefault: true

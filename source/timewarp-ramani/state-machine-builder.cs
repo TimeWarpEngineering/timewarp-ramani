@@ -22,6 +22,8 @@
 // Task 008 adds Exhaustive and Signals here (state-machine-builder.exhaustive.cs) and Refuse and
 // RefuseOthers on the state builder (state-builder.refusals.cs); Build lowers them into
 // StateMachineDefinition.IsExhaustive and DeclaredSignals, and State.Refusals and State.RefuseOthers.
+// Task 012 adds the machine-wide RefuseOthers here (state-machine-builder.refusals.cs); Build lowers it
+// into StateMachineDefinition.RefuseOthers.
 //
 // Build and the UML 2.5.1 rules it enforces are in state-machine-builder.build.cs; the checks and
 // target resolution it calls are in state-machine-builder.resolve.cs.

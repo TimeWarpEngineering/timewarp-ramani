@@ -34,3 +34,4 @@ SM027 | TimeWarp.Ramani | Error | Exhaustive machine leaves a (state, signal) pa
 SM028 | TimeWarp.Ramani | Warning | A (state, signal) pair is undecided and the signal is ignored
 SM029 | TimeWarp.Ramani | Info | RefuseOthers weakens the exhaustiveness proof
 SM030 | TimeWarp.Ramani | Warning | Refused signal is always handled by a transition
+SM031 | TimeWarp.Ramani | Warning | OnUnhandled can never run beside a machine-wide RefuseOthers

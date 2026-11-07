@@ -27,6 +27,8 @@
 //
 // 060-010: HasOrthogonalStates selects the orthogonal emitter (machine-emitter.orthogonal.cs); a
 // machine without a state of two or more regions keeps the code above.
+// Task 012: MachineRefuseOthers is the machine builder's `.RefuseOthers(...)`; it counts as a refusal
+// (HasRefusals), so Dispatch returns the step outcome.
 //
 // Usings are the author file's non-global using directives, copied into the generated file so
 // lambda bodies bind the same way. Everything is strings, records and EquatableArray, so equality
@@ -62,9 +64,15 @@ internal sealed record MachineModel
 
   // Task 008: a state with `.Refuse<T>(reason)` or `.RefuseOthers(...)`. Dispatch then returns the step
   // outcome (Refused is a third answer), even without the run-to-completion pump.
-  public bool HasRefusals => States.Any(static state => state.HasRefusals);
+  public bool HasRefusals => States.Any(static state => state.HasRefusals) || MachineRefuseOthers is not null;
 
+  // A state-level `.RefuseOthers(...)` (DefaultRefusalOf); the machine-wide one is MachineRefuseOthers.
   public bool HasRefuseOthers => States.Any(static state => state.RefuseOthers is not null);
+
+  // Task 012: the machine-wide `.RefuseOthers(...)` reason factory of (context, state, signal), or null.
+  // Dispatch asks it after the whole active chain, state-level RefuseOthers included, so with it no
+  // signal is ever Ignored.
+  public ActivityModel? MachineRefuseOthers { get; init; }
 
   public bool DispatchReturnsOutcome => HasRunToCompletionPump || HasRefusals;
 

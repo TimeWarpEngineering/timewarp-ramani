@@ -4,6 +4,8 @@
 // universe catching a type no state mentions, RefuseOthers satisfying the check (with its SM029 note),
 // guarded rows without Else not deciding a pair, SM030 for a dead refusal, the rules Build() enforces
 // that SM023 covers, SM012 for a non-constant reason, and the definition hash covering refusals.
+// Task 012: the machine-wide RefuseOthers deciding every pair (SM027, SM028), its one SM029 note, SM023
+// for a second one, SM031 beside an OnUnhandled hook, and the hash covering it only when present.
 #endregion
 #region Design
 // Same shape as ramani-generator.phase4-diagnostics.cs: each input is the Clean machine with one
@@ -204,6 +206,103 @@ public class ExhaustiveDiagnostics_Given_
     HashOf(With("(_, signal) => \"busy\"", "(_, signal) => \"occupied\"")).ShouldNotBe(clean);
     HashOf(With(".Exhaustive()", string.Empty)).ShouldBe(clean);
     HashOf(With(".Exhaustive()", ".Exhaustive().Signals<Go>()")).ShouldBe(clean);
+    await Task.CompletedTask;
+  }
+
+  // Task 012: Clean with no per-state refusal at all, decided only by a machine-wide RefuseOthers.
+  private const string MachineWide = """
+    Machine.Named<S, Ctx>("m")
+          .Exhaustive()
+          .RefuseOthers(static (_, state, signal) => $"{signal.GetType().Name} in {state}")
+          .Initial(S.Idle)
+          .State(S.Idle, i => i
+            .On<Go>().GoTo(S.Busy).Done())
+          .State(S.Busy, b => b
+            .On<Stop>().GoTo(S.Group).Done())
+          .State(S.Group, g => g
+            .Initial(S.Inner)
+            .On<Ping>().GoTo(S.End).Done()
+            .State(S.Inner, n => n
+              .On<Go>().GoTo(S.Idle).Done()))
+          .Final(S.End)
+          .Build();
+    """;
+
+  // Task 012: a machine-wide RefuseOthers decides every pair of every state, so an exhaustive machine with
+  // no per-state refusal compiles (no SM027) and the same machine without `.Exhaustive()` has no SM028.
+  // SM029 notes it once, and says the proof is the fallback, not per-state decisions.
+  public static async Task MachineWideRefuseOthers_Should_DecideEveryPairAndNoteSM029Once()
+  {
+    RamaniGeneratorRun run = Run(MachineWide);
+
+    run.Exception.ShouldBeNull();
+    run.Errors.ShouldBeEmpty();
+    Diagnostic note = run.GeneratorDiagnostics.ShouldHaveSingleItem();
+    note.Id.ShouldBe("SM029");
+    note.Severity.ShouldBe(DiagnosticSeverity.Info);
+    Message(note).ShouldContain("RefuseOthers on the machine (machine-wide)");
+    Message(note).ShouldContain("satisfied for every state by this machine-wide fallback, not by per-state decisions");
+    run.GeneratedSources.ShouldHaveSingleItem();
+
+    RamaniGeneratorRun withoutProof = Run(MachineWide.Replace(".Exhaustive()", string.Empty, StringComparison.Ordinal));
+    withoutProof.GeneratorDiagnostics.ShouldBeEmpty();
+
+    RamaniGeneratorRun declared = Run(MachineWide.Replace(".Exhaustive()", ".Exhaustive().Signals<Go, Stop, Ping, Knock>()", StringComparison.Ordinal));
+    declared.GeneratorDiagnosticIds.ShouldBe(["SM029"]);
+
+    RamaniGeneratorRun without = Run(MachineWide.Replace(".RefuseOthers(static (_, state, signal) => $\"{signal.GetType().Name} in {state}\")", string.Empty, StringComparison.Ordinal));
+    without.GeneratorDiagnostics.Where(static d => d.Id == "SM027").Select(Message).ShouldContain(static m => m.Contains("state 'Idle' does not decide Stop, Ping", StringComparison.Ordinal));
+    await Task.CompletedTask;
+  }
+
+  // Task 012: a second machine-wide RefuseOthers throws at run time, so the generator reports SM023.
+  public static async Task MachineWideRefuseOthers_Twice_Should_ReportSM023()
+  {
+    RamaniGeneratorRun run = Run(MachineWide.Replace(".Exhaustive()", ".Exhaustive().RefuseOthers(static (_, _, _) => \"again\")", StringComparison.Ordinal));
+
+    Message(run.GeneratorDiagnostics.Single(static d => d.Id == "SM023")).ShouldContain("already declares a machine-wide RefuseOthers");
+    run.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  // Task 012: with a machine-wide RefuseOthers no signal is ignored, so an implemented OnUnhandled is dead.
+  // SM031 (a Warning) names both, at the hook; the machine still generates. Without the hook, no SM031.
+  public static async Task MachineWideRefuseOthers_BesideOnUnhandled_Should_WarnSM031()
+  {
+    string source = Machine(MachineWide).Replace
+    (
+      "public static StateMachineDefinition Definition() =>",
+      "partial void OnUnhandled(ISignal signal, S state) { }\n  public static StateMachineDefinition Definition() =>",
+      StringComparison.Ordinal
+    );
+    source.ShouldContain("partial void OnUnhandled");
+    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source, keepUndecidedPairs: true);
+
+    Diagnostic warning = run.GeneratorDiagnostics.Single(static d => d.Id == "SM031");
+    warning.Severity.ShouldBe(DiagnosticSeverity.Warning);
+    Message(warning).ShouldContain("machine-wide RefuseOthers");
+    Message(warning).ShouldContain("OnUnhandled hook on 'M' can never run");
+    run.Errors.ShouldBeEmpty();
+    run.GeneratedSources.ShouldHaveSingleItem();
+
+    Run(MachineWide).GeneratorDiagnosticIds.ShouldNotContain("SM031");
+    await Task.CompletedTask;
+  }
+
+  // Task 012: the machine-wide factory changes dispatch, so the hash covers it (its body too); a machine
+  // without it writes nothing for it, so its hash is the one it had before (the snapshot tests pin those).
+  public static async Task DefinitionHash_Should_CoverTheMachineWideRefuseOthersOnlyWhenPresent()
+  {
+    string machineWide = HashOf(MachineWide);
+    string without = HashOf
+    (
+      MachineWide
+        .Replace(".RefuseOthers(static (_, state, signal) => $\"{signal.GetType().Name} in {state}\")", string.Empty, StringComparison.Ordinal)
+        .Replace(".Exhaustive()", string.Empty, StringComparison.Ordinal)
+    );
+
+    machineWide.ShouldNotBe(without);
+    HashOf(MachineWide.Replace("} in {state}", "} at {state}", StringComparison.Ordinal)).ShouldNotBe(machineWide);
     await Task.CompletedTask;
   }
 

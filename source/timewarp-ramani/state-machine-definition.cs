@@ -13,6 +13,8 @@
 // connectionPoint, constraint connection_points: kinds entryPoint and exitPoint only), in declaration
 // order. An entry point's one outgoing transition and every transition into an exit point are in the
 // top region's transitions.
+// Task 012: RefuseOthers keeps the machine-wide default refusal beside the UML model, as State.RefuseOthers
+// does for one state (UML has no refusal); it is the RefuseOthers of the implicit top state.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -75,4 +77,11 @@ public sealed class StateMachineDefinition
   /// generator adds them to the signal types the chain mentions to form the signal universe.
   /// </summary>
   public IReadOnlyList<Type> DeclaredSignals { get; internal init; } = [];
+
+  /// <summary>
+  /// Gets the reason factory of the machine-wide <c>RefuseOthers</c> (task 012), a
+  /// <c>Func&lt;TContext, TState, ISignal, string&gt;</c>, or null when the machine has none. It refuses every
+  /// signal that no active state decides, after every state-level <c>RefuseOthers</c>.
+  /// </summary>
+  public Delegate? RefuseOthers { get; internal init; }
 }

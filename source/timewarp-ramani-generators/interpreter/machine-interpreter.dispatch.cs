@@ -213,6 +213,9 @@ internal sealed partial class MachineInterpreter
       case (StateBuilderName, "RefuseOthers"):
         DispatchRefuseOthers(call, location);
         break;
+      case (MachineBuilderName, "RefuseOthers"):
+        DispatchMachineRefuseOthers(call, location);
+        break;
       case (MachineBuilderName, "Exhaustive"):
         IsExhaustiveMachine = true;
         break;

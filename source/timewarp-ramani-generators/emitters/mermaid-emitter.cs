@@ -19,6 +19,9 @@
 // Refusals (task 008) are state description lines, `T / refuse` for each `.Refuse<T>()` and
 // `others / refuse` for `.RefuseOthers()`, beside `T / defer`: never an arrow (that is a transition),
 // and an ignored pair has no line at all.
+// Task 012: a machine-wide `.RefuseOthers()` is drawn once, as a machine-level note `«machine» others /
+// refuse` to the left of the top region's initial state (Mermaid has no free-standing note), never as a
+// line in every state.
 //
 // Escaping (any C# identifier, any pseudostate or connection-point string, any guard text):
 //   - Ids. A state's id is its name when the name is ASCII `[A-Za-z_][A-Za-z0-9_]*`, is not a Mermaid

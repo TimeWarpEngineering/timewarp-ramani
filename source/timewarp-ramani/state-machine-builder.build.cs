@@ -308,6 +308,7 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     {
       IsExhaustive = IsExhaustiveMachine,
       DeclaredSignals = DeclaredSignalTypes.ToArray(),
+      RefuseOthers = MachineRefuseOthersReason,
     };
   }
 

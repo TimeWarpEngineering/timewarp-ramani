@@ -81,3 +81,25 @@ public sealed partial class NestMachine
         .On<Enter>().GoToHistory(Nest.Style).Done())
       .Build();
 }
+
+// Task 012: a machine-wide RefuseOthers beside a state-level one, so the drawing shows one machine-level
+// note and one state line, never a line per state.
+public enum Wide { Open, Shut }
+
+public sealed record Flip : ISignal;
+
+public sealed class WideCtx;
+
+public sealed partial class WideMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<Wide, WideCtx>("wide")
+      .RefuseOthers(static (_, state, _) => $"not in {state}")
+      .Initial(Wide.Open)
+      .State(Wide.Open, s => s
+        .On<Flip>().GoTo(Wide.Shut).Done())
+      .State(Wide.Shut, s => s
+        .On<Flip>().GoTo(Wide.Open).Done()
+        .RefuseOthers(static (_, _) => "shut"))
+      .Build();
+}

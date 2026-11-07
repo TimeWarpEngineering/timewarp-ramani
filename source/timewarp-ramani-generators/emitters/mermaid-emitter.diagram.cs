@@ -51,6 +51,8 @@
 //   completion transition (14.2.3.8.3)       an edge without a trigger: `[guard] / effect` or no label
 //   OnViolation / OnFault<T>                 trigger `InvariantViolated` / `DoActivityFaulted(T)`
 //   doActivity result behavior               omitted (not a UML element)
+//   machine-wide RefuseOthers (task 012)     one `note left of <initial state>` with `«machine» others /
+//                                            refuse`, after the top-level states; no per-state line
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -131,6 +133,15 @@ internal static partial class MermaidEmitter
       foreach (StateModel state in Model.States.Where(static state => state.Parent is null))
       {
         WriteState(state);
+      }
+
+      if (Model.MachineRefuseOthers is not null && Model.InitialState is string top)
+      {
+        Line($"note left of {StateId(top)}");
+        Depth++;
+        Line(Escape("«machine» others / refuse"));
+        Depth--;
+        Line("end note");
       }
 
       foreach (ConnectionPointModel point in Model.ConnectionPoints)

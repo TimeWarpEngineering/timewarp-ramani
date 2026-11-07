@@ -33,6 +33,8 @@
 // RefuseOthers reason factory ("refuseOthers"), each written only when present, so a machine without
 // refusals hashes as before. `.Exhaustive()` and `.Signals<...>()` are compile-time checks that change
 // no dispatch, so they are not covered.
+// Task 012: the machine-wide RefuseOthers reason factory ("refuseOthers" on the machine object), written
+// only when present, so a machine without it hashes as before.
 // Not covered: where the chain lives (namespace, containing types, using directives), source
 // locations, and enum numeric values (configurations are stored by state name).
 //
@@ -119,6 +121,12 @@ internal static class MachineDefinitionHash
     }
 
     json.CloseArray();
+    if (model.MachineRefuseOthers is ActivityModel machineRefuseOthers)
+    {
+      json.Member("refuseOthers");
+      Behavior(json, machineRefuseOthers);
+    }
+
     json.Member("scheme").String(Scheme);
     json.Member("stateType").String(model.StateTypeName);
     json.Member("states").OpenArray();
