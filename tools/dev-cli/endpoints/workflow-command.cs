@@ -1,43 +1,113 @@
 #region Purpose
-// Executes the full CI workflow
+// Mode-aware CI/CD pipeline for TimeWarp.Ramani
 #endregion
 #region Design
-// Verify-only scaffold: self-install -> clean -> build -> test.
+// PR/merge: self-install -> clean -> build -> test -> pack. Pack writes the IsPackable
+// set to artifacts/packages and verifies file names with CiRunPromotion; workflow.yml
+// uploads that directory as the Packages-* artifact.
 // Self-install uses the runfile because bin/dev is gitignored and missing on a
-// fresh CI checkout. Later steps use ./bin/dev (bin/dev.exe on Windows).
-// Repos that publish NuGet replace this with the Nuru promotion pipeline
-// (PR/merge packs the IsPackable set; release downloads Packages-* and pushes).
+// fresh CI checkout. Later PR/merge steps use ./bin/dev (bin/dev.exe on Windows).
+// Release: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push,
+// run in-process from the runfile (no self-install, no rebuild). It promotes the CI
+// artifact to the org GitHub Packages feed only; NuGet.org is refused by a hard guard.
+// --mode and --api-key match .github/workflows/workflow.yml (api-key = GITHUB_TOKEN).
+// workflow_dispatch without --mode stays merge and does not publish. dev release
+// remains the human tag + GitHub Release cut; this command is what Actions calls.
+// Ported from timewarp-taratibu tools/dev-cli (kanban task 011).
 #endregion
 
 namespace DevCli.Commands;
 
-[NuruRoute("workflow", Description = "Execute full CI workflow")]
-public sealed class WorkflowCommand : ICommand<Unit>
+[NuruRoute("workflow", Description = "Execute full CI/CD pipeline (mode-aware)")]
+public sealed partial class WorkflowCommand : ICommand<Unit>
 {
-  internal sealed class Handler : ICommandHandler<WorkflowCommand, Unit>
+  /// <summary>
+  /// Org GitHub Packages NuGet feed. Private repo packages must never go to NuGet.org.
+  /// </summary>
+  internal const string GitHubPackagesSource = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
+
+  [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]
+  public string? Mode { get; set; }
+
+  [Option("api-key", Description = "NuGet API key for GitHub Packages (GITHUB_TOKEN in Actions)")]
+  public string? ApiKey { get; set; }
+
+  internal sealed partial class Handler : ICommandHandler<WorkflowCommand, Unit>
   {
     private readonly ITerminal Terminal;
+    private readonly NuGetVersionService NuGetVersionService;
+    private readonly IRepoConfigService RepoConfigService;
+    private readonly IPackableProjectService PackableProjectService;
     private CancellationToken Ct;
+    private string? ApiKey;
     private string RepoRoot = null!;
     private string DevBin = null!;
 
-    public Handler(ITerminal terminal)
+    public Handler
+    (
+      ITerminal terminal,
+      NuGetVersionService nuGetVersionService,
+      IRepoConfigService repoConfigService,
+      IPackableProjectService packableProjectService
+    )
     {
       Terminal = terminal;
+      NuGetVersionService = nuGetVersionService;
+      RepoConfigService = repoConfigService;
+      PackableProjectService = packableProjectService;
     }
 
     public async Task<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
       Ct = ct;
+      ApiKey = command.ApiKey;
 
-      if (!FindRepoRoot()) return Unit.Value;
-      if (!await SelfInstallAsync()) return Unit.Value;
-      if (!await RunStepAsync("clean", "Clean failed!")) return Unit.Value;
-      if (!await RunStepAsync("build", "Build failed!")) return Unit.Value;
-      if (!await RunStepAsync("test", "Tests failed!")) return Unit.Value;
+      string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
+      CiMode mode;
+      try
+      {
+        mode = CiModeDetector.DetermineMode(command.Mode, eventName);
+      }
+      catch (ArgumentException exception)
+      {
+        Terminal.WriteErrorLine(exception.Message);
+        Environment.ExitCode = 1;
+        return Unit.Value;
+      }
 
-      Terminal.WriteLine("\nWorkflow completed successfully!".Green());
+      if (string.IsNullOrEmpty(command.Mode))
+      {
+        string displayEventName = eventName ?? "(not set)";
+        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {mode}");
+      }
+
+      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {mode}\n");
+
+      if (mode == CiMode.Release)
+      {
+        await RunReleaseAsync();
+      }
+      else
+      {
+        await RunPrAsync();
+      }
+
       return Unit.Value;
+    }
+
+    private async Task RunPrAsync()
+    {
+      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> pack\n");
+      Environment.ExitCode = 0;
+
+      if (!FindRepoRoot()) return;
+      if (!await SelfInstallAsync()) return;
+      if (!await RunDevStepAsync("clean", "Clean")) return;
+      if (!await RunDevStepAsync("build", "Build")) return;
+      if (!await RunDevStepAsync("test", "Test")) return;
+      if (!await RunDevStepAsync("pack", "Pack")) return;
+
+      Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
     }
 
     private bool FindRepoRoot()
@@ -49,11 +119,10 @@ public sealed class WorkflowCommand : ICommand<Unit>
         Environment.ExitCode = 1;
         return false;
       }
+
       RepoRoot = root;
       string binaryName = OperatingSystem.IsWindows() ? "dev.exe" : "dev";
       DevBin = Path.Combine(RepoRoot, "bin", binaryName);
-      Terminal.WriteLine("Starting CI workflow...");
-      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test");
       return true;
     }
 
@@ -67,7 +136,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
 
       if (exitCode != 0)
       {
-        Terminal.WriteErrorLine("Self-install failed!".Red());
+        Terminal.WriteErrorLine("\nPipeline FAILED — Self-install failed".Red());
         Environment.ExitCode = exitCode;
         return false;
       }
@@ -75,20 +144,44 @@ public sealed class WorkflowCommand : ICommand<Unit>
       return true;
     }
 
-    private async Task<bool> RunStepAsync(string subcommand, string failureMessage)
+    private async Task<bool> RunDevStepAsync(string subcommand, string stepName)
     {
       int exitCode = await Shell.Builder(DevBin)
         .WithArguments(subcommand)
+        .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
         .RunAsync(Ct);
 
       if (exitCode != 0)
       {
-        Terminal.WriteErrorLine(failureMessage.Red());
+        Terminal.WriteErrorLine($"\nPipeline FAILED — {stepName} failed".Red());
         Environment.ExitCode = exitCode;
         return false;
       }
+
       return true;
+    }
+
+    private async Task<bool> RunStepAsync(string stepName, Task<Unit> step)
+    {
+      await step;
+
+      if (Environment.ExitCode != 0)
+      {
+        Terminal.WriteErrorLine($"\nPipeline FAILED — {stepName} failed".Red());
+        return false;
+      }
+
+      return true;
+    }
+
+    private void AbortPipeline(string reason)
+    {
+      Terminal.WriteLine("");
+      Terminal.WriteLine("===============================================================================");
+      Terminal.WriteLine($"  Pipeline ABORTED — {reason}");
+      Terminal.WriteLine("===============================================================================");
+      Environment.ExitCode = 1;
     }
   }
 }
