@@ -60,6 +60,10 @@ so the signal is queued until this step finishes and `Send` returns null. The qu
 to the observer before the outer `Send` returns. There is no `Queued` outcome: `Deferred` already means
 the signal was deferred.
 
+On a machine with no do-activity, `Send` returns `MachineStep?`. A `machine.Send` method group does
+not convert to `Action<ISignal>` (CS0407). Write `signal => machine.Send(signal)`. A machine with a
+do-activity keeps `void Send`, and that method group still converts.
+
 A machine with a do-activity keeps `Send` as `void` (it posts and returns before the step runs).
 `SendAsync` returns `Task<MachineStep>`. From the pump's consumer thread (a behavior, or `Start`),
 `SendAsync` queues the signal and the task completes with the step after the current one. Awaiting

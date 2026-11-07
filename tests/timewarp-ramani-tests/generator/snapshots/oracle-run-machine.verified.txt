@@ -426,8 +426,8 @@ stateDiagram-v2
   }
 
   // One item from the pump: a host signal joins the run-to-completion pool; an activity end is its own step.
-  // Returns the host signal's step (the mailbox completes PostAndWaitAsync with it). An activity end
-  // returns its step, or null when the end was dropped.
+  // Returns the host signal's step (the mailbox completes PostAndWaitAsync with it). For an activity end
+  // the value is unused and may be null.
   private global::TimeWarp.Ramani.MachineStep? ProcessPumpItem(global::TimeWarp.Ramani.ISignal item, bool isActivityEnd)
   {
     global::TimeWarp.Ramani.MachineStep? step;

@@ -154,8 +154,8 @@ internal static partial class MachineEmitter
     writer.Blank();
 
     writer.Line("// One item from the pump: a host signal joins the run-to-completion pool; an activity end is its own step.");
-    writer.Line("// Returns the host signal's step (the mailbox completes PostAndWaitAsync with it). An activity end");
-    writer.Line("// returns its step, or null when the end was dropped.");
+    writer.Line("// Returns the host signal's step (the mailbox completes PostAndWaitAsync with it). For an activity end");
+    writer.Line("// the value is unused and may be null.");
     writer.Line($"private {StepType}? ProcessPumpItem({SignalType} item, bool isActivityEnd)");
     writer.Open();
     writer.Line($"{StepType}? step;");

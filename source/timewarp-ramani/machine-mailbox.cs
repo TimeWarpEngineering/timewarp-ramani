@@ -33,6 +33,7 @@
 // Failures (decision). A step that throws reaches whoever can observe it: RunExclusive rethrows to its
 // caller, and PostAndWaitAsync faults the caller's task; the machine keeps running, as a synchronous
 // Send that throws does (060-007). The process function returns the step for a waited host signal.
+// For an activity end the return is unused and may be null (a dropped end, or no observer attached).
 // A step nobody awaits (a Post, an activity end) fails the machine:
 // the pump stops, Completion faults with the exception, items still queued are dropped (their waiters
 // fault), and every later Post throws. Rejected: dropping the exception, and continuing after it (the
@@ -77,7 +78,7 @@ public sealed class MachineMailbox
   /// Creates the mailbox.
   /// </summary>
   /// <param name="machineName">The machine name, for messages.</param>
-  /// <param name="process">Runs one step: the item and whether it is an activity end. Returns the step for a host signal, or null when an activity end was dropped. Called by one consumer at a time.</param>
+  /// <param name="process">Runs one step: the item and whether it is an activity end. Returns the step for a host signal. For an activity end the value is unused and may be null. Called by one consumer at a time.</param>
   public MachineMailbox(string machineName, Func<ISignal, bool, MachineStep?> process)
   {
     ArgumentNullException.ThrowIfNull(machineName);

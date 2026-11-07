@@ -1,6 +1,7 @@
 #region Purpose
 // The step Send and SendAsync return is the step the observer already received, including a refusal
-// reason, an ignored signal, a deferral, a send from a behavior, and a step that throws.
+// reason, an ignored signal, a deferral, a send from a behavior, and a step that throws. A SendAsync
+// a behavior queued in a step that then throws faults, and the machine keeps running.
 #endregion
 
 using RamaniExamples;
@@ -240,6 +241,27 @@ public class SendStep_Given_
     MachineStep step = await machine.SendAsync(new DoPing()).WaitAsync(Timeout);
     step.Outcome.ShouldBe(MachineStepOutcome.Taken);
     context.Log.Snapshot().ShouldContain("ping");
+    machine.Completion.IsCompleted.ShouldBeFalse();
+  }
+
+  public static async Task SendAsync_QueuedByAThrowingEffect_Should_FaultThatWaiterAndKeepRunning()
+  {
+    (DoLogMachine machine, DoLogCtx context, _) = await Working();
+    context.Raise = signal =>
+    {
+      context.Raised = machine.SendAsync(signal);
+      throw new InvalidOperationException("boom");
+    };
+
+    InvalidOperationException failure = await Should.ThrowAsync<InvalidOperationException>(machine.SendAsync(new DoRaise()).WaitAsync(Timeout));
+    failure.Message.ShouldBe("boom");
+
+    Task<MachineStep> raised = context.Raised.ShouldNotBeNull();
+    InvalidOperationException dropped = await Should.ThrowAsync<InvalidOperationException>(raised.WaitAsync(Timeout));
+    dropped.Message.ShouldBe("Machine 'do-log' dropped this signal because the step that queued it failed.");
+
+    MachineStep step = await machine.SendAsync(new DoPing()).WaitAsync(Timeout);
+    step.Outcome.ShouldBe(MachineStepOutcome.Taken);
     machine.Completion.IsCompleted.ShouldBeFalse();
   }
 
