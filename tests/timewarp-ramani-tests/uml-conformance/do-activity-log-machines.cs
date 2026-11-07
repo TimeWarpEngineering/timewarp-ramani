@@ -37,6 +37,8 @@ public sealed record DoRaise : ISignal;
 
 public sealed record DoBoom : ISignal;
 
+public sealed record DoMiss : ISignal;
+
 /// <summary>A thread-safe log.</summary>
 public sealed class SyncLog
 {
@@ -138,6 +140,10 @@ public sealed class DoLogCtx
   public ManualResetEventSlim Release { get; } = new();
 
   public Action<ISignal>? Raise { get; set; }
+
+  public DoLogMachine? Machine { get; set; }
+
+  public Task<MachineStep>? Raised { get; set; }
 }
 
 public sealed partial class DoLogMachine
@@ -157,6 +163,7 @@ public sealed partial class DoLogMachine
         .On<DoLeave>().GoTo(DoLog.Left).Done()
         .On<DoRestart>().GoTo(DoLog.Working).Done()
         .On<DoPing>().Internal().Effect(static (ctx, _) => ctx.Log.Add("ping")).Done()
+        .Refuse<DoMiss>("not while working")
         .On<DoHold>().Internal().Effect(static (ctx, _) =>
         {
           ctx.Log.Add("hold");

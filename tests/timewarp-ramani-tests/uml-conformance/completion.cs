@@ -28,7 +28,7 @@ public class Completion_Given_
   {
     CompletionLogMachine machine = new();
     CompletionCtx context = new() { AllowGuarded = allowGuarded };
-    context.Raise = machine.Send;
+    context.Raise = signal => machine.Send(signal);
     StepRecorder steps = new();
     machine.StepObserver = steps;
     machine.Start(context);

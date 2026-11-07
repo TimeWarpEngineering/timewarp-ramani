@@ -116,7 +116,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"for (global::System.Collections.Generic.LinkedListNode<{SignalType}>? node = DeferredPool.Last; node is not null; node = node.Previous)");
     writer.Open();
-    writer.Line("EventPool.AddFirst(node.Value);");
+    writer.Line("EventPool.AddFirst(new PooledSignal(node.Value, null, false));");
     writer.Close();
     writer.Blank();
     writer.Line("ReleasedCount += DeferredPool.Count;");
@@ -130,10 +130,10 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"{SignalType}[] deferred = new {SignalType}[DeferredPool.Count + ReleasedCount];");
     writer.Line("DeferredPool.CopyTo(deferred, 0);");
-    writer.Line($"global::System.Collections.Generic.LinkedListNode<{SignalType}>? node = EventPool.First;");
+    writer.Line("global::System.Collections.Generic.LinkedListNode<PooledSignal>? node = EventPool.First;");
     writer.Line("for (int index = DeferredPool.Count; index < deferred.Length; index++)");
     writer.Open();
-    writer.Line("deferred[index] = node!.Value;");
+    writer.Line("deferred[index] = node!.Value.Signal;");
     writer.Line("node = node.Next;");
     writer.Close();
     writer.Blank();

@@ -25,7 +25,7 @@ public class Submachine_Given_
   {
     HostLogMachine machine = new();
     SubCtx context = new() { UseDeep = useDeep };
-    context.Raise = machine.Send;
+    context.Raise = signal => machine.Send(signal);
     machine.Start(context);
     return (machine, context);
   }

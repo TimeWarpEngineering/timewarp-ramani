@@ -21,6 +21,10 @@
 // Restore checks no invariant and generates no completion event: nothing is entered.
 // It does not migrate and does not fall back to the initial state.
 // Contravariant in TContext, like a behavior parameter.
+// Send stays void here. A journal calls this and reads steps from the observer. The generated public
+// Send returns the MachineStep on a machine with no do-activity (null when a behavior queued the
+// signal). A machine with a do-activity implements this with its public void Send; SendAsync returns
+// the step.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -63,7 +67,8 @@ public interface IRestorableMachine<in TContext>
   void Start(TContext context);
 
   /// <summary>
-  /// Sends a signal (run-to-completion).
+  /// Sends a signal (run-to-completion). The step comes back from the generated public Send
+  /// (no do-activity) or from SendAsync (a do-activity). This member stays void.
   /// </summary>
   /// <param name="signal">The signal.</param>
   void Send(ISignal signal);

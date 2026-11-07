@@ -65,7 +65,8 @@ stateDiagram-v2
   private static readonly global::System.Type[] DoneHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.MoveInProgress), typeof(global::RamaniExamples.Collect), typeof(global::RamaniExamples.Archive) };
   private static readonly global::System.Type[] CollectedHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.Archive) };
 
-  private readonly global::System.Collections.Generic.Queue<global::TimeWarp.Ramani.ISignal> EventPool = new();
+  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep>? Waiter, bool ReturnsStep);
+  private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();
   private global::RamaniExamples.TaskContext MachineContext = default!;
   private bool IsInStep;
 
@@ -107,7 +108,11 @@ stateDiagram-v2
     }
     catch
     {
-      EventPool.Clear();
+      while (EventPool.Count > 0)
+      {
+        PooledSignal dropped = EventPool.Dequeue();
+        dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
+      }
       throw;
     }
     finally
@@ -241,11 +246,14 @@ stateDiagram-v2
 
   /// <summary>
   /// Sends a signal. It is dispatched now, or after the current step when sent from a behavior
-  /// (UML 2.5.1 14.2.3.9.1 run-to-completion). A signal that enables no transition is discarded
-  /// and reported to OnUnhandled.
+  /// (UML 2.5.1 14.2.3.9.1 run-to-completion). Returns the step this call ran, the same instance
+  /// reported to <see cref="global::TimeWarp.Ramani.IMachineStepObserver.OnStep"/>. From a behavior
+  /// the signal is queued and this call returns null; that step is reported when the pool drains it.
+  /// A signal that enables no transition is discarded and reported to OnUnhandled.
   /// </summary>
   /// <param name="signal">The signal.</param>
-  public void Send(global::TimeWarp.Ramani.ISignal signal)
+  /// <returns>The step this call ran, or null when the signal was queued from a behavior.</returns>
+  public global::TimeWarp.Ramani.MachineStep? Send(global::TimeWarp.Ramani.ISignal signal)
   {
     global::System.ArgumentNullException.ThrowIfNull(signal);
     if (!IsStarted)
@@ -253,26 +261,36 @@ stateDiagram-v2
       throw new global::System.InvalidOperationException("Machine 'task-phase' is not started. Call Start or Restore first.");
     }
 
-    EventPool.Enqueue(signal);
     if (IsInStep)
     {
-      return;
+      EventPool.Enqueue(new PooledSignal(signal, null, false));
+      return null;
     }
 
+    EventPool.Enqueue(new PooledSignal(signal, null, true));
     IsInStep = true;
     try
     {
-      DispatchEventPool();
+      return DispatchEventPool();
     }
     catch
     {
-      EventPool.Clear();
+      while (EventPool.Count > 0)
+      {
+        PooledSignal dropped = EventPool.Dequeue();
+        dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
+      }
       throw;
     }
     finally
     {
       IsInStep = false;
     }
+  }
+
+  void global::TimeWarp.Ramani.IRestorableMachine<global::RamaniExamples.TaskContext>.Send(global::TimeWarp.Ramani.ISignal signal)
+  {
+    Send(signal);
   }
 
   private void ThrowIfStarted()
@@ -283,18 +301,43 @@ stateDiagram-v2
     }
   }
 
-  private void DispatchEventPool()
+  private global::TimeWarp.Ramani.MachineStep? DispatchEventPool()
   {
+    global::TimeWarp.Ramani.MachineStep? answer = null;
     while (EventPool.Count > 0)
     {
-      global::TimeWarp.Ramani.ISignal signal = EventPool.Dequeue();
-      NotifyStep(signal, Dispatch(signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored);
+      PooledSignal pooled = EventPool.Dequeue();
+      try
+      {
+        global::TimeWarp.Ramani.MachineStep? step = NotifyStep(pooled.Signal, Dispatch(pooled.Signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored, pooled.ReturnsStep || pooled.Waiter is not null);
+        if (pooled.Waiter is global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep> waiter)
+        {
+          waiter.TrySetResult(step!);
+        }
+        if (pooled.ReturnsStep)
+        {
+          answer = step;
+        }
+      }
+      catch (global::System.Exception exception)
+      {
+        pooled.Waiter?.TrySetException(exception);
+        throw;
+      }
     }
+    return answer;
   }
 
-  private void NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome)
+  private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
-    StepObserver?.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration));
+    if (StepObserver is null && !required)
+    {
+      return null;
+    }
+
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration);
+    StepObserver?.OnStep(step);
+    return step;
   }
 
   /// <summary>Returns the signal types that have a transition from <paramref name="state"/>.</summary>

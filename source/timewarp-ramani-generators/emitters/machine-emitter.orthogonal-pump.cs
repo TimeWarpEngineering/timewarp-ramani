@@ -19,11 +19,15 @@ internal static partial class MachineEmitter
     writer.Line("/// <summary>");
     writer.Line("/// Sends a signal. It is dispatched now, or after the current step when sent from a behavior");
     writer.Line("/// (UML 2.5.1 14.2.3.9.1 run-to-completion). The signal is offered to every active region in one step");
-    writer.Line("/// (14.2.3.9.4). A signal that enables no transition is deferred when an active state defers it,");
-    writer.Line("/// otherwise discarded and reported to OnUnhandled.");
+    writer.Line("/// (14.2.3.9.4). Returns the step this call ran, the same instance reported to");
+    writer.Line("/// <see cref=\"global::TimeWarp.Ramani.IMachineStepObserver.OnStep\"/>. From a behavior the signal is");
+    writer.Line("/// queued and this call returns null; that step is reported when the pool drains it. A signal that");
+    writer.Line("/// enables no transition is deferred when an active state defers it, otherwise discarded and reported");
+    writer.Line("/// to OnUnhandled.");
     writer.Line("/// </summary>");
     writer.Line("/// <param name=\"signal\">The signal.</param>");
-    writer.Line($"public void Send({SignalType} signal)");
+    writer.Line("/// <returns>The step this call ran, or null when the signal was queued from a behavior.</returns>");
+    writer.Line($"public {StepType}? Send({SignalType} signal)");
     writer.Open();
     writer.Line("global::System.ArgumentNullException.ThrowIfNull(signal);");
     writer.Line("if (!IsStarted)");
@@ -31,20 +35,22 @@ internal static partial class MachineEmitter
     writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is not started. Call Start or Restore first.\");");
     writer.Close();
     writer.Blank();
-    writer.Line("EventPool.AddLast(signal);");
     writer.Line("if (IsInStep)");
     writer.Open();
-    writer.Line("return;");
+    EmitEnqueuePooled(writer, linked: true, "signal", "null", "false");
+    writer.Line("return null;");
     writer.Close();
     writer.Blank();
+    EmitEnqueuePooled(writer, linked: true, "signal", "null", "true");
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
-    writer.Line("DispatchEventPool();");
+    writer.Line("return DispatchEventPool();");
     writer.Close();
     EmitAbortFinally(writer);
     writer.Close();
     writer.Blank();
+    EmitExplicitInterfaceSend(writer, model.ContextTypeName);
 
     writer.Line("private void ThrowIfStarted()");
     writer.Open();
@@ -55,8 +61,9 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    writer.Line("private void DispatchEventPool()");
+    writer.Line($"private {StepType}? DispatchEventPool()");
     writer.Open();
+    writer.Line($"{StepType}? answer = null;");
     writer.Line("while (true)");
     writer.Open();
     if (model.HasDeferrals)
@@ -71,10 +78,10 @@ internal static partial class MachineEmitter
 
     writer.Line("if (EventPool.Count == 0)");
     writer.Open();
-    writer.Line("return;");
+    writer.Line("return answer;");
     writer.Close();
     writer.Blank();
-    writer.Line($"{SignalType} signal = EventPool.First!.Value;");
+    writer.Line("PooledSignal pooled = EventPool.First!.Value;");
     writer.Line("EventPool.RemoveFirst();");
     if (model.HasDeferrals)
     {
@@ -82,23 +89,30 @@ internal static partial class MachineEmitter
       writer.Line("if (isReleased)");
       writer.Open();
       writer.Line("ReleasedCount--;");
-      writer.Line("ReleasedInFlight = signal;");
+      writer.Line("ReleasedInFlight = pooled.Signal;");
       writer.Close();
       writer.Blank();
-      writer.Line("Step(signal, isReleased);");
+      writer.Line($"{StepType}? step = Step(pooled, isReleased);");
     }
     else
     {
-      writer.Line("Step(signal);");
+      writer.Line($"{StepType}? step = Step(pooled);");
     }
 
+    writer.Line("if (pooled.ReturnsStep)");
+    writer.Open();
+    writer.Line("answer = step;");
+    writer.Close();
     writer.Close();
     writer.Close();
     writer.Blank();
 
     writer.Line("// One run-to-completion step: the signal is offered to every active region, then completion events and");
     writer.Line("// invariants are settled before the step is reported.");
-    writer.Line(model.HasDeferrals ? $"private void Step({SignalType} signal, bool isReleased)" : $"private void Step({SignalType} signal)");
+    writer.Line(model.HasDeferrals ? $"private {StepType}? Step(PooledSignal pooled, bool isReleased)" : $"private {StepType}? Step(PooledSignal pooled)");
+    writer.Open();
+    writer.Line($"{SignalType} signal = pooled.Signal;");
+    writer.Line("try");
     writer.Open();
     if (model.HasDeferrals)
     {
@@ -131,12 +145,13 @@ internal static partial class MachineEmitter
       writer.Line($"if (isReleased && outcome == {OutcomeType}.Deferred && !isChanged{noViolations})");
       writer.Open();
       writer.Line("// A released signal deferred again: nothing changed, so no new step is reported.");
-      writer.Line("return;");
+      writer.Line("return null;");
       writer.Close();
       writer.Blank();
     }
 
-    writer.Line("NotifyStep(signal, outcome);");
+    writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);");
+    EmitCompleteWaiter(writer);
     if (model.HasDeferrals)
     {
       writer.Line("if (isChanged && DeferredPool.Count > 0)");
@@ -146,6 +161,13 @@ internal static partial class MachineEmitter
       writer.Close();
     }
 
+    writer.Line("return step;");
+    writer.Close();
+    writer.Line("catch (global::System.Exception exception)");
+    writer.Open();
+    writer.Line("pooled.Waiter?.TrySetException(exception);");
+    writer.Line("throw;");
+    writer.Close();
     writer.Close();
     writer.Blank();
 
@@ -167,33 +189,7 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    writer.Line($"private void NotifyStep({SignalType}? signal, {OutcomeType} outcome)");
-    writer.Open();
-    writer.Line("if (StepObserver is null)");
-    writer.Open();
-    writer.Line("return;");
-    writer.Close();
-    writer.Blank();
-    List<string> initializers = [];
-    if (model.HasDeferrals)
-    {
-      initializers.Add("Deferred = DeferredSnapshot()");
-    }
-
-    if (model.HasInvariants)
-    {
-      initializers.Add("Violations = StepViolations.ToArray()");
-    }
-
-    if (model.HasRefuseStep)
-    {
-      initializers.Add(RefusalReasonMember);
-    }
-
-    string init = initializers.Count == 0 ? string.Empty : $" {{ {string.Join(", ", initializers)} }}";
-    writer.Line($"StepObserver.OnStep(new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration){init});");
-    writer.Close();
-    writer.Blank();
+    EmitNotifyStep(writer, model);
 
     writer.Line("// A failed step: queued signals were sent from an aborted step and are dropped.");
     writer.Line("private void AbortStep()");
@@ -208,14 +204,14 @@ internal static partial class MachineEmitter
       writer.Blank();
       writer.Line("for (; ReleasedCount > 0; ReleasedCount--)");
       writer.Open();
-      writer.Line("DeferredPool.AddLast(EventPool.First!.Value);");
+      writer.Line("DeferredPool.AddLast(EventPool.First!.Value.Signal);");
       writer.Line("EventPool.RemoveFirst();");
       writer.Close();
       writer.Blank();
       writer.Line("IsReleasePending = DeferredPool.Count > 0;");
     }
 
-    writer.Line("EventPool.Clear();");
+    EmitFaultPooled(writer, linked: true);
     if (model.HasCompletions)
     {
       writer.Line("CompletionPool.Clear();");
@@ -367,7 +363,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"for (global::System.Collections.Generic.LinkedListNode<{SignalType}>? node = DeferredPool.Last; node is not null; node = node.Previous)");
     writer.Open();
-    writer.Line("EventPool.AddFirst(node.Value);");
+    writer.Line("EventPool.AddFirst(new PooledSignal(node.Value, null, false));");
     writer.Close();
     writer.Blank();
     writer.Line("ReleasedCount += DeferredPool.Count;");
@@ -380,10 +376,10 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"{SignalType}[] deferred = new {SignalType}[DeferredPool.Count + ReleasedCount];");
     writer.Line("DeferredPool.CopyTo(deferred, 0);");
-    writer.Line($"global::System.Collections.Generic.LinkedListNode<{SignalType}>? node = EventPool.First;");
+    writer.Line("global::System.Collections.Generic.LinkedListNode<PooledSignal>? node = EventPool.First;");
     writer.Line("for (int index = DeferredPool.Count; index < deferred.Length; index++)");
     writer.Open();
-    writer.Line("deferred[index] = node!.Value;");
+    writer.Line("deferred[index] = node!.Value.Signal;");
     writer.Line("node = node.Next;");
     writer.Close();
     writer.Blank();

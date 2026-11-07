@@ -17,6 +17,9 @@
 //                         configuration observed or journaled elsewhere (example traces 5-7; 060-005).
 //   Send(signal)          puts the signal in the event pool and, unless a step is already running,
 //                         dispatches the pool one signal at a time (14.2.3.9.1 run-to-completion).
+//                         Returns the MachineStep for that signal (the observer's instance). From a
+//                         behavior it queues the signal and returns null; SendAsync, on a doActivity
+//                         machine, completes with the step after the current one.
 //   SignalsHandledIn(s)   the trigger types with a transition from s, so an OnUnhandled hook can
 //                         build a "legal here" refusal like ganda's (example.md, discard vs refuse).
 //   OnUnhandled           partial void hook, called when a dispatched signal enables no transition.
@@ -74,6 +77,7 @@ internal static partial class MachineEmitter
   private const string RestorableType = "global::TimeWarp.Ramani.IRestorableMachine";
   private const string ConfigurationType = "global::TimeWarp.Ramani.MachineConfiguration";
   private const string OutcomeType = "global::TimeWarp.Ramani.MachineStepOutcome";
+  private const string StepType = "global::TimeWarp.Ramani.MachineStep";
   private const string TaskType = "global::System.Threading.Tasks.Task";
   private const string CancellationTokenType = "global::System.Threading.CancellationToken";
   private const string MailboxType = "global::TimeWarp.Ramani.MachineMailbox";
@@ -156,9 +160,10 @@ internal static partial class MachineEmitter
 
     MachineHierarchy? hierarchy = model.IsHierarchical ? new MachineHierarchy(model) : null;
     StateModel[] histories = states.Where(static s => s.History is not null).ToArray();
+    writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter, bool ReturnsStep);");
     writer.Line(model.HasDeferrals
-      ? $"private readonly global::System.Collections.Generic.LinkedList<{SignalType}> EventPool = new();"
-      : $"private readonly global::System.Collections.Generic.Queue<{SignalType}> EventPool = new();");
+      ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
+      : "private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();");
     writer.Line($"private {context} MachineContext = default!;");
     if (!model.HasDoActivities)
     {

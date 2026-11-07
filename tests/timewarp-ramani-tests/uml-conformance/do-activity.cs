@@ -49,6 +49,7 @@ public class DoActivity_Given_
     DoLogCtx context = new();
     StepLog steps = new();
     DoLogMachine machine = new() { StepObserver = steps, HostCancellation = host };
+    context.Machine = machine;
     context.Raise = machine.Send;
     machine.Start(context);
     return (machine, context, steps);
