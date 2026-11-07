@@ -163,15 +163,29 @@ Expect:
 - `git diff master -- tests/timewarp-ramani-tests/generator/snapshots | grep DefinitionHash` prints nothing.
 - `ganda repo audit` ends with "Repository passes all audit checks."
 
+### Review
+
+- Round 1. Roster: general. Effort: 3 (by-diff, 1066 lines; turn cap 200).
+- Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. No findings.
+- Disposition: clean (`review/disposition.md`). The implementer restatement matches the original task and the 2026-11-07 additions. No misread.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Check: `RAMANI_REQUIRE_MERMAID=1 ./bin/dev test -q` completed successfully in the review session. Snapshot `DefinitionHash` lines are unchanged versus the merge-base.
+
 ## Session
 
 - Created: ce78d74c-d916-4e0c-8c43-5fcc55be4ed1 (2026-11-07)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6962db3e-fb93-4af5-9044-b16492033bdf, max-turns 500, Done — 2026-11-07T10:57:16Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b5a8-7d6a-7162-801b-900764454390, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-07T11:08:55Z
 
 ## Session
 
 - Amended: d4c18e2e-90bf-4131-8c9e-0d2568c9e41b (2026-11-07), review with Steve
 - Implemented: ganda task work implement oracle (2026-11-07); results under ## Results.
+- Review oracle: Grok session 01a1b5a8-7d6a-7162-801b-900764454390 (2026-11-07); effort 3, roster general; disposition clean. Artifacts under `review/`.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
