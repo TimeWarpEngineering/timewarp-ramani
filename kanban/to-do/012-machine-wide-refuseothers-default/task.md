@@ -2,12 +2,40 @@
 
 ## Description
 
-[Brief description of the task]
+Add a machine-level `.RefuseOthers(reasonFactory)` on the machine builder. It is the default refusal for any (state, signal) pair that no transition, deferral or refusal on the active state chain decides. A state-level `.RefuseOthers` still takes precedence (innermost declarer answers).
+
+## Why
+
+A machine whose host wants "anything not handled here is refused, never silently ignored" has to repeat `.RefuseOthers` on every top-level state today, or wrap all states in an artificial root composite. Both are noise:
+
+- Repeating it on each top-level state means one copy per top-level state, and a new top-level state that forgets it is silently a discard site again (SM028 catches it, but the fix is boilerplate).
+- An artificial root composite adds a nesting level to every state path and changes the definition hash, only to host one refusal.
+
+ganda's task machine (`timewarp-ganda` `services/task-machine/task-machine-definition.cs`) is the driving case. Bumping to 1.0.0-beta.20 surfaced SM028 on 28 states. ganda handled those pairs at runtime by throwing from `OnUnhandled`, which SM028 rightly ignores. The right fix is declared refusals plus `.Exhaustive()`, and the natural expression of ganda's rule is one machine-wide refusal, not one per top-level state.
+
+This is not about signals no state uses. Those are outside the signal universe and SM028 never reports them. It is about signals that some states handle and others do not (for example `PrMerged` while a task is in `Backlog`).
+
+Machine-wide refusal is UML-consistent: it is the same as `RefuseOthers` on the implicit top state, whose region contains every state.
+
+## Requirements
+
+- `Machine.Named<…>(…).RefuseOthers(reasonFactory)` (or equivalent on the machine builder). A second call throws, as the state-level one does (SM023-style generator diagnostic).
+- Dispatch: consulted last, after the full active chain, including state-level `RefuseOthers`. Result is `Outcome = Refused` with the reason, `SignalRefused` event and journal row, exactly like state-level refusal. `OnUnhandled` does not run.
+- Generator: `IsDecided` treats a machine-wide `RefuseOthers` as deciding every pair, so SM028 and SM027 (under `.Exhaustive()`) are satisfied. SM029 (Info) reports it once, as for state-level.
+- Signals outside the universe are refused by it too, matching state-level behavior.
+- Definition hash: written only when present (as `refuseOthers` is today), so machines without it keep their hash.
+- Docs: `documentation/refusals-and-exhaustiveness.md` gets a section, and the pragma / `.editorconfig` paragraph keeps saying suppression is only for hosts that accept discards.
+- Tests: precedence (state-level over machine-level), outside-universe signal, hash stable when absent, SM028/SM027 satisfied.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Machine builder API and duplicate-call guard
+- [ ] Generated dispatch fallback
+- [ ] Generator `IsDecided` and diagnostics
+- [ ] Definition hash
+- [ ] Docs
+- [ ] Tests
+- [ ] Release so ganda task 566 can use it
 
 ## Session
 
@@ -15,4 +43,4 @@
 
 ## Notes
 
-[Additional context]
+- Filed from ganda task 566 (Ramani 1.0.0-beta.20 bump). Steve, 2026-11-07: "we control ramani. If you want the machine-wide refuse others, then file the task on ramani."
