@@ -47,6 +47,7 @@ Expect: the list includes `TaskPhaseMachine` and `DoorMachine`. `TaskPhaseMachin
 
 - Created: ses_e48cc44abffe5bzBCN0qze1aUp (2026-11-07)
 - Implementation: 2026-11-08
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b75a-c005-77c1-ac5f-10c604f658a6, max-turns 500, Done — 2026-11-07T19:12:53Z
 
 ## Notes
 
