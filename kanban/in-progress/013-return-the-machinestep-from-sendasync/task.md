@@ -67,6 +67,7 @@ Expect: both commands exit 0. `Send` of a refused signal returns `Outcome = Refu
 - Created: a875b3a1-947b-46fa-a5cb-29aeb3cc8391 (2026-11-07)
 - Send from a behavior returns null (synchronous) or a task that completes after the current step (`SendAsync`). Awaiting that task inside the behavior deadlocks. Documented in the refusal page.
 - `ganda repo audit --fix` wrote the local ignored `.vscode/settings.json` window title. Nothing tracked changed.
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b6c4-d8de-7fb0-8bb7-5914c4aea48c, max-turns 500, Done — 2026-11-07T16:49:41Z
 
 ## Notes
 
