@@ -83,11 +83,24 @@ Expect:
 - Light mode: dark edges and arrowheads, dark labels, light state boxes. Edge color near `#1c1915` on `#fffdf8`.
 - Dark mode: cream edges and arrowheads (`#f3ecdf`) on the dark panel (`#221f1a`), with state boxes a step lighter than the panel and outlines still visible.
 
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: 0 bug, 0 suggestion, 0 nit (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**. No wontfix entries and no escalations.
+- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-07)
 - Implemented: Grok session 01a1b788-5bb3-7153-a380-e4c4122da201 (2026-11-08). Mapped `--pele-*` in the demo tokens, checked both color schemes in the browser, and recorded the contrast above.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b788-5bb3-7153-a380-e4c4122da201, max-turns 500, Done — 2026-11-07T19:54:09Z
+- Review oracle: claude-opus-5-5 (Claude Code, print mode), effort 1, roster general, turn cap 80. Round 1 clean, 0 findings — 2026-11-08
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 46a3c5fe-56d2-42e0-96d4-02ca980a17ea, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-07T19:55:59Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
