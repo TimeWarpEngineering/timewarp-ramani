@@ -1,0 +1,7 @@
+# Round 1 — general
+**Date:** 2026-11-07
+**Scope reviewed:** branch `task/012-machine-wide-refuseothers-default` vs merge-base `bd1c8d63` (product commit `aab027c`), checked against `## Goal (implementer restatement)` and the original task, including the 2026-11-07 additions.
+
+## Summary
+
+`StateMachineBuilder.RefuseOthers` takes `Func<TContext, TState, ISignal, string>`, rejects a second call, and Build stores the factory on `StateMachineDefinition.RefuseOthers`. Flat, hierarchical, and orthogonal dispatch call it after state-level `RefuseOthers`, through the existing `Refuse` helper, so the step is `Refused`, `SignalRefused` fires, the step reason is set for the journal, and the `OnUnhandled` path is not emitted. The generator treats the factory as deciding every pair, so SM027 and SM028 do not fire. On an exhaustive machine SM029 is reported once and says the proof is the machine-wide fallback. A second call is SM023. An implemented `OnUnhandled` is SM031 at the hook, and it is absent when the hook is absent. The definition hash adds `refuseOthers` only when the factory is present; snapshot `DefinitionHash` constants are unchanged. `MachineRefusesOthers` is machine-level; `SignalsHandledIn` and `RefusesOthers(state)` stay per state. Mermaid and Pele draw one `«machine» others / refuse` note. Docs keep the suppression paragraph for hosts that accept discards. The restatement matches the task. `RAMANI_REQUIRE_MERMAID=1 ./bin/dev test -q` completed successfully. No findings.
