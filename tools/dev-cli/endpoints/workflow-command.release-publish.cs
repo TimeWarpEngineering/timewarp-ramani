@@ -2,7 +2,9 @@
 // Locates the successful CI run, downloads its Packages artifact, and pushes that set to GitHub Packages.
 #endregion
 #region Design
-// Push target is the org GitHub Packages feed only; nuget.org is refused by a hard guard.
+// Two pushes. nuget.org receives only the public package ids, with the nuget/login key.
+// GitHub Packages receives the full set, with the GitHub token. A nuget.org URL on the
+// GitHub push is refused, and a private package id on the nuget.org push is refused.
 #endregion
 
 namespace DevCli.Commands;
@@ -110,6 +112,47 @@ public sealed partial class WorkflowCommand
       return new DownloadArtifactOutcome(DownloadArtifactStatus.Exhausted, null, null, expiredEncounters);
     }
 
+    private async Task PushPublicPackagesToNuGetOrgAsync
+    (
+      string repoRoot,
+      IReadOnlyList<PackableProject> publicPackages,
+      string version,
+      string nugetApiKey
+    )
+    {
+      string source = PublicPackagePublish.NuGetOrgSource;
+
+      foreach (PackableProject project in publicPackages)
+      {
+        PublicPackagePublish.AssertNuGetOrgPush(project.PackageId, source);
+
+        string nupkgPath = Path.Combine(repoRoot, "artifacts", "packages", $"{project.PackageId}.{version}.nupkg");
+        if (!File.Exists(nupkgPath))
+        {
+          throw new FileNotFoundException($"Package not found: {nupkgPath}");
+        }
+
+        PublicPackagePublish.AssertPublicNupkg(nupkgPath, project.PackageId);
+
+        Terminal.WriteLine($"Pushing {project.PackageId}.{version}.nupkg to NuGet.org...");
+
+        List<string> args = ["nuget", "push", nupkgPath, "--source", source, "--api-key", nugetApiKey, "--skip-duplicate"];
+
+        int exitCode = await Shell.Builder("dotnet")
+          .WithArguments([.. args])
+          .WithWorkingDirectory(repoRoot)
+          .WithNoValidation()
+          .RunAsync(Ct);
+
+        if (exitCode != 0)
+        {
+          throw new InvalidOperationException($"Failed to push {project.PackageId} to NuGet.org.");
+        }
+      }
+
+      Terminal.WriteLine("\nPublic packages pushed to NuGet.org.");
+    }
+
     private async Task PushPackagesAsync(string repoRoot, IReadOnlyList<PackableProject> projects, string? apiKey)
     {
       string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
@@ -142,7 +185,7 @@ public sealed partial class WorkflowCommand
       }
 
       string source = GitHubPackagesSource;
-      AssertAllowedPublishSource(source);
+      PublicPackagePublish.AssertGitHubPackagesArgument(source);
 
       foreach (PackableProject project in projects)
       {
@@ -162,10 +205,9 @@ public sealed partial class WorkflowCommand
           args.AddRange(["--api-key", apiKey]);
         }
 
-        // Belt-and-suspenders: refuse if any arg still names nuget.org (e.g. a future edit).
         foreach (string arg in args)
         {
-          AssertAllowedPublishSource(arg);
+          PublicPackagePublish.AssertGitHubPackagesArgument(arg);
         }
 
         int exitCode = await Shell.Builder("dotnet")
@@ -176,28 +218,11 @@ public sealed partial class WorkflowCommand
 
         if (exitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to push {project.PackageId}!");
+          throw new InvalidOperationException($"Failed to push {project.PackageId} to GitHub Packages.");
         }
       }
 
-      Terminal.WriteLine("\nAll packages pushed successfully!");
-    }
-
-    /// <summary>
-    /// Hard guard: this private repo must never push to NuGet.org. Throws if
-    /// <paramref name="sourceOrArg"/> looks like a nuget.org URL or host.
-    /// </summary>
-    internal static void AssertAllowedPublishSource(string sourceOrArg)
-    {
-      ArgumentNullException.ThrowIfNull(sourceOrArg);
-
-      if (sourceOrArg.Contains("nuget.org", StringComparison.OrdinalIgnoreCase) ||
-          sourceOrArg.Contains("api.nuget.org", StringComparison.OrdinalIgnoreCase))
-      {
-        throw new InvalidOperationException(
-          "Refusing NuGet.org publish: TimeWarp.Ramani packages are private and must only push to " +
-          $"GitHub Packages ({GitHubPackagesSource}).");
-      }
+      Terminal.WriteLine("\nFull package set pushed to GitHub Packages.");
     }
 
     private enum LocateRunStatus

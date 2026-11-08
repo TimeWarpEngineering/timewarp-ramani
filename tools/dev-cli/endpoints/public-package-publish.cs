@@ -1,0 +1,205 @@
+#region Purpose
+// Decides which Ramani packages may be pushed to nuget.org and checks the public nupkg layout.
+#endregion
+#region Design
+// Two package ids are public: TimeWarp.Ramani and TimeWarp.Ramani.Classes. Their only
+// allowed package dependency is TimeWarp.Builder, which is on nuget.org. Every other
+// packable id depends on private TimeWarp.Pele or TimeWarp.Taratibu and is refused on
+// the nuget.org push. The GitHub Packages push still takes the full set and refuses a
+// nuget.org source, so a private package cannot ride the public key.
+// The nuget.org push runs first. A version on either declared feed counts as published,
+// so a GitHub-first push that then failed would look fully published and would not resume.
+#endregion
+
+namespace DevCli.Commands;
+
+internal static class PublicPackagePublish
+{
+  internal const string NuGetOrgSource = "https://api.nuget.org/v3/index.json";
+
+  internal static readonly string[] NuGetOrgPackageIds =
+  [
+    "TimeWarp.Ramani",
+    "TimeWarp.Ramani.Classes"
+  ];
+
+  private const string AllowedDependencyId = "TimeWarp.Builder";
+
+  private const string RepositoryUrlPrefix = "https://github.com/TimeWarpEngineering/timewarp-ramani";
+
+  internal static bool IsPublicPackage(string packageId) =>
+    NuGetOrgPackageIds.Contains(packageId, StringComparer.Ordinal);
+
+  internal static IReadOnlyList<PackableProject> PublicPackages(IReadOnlyList<PackableProject> projects)
+  {
+    ArgumentNullException.ThrowIfNull(projects);
+
+    List<PackableProject> selected = [];
+    foreach (string packageId in NuGetOrgPackageIds)
+    {
+      PackableProject? project = null;
+      foreach (PackableProject candidate in projects)
+      {
+        if (string.Equals(candidate.PackageId, packageId, StringComparison.Ordinal))
+        {
+          project = candidate;
+          break;
+        }
+      }
+
+      if (project is null)
+      {
+        throw new InvalidOperationException(
+          $"Public package {packageId} is not in the packable set ({string.Join(", ", projects.Select(candidate => candidate.PackageId))}).");
+      }
+
+      selected.Add(project);
+    }
+
+    return selected;
+  }
+
+  /// <summary>
+  /// Refuses a nuget.org URL on the GitHub Packages push. Public packages use
+  /// <see cref="AssertNuGetOrgPush"/> instead.
+  /// </summary>
+  internal static void AssertGitHubPackagesArgument(string sourceOrArg)
+  {
+    ArgumentNullException.ThrowIfNull(sourceOrArg);
+
+    if (sourceOrArg.Contains("nuget.org", StringComparison.OrdinalIgnoreCase))
+    {
+      throw new InvalidOperationException(
+        "Refusing NuGet.org on the GitHub Packages push. Public packages use the separate NuGet.org push; " +
+        $"the full set goes to {WorkflowCommand.GitHubPackagesSource}.");
+    }
+  }
+
+  /// <summary>
+  /// Refuses a nuget.org push of any package outside <see cref="NuGetOrgPackageIds"/>
+  /// and any source other than <see cref="NuGetOrgSource"/>.
+  /// </summary>
+  internal static void AssertNuGetOrgPush(string packageId, string source)
+  {
+    ArgumentNullException.ThrowIfNull(packageId);
+    ArgumentNullException.ThrowIfNull(source);
+
+    if (!IsPublicPackage(packageId))
+    {
+      throw new InvalidOperationException(
+        $"Refusing to push {packageId} to NuGet.org. Only {string.Join(" and ", NuGetOrgPackageIds)} are public. " +
+        "The other packages depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
+    }
+
+    if (!string.Equals(source, NuGetOrgSource, StringComparison.OrdinalIgnoreCase))
+    {
+      throw new InvalidOperationException($"NuGet.org push source must be {NuGetOrgSource}.");
+    }
+  }
+
+  /// <summary>
+  /// Checks a packed public nupkg: generator under analyzers/dotnet/cs, readme, Unlicense,
+  /// repository URL, release-notes link, and package dependencies limited to TimeWarp.Builder.
+  /// </summary>
+  internal static void AssertPublicNupkg(string nupkgPath, string packageId)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(nupkgPath);
+    AssertNuGetOrgPush(packageId, NuGetOrgSource);
+
+    using ZipArchive archive = ZipFile.OpenRead(nupkgPath);
+    string analyzerEntryName = AnalyzerEntryName(packageId);
+
+    if (!ContainsEntry(archive, analyzerEntryName))
+    {
+      throw new InvalidOperationException($"{packageId} is missing {analyzerEntryName}.");
+    }
+
+    if (!ContainsEntry(archive, "readme.md"))
+    {
+      throw new InvalidOperationException($"{packageId} is missing readme.md.");
+    }
+
+    ZipArchiveEntry? nuspecEntry = null;
+    foreach (ZipArchiveEntry entry in archive.Entries)
+    {
+      if (entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase))
+      {
+        nuspecEntry = entry;
+        break;
+      }
+    }
+
+    if (nuspecEntry is null)
+    {
+      throw new InvalidOperationException($"{packageId} nupkg has no nuspec.");
+    }
+
+    using Stream stream = nuspecEntry.Open();
+    XDocument document = XDocument.Load(stream);
+    XNamespace ns = document.Root?.Name.Namespace ?? XNamespace.None;
+
+    string license = document.Descendants(ns + "license").FirstOrDefault()?.Value.Trim() ?? "";
+    if (!string.Equals(license, "Unlicense", StringComparison.Ordinal))
+    {
+      throw new InvalidOperationException($"{packageId} license is '{license}'. Expected Unlicense.");
+    }
+
+    string repositoryUrl = document.Descendants(ns + "repository").FirstOrDefault()?.Attribute("url")?.Value ?? "";
+    if (!repositoryUrl.Contains(RepositoryUrlPrefix, StringComparison.Ordinal))
+    {
+      throw new InvalidOperationException($"{packageId} repository url is '{repositoryUrl}'.");
+    }
+
+    string releaseNotes = document.Descendants(ns + "releaseNotes").FirstOrDefault()?.Value.Trim() ?? "";
+    if (!releaseNotes.Contains($"{RepositoryUrlPrefix}/releases/tag/v", StringComparison.Ordinal))
+    {
+      throw new InvalidOperationException($"{packageId} is missing the release notes link.");
+    }
+
+    string nuspecText = document.ToString();
+    if (nuspecText.Contains("nuget.pkg.github.com", StringComparison.OrdinalIgnoreCase))
+    {
+      throw new InvalidOperationException($"{packageId} nuspec names the GitHub Packages feed.");
+    }
+
+    bool hasBuilder = false;
+    foreach (XElement dependency in document.Descendants(ns + "dependency"))
+    {
+      string dependencyId = dependency.Attribute("id")?.Value ?? "";
+      if (string.Equals(dependencyId, AllowedDependencyId, StringComparison.Ordinal))
+      {
+        hasBuilder = true;
+        continue;
+      }
+
+      throw new InvalidOperationException(
+        $"{packageId} depends on '{dependencyId}'. A public package may depend only on {AllowedDependencyId}.");
+    }
+
+    if (!hasBuilder)
+    {
+      throw new InvalidOperationException($"{packageId} does not depend on {AllowedDependencyId}.");
+    }
+  }
+
+  private static string AnalyzerEntryName(string packageId) => packageId switch
+  {
+    "TimeWarp.Ramani" => "analyzers/dotnet/cs/TimeWarp.Ramani.Generators.dll",
+    "TimeWarp.Ramani.Classes" => "analyzers/dotnet/cs/TimeWarp.Ramani.Classes.Generators.dll",
+    _ => throw new InvalidOperationException($"No analyzer is packed for {packageId}.")
+  };
+
+  private static bool ContainsEntry(ZipArchive archive, string entryName)
+  {
+    foreach (ZipArchiveEntry entry in archive.Entries)
+    {
+      string fullName = entry.FullName.Replace('\\', '/');
+      if (string.Equals(fullName, entryName, StringComparison.OrdinalIgnoreCase))
+      {
+        return true;
+      }
+    }
+
+    return false;
+  }
+}

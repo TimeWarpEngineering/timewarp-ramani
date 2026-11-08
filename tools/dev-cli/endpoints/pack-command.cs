@@ -5,6 +5,7 @@
 // Discovers packable projects via IPackableProjectService (MSBuild IsPackable).
 // Clears artifacts/packages first so leftovers cannot ship. Reads <Version> from
 // source/Directory.Build.props (shared PropsVersionReader) and verifies the nupkg set with CiRunPromotion.
+// The two public nupkgs are checked for a nuget.org-safe layout before the command succeeds.
 // Merge CI uploads that directory; release mode downloads it and does not rebuild.
 #endregion
 
@@ -102,6 +103,26 @@ public sealed class PackCommand : ICommand<Unit>
 
         Environment.ExitCode = 1;
         return Unit.Value;
+      }
+
+      foreach (PackableProject project in packableProjects)
+      {
+        if (!PublicPackagePublish.IsPublicPackage(project.PackageId))
+        {
+          continue;
+        }
+
+        string nupkgPath = Path.Combine(artifactsDir, $"{project.PackageId}.{version}.nupkg");
+        try
+        {
+          PublicPackagePublish.AssertPublicNupkg(nupkgPath, project.PackageId);
+        }
+        catch (InvalidOperationException exception)
+        {
+          Terminal.WriteErrorLine($"Pack failed: {exception.Message}");
+          Environment.ExitCode = 1;
+          return Unit.Value;
+        }
       }
 
       Terminal.WriteLine("\nPacked set verified.".Green());
