@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 893
-- Effort: 3
+- Lines changed: 340
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope — task 018
 
@@ -46,3 +46,13 @@ Interaction DSL, validator rules IN001 to IN009, a Mermaid `sequenceDiagram` emi
 **Verification:** `dotnet test tests/timewarp-ramani-interactions-tests` (30 passed, including the Mermaid 11
 fixture parse). `ganda repo audit` passes. A scratch file-based app at `/tmp/r018r2probe` emitted six probe
 models, and `tests/mermaid-parse/parse-mermaid.mjs` parsed every output.
+
+## Round 3
+
+**Diff scope:** fix delta `942fba3..7633911` (base `review/round-2/base.sha`), product commit `7633911`.
+**Roster / effort:** general, effort 2 (budget: 340 lines changed, turn cap 120).
+**Session:** review oracle round 3, Claude Opus 5.5 (claude-opus-5-5), ganda task work review node, 2026-11-09.
+**Verification:** `dotnet test tests/timewarp-ramani-interactions-tests` (33 passed, including the Mermaid 11
+fixture parse). `ganda repo audit` passes. A scratch file-based app at `/tmp/r018r3probe/app` emitted six probe
+models, and Mermaid 11 parsed all six. A negative control showed that the parser rejects a deactivate with no open
+bar.
