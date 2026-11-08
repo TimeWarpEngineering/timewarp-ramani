@@ -9,12 +9,14 @@
     <Project Path="source/timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
     <Project Path="source/timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <Project Path="source/timewarp-ramani-generators/timewarp-ramani-generators.csproj" />
+    <Project Path="source/timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
     <Project Path="source/timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
     <Project Path="source/timewarp-ramani-taratibu/timewarp-ramani-taratibu.csproj" />
     <Project Path="source/timewarp-ramani/timewarp-ramani.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/timewarp-ramani-classes-tests/timewarp-ramani-classes-tests.csproj" />
+    <Project Path="tests/timewarp-ramani-interactions-tests/timewarp-ramani-interactions-tests.csproj" />
     <Project Path="tests/timewarp-ramani-pele-tests/timewarp-ramani-pele-tests.csproj" />
     <Project Path="tests/timewarp-ramani-taratibu-tests/timewarp-ramani-taratibu-tests.csproj" />
     <Project Path="tests/timewarp-ramani-tests/timewarp-ramani-tests.csproj" />

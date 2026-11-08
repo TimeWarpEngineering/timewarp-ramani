@@ -3,10 +3,13 @@
 #endregion
 #region Design
 // Two package ids are public: TimeWarp.Ramani and TimeWarp.Ramani.Classes. Their only
-// allowed package dependency is TimeWarp.Builder, which is on nuget.org. Every other
-// packable id depends on private TimeWarp.Pele or TimeWarp.Taratibu and is refused on
-// the nuget.org push. The GitHub Packages push still takes the full set and refuses a
-// nuget.org source, so a private package cannot ride the public key.
+// allowed package dependency is TimeWarp.Builder, which is on nuget.org.
+// TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes, so it stays off
+// nuget.org until this check allows a dependency other than TimeWarp.Builder. It does
+// not depend on TimeWarp.Pele or TimeWarp.Taratibu. The Pele and Taratibu packages do,
+// and those dependencies are private, so they are refused on the nuget.org push for
+// that reason. The GitHub Packages push still takes the full set and refuses a
+// nuget.org source, so a non-public package cannot ride the public key.
 // The nuget.org push runs first. A version on either declared feed counts as published,
 // so a GitHub-first push that then failed would look fully published and would not resume.
 #endregion
@@ -88,7 +91,8 @@ internal static class PublicPackagePublish
     {
       throw new InvalidOperationException(
         $"Refusing to push {packageId} to NuGet.org. Only {string.Join(" and ", NuGetOrgPackageIds)} are public. " +
-        "The other packages depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
+        "TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes. " +
+        "The Pele and Taratibu packages depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
     }
 
     if (!string.Equals(source, NuGetOrgSource, StringComparison.OrdinalIgnoreCase))

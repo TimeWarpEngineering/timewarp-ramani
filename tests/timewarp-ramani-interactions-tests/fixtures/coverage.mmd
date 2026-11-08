@@ -1,0 +1,41 @@
+sequenceDiagram
+    %% Coverage
+    actor user
+    participant service
+    participant child
+    participant outside
+    participant Found
+    service->>child: birth
+    user->>service: start
+    activate service
+    service-->>user: started
+    deactivate service
+    opt needsWork
+        service-)child: go
+    end
+    loop 0..2 failed
+        user->>service: again
+    end
+    par one
+        service-)user: left
+    and two
+        service-)child: right
+    end
+    break halted
+        service-)user: halt
+    end
+    critical locked
+        service->>child: update
+    option expired
+        service-)user: giveUp
+    end
+    rect rgb(255, 236, 236)
+        Note over user,service: neg forbidden
+        user-)service: bad
+    end
+    user-xoutside: vanish
+    Found-)service: appear
+    service-xchild: drop
+    rect rgb(245, 245, 245)
+        Note over user,service: ref Check
+    end

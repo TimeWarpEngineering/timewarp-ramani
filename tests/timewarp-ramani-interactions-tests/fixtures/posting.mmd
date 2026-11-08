@@ -1,0 +1,24 @@
+sequenceDiagram
+    %% PostJournalEntry
+    actor client
+    participant ledger
+    participant chart as ChartOfAccounts
+    participant journal as JournalEntry
+    client->>ledger: Post
+    activate ledger
+    ledger->>chart: ResolveAccounts
+    activate chart
+    chart-->>ledger: Accounts
+    deactivate chart
+    alt debits == credits
+        ledger->>journal: Record
+        activate journal
+        journal-->>ledger: Recorded
+        deactivate journal
+        ledger-->>client: Posted
+        deactivate ledger
+    else debits != credits
+        ledger-->>client: Rejected
+        deactivate ledger
+        Note over ledger: entry stays draft
+    end
