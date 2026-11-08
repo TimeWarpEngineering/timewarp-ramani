@@ -9,11 +9,13 @@
 // fresh CI checkout. Later PR/merge steps use ./bin/dev (bin/dev.exe on Windows).
 // Release: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push,
 // run in-process from the runfile (no self-install, no rebuild). It promotes the CI
-// artifact to the org GitHub Packages feed only; NuGet.org is refused by a hard guard.
-// --mode and --api-key match .github/workflows/workflow.yml (api-key = GITHUB_TOKEN).
+// artifact twice: TimeWarp.Ramani and TimeWarp.Ramani.Classes to nuget.org with
+// --nuget-api-key (the short-lived nuget/login key), then the full packable set to
+// the org GitHub Packages feed with --api-key (GITHUB_TOKEN). The nuget.org push is
+// first so a later GitHub failure stays Partial and can resume. Private packages are
+// refused on the nuget.org source.
 // workflow_dispatch without --mode stays merge and does not publish. dev release
 // remains the human tag + GitHub Release cut; this command is what Actions calls.
-// Ported from timewarp-taratibu tools/dev-cli (kanban task 011).
 #endregion
 
 namespace DevCli.Commands;
@@ -22,15 +24,19 @@ namespace DevCli.Commands;
 public sealed partial class WorkflowCommand : ICommand<Unit>
 {
   /// <summary>
-  /// Org GitHub Packages NuGet feed. Private repo packages must never go to NuGet.org.
+  /// Org GitHub Packages NuGet feed. The full packable set is pushed here.
+  /// Only <see cref="PublicPackagePublish.NuGetOrgPackageIds"/> also go to nuget.org.
   /// </summary>
   internal const string GitHubPackagesSource = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
 
   [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]
   public string? Mode { get; set; }
 
-  [Option("api-key", Description = "NuGet API key for GitHub Packages (GITHUB_TOKEN in Actions)")]
+  [Option("api-key", Description = "API key for the GitHub Packages push (GITHUB_TOKEN in Actions)")]
   public string? ApiKey { get; set; }
+
+  [Option("nuget-api-key", Description = "Short-lived nuget.org API key from nuget/login. Required in release mode.")]
+  public string? NuGetApiKey { get; set; }
 
   internal sealed partial class Handler : ICommandHandler<WorkflowCommand, Unit>
   {
@@ -40,6 +46,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private readonly IPackableProjectService PackableProjectService;
     private CancellationToken Ct;
     private string? ApiKey;
+    private string? NuGetApiKey;
     private string RepoRoot = null!;
     private string DevBin = null!;
 
@@ -61,6 +68,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     {
       Ct = ct;
       ApiKey = command.ApiKey;
+      NuGetApiKey = command.NuGetApiKey;
 
       string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
       CiMode mode;

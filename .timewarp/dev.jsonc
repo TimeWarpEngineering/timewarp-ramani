@@ -1,9 +1,8 @@
 // Per-repo dev-cli configuration (TimeWarp.Nuru.DevCli RepoConfigService).
 {
   "checkVersionConfig": {
-    // Ramani is private: it publishes only to the org GitHub Packages feed
-    // (https://nuget.pkg.github.com/TimeWarpEngineering/index.json), never NuGet.org.
-    // check-version and `dev release` read only this feed (kanban task 011).
-    "feeds": "github-packages"
+    // Public packages go to nuget.org and the full set goes to GitHub Packages.
+    // A version listed on either feed counts as published (kanban task 016).
+    "feeds": "nuget.org,github-packages"
   }
 }

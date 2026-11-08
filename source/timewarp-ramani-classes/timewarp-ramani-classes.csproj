@@ -9,6 +9,7 @@
     <IsPackable>true</IsPackable>
     <Description>Fluent UML 2.5.1 class model DSL. The model is the source of the generated records.</Description>
     <PackageTags>timewarp;ramani;uml;class-model;source-generator;aot</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
@@ -27,6 +28,7 @@
 
   <ItemGroup>
     <None Include="../timewarp-ramani-classes-generators/bin/$(Configuration)/netstandard2.0/TimeWarp.Ramani.Classes.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
 </Project>
