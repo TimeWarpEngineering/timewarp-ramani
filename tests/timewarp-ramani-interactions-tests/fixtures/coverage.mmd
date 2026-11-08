@@ -10,6 +10,18 @@ sequenceDiagram
     activate service
     service-->>user: started
     deactivate service
+    user->>service: c1
+    activate service
+    service->>child: c2
+    activate child
+    child->>service: c3
+    activate service
+    service-->>child: r3
+    deactivate service
+    child-->>service: r2
+    deactivate child
+    service-->>user: r1
+    deactivate service
     opt needsWork
         service-)child: go
     end

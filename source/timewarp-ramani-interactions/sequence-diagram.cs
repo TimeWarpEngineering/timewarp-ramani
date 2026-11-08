@@ -6,8 +6,11 @@
 // Arrows: call and create are ->>, a reply is -->>, a signal is -), and delete or lost is -x.
 // A found or lost end with no gate is the participant [found] or [lost]. Those ids are not
 // identifiers, so a lifeline named Found or Lost stays a different participant.
-// Mermaid plays every operand on one timeline. Each operand after the first restores the
-// activations that were open at the fragment entry, and a deactivate is written only while open.
+// Bars count per lifeline, so a callback stacks a second bar, and one message opens or closes a
+// lifeline once, so alternative replies to one call do not stack at that call.
+// Mermaid plays every operand on one timeline. Alt, opt, break, and critical are alternatives,
+// so each later operand restores the counts from the fragment entry. Seq, strict, and par do
+// not: seq and strict run in order, and par is concatenated as the trace player concatenates it.
 // A note or a ref names the first and last covered lifeline in declaration order. An else
 // keyword whose guard is else omits that guard.
 #endregion
@@ -33,8 +36,7 @@ public static class SequenceDiagram
   private readonly record struct Piece(int Order, PieceKind Kind, int Index);
 
   /// <summary>
-  /// Activations Mermaid still has open. One timeline covers every operand, so a later operand
-  /// restores the set from the fragment entry before its own messages run.
+  /// Per-lifeline activation counts. Open always adds one. Close writes deactivate only while the count is above zero.
   /// </summary>
   private sealed class Bars
   {
@@ -52,11 +54,6 @@ public static class SequenceDiagram
 
     internal void Open(StringBuilder text, int depth, string lifeline)
     {
-      if (Active.Contains(lifeline))
-      {
-        return;
-      }
-
       Active.Add(lifeline);
       Line(text, depth, "activate " + lifeline);
     }
@@ -65,17 +62,40 @@ public static class SequenceDiagram
 
     internal void Restore(StringBuilder text, int depth, List<string> entry)
     {
+      Dictionary<string, int> want = new(StringComparer.Ordinal);
+      foreach (string name in entry)
+      {
+        want.TryGetValue(name, out int count);
+        want[name] = count + 1;
+      }
+
+      List<string> surplus = [];
       for (int index = Active.Count - 1; index >= 0; index--)
       {
         string name = Active[index];
-        if (!entry.Contains(name))
+        if (want.TryGetValue(name, out int left) && left > 0)
         {
-          Close(text, depth, name);
+          want[name] = left - 1;
         }
+        else
+        {
+          surplus.Add(name);
+        }
+      }
+
+      foreach (string name in surplus)
+      {
+        Close(text, depth, name);
       }
 
       foreach (string name in entry)
       {
+        if (!want.TryGetValue(name, out int left) || left == 0)
+        {
+          continue;
+        }
+
+        want[name] = left - 1;
         Open(text, depth, name);
       }
     }
@@ -259,19 +279,19 @@ public static class SequenceDiagram
     switch (fragment.Operator)
     {
       case InteractionOperator.Alt:
-        WriteGuarded(text, definition, fragment, depth, "alt", "else", bars);
+        WriteGuarded(text, definition, fragment, depth, "alt", "else", bars, restore: true);
         break;
       case InteractionOperator.Opt:
-        WriteGuarded(text, definition, fragment, depth, "opt", "else", bars);
+        WriteGuarded(text, definition, fragment, depth, "opt", "else", bars, restore: true);
         break;
       case InteractionOperator.Break:
-        WriteGuarded(text, definition, fragment, depth, "break", "else", bars);
+        WriteGuarded(text, definition, fragment, depth, "break", "else", bars, restore: true);
         break;
       case InteractionOperator.Par:
-        WriteGuarded(text, definition, fragment, depth, "par", "and", bars);
+        WriteGuarded(text, definition, fragment, depth, "par", "and", bars, restore: false);
         break;
       case InteractionOperator.Critical:
-        WriteGuarded(text, definition, fragment, depth, "critical", "option", bars);
+        WriteGuarded(text, definition, fragment, depth, "critical", "option", bars, restore: true);
         break;
       case InteractionOperator.Loop:
         Line(text, depth, "loop " + LoopLabel(fragment));
@@ -295,10 +315,11 @@ public static class SequenceDiagram
     int depth,
     string first,
     string next,
-    Bars bars
+    Bars bars,
+    bool restore
   )
   {
-    List<string> entry = bars.Snapshot();
+    List<string> entry = restore ? bars.Snapshot() : [];
     for (int index = 0; index < fragment.Operands.Count; index++)
     {
       InteractionOperand operand = fragment.Operands[index];
@@ -311,7 +332,7 @@ public static class SequenceDiagram
 
       string suffix = string.IsNullOrEmpty(guard) ? string.Empty : " " + Escape(guard);
       Line(text, depth, keyword + suffix);
-      if (index > 0)
+      if (restore && index > 0)
       {
         bars.Restore(text, depth + 1, entry);
       }
@@ -331,15 +352,9 @@ public static class SequenceDiagram
     Bars bars
   )
   {
-    List<string> entry = bars.Snapshot();
-    for (int index = 0; index < fragment.Operands.Count; index++)
+    foreach (InteractionOperand operand in fragment.Operands)
     {
-      if (index > 0)
-      {
-        bars.Restore(text, depth, entry);
-      }
-
-      WriteScope(text, definition, fragment.Operands[index].Name, depth, bars);
+      WriteScope(text, definition, operand.Name, depth, bars);
     }
   }
 

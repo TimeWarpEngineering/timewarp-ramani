@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3744
+- Lines changed: 893
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -37,3 +37,12 @@ Interaction DSL, validator rules IN001 to IN009, a Mermaid `sequenceDiagram` emi
 - `ganda repo audit`: passes.
 - Mermaid 11 `mermaid.parse` (scratch install under `/tmp`, jsdom) on both fixtures and on probe text.
 - A scratch file-based app under `/tmp` that references the interactions project, to probe trace and validator behavior.
+
+## Round 2
+
+**Diff scope:** fix delta `0cbe1dc..942fba3` (base `review/round-1/base.sha`), product commit `942fba3`.
+**Roster / effort:** general, effort 3 (budget: 893 lines changed, turn cap 200).
+**Session:** review oracle round 2, Claude Opus 5.5 (claude-opus-5-5), ganda task work review node, 2026-11-09.
+**Verification:** `dotnet test tests/timewarp-ramani-interactions-tests` (30 passed, including the Mermaid 11
+fixture parse). `ganda repo audit` passes. A scratch file-based app at `/tmp/r018r2probe` emitted six probe
+models, and `tests/mermaid-parse/parse-mermaid.mjs` parsed every output.

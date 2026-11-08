@@ -6,6 +6,8 @@ Ship a fluent UML 2.5.1 interaction model, the shape behind a sequence diagram, 
 
 This fix pass makes that model hold up under the round-1 review. The emitter restores activation at each later operand so Mermaid does not deactivate an inactive lifeline, spans a note across the first and last covered lifeline, and keeps found and lost ends off any declared lifeline. A trace `break` stops only its enclosing operand. `IN003` and `IN004` ignore events that sit in different operands of the same alt. An else guard that is the word else is not written twice. `Cover` is not part of the public authoring surface.
 
+This fix pass corrects the activation tracker from the round-2 review. A second execution on a lifeline that is already active, such as a callback or a recursive call, stacks another bar, and a deactivate is written only while that lifeline's count is above zero. Later operands restore those counts only when the operands are alternatives: alt, opt, break, and critical. Seq and strict run in order, so a bar that starts in one operand and finishes in the next stays open across the boundary. Par is concatenated the same way traces concatenate it, and it does not restore. A nested-callback case in the coverage fixture stays on the activation walk and the Mermaid parse.
+
 ## Description
 
 Ramani is the home for TimeWarp's UML modeling DSLs: behavioral state machines
@@ -64,11 +66,13 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
 - [x] Traces-as-tests for the example
 - [x] Record package layout and open design questions in Notes
 - [x] Fix round-1 findings M1 through M7
+- [x] Fix round-2 findings M8 and M9
 - [ ] PR open, CI green
 
 ## Review
 
-- Round 1: fixed in this pass — M1 through M7. Round 2 is the host review node.
+- Round 1: fixed in this pass — M1 through M7.
+- Round 2: fixed in this pass — M8 (stacked activations) and M9 (no restore between seq, strict, or par operands). Round 3 is the host review node. See `review/round-2/merged.md`.
 
 ## Notes
 
@@ -97,6 +101,11 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
     lifeline named Found or Lost.
   - IN003 and IN004 do not compare events that sit in different operands of the same alt.
     An event outside that alt still orders against both operands.
+  - Activation bars are counted per lifeline. A callback or a recursive call stacks another
+    bar. One message opens or closes a lifeline once, so two alternative replies to one call
+    do not stack at that call. Alt, opt, break, and critical restore the entry counts on each
+    later operand. Seq, strict, and par leave the counts alone, so a bar can cross those
+    operands.
   - `IN009` checks classes on the bound model. It does not accept an enumeration as a
     lifeline type.
   - General ordering, coregions, and time constraints are outside this spike.
@@ -105,17 +114,19 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
 
 ## Results
 
-`Interaction.Named` builds an immutable `InteractionDefinition` for a UML 2.5.1 interaction. The posting example is client, ledger, chart of accounts, and journal, with an alt for balanced versus unbalanced. `SequenceDiagram.Emit` writes the Mermaid fixtures `fixtures/posting.mmd` and `fixtures/coverage.mmd`. The else operand of the posting alt activates `ledger` again before `Rejected`, so Mermaid's single timeline does not deactivate an inactive participant. Notes and ref frames name the first and last covered lifeline in declaration order. A found or lost end with no gate uses `[found]` or `[lost]`. An else guard equal to `else` is written once. `Cover` is internal. A trace break inside an alt or opt stops that operand only. IN003 and IN004 skip events in different operands of the same alt. The package is `TimeWarp.Ramani.Interactions` in `source/timewarp-ramani-interactions`. It is packable and stays off nuget.org because it depends on `TimeWarp.Ramani.Classes`. The pull request stays for the host open-pr node.
+`Interaction.Named` builds an immutable `InteractionDefinition` for a UML 2.5.1 interaction. The posting example is client, ledger, chart of accounts, and journal, with an alt for balanced versus unbalanced. `SequenceDiagram.Emit` writes the Mermaid fixtures `fixtures/posting.mmd` and `fixtures/coverage.mmd`. The else operand of the posting alt activates `ledger` again before `Rejected`, so Mermaid's single timeline does not deactivate an inactive participant. Notes and ref frames name the first and last covered lifeline in declaration order. A found or lost end with no gate uses `[found]` or `[lost]`. An else guard equal to `else` is written once. `Cover` is internal. A trace break inside an alt or opt stops that operand only. IN003 and IN004 skip events in different operands of the same alt. A callback stacks a second activation on the lifeline that is already active, and the outer reply still deactivates. That nested case is in `fixtures/coverage.mmd`. Seq, strict, and par leave an open bar in place across operands. Alt and critical restore the counts from the fragment entry, so a bar opened in one operand is closed before the next. One message still opens or closes a lifeline once, so the two replies to `Post` do not stack two bars on that call. The package is `TimeWarp.Ramani.Interactions` in `source/timewarp-ramani-interactions`. It is packable and stays off nuget.org because it depends on `TimeWarp.Ramani.Classes`. The pull request stays for the host open-pr node.
 
 ### How to validate
 
 Smoke: `./bin/dev test`
 
-Expect: 750 tests pass, including 30 in `timewarp-ramani-interactions-tests`. The balanced trace is Post, ResolveAccounts, Accounts, Record, Recorded, Posted. The unbalanced trace is Post, ResolveAccounts, Accounts, Rejected. A break inside an alt operand that sends `halted`, followed by a top-level `after`, plays `halted, after`. A delete in one alt operand and a signal in the other builds. A create in each alt operand builds. `fixtures/posting.mmd` and `fixtures/coverage.mmd` match `SequenceDiagram.Emit`, the activation walk never deactivates an inactive participant, and Mermaid 11 parses both fixtures (`parsed 2/2`) when `tests/mermaid-parse` is installed. `ganda repo audit` exits 0.
+Expect: 753 tests pass, including 33 in `timewarp-ramani-interactions-tests`. The balanced trace is Post, ResolveAccounts, Accounts, Record, Recorded, Posted. The unbalanced trace is Post, ResolveAccounts, Accounts, Rejected. A break inside an alt operand that sends `halted`, followed by a top-level `after`, plays `halted, after`. A delete in one alt operand and a signal in the other builds. A create in each alt operand builds. A callback `c1`, `c2`, `c3` with replies `r3`, `r2`, `r1` writes two `activate b` lines and two `deactivate b` lines, and the outer deactivate follows `r1`. A call in the first operand of seq, strict, or par and its reply in the next keeps `deactivate` after the reply. The same span in alt or critical deactivates before the reply. `fixtures/posting.mmd` and `fixtures/coverage.mmd` match `SequenceDiagram.Emit`, the activation walk never deactivates an inactive participant, and Mermaid 11 parses both fixtures (`parsed 2/2`) when `tests/mermaid-parse` is installed. `ganda repo audit` exits 0.
 
 ### Review
 
-Round 1 findings M1 through M7 are fixed in this pass. Counts after the fix: 3 bugs, 1 suggestion, and 3 nits, all fixed. Round 2 is the host review node. Paths: `review/review-framework.md`, `review/round-1/general.md`, and `review/round-1/merged.md`.
+Round 1 findings M1 through M7 are fixed. Counts after that fix: 3 bugs, 1 suggestion, and 3 nits, all fixed. Paths: `review/review-framework.md`, `review/round-1/general.md`, and `review/round-1/merged.md`.
+
+Round 2 (general, effort 3) re-verified M1 through M7 as fixed and raised M8 and M9. This pass fixes both. M8 counts activations per lifeline, so a callback writes a second `activate` and the outer reply still writes `deactivate`. M9 restores those counts only for alternative operands (alt, opt, break, critical). Seq, strict, and par do not restore. Par is concatenated, matching the trace player. Counts after this pass, pending round 3: the two round-2 findings are fixed in the tree. Paths: `review/round-2/general.md` and `review/round-2/merged.md`.
 
 ## Session
 
@@ -124,3 +135,5 @@ Round 1 findings M1 through M7 are fixed in this pass. Counts after the fix: 3 b
 - Review oracle round 1: Claude Opus 5.5 (claude-opus-5-5), effort 3, roster general, 2026-11-09. Ran `dotnet test` on the interactions tests (21 passed), `ganda repo audit` (passes), Mermaid 11 parse probes, and trace and validator probes. Result: 7 open findings. A fix pass is needed.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e3168321-8b16-4fef-a371-807344123ab1, max-turns 200, artifacts general.md, merged.md — 2026-11-08T20:36:41Z
 - Fix pass (implement-fix-2): M1 through M7, 2026-11-09. Interaction tests passed (30, including Mermaid 11 parse of both fixtures). State-diagram Mermaid parse still passed.
+- Review oracle round 2: Claude Opus 5.5 (claude-opus-5-5), effort 3, roster general, 2026-11-09. Scope was the fix delta `0cbe1dc..942fba3`. Ran `dotnet test` on the interactions tests (30 passed, including the Mermaid 11 fixture parse) and `ganda repo audit` (passes). Six probe models were parsed with Mermaid 11. Result: M1 through M7 verified fixed, and M8 (bug) and M9 (suggestion) are open. A fix pass is needed.
+- Fix pass (implement-fix-3): M8 and M9, 2026-11-09. Activation counts stack a callback. Seq, strict, and par keep a bar across operands. Alt and critical still restore. `./bin/dev test` passed 753 tests (33 interaction tests, including the Mermaid 11 fixture parse). `ganda repo audit` passes (40 checks, 1 skipped).
