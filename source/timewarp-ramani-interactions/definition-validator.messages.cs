@@ -102,9 +102,14 @@ public static partial class DefinitionValidator
     }
   }
 
+  private readonly record struct OperandPlace(string FragmentName, string? Parent, InteractionOperator Operator);
+
+  private readonly record struct Death(string LifelineName, int Order, string MessageName, string? Operand);
+
   private static void CheckDestruction(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
   {
-    Dictionary<string, (int Order, string MessageName)> deaths = new(StringComparer.Ordinal);
+    Dictionary<string, OperandPlace> places = OperandPlaces(definition);
+    List<Death> deaths = [];
     foreach (MessageOccurrence occurrence in definition.Occurrences)
     {
       Message? message = FindMessage(definition, occurrence.MessageName);
@@ -113,34 +118,40 @@ public static partial class DefinitionValidator
         continue;
       }
 
-      deaths.TryAdd(occurrence.LifelineName, (occurrence.Order, message.Name));
+      deaths.Add(new Death(occurrence.LifelineName, occurrence.Order, message.Name, message.EnclosingOperand));
     }
 
     foreach (MessageOccurrence occurrence in definition.Occurrences)
     {
-      if (!deaths.TryGetValue(occurrence.LifelineName, out (int Order, string MessageName) death))
+      string? operand = OperandOf(definition, occurrence);
+      foreach (Death death in deaths)
       {
-        continue;
-      }
+        if (death.LifelineName != occurrence.LifelineName || occurrence.Order <= death.Order)
+        {
+          continue;
+        }
 
-      if (occurrence.Order <= death.Order)
-      {
-        continue;
-      }
+        if (ExclusiveAlt(places, operand, death.Operand))
+        {
+          continue;
+        }
 
-      diagnostics.Add
-      (
-        Error
+        diagnostics.Add
         (
-          "IN003",
-          $"Lifeline '{occurrence.LifelineName}' is destroyed by '{death.MessageName}' and later takes part in '{occurrence.MessageName}'."
-        )
-      );
+          Error
+          (
+            "IN003",
+            $"Lifeline '{occurrence.LifelineName}' is destroyed by '{death.MessageName}' and later takes part in '{occurrence.MessageName}'."
+          )
+        );
+        break;
+      }
     }
   }
 
   private static void CheckCreates(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
   {
+    Dictionary<string, OperandPlace> places = OperandPlaces(definition);
     foreach (Message message in definition.Messages)
     {
       if (message.Sort != MessageSort.Create || message.Receiver is null)
@@ -151,11 +162,18 @@ public static partial class DefinitionValidator
       MessageOccurrence? first = null;
       foreach (MessageOccurrence occurrence in definition.Occurrences)
       {
-        if (occurrence.LifelineName == message.Receiver)
+        if (occurrence.LifelineName != message.Receiver)
         {
-          first = occurrence;
-          break;
+          continue;
         }
+
+        if (ExclusiveAlt(places, OperandOf(definition, occurrence), message.EnclosingOperand))
+        {
+          continue;
+        }
+
+        first = occurrence;
+        break;
       }
 
       if (first is not null && first.MessageName == message.Name && first.Kind == OccurrenceKind.Receive)
@@ -165,5 +183,70 @@ public static partial class DefinitionValidator
 
       diagnostics.Add(Error("IN004", $"Create message '{message.Name}' is not the first event on lifeline '{message.Receiver}'."));
     }
+  }
+
+  private static Dictionary<string, OperandPlace> OperandPlaces(InteractionDefinition definition)
+  {
+    Dictionary<string, OperandPlace> places = new(StringComparer.Ordinal);
+    foreach (CombinedFragment fragment in definition.Fragments)
+    {
+      foreach (InteractionOperand operand in fragment.Operands)
+      {
+        places[operand.Name] = new OperandPlace(fragment.Name, fragment.EnclosingOperand, fragment.Operator);
+      }
+    }
+
+    return places;
+  }
+
+  private static string? OperandOf(InteractionDefinition definition, MessageOccurrence occurrence) =>
+    FindMessage(definition, occurrence.MessageName)?.EnclosingOperand;
+
+  private static bool ExclusiveAlt(Dictionary<string, OperandPlace> places, string? left, string? right)
+  {
+    if (left == right)
+    {
+      return false;
+    }
+
+    List<string?> leftChain = Chain(places, left);
+    List<string?> rightChain = Chain(places, right);
+    leftChain.Reverse();
+    rightChain.Reverse();
+    int index = 0;
+    int shared = leftChain.Count < rightChain.Count ? leftChain.Count : rightChain.Count;
+    while (index < shared && leftChain[index] == rightChain[index])
+    {
+      index++;
+    }
+
+    if (index >= leftChain.Count || index >= rightChain.Count)
+    {
+      return false;
+    }
+
+    string leftOperand = leftChain[index]!;
+    string rightOperand = rightChain[index]!;
+    if (!places.TryGetValue(leftOperand, out OperandPlace leftPlace) || !places.TryGetValue(rightOperand, out OperandPlace rightPlace))
+    {
+      return false;
+    }
+
+    return leftPlace.Operator == InteractionOperator.Alt && leftPlace.FragmentName == rightPlace.FragmentName;
+  }
+
+  private static List<string?> Chain(Dictionary<string, OperandPlace> places, string? operand)
+  {
+    List<string?> chain = [];
+    string? current = operand;
+    int steps = 0;
+    while (current is not null && steps++ <= places.Count)
+    {
+      chain.Add(current);
+      current = places.TryGetValue(current, out OperandPlace place) ? place.Parent : null;
+    }
+
+    chain.Add(null);
+    return chain;
   }
 }

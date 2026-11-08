@@ -7,6 +7,8 @@
 // IN002: a reply names an earlier synchronous call and reverses that call's lifelines.
 // IN003: a lifeline has no event after the receive of a delete message.
 // IN004: the receive of a create message is the first event on the created lifeline.
+// Events in different operands of the same alt are mutually exclusive, so IN003 and IN004
+// do not compare them. An event outside that alt still orders against both operands.
 // IN005: operands that share a message must be nested, one inside the other.
 // IN006: every alt, opt, and break operand has a guard. The text "else" is a guard.
 // IN007: a loop minimum is zero or more, and a maximum is absent or at least the minimum.

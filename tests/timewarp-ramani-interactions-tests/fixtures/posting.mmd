@@ -18,6 +18,7 @@ sequenceDiagram
         ledger-->>client: Posted
         deactivate ledger
     else debits != credits
+        activate ledger
         ledger-->>client: Rejected
         deactivate ledger
         Note over ledger: entry stays draft

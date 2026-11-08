@@ -4,7 +4,7 @@ sequenceDiagram
     participant service
     participant child
     participant outside
-    participant Found
+    participant [found] as found
     service->>child: birth
     user->>service: start
     activate service
@@ -21,6 +21,11 @@ sequenceDiagram
     and two
         service-)child: right
     end
+    alt ok
+        user-)service: goYes
+    else
+        user-)child: goNo
+    end
     break halted
         service-)user: halt
     end
@@ -30,12 +35,13 @@ sequenceDiagram
         service-)user: giveUp
     end
     rect rgb(255, 236, 236)
-        Note over user,service: neg forbidden
+        Note over user,child: neg forbidden
         user-)service: bad
+        service-)child: worse
     end
     user-xoutside: vanish
-    Found-)service: appear
+    [found]-)service: appear
     service-xchild: drop
     rect rgb(245, 245, 245)
-        Note over user,service: ref Check
+        Note over user,child: ref Check
     end

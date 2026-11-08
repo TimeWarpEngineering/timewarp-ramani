@@ -2,15 +2,14 @@
 // Emits Mermaid sequenceDiagram text for one InteractionDefinition.
 #endregion
 #region Design
-// The text is built from the definition only, the same decision mermaid-emitter.cs records for
-// state machines: a diagram that is a second copy of the model cannot drift from it.
-// Arrows: synchronous call and create are ->>, a reply is -->>, an asynchronous signal is -),
-// and a delete or a lost message is -x. A found message uses the signal arrow from its gate,
-// or from the participant Found. activate and deactivate follow the derived execution specifications.
-// alt/else, opt, loop, par/and, break, and critical/option are native sequence keywords.
-// neg, ref, seq, strict, ignore, and consider, and an InteractionUse, are a rect plus a note.
-// A state invariant is a note on its lifeline. Text uses the same entity escapes as mermaid-emitter.cs.
-// An InteractionUse is a frame. The trace player expands it; the diagram does not.
+// The text is built from the definition only, so a second copy of the model cannot drift from it.
+// Arrows: call and create are ->>, a reply is -->>, a signal is -), and delete or lost is -x.
+// A found or lost end with no gate is the participant [found] or [lost]. Those ids are not
+// identifiers, so a lifeline named Found or Lost stays a different participant.
+// Mermaid plays every operand on one timeline. Each operand after the first restores the
+// activations that were open at the fragment entry, and a deactivate is written only while open.
+// A note or a ref names the first and last covered lifeline in declaration order. An else
+// keyword whose guard is else omits that guard.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions;
@@ -20,6 +19,9 @@ namespace TimeWarp.Ramani.Interactions;
 /// </summary>
 public static class SequenceDiagram
 {
+  private const string FoundParticipant = "[found]";
+  private const string LostParticipant = "[lost]";
+
   private enum PieceKind
   {
     Message,
@@ -29,6 +31,55 @@ public static class SequenceDiagram
   }
 
   private readonly record struct Piece(int Order, PieceKind Kind, int Index);
+
+  /// <summary>
+  /// Activations Mermaid still has open. One timeline covers every operand, so a later operand
+  /// restores the set from the fragment entry before its own messages run.
+  /// </summary>
+  private sealed class Bars
+  {
+    private readonly List<string> Active = [];
+
+    internal void Close(StringBuilder text, int depth, string lifeline)
+    {
+      if (!Active.Remove(lifeline))
+      {
+        return;
+      }
+
+      Line(text, depth, "deactivate " + lifeline);
+    }
+
+    internal void Open(StringBuilder text, int depth, string lifeline)
+    {
+      if (Active.Contains(lifeline))
+      {
+        return;
+      }
+
+      Active.Add(lifeline);
+      Line(text, depth, "activate " + lifeline);
+    }
+
+    internal List<string> Snapshot() => new(Active);
+
+    internal void Restore(StringBuilder text, int depth, List<string> entry)
+    {
+      for (int index = Active.Count - 1; index >= 0; index--)
+      {
+        string name = Active[index];
+        if (!entry.Contains(name))
+        {
+          Close(text, depth, name);
+        }
+      }
+
+      foreach (string name in entry)
+      {
+        Open(text, depth, name);
+      }
+    }
+  }
 
   /// <summary>
   /// Writes <paramref name="definition"/> as <c>sequenceDiagram</c> text.
@@ -43,7 +94,7 @@ public static class SequenceDiagram
     text.Append("sequenceDiagram\n");
     Line(text, 1, "%% " + Escape(definition.Name));
     WriteParticipants(text, definition);
-    WriteScope(text, definition, enclosing: null, depth: 1);
+    WriteScope(text, definition, enclosing: null, depth: 1, new Bars());
     return text.ToString();
   }
 
@@ -78,10 +129,11 @@ public static class SequenceDiagram
       return;
     }
 
-    Line(text, 1, "participant " + name);
+    string alias = name == FoundParticipant ? " as found" : name == LostParticipant ? " as lost" : string.Empty;
+    Line(text, 1, "participant " + name + alias);
   }
 
-  private static void WriteScope(StringBuilder text, InteractionDefinition definition, string? enclosing, int depth)
+  private static void WriteScope(StringBuilder text, InteractionDefinition definition, string? enclosing, int depth, Bars bars)
   {
     List<Piece> pieces = [];
     for (int index = 0; index < definition.Messages.Count; index++)
@@ -126,10 +178,10 @@ public static class SequenceDiagram
       switch (piece.Kind)
       {
         case PieceKind.Message:
-          WriteMessage(text, definition, definition.Messages[piece.Index], depth);
+          WriteMessage(text, definition, definition.Messages[piece.Index], depth, bars);
           break;
         case PieceKind.Fragment:
-          WriteFragment(text, definition, definition.Fragments[piece.Index], depth);
+          WriteFragment(text, definition, definition.Fragments[piece.Index], depth, bars);
           break;
         case PieceKind.Use:
           WriteUse(text, definition, definition.Uses[piece.Index], depth);
@@ -142,7 +194,7 @@ public static class SequenceDiagram
     }
   }
 
-  private static void WriteMessage(StringBuilder text, InteractionDefinition definition, Message message, int depth)
+  private static void WriteMessage(StringBuilder text, InteractionDefinition definition, Message message, int depth, Bars bars)
   {
     string source = message.Sender ?? EndName(definition, message, found: true);
     string target = message.Receiver ?? EndName(definition, message, found: false);
@@ -150,7 +202,7 @@ public static class SequenceDiagram
       ? "-x"
       : Arrow(message.Sort);
     Line(text, depth, source + arrow + target + ": " + Escape(message.Name));
-    WriteBars(text, definition, message, depth);
+    WriteBars(text, definition, message, depth, bars);
   }
 
   private static string EndName(InteractionDefinition definition, Message message, bool found)
@@ -163,7 +215,7 @@ public static class SequenceDiagram
       }
     }
 
-    return found ? "Found" : "Lost";
+    return found ? FoundParticipant : LostParticipant;
   }
 
   private static string Arrow(MessageSort sort) => sort switch
@@ -174,7 +226,7 @@ public static class SequenceDiagram
     _ => "->>",
   };
 
-  private static void WriteBars(StringBuilder text, InteractionDefinition definition, Message message, int depth)
+  private static void WriteBars(StringBuilder text, InteractionDefinition definition, Message message, int depth, Bars bars)
   {
     HashSet<string> closed = new(StringComparer.Ordinal);
     HashSet<string> opened = new(StringComparer.Ordinal);
@@ -182,7 +234,7 @@ public static class SequenceDiagram
     {
       if (execution.FinishMessage == message.Name && closed.Add(execution.LifelineName))
       {
-        Line(text, depth, "deactivate " + execution.LifelineName);
+        bars.Close(text, depth, execution.LifelineName);
       }
     }
 
@@ -190,39 +242,46 @@ public static class SequenceDiagram
     {
       if (execution.StartMessage == message.Name && opened.Add(execution.LifelineName))
       {
-        Line(text, depth, "activate " + execution.LifelineName);
+        bars.Open(text, depth, execution.LifelineName);
       }
     }
   }
 
-  private static void WriteFragment(StringBuilder text, InteractionDefinition definition, CombinedFragment fragment, int depth)
+  private static void WriteFragment
+  (
+    StringBuilder text,
+    InteractionDefinition definition,
+    CombinedFragment fragment,
+    int depth,
+    Bars bars
+  )
   {
     switch (fragment.Operator)
     {
       case InteractionOperator.Alt:
-        WriteGuarded(text, definition, fragment, depth, "alt", "else");
+        WriteGuarded(text, definition, fragment, depth, "alt", "else", bars);
         break;
       case InteractionOperator.Opt:
-        WriteGuarded(text, definition, fragment, depth, "opt", "else");
+        WriteGuarded(text, definition, fragment, depth, "opt", "else", bars);
         break;
       case InteractionOperator.Break:
-        WriteGuarded(text, definition, fragment, depth, "break", "else");
+        WriteGuarded(text, definition, fragment, depth, "break", "else", bars);
         break;
       case InteractionOperator.Par:
-        WriteGuarded(text, definition, fragment, depth, "par", "and");
+        WriteGuarded(text, definition, fragment, depth, "par", "and", bars);
         break;
       case InteractionOperator.Critical:
-        WriteGuarded(text, definition, fragment, depth, "critical", "option");
+        WriteGuarded(text, definition, fragment, depth, "critical", "option", bars);
         break;
       case InteractionOperator.Loop:
         Line(text, depth, "loop " + LoopLabel(fragment));
-        WriteBodies(text, definition, fragment, depth + 1);
+        WriteBodies(text, definition, fragment, depth + 1, bars);
         Line(text, depth, "end");
         break;
       default:
         Line(text, depth, "rect " + Rect(fragment.Operator));
         Line(text, depth + 1, "Note over " + NoteTargets(definition, fragment) + ": " + fragment.Operator.ToString().ToLowerInvariant() + " " + Escape(fragment.Name));
-        WriteBodies(text, definition, fragment, depth + 1);
+        WriteBodies(text, definition, fragment, depth + 1, bars);
         Line(text, depth, "end");
         break;
     }
@@ -235,26 +294,52 @@ public static class SequenceDiagram
     CombinedFragment fragment,
     int depth,
     string first,
-    string next
+    string next,
+    Bars bars
   )
   {
+    List<string> entry = bars.Snapshot();
     for (int index = 0; index < fragment.Operands.Count; index++)
     {
       InteractionOperand operand = fragment.Operands[index];
       string keyword = index == 0 ? first : next;
-      string guard = string.IsNullOrEmpty(operand.Guard) ? string.Empty : " " + Escape(operand.Guard);
-      Line(text, depth, keyword + guard);
-      WriteScope(text, definition, operand.Name, depth + 1);
+      string guard = operand.Guard ?? string.Empty;
+      if (string.Equals(keyword, "else", StringComparison.Ordinal) && string.Equals(guard, "else", StringComparison.Ordinal))
+      {
+        guard = string.Empty;
+      }
+
+      string suffix = string.IsNullOrEmpty(guard) ? string.Empty : " " + Escape(guard);
+      Line(text, depth, keyword + suffix);
+      if (index > 0)
+      {
+        bars.Restore(text, depth + 1, entry);
+      }
+
+      WriteScope(text, definition, operand.Name, depth + 1, bars);
     }
 
     Line(text, depth, "end");
   }
 
-  private static void WriteBodies(StringBuilder text, InteractionDefinition definition, CombinedFragment fragment, int depth)
+  private static void WriteBodies
+  (
+    StringBuilder text,
+    InteractionDefinition definition,
+    CombinedFragment fragment,
+    int depth,
+    Bars bars
+  )
   {
-    foreach (InteractionOperand operand in fragment.Operands)
+    List<string> entry = bars.Snapshot();
+    for (int index = 0; index < fragment.Operands.Count; index++)
     {
-      WriteScope(text, definition, operand.Name, depth);
+      if (index > 0)
+      {
+        bars.Restore(text, depth, entry);
+      }
+
+      WriteScope(text, definition, fragment.Operands[index].Name, depth, bars);
     }
   }
 
@@ -307,7 +392,39 @@ public static class SequenceDiagram
       }
     }
 
-    return names.Count == 0 ? "Found" : string.Join(',', names);
+    return NoteSpan(definition, names);
+  }
+
+  private static string NoteSpan(InteractionDefinition definition, IReadOnlyList<string> covered)
+  {
+    List<string> ordered = [];
+    foreach (Lifeline lifeline in definition.Lifelines)
+    {
+      if (covered.Contains(lifeline.Name))
+      {
+        ordered.Add(lifeline.Name);
+      }
+    }
+
+    foreach (string name in covered)
+    {
+      if (!ordered.Contains(name))
+      {
+        ordered.Add(name);
+      }
+    }
+
+    if (ordered.Count == 0)
+    {
+      return FoundParticipant;
+    }
+
+    if (ordered.Count == 1)
+    {
+      return ordered[0];
+    }
+
+    return ordered[0] + "," + ordered[^1];
   }
 
   private static void AddName(List<string> names, string? name)
@@ -320,7 +437,7 @@ public static class SequenceDiagram
 
   private static void WriteUse(StringBuilder text, InteractionDefinition definition, InteractionUse use, int depth)
   {
-    string targets = use.Lifelines.Count > 0 ? string.Join(',', use.Lifelines) : NoteTargets(definition, Empty(definition));
+    string targets = use.Lifelines.Count > 0 ? NoteSpan(definition, use.Lifelines) : NoteTargets(definition, Empty(definition));
     Line(text, depth, "rect rgb(245, 245, 245)");
     Line(text, depth + 1, "Note over " + targets + ": ref " + Escape(use.RefersTo));
     Line(text, depth, "end");

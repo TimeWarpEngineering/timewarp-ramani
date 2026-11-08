@@ -2,7 +2,9 @@
 
 ## Goal (implementer restatement)
 
-Add a fluent UML 2.5.1 Interaction model (chapter 17), the shape behind a sequence diagram, as its own package beside the class-model DSL. `Interaction.Named("...").Build()` returns an immutable `InteractionDefinition`. The model covers lifelines (optionally typed by a class in a bound `ClassModelDefinition`), messages (synchronous call, asynchronous signal, reply, create, delete, plus found and lost), derived message occurrences and execution specifications, combined fragments for every listed operator with guarded operands, interaction uses, state invariants, and gates. `DefinitionValidator` rejects an ill-formed model with one id per rule, `IN001` through `IN009`, and each id has a failing-input test. `SequenceDiagram.Emit` writes Mermaid `sequenceDiagram` text (participants, the listed arrows, activation, fragments, rect, and notes). Importing Mermaid text is out of scope. The journal-entry posting flow (client, ledger, chart of accounts, journal, with an alt for balanced versus unbalanced) is the example, and trace tests play that alt the way a machine trace sends a signal and checks the result. Notes record the package `TimeWarp.Ramani.Interactions` and the open questions. A Pele adapter is not part of this walk. `ganda repo audit` passes, the C# follows tw-csharp, and each file stays under 500 lines. Opening the pull request and waiting on CI belong to the host, not this walk.
+Ship a fluent UML 2.5.1 interaction model, the shape behind a sequence diagram, as `TimeWarp.Ramani.Interactions` beside the class-model package. `Interaction.Named(...).Build()` returns an immutable `InteractionDefinition` with lifelines (optionally typed by a class on a bound class model), messages (call, signal, reply, create, delete, found, lost), derived occurrences and execution bars, combined fragments for every listed operator, guarded operands, interaction uses, state invariants, and gates. `DefinitionValidator` rejects an ill-formed model under `IN001` through `IN009`, and each id has a failing-input test. `SequenceDiagram.Emit` writes Mermaid `sequenceDiagram` text only. The posting example (client, ledger, chart, journal, alt on balanced versus unbalanced) has trace tests. Notes record the package layout. A Pele adapter is out of scope. Audit passes, files stay under 500 lines, and the host opens the pull request.
+
+This fix pass makes that model hold up under the round-1 review. The emitter restores activation at each later operand so Mermaid does not deactivate an inactive lifeline, spans a note across the first and last covered lifeline, and keeps found and lost ends off any declared lifeline. A trace `break` stops only its enclosing operand. `IN003` and `IN004` ignore events that sit in different operands of the same alt. An else guard that is the word else is not written twice. `Cover` is not part of the public authoring surface.
 
 ## Description
 
@@ -61,7 +63,12 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
 - [x] Mermaid `sequenceDiagram` emitter with text fixtures
 - [x] Traces-as-tests for the example
 - [x] Record package layout and open design questions in Notes
+- [x] Fix round-1 findings M1 through M7
 - [ ] PR open, CI green
+
+## Review
+
+- Round 1: fixed in this pass — M1 through M7. Round 2 is the host review node.
 
 ## Notes
 
@@ -78,13 +85,18 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
 - Open questions:
   - Mermaid import is a follow-up. This task only emits `sequenceDiagram` text.
   - `par` traces concatenate the operands in order. They do not enumerate interleavings.
-  - A `break` stops the enclosing operand. It does not cancel later iterations of a loop
-    that contains that break.
+  - A `break` stops the enclosing operand. Alt and opt consume that break, so a message
+    after the alt or opt still plays. A break at the top level stops the rest of the
+    interaction. A break does not cancel later iterations of a loop that contains it.
   - A message signature is the message name. There is no parameter list.
   - Create and delete stay in the participant header. The emitter writes `->>` for create
     and `-x` for delete and lost. It does not emit Mermaid `create participant` or `destroy`.
-  - A found message with no matching gate is drawn from a participant named `Found`. A lost
-    message uses the gate name when one is registered for that message.
+  - A found message with no matching gate is drawn from participant id `[found]` (alias
+    `found`). A lost message with no gate uses `[lost]` (alias `lost`). A registered gate
+    name is used instead. Those ids are not identifiers, so they stay distinct from a
+    lifeline named Found or Lost.
+  - IN003 and IN004 do not compare events that sit in different operands of the same alt.
+    An event outside that alt still orders against both operands.
   - `IN009` checks classes on the bound model. It does not accept an enumeration as a
     lifeline type.
   - General ordering, coregions, and time constraints are outside this spike.
@@ -93,17 +105,22 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
 
 ## Results
 
-`Interaction.Named` builds an immutable `InteractionDefinition` for a UML 2.5.1 interaction. The posting example is client, ledger, chart of accounts, and journal, with an alt for balanced versus unbalanced. `SequenceDiagram.Emit` writes the Mermaid fixtures `fixtures/posting.mmd` and `fixtures/coverage.mmd`. Traces play both alt operands. Rules IN001 through IN009 each have a failing-input test. The package is `TimeWarp.Ramani.Interactions` in `source/timewarp-ramani-interactions`. It is packable and stays off nuget.org because it depends on `TimeWarp.Ramani.Classes`. The readme, the release guide, and the publish comment say that, and they do not describe this package as a Pele or Taratibu dependency. The pull request stays for the host open-pr node.
-
-`./bin/dev test` passed 741 tests, 21 of them in `timewarp-ramani-interactions-tests`. `dotnet build tools/dev-cli/dev.cs` succeeded.
+`Interaction.Named` builds an immutable `InteractionDefinition` for a UML 2.5.1 interaction. The posting example is client, ledger, chart of accounts, and journal, with an alt for balanced versus unbalanced. `SequenceDiagram.Emit` writes the Mermaid fixtures `fixtures/posting.mmd` and `fixtures/coverage.mmd`. The else operand of the posting alt activates `ledger` again before `Rejected`, so Mermaid's single timeline does not deactivate an inactive participant. Notes and ref frames name the first and last covered lifeline in declaration order. A found or lost end with no gate uses `[found]` or `[lost]`. An else guard equal to `else` is written once. `Cover` is internal. A trace break inside an alt or opt stops that operand only. IN003 and IN004 skip events in different operands of the same alt. The package is `TimeWarp.Ramani.Interactions` in `source/timewarp-ramani-interactions`. It is packable and stays off nuget.org because it depends on `TimeWarp.Ramani.Classes`. The pull request stays for the host open-pr node.
 
 ### How to validate
 
 Smoke: `./bin/dev test`
 
-Expect: 741 tests pass, including 21 in `timewarp-ramani-interactions-tests`. The balanced trace is Post, ResolveAccounts, Accounts, Record, Recorded, Posted. The unbalanced trace is Post, ResolveAccounts, Accounts, Rejected, and the ledger note is `entry stays draft`. Executions include `Post/Posted` on ledger, `ResolveAccounts/Accounts` on chart, and `Record/Recorded` on journal. IN001 through IN009 throw, and each message starts with its rule id. A lifeline added after `Build` is absent from the definition. A call on a completed operand throws. `fixtures/posting.mmd` and `fixtures/coverage.mmd` match `SequenceDiagram.Emit`. `ganda repo audit` exits 0.
+Expect: 750 tests pass, including 30 in `timewarp-ramani-interactions-tests`. The balanced trace is Post, ResolveAccounts, Accounts, Record, Recorded, Posted. The unbalanced trace is Post, ResolveAccounts, Accounts, Rejected. A break inside an alt operand that sends `halted`, followed by a top-level `after`, plays `halted, after`. A delete in one alt operand and a signal in the other builds. A create in each alt operand builds. `fixtures/posting.mmd` and `fixtures/coverage.mmd` match `SequenceDiagram.Emit`, the activation walk never deactivates an inactive participant, and Mermaid 11 parses both fixtures (`parsed 2/2`) when `tests/mermaid-parse` is installed. `ganda repo audit` exits 0.
+
+### Review
+
+Round 1 findings M1 through M7 are fixed in this pass. Counts after the fix: 3 bugs, 1 suggestion, and 3 nits, all fixed. Round 2 is the host review node. Paths: `review/review-framework.md`, `review/round-1/general.md`, and `review/round-1/merged.md`.
 
 ## Session
 
 - Implementation: 01a1bcbf-26a7-7d60-b0e0-211e9bde4686 (2026-11-09). `./bin/dev test` passed 741 tests. `ganda repo audit` passes (40 checks, 1 skipped). `ganda repo audit --fix --checks vscode-window-icon` wrote the gitignored `.vscode/settings.json`. Task 010 keeps that file untracked.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1bcbf-26a7-7d60-b0e0-211e9bde4686, max-turns 500, Done — 2026-11-08T20:31:51Z
+- Review oracle round 1: Claude Opus 5.5 (claude-opus-5-5), effort 3, roster general, 2026-11-09. Ran `dotnet test` on the interactions tests (21 passed), `ganda repo audit` (passes), Mermaid 11 parse probes, and trace and validator probes. Result: 7 open findings. A fix pass is needed.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e3168321-8b16-4fef-a371-807344123ab1, max-turns 200, artifacts general.md, merged.md — 2026-11-08T20:36:41Z
+- Fix pass (implement-fix-2): M1 through M7, 2026-11-09. Interaction tests passed (30, including Mermaid 11 parse of both fixtures). State-diagram Mermaid parse still passed.

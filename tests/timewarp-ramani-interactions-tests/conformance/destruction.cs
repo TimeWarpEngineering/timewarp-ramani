@@ -25,4 +25,51 @@ public class Destruction_Given_
     exception.Message.ShouldContain("late");
     await Task.CompletedTask;
   }
+
+  public static async Task DeleteInOneAltOperand_Should_AllowAMessageInTheOther()
+  {
+    InteractionDefinition definition = TwoLifelines.Start()
+      .Alt("choice", static alt => alt
+        .Operand("left", "p", static left => left.Delete("drop", "a", "b"))
+        .Operand("right", "q", static right => right.Signal("ping", "a", "b")))
+      .Build();
+
+    definition.Diagnostics.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task DeleteThenMessageInOneOperand_Should_FailIn003()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => TwoLifelines.Start()
+        .Alt("choice", static alt => alt
+          .Operand("left", "p", static left => left
+            .Delete("drop", "a", "b")
+            .Signal("late", "a", "b"))
+          .Operand("right", "q", static right => right.Signal("other", "a", "b")))
+        .Build()
+    );
+
+    exception.Message.ShouldContain("IN003");
+    exception.Message.ShouldContain("late");
+    await Task.CompletedTask;
+  }
+
+  public static async Task DeleteInOneOperand_Should_RejectALaterTopLevelMessage()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => TwoLifelines.Start()
+        .Alt("choice", static alt => alt
+          .Operand("left", "p", static left => left.Delete("drop", "a", "b"))
+          .Operand("right", "q", static right => right.Signal("ping", "a", "b")))
+        .Signal("after", "a", "b")
+        .Build()
+    );
+
+    exception.Message.ShouldContain("IN003");
+    exception.Message.ShouldContain("after");
+    await Task.CompletedTask;
+  }
 }

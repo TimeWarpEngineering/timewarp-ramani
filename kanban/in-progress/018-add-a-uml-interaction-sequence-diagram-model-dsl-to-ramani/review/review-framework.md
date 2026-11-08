@@ -1,0 +1,39 @@
+# Review framework
+
+## Budget (by-diff)
+
+- Lines changed: 3744
+- Effort: 3
+- TCB hits: none
+- Roster axes: general
+- Turn cap: 200 (--max-turns; cursor uncapped)
+
+## Scope — task 018
+
+**Date:** 2026-11-09
+**Host task:** kanban/in-progress/018-add-a-uml-interaction-sequence-diagram-model-dsl-to-ramani/
+**Diff scope:** branch `task/018-add-a-uml-interaction-sequence-diagram-model-dsl-t` vs `master`
+(`44021e1..0cbe1dc`; product commit `21c3980`). Covers `source/timewarp-ramani-interactions/`,
+`tests/timewarp-ramani-interactions-tests/`, `readme.md`, `glossary.md`,
+`documentation/developer/guides/releasing.md`, `tools/dev-cli/endpoints/public-package-publish.cs`,
+`timewarp-ramani.slnx`.
+**Plan / brief:** task.md `## Goal (implementer restatement)` and `## Requirements`: a fluent UML 2.5.1
+Interaction DSL, validator rules IN001 to IN009, a Mermaid `sequenceDiagram` emitter, and posting-flow traces.
+**Effort:** 3 (general axis only, per budget)
+**Reviewer roster:** general
+**Session IDs:** review oracle, Claude Opus 5.5 (claude-opus-5-5), ganda task work review node, 2026-11-09
+
+## Ground rules
+
+- Reviewers are read-only on product code. They write only under `review/round-N/`.
+- Severity: bug | suggestion | nit. Status starts as open.
+- Do not invent issues to fill space. Zero issues is a valid outcome.
+- Address the diff and surrounding call sites. Re-verify falsifiable claims against the repo.
+- Prior rounds are immutable. New work goes in `round-(N+1)/`.
+
+## Verification used in round 1
+
+- `dotnet test tests/timewarp-ramani-interactions-tests`: 21 passed.
+- `ganda repo audit`: passes.
+- Mermaid 11 `mermaid.parse` (scratch install under `/tmp`, jsdom) on both fixtures and on probe text.
+- A scratch file-based app under `/tmp` that references the interactions project, to probe trace and validator behavior.

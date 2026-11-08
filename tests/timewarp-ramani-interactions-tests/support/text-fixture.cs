@@ -12,10 +12,11 @@ internal static class TextFixture
 {
   internal static async Task Match(string received, string name)
   {
-    string directory = Path.Combine(FindRepoRoot(), "tests/timewarp-ramani-interactions-tests/fixtures");
+    string directory = Path.Combine(RepoRoot(), "tests/timewarp-ramani-interactions-tests/fixtures");
     string verifiedPath = Path.Combine(directory, name + ".mmd");
     string receivedPath = Path.Combine(directory, name + ".received.mmd");
     received = received.Replace("\r\n", "\n", StringComparison.Ordinal);
+    ActivationBalance.Require(received);
     string verified = File.Exists(verifiedPath)
       ? (await File.ReadAllTextAsync(verifiedPath)).Replace("\r\n", "\n", StringComparison.Ordinal)
       : string.Empty;
@@ -31,6 +32,8 @@ internal static class TextFixture
 
     received.ShouldBe(verified, $"Output differs from the fixture. Review {receivedPath} and copy it over {verifiedPath} to accept.");
   }
+
+  internal static string RepoRoot() => FindRepoRoot();
 
   private static string FindRepoRoot()
   {

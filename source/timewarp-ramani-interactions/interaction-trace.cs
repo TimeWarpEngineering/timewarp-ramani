@@ -4,8 +4,10 @@
 #region Design
 // A trace is the ordered message names of one path. Alt takes the first operand whose scenario
 // value is true, or the else operand when none is. Opt includes its operand when the value is true.
-// Break does too, and then the rest of the enclosing scope is skipped. Loop repeats its body the
-// scenario count, or the minimum when the scenario omits it. Par concatenates its operands: one
+// Break does too, and then the rest of that operand is skipped. Alt and opt consume the break, so
+// a message after the alt or opt still plays. A break at the top level stops the rest of the
+// interaction. Loop repeats its body the scenario count, or the minimum when the scenario omits it,
+// and a break inside the body does not cancel later iterations. Par concatenates its operands: one
 // legal interleaving, not every interleaving. An InteractionUse inlines the referred interaction.
 // The diagram keeps that use as a frame; the trace is the flattened occurrence sequence.
 #endregion
@@ -172,7 +174,8 @@ public static class InteractionTrace
       return new Played([], false);
     }
 
-    return PlayScope(definition, chosen.Name, scenario, catalog, stack);
+    Played played = PlayScope(definition, chosen.Name, scenario, catalog, stack);
+    return new Played(played.Messages, false);
   }
 
   private static Played PlayOptional
@@ -190,7 +193,7 @@ public static class InteractionTrace
     }
 
     Played played = PlayScope(definition, fragment.Operands[0].Name, scenario, catalog, stack);
-    bool broke = fragment.Operator == InteractionOperator.Break || played.Broke;
+    bool broke = fragment.Operator == InteractionOperator.Break;
     return new Played(played.Messages, broke);
   }
 
