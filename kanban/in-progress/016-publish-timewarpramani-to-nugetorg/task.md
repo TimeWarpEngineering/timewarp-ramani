@@ -51,6 +51,8 @@ Acceptance criteria:
 - Created: a875b3a1-947b-46fa-a5cb-29aeb3cc8391 (2026-11-07)
 - Implementation: 01a1b960-e29c-79b0-9c8b-a85313db8b04 (2026-11-08)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1b960-e29c-79b0-9c8b-a85313db8b04, max-turns 500, Done — 2026-11-08T04:40:38Z
+- Review oracle: claude-opus-5-5 (ganda task work review node), effort 2, roster general, turn cap 120, 1 round. Disposition accepted-exceptions — 2026-11-08
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2687c8c4-4c2f-4b47-9f47-d725328dd207, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-11-08T04:44:04Z
 
 ## Results
 
@@ -63,6 +65,23 @@ Release mode takes two keys. `--api-key` stays the GitHub token and still pushes
 The trusted-publishing policy is an account setting on nuget.org for `TimeWarp.Enterprises` (repository owner `TimeWarpEngineering`, repository `timewarp-ramani`, workflow file `workflow.yml`, environment empty). There is no API for it. Probe, the publish, and the credential-free restore run after that policy exists and this change is on `master`. `workflow_dispatch` only offers `probe` once `workflow.yml` is on the default branch.
 
 `ganda repo audit --fix` wrote the ignored `.vscode/settings.json` window title so `vscode-window-icon` passes. The file stays untracked (task 010). Audit then passed 39, failed 0, skipped 1. `dev check-version` reported source `1.0.0-beta.23`, latest `1.0.0-beta.22`, safe to release. `dev pack` verified the six `1.0.0-beta.23` nupkgs. `dev test` passed 720, failed 0. Audit's build verification rebuilt `./bin/dev`.
+
+### Review disposition
+
+- One round ran, effort 2 (by-diff budget, 582 lines), with a `general` reviewer on 5e11bb2 against fd2924c.
+- Final counts: bug 0, suggestion 0, nit 2 (both wontfix), 0 open.
+- Disposition is **accepted-exceptions**.
+  - M1 (nit): the packed root readme has a relative docs link and a contributor demo section. It meets the "readme in the nupkg" requirement and can be improved later.
+  - M2 (nit): no test covers the refusal of a private id on nuget.org. There is no dev-cli test project, the replaced guard was also untested, and CI `dev pack` exercises the positive path.
+- Verified:
+  - nuget.org-first push order: DevCli check-version is per-package with a resumable `Partial` state. The last ordinal id is the private `TimeWarp.Ramani.Taratibu`, so a GitHub failure always leaves the set `Partial`.
+  - Missing-key abort before any push.
+  - Workflow confirm guard before login, and probe skips the build.
+  - Built beta.23 public nupkgs: readme, Unlicense, repository URL, release-notes link, analyzer DLL, `TimeWarp.Builder` as the only dependency, and no private feed.
+  - The dev-cli runfile compiles.
+- No misread of the goal.
+- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- The checklist items after merge (nuget.org policy, probe, publish, credential-free restore) remain operator steps.
 
 ### How to validate
 
@@ -87,6 +106,10 @@ Expect:
 - `workflow --help` lists `--api-key` and `--nuget-api-key`.
 - The probe run's "Trusted publishing probe result" step succeeds and the pipeline step is skipped.
 - After `dev release`, nuget.org lists `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` at `1.0.0-beta.23`, and the credential-free `dotnet add` restores.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
