@@ -73,7 +73,7 @@ Scope is the shape, not the whole chapter, mirroring the class-model spike (task
 
 - Round 1: fixed in this pass — M1 through M7.
 - Round 2: fixed in this pass — M8 (stacked activations) and M9 (no restore between seq, strict, or par operands). Round 3 is the host review node. See `review/round-2/merged.md`.
-
+- Round 3: Done
 ## Notes
 
 - Package layout: `TimeWarp.Ramani.Interactions` in `source/timewarp-ramani-interactions`,
@@ -128,6 +128,8 @@ Round 1 findings M1 through M7 are fixed. Counts after that fix: 3 bugs, 1 sugge
 
 Round 2 (general, effort 3) re-verified M1 through M7 as fixed and raised M8 and M9. This pass fixes both. M8 counts activations per lifeline, so a callback writes a second `activate` and the outer reply still writes `deactivate`. M9 restores those counts only for alternative operands (alt, opt, break, critical). Seq, strict, and par do not restore. Par is concatenated, matching the trace player. Counts after this pass, pending round 3: the two round-2 findings are fixed in the tree. Paths: `review/round-2/general.md` and `review/round-2/merged.md`.
 
+Round 3 (general, effort 2) reviewed the fix delta `942fba3..7633911`. It verified M8 and M9 as fixed and raised no new findings. Final counts over all three rounds: 4 bugs, 2 suggestions, and 3 nits. All are fixed, none are open, and none are wontfix. **Disposition: clean.** One optional follow-up is not a finding: tracking bars per execution, not per count, would draw a reply placed after an alt, whose call only one operand sends, more faithfully. Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, and `review/disposition.md`.
+
 ## Session
 
 - Implementation: 01a1bcbf-26a7-7d60-b0e0-211e9bde4686 (2026-11-09). `./bin/dev test` passed 741 tests. `ganda repo audit` passes (40 checks, 1 skipped). `ganda repo audit --fix --checks vscode-window-icon` wrote the gitignored `.vscode/settings.json`. Task 010 keeps that file untracked.
@@ -137,3 +139,4 @@ Round 2 (general, effort 3) re-verified M1 through M7 as fixed and raised M8 and
 - Fix pass (implement-fix-2): M1 through M7, 2026-11-09. Interaction tests passed (30, including Mermaid 11 parse of both fixtures). State-diagram Mermaid parse still passed.
 - Review oracle round 2: Claude Opus 5.5 (claude-opus-5-5), effort 3, roster general, 2026-11-09. Scope was the fix delta `0cbe1dc..942fba3`. Ran `dotnet test` on the interactions tests (30 passed, including the Mermaid 11 fixture parse) and `ganda repo audit` (passes). Six probe models were parsed with Mermaid 11. Result: M1 through M7 verified fixed, and M8 (bug) and M9 (suggestion) are open. A fix pass is needed.
 - Fix pass (implement-fix-3): M8 and M9, 2026-11-09. Activation counts stack a callback. Seq, strict, and par keep a bar across operands. Alt and critical still restore. `./bin/dev test` passed 753 tests (33 interaction tests, including the Mermaid 11 fixture parse). `ganda repo audit` passes (40 checks, 1 skipped).
+- Review oracle round 3: Claude Opus 5.5 (claude-opus-5-5), effort 2, roster general, 2026-11-09. Scope was the fix delta `942fba3..7633911`. Ran `dotnet test` on the interactions tests (33 passed, including the Mermaid 11 fixture parse), `ganda repo audit` (passes), and six probe models (Mermaid 11 parsed all six), plus a negative control that the parser rejects. Result: M8 and M9 verified fixed, no new findings, and disposition clean.
