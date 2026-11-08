@@ -10,6 +10,13 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 |------|---------|
 | Ramani | TimeWarp's home for UML modeling DSLs. The name is Swahili for map. |
 | Class model | A UML 2.5.1 structural model (classes, attributes, associations, generalizations, enumerations, invariants) authored with `ClassModel.Named`. |
+| Interaction | A UML 2.5.1 interaction (chapter 17), the model behind a sequence diagram, authored with `Interaction.Named` in `TimeWarp.Ramani.Interactions`. |
+| Lifeline | One participant in an interaction. It may be drawn as an actor and may name a class in a bound class model. |
+| Message | One communication in an interaction: a synchronous call, an asynchronous signal, a reply, a create, a delete, or a found or lost message. |
+| Combined fragment | A region of an interaction under one operator (`alt`, `opt`, `loop`, `par`, `break`, `critical`, `neg`, `ref`, `seq`, `strict`, `ignore`, `consider`) and one or more operands. An operand may carry a guard. |
+| Interaction use | A reference from one interaction to another interaction in the same model. The use graph is acyclic. |
+| Execution specification | The activation of a lifeline between a synchronous call and its reply. `SequenceDiagram.Emit` writes it as `activate` and `deactivate`. |
+| Gate | The named end of a found or lost message that is not a lifeline of this interaction. |
 | Invariant | A named C# boolean expression on a class. The generator pastes it into the record, and `Violations()` reports each one that does not hold. |
 | Operation | A UML 2.5.1 behavioral feature of a class (clause 9.6), declared with `Operation<T>("Name")`. It has parameters, an optional return type, and named preconditions and postconditions. The generator emits a public method with that signature, backed by a private partial `NameCore` the author implements. |
 | Precondition | A named static C# lambda over the pre-state, declared with `Pre(name, static e => ...)`. It must hold before the operation runs. |
@@ -27,5 +34,5 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 
 | Acronym | Expansion |
 |---------|-----------|
-| UML | Unified Modeling Language. Class models in this repo follow UML 2.5.1 chapters 9 to 11, plus multiplicity from clause 7.5.4. |
+| UML | Unified Modeling Language. Class models in this repo follow UML 2.5.1 chapters 9 to 11, plus multiplicity from clause 7.5.4. Interactions follow chapter 17. |
 | SVG | Scalable Vector Graphics. `RamaniClassDiagram.Render` and `RamaniObjectDiagram.Render` return an SVG document. |

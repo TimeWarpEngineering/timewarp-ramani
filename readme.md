@@ -1,5 +1,5 @@
 # timewarp-ramani
-Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models and behavioral state machines
+Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral state machines, and interactions
 
 - [Refusals and exhaustiveness](documentation/refusals-and-exhaustiveness.md): Ignored vs Refused step outcomes, `.Refuse<T>()`, `.RefuseOthers()` (per state or machine-wide), and the `.Exhaustive()` (state, signal) proof.
 
@@ -9,12 +9,13 @@ Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models and behavioral
 | --- | --- |
 | `TimeWarp.Ramani` | nuget.org and the org GitHub Packages feed |
 | `TimeWarp.Ramani.Classes` | nuget.org and the org GitHub Packages feed |
+| `TimeWarp.Ramani.Interactions` | GitHub Packages only |
 | `TimeWarp.Ramani.Pele` | GitHub Packages only |
 | `TimeWarp.Ramani.Classes.Pele` | GitHub Packages only |
 | `TimeWarp.Ramani.Blazor` | GitHub Packages only |
 | `TimeWarp.Ramani.Taratibu` | GitHub Packages only |
 
-`TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` depend only on `TimeWarp.Builder`. The other four depend on private `TimeWarp.Pele` or `TimeWarp.Taratibu`, so they stay on the org GitHub Packages feed until those dependencies are public.
+`TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` depend only on `TimeWarp.Builder`. `TimeWarp.Ramani.Interactions` depends on `TimeWarp.Ramani.Classes`, so it stays on the org GitHub Packages feed until the public-package check allows a dependency other than `TimeWarp.Builder`. `TimeWarp.Ramani.Pele`, `TimeWarp.Ramani.Classes.Pele`, `TimeWarp.Ramani.Blazor`, and `TimeWarp.Ramani.Taratibu` depend on private `TimeWarp.Pele` or `TimeWarp.Taratibu`, so they stay on that feed until those dependencies are public.
 
 Install the public packages from nuget.org:
 

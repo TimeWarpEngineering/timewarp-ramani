@@ -1,0 +1,44 @@
+#region Purpose
+// Failing inputs for overlapping operands (IN005) and a missing alt guard (IN006).
+#endregion
+
+namespace TimeWarp.Ramani.Interactions.Tests;
+
+[TestTag("Conformance")]
+public class Operands_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<Operands_Given_>();
+
+  public static async Task SharedMessage_Should_FailIn005()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => TwoLifelines.Start()
+        .Call("m", "a", "b")
+        .Alt("choice", static alt => alt
+          .Operand("left", "p", static left => left.Cover("m"))
+          .Operand("right", "q", static right => right.Cover("m")))
+        .Build()
+    );
+
+    exception.Message.ShouldContain("IN005");
+    exception.Message.ShouldContain("m");
+    await Task.CompletedTask;
+  }
+
+  public static async Task AltWithoutGuard_Should_FailIn006()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => TwoLifelines.Start()
+        .Alt("choice", static alt => alt
+          .Operand("left", null, static left => left.Call("m", "a", "b")))
+        .Build()
+    );
+
+    exception.Message.ShouldContain("IN006");
+    exception.Message.ShouldContain("left");
+    await Task.CompletedTask;
+  }
+}
