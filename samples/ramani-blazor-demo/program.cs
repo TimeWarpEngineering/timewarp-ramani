@@ -2,8 +2,8 @@
 // Hosts the Ramani diagram demo as a Blazor Server app.
 #endregion
 #region Design
-// Interactive Server is enough: StateMachineDiagram draws the SVG in C# during render, so
-// prerender and the circuit produce the same markup. The launch profile binds HTTP only,
+// Interactive Server is enough: StateMachineDiagram and ClassDiagram draw the SVG in C# during
+// render, so prerender and the circuit produce the same markup. The launch profile binds HTTP only,
 // so `dev run` needs no development certificate.
 #endregion
 

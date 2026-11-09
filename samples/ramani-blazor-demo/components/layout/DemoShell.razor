@@ -1,0 +1,28 @@
+@namespace RamaniBlazorDemo.Components.Layout
+
+@*
+  Purpose: the demo chrome. Header, diagram links, and the page body.
+  Design: MainLayout stays empty. This component is the one shell, so a later sequence
+  page adds a link here and does not grow the layout. The demo has no state store;
+  choosing a diagram stays page-local, the same as Home.
+*@
+
+@code {
+  /// <summary>Gets or sets the page body.</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+}
+
+<div class="demo-shell">
+  <header class="demo-bar">
+    <p class="demo-mark">Ramani</p>
+    <p class="demo-tag">State and class diagrams</p>
+    <nav class="demo-nav" aria-label="Diagram kinds">
+      <NavLink class="demo-nav__link" href="" Match="NavLinkMatch.All">State</NavLink>
+      <NavLink class="demo-nav__link" href="classes">Class</NavLink>
+    </nav>
+  </header>
+  <main class="demo-main">
+    @ChildContent
+  </main>
+</div>

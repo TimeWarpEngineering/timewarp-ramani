@@ -1,0 +1,39 @@
+@namespace RamaniBlazorDemo.Components.Pages
+@page "/classes"
+@rendermode InteractiveServer
+
+@*
+  Purpose: lists the class models and draws the selected one.
+  Design: the list, the output-limit toggle, and the error boundary live in
+  DiagramStage. This page supplies the models and the class-diagram fragment.
+  Choosing a model stays page-local UI state inside that stage. Definitions are
+  cached by name in the stage, so a re-render passes the same instance.
+  TaskPhaseModel is the structure behind the state page's TaskPhaseMachine.
+*@
+
+@code {
+  private static readonly IReadOnlyList<string> Names =
+  [
+    .. DemoClassModels.All.Select(static model => model.Name),
+  ];
+
+  private static ClassModelDefinition BuildModel(string name)
+  {
+    return DemoClassModels.All.First(model => model.Name == name).Build();
+  }
+}
+
+<DemoShell>
+  <DiagramStage TDefinition="ClassModelDefinition"
+                Names="Names"
+                Build="BuildModel"
+                InitialName="TaskPhaseModel"
+                ListLabel="Class models"
+                ItemAttribute="data-model"
+                StoryName="TaskPhaseModel"
+                Story="This is the structure behind TaskPhaseMachine: a task, the claim on it, the worktree that claim owns, and its pull request.">
+    <Diagram Context="stage">
+      <ClassDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+    </Diagram>
+  </DiagramStage>
+</DemoShell>

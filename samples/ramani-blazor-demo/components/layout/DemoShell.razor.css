@@ -8,7 +8,8 @@
 
 .demo-bar {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 1rem;
   padding: 0.85rem 1.5rem;
   background: var(--demo-bar);
@@ -26,6 +27,29 @@
   margin: 0;
   font-size: 0.85rem;
   color: var(--demo-on-bar-muted);
+}
+
+.demo-nav {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.demo-nav ::deep .demo-nav__link {
+  color: var(--demo-on-bar-muted);
+  text-decoration: none;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid transparent;
+}
+
+.demo-nav ::deep .demo-nav__link.active {
+  color: var(--demo-on-bar);
+  border-color: var(--demo-on-bar-muted);
+}
+
+.demo-nav ::deep .demo-nav__link:focus-visible {
+  outline: 2px solid var(--demo-focus);
+  outline-offset: 2px;
 }
 
 .demo-main {

@@ -64,6 +64,11 @@
   border-color: var(--demo-danger);
 }
 
+.demo-stage__story {
+  margin: 0 0 0.75rem;
+  color: var(--demo-ink);
+}
+
 .demo-stage__note,
 .demo-stage__fault {
   margin: 0 0 0.75rem;
@@ -80,11 +85,13 @@
   overflow: auto;
 }
 
-.demo-stage__canvas ::deep .ramani-state-diagram {
+.demo-stage__canvas ::deep .ramani-state-diagram,
+.demo-stage__canvas ::deep .ramani-class-diagram {
   overflow: auto;
 }
 
-.demo-stage__canvas ::deep .ramani-state-diagram-error {
+.demo-stage__canvas ::deep .ramani-state-diagram-error,
+.demo-stage__canvas ::deep .ramani-class-diagram-error {
   margin: 0;
   color: var(--demo-ink);
 }

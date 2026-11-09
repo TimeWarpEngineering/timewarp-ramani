@@ -1,0 +1,91 @@
+#region Purpose
+// Smoke tests for ClassDiagram: it renders a class model's SVG as markup, pins the font, and shows Pele's limit error.
+#endregion
+#region Design
+// Rendered with Blazor's HtmlRenderer, the same harness as StateMachineDiagram. The markup is exactly
+// RamaniClassDiagram.Render's SVG because the drawing happens in C# with the Arial table.
+#endregion
+
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using TimeWarp.Ramani.Blazor;
+using TimeWarp.Ramani.Classes;
+using TimeWarp.Ramani.Classes.Pele;
+
+namespace RamaniPeleTests.Component;
+
+[TestTag("Component")]
+public class ClassDiagram_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<ClassDiagram_Given_>();
+
+  public static async Task Definition_Should_RenderTheSvgAsMarkup()
+  {
+    ClassModelDefinition definition = Pair();
+
+    string html = await Render(new Dictionary<string, object?> { [nameof(ClassDiagram.Definition)] = definition });
+
+    string svg = RamaniClassDiagram.Render(definition).Svg;
+    html.ShouldContain(svg);
+    html.ShouldStartWith("<div class=\"ramani-class-diagram\"");
+    html.ShouldContain("style=\"--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;\"");
+    html.ShouldContain("data-model=\"pair\"");
+    html.ShouldContain(">Task<");
+    html.ShouldContain("association");
+  }
+
+  public static async Task Attributes_Should_MergeClassAndStyle()
+  {
+    string html = await Render(new Dictionary<string, object?>
+    {
+      [nameof(ClassDiagram.Definition)] = Pair(),
+      [nameof(ClassDiagram.Options)] = new ClassDiagramOptions { Direction = "TB" },
+      ["class"] = "wide",
+      ["style"] = "max-width:40rem",
+      ["id"] = "pair",
+    });
+
+    html.ShouldContain("class=\"ramani-class-diagram wide\"");
+    html.ShouldContain("--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;max-width:40rem");
+    html.ShouldContain("id=\"pair\"");
+    html.ShouldContain("<svg");
+  }
+
+  public static async Task OutputLimit_Should_ShowTheError()
+  {
+    string html = await Render(new Dictionary<string, object?>
+    {
+      [nameof(ClassDiagram.Definition)] = Pair(),
+      [nameof(ClassDiagram.RenderOptions)] = new RenderOptions { OutputLimit = 10 },
+    });
+
+    html.ShouldNotContain("<svg");
+    html.ShouldContain("<p class=\"ramani-class-diagram-error\" role=\"alert\">");
+    html.ShouldContain("limit of 10 characters");
+  }
+
+  private static ClassModelDefinition Pair() =>
+    ClassModel.Named("pair")
+      .Class("Task", static task => task.Attribute("Title", "string"))
+      .Class("Claim", static claim => claim.Attribute("Holder", "string"))
+      .Association("Task", "Claim", "0..1", "Claim", "Task", "1")
+      .Build();
+
+  private static async Task<string> Render(Dictionary<string, object?> parameters)
+  {
+    ServiceCollection services = new();
+    services.AddLogging();
+    await using ServiceProvider provider = services.BuildServiceProvider();
+    ILoggerFactory loggerFactory = provider.GetRequiredService<ILoggerFactory>();
+    await using HtmlRenderer renderer = new(provider, loggerFactory);
+    return await renderer.Dispatcher.InvokeAsync(async () =>
+    {
+      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent root =
+        await renderer.RenderComponentAsync<ClassDiagram>(ParameterView.FromDictionary(parameters));
+      return root.ToHtmlString();
+    });
+  }
+}

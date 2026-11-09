@@ -26,4 +26,4 @@ dotnet add package TimeWarp.Ramani.Classes
 
 ## Demo
 
-`dev run` starts the Blazor demo in `samples/ramani-blazor-demo` and prints a URL. Open that URL to list the example machines and draw the one you select.
+`dev run` starts the Blazor demo in `samples/ramani-blazor-demo` and prints a URL. Open that URL to list the example machines and draw the one you select. The Class link lists the class models, including the task, claim, worktree, and pull request behind `TaskPhaseMachine`.
