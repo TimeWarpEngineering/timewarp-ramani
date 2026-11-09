@@ -4,107 +4,35 @@
 
 @*
   Purpose: lists the linked example machines and draws the selected one.
-  Design: choosing a machine and the output-limit toggle are page-local UI state.
-  The diagram component already catches PeleException; the toggle passes a tiny
-  OutputLimit so that message is visible and this page stays up. Definitions are
-  cached by name so a re-render passes the same instance the component already drew.
+  Design: the list, the output-limit toggle, and the error boundary live in
+  DiagramStage. This page supplies the machines and the state-diagram fragment.
+  Choosing a machine stays page-local UI state inside that stage.
   TaskPhaseMachine pairs with TaskPhaseModel on the class page. Chrome is DemoShell.
 *@
 
 @code {
-  private const int OutputLimit = 10;
+  private static readonly IReadOnlyList<string> Names =
+  [
+    .. DemoMachines.All.Select(static machine => machine.Name),
+  ];
 
-  private readonly Dictionary<string, StateMachineDefinition> Definitions = new(StringComparer.Ordinal);
-
-  private ErrorBoundary? Boundary;
-
-  private string SelectedName = "TaskPhaseMachine";
-
-  private bool ShowOutputLimit;
-
-  private StateMachineDefinition SelectedDefinition => DefinitionFor(SelectedName);
-
-  private RenderOptions? ActiveRenderOptions => ShowOutputLimit ? LimitedRenderOptions : null;
-
-  private static readonly RenderOptions LimitedRenderOptions = new() { OutputLimit = OutputLimit };
-
-  private StateMachineDefinition DefinitionFor(string name)
+  private static StateMachineDefinition BuildMachine(string name)
   {
-    if (Definitions.TryGetValue(name, out StateMachineDefinition? definition))
-    {
-      return definition;
-    }
-
-    DemoMachine machine = DemoMachines.All.First(candidate => candidate.Name == name);
-    definition = machine.Build();
-    Definitions[name] = definition;
-    return definition;
-  }
-
-  private void Select(string name)
-  {
-    SelectedName = name;
-    ShowOutputLimit = false;
-    Boundary?.Recover();
-  }
-
-  private void ToggleOutputLimit()
-  {
-    ShowOutputLimit = !ShowOutputLimit;
-    Boundary?.Recover();
+    return DemoMachines.All.First(machine => machine.Name == name).Build();
   }
 }
 
-<PageTitle>@SelectedName</PageTitle>
-
 <DemoShell>
-<div class="demo">
-  <nav class="demo-list" aria-label="Example machines">
-    @foreach (DemoMachine machine in DemoMachines.All)
-    {
-      <button type="button"
-              class="demo-list__item"
-              data-machine="@machine.Name"
-              aria-pressed="@(machine.Name == SelectedName ? "true" : "false")"
-              @onclick="() => Select(machine.Name)">
-        @machine.Name
-      </button>
-    }
-  </nav>
-
-  <section class="demo-stage" aria-label="@SelectedName">
-    <div class="demo-stage__bar">
-      <h1>@SelectedName</h1>
-      <button type="button"
-              class="demo-limit"
-              data-limit-toggle="true"
-              aria-pressed="@(ShowOutputLimit ? "true" : "false")"
-              @onclick="ToggleOutputLimit">
-        @(ShowOutputLimit ? "Show diagram" : "Show output-limit error")
-      </button>
-    </div>
-    @if (SelectedName == "TaskPhaseMachine" && !ShowOutputLimit)
-    {
-      <p class="demo-stage__story">
-        This machine moves a task through its columns. The class page draws that task, its claim, the worktree the claim owns, and its pull request.
-      </p>
-    }
-    @if (ShowOutputLimit)
-    {
-      <p class="demo-stage__note">
-        Pele refuses this drawing because the SVG is longer than @OutputLimit characters. The page stays up.
-      </p>
-    }
-    <div class="demo-stage__canvas">
-      <ErrorBoundary @ref="Boundary">
-        <ChildContent>
-          <StateMachineDiagram Definition="SelectedDefinition" RenderOptions="ActiveRenderOptions" />
-        </ChildContent>
-        <ErrorContent>
-          <p class="demo-stage__fault" role="alert">@context.Message</p>
-        </ErrorContent>
-      </ErrorBoundary>
-    </div>
-  </section>
-</div>
+  <DiagramStage TDefinition="StateMachineDefinition"
+                Names="Names"
+                Build="BuildMachine"
+                InitialName="TaskPhaseMachine"
+                ListLabel="Example machines"
+                ItemAttribute="data-machine"
+                StoryName="TaskPhaseMachine"
+                Story="This machine moves a task through its columns. The class page draws that task, its claim, the worktree the claim owns, and its pull request.">
+    <Diagram Context="stage">
+      <StateMachineDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+    </Diagram>
+  </DiagramStage>
 </DemoShell>

@@ -40,4 +40,4 @@ Keep CSS isolation per component and no `<style>` elements (tw-blazor-css-strate
 
 Filed 2026-11-09 after task 018 merged. The reviewer on 018 noted a limitation: a reply after an `alt` whose call is sent in only one branch closes the outer activation at the wrong reply, because the tracker counts bars. If that shows up in the drawn SVG, fix it in `timewarp-ramani-interactions` as part of this task or file a child.
 
-Sibling: task 021 adds a class diagram page. Share the component pattern.
+Sibling: task 021 adds a class diagram page. The demo picker and stage are `DiagramStage` (`samples/ramani-blazor-demo/components/DiagramStage.razor`). The sequence page passes its diagram as that component's `Diagram` fragment. Do not copy `Home.razor`. Add the sequence wrapper class to `DiagramStage.razor.css` beside the state and class selectors.

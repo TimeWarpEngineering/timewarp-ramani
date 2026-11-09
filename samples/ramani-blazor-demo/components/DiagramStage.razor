@@ -1,0 +1,161 @@
+@namespace RamaniBlazorDemo.Components
+@typeparam TDefinition where TDefinition : class
+
+@*
+  Purpose: the shared list and drawing stage for a demo diagram page.
+  Design: Home and ClassModels each pass the diagram as a fragment, so a later
+  sequence page adds a page and does not copy this markup or this CSS. Selection,
+  the output-limit toggle, and the error boundary stay here. They are page-local
+  UI state, the same choice task 015 recorded for the demo. The canvas rules name
+  the state and class wrapper classes. A new diagram kind adds its wrapper class
+  to DiagramStage.razor.css.
+*@
+
+@code {
+  private const int OutputLimit = 10;
+
+  private readonly Dictionary<string, TDefinition> Definitions = new(StringComparer.Ordinal);
+
+  private static readonly RenderOptions LimitedRenderOptions = new() { OutputLimit = OutputLimit };
+
+  private ErrorBoundary? Boundary;
+
+  private string SelectedName = "";
+
+  private bool ShowOutputLimit;
+
+  /// <summary>Gets or sets the names shown in the list, in list order.</summary>
+  [Parameter, EditorRequired]
+  public IReadOnlyList<string> Names { get; set; } = [];
+
+  /// <summary>Gets or sets the builder for the definition of a name. Called once per name.</summary>
+  [Parameter, EditorRequired]
+  public Func<string, TDefinition> Build { get; set; } = default!;
+
+  /// <summary>Gets or sets the name selected on the first render.</summary>
+  [Parameter, EditorRequired]
+  public string InitialName { get; set; } = "";
+
+  /// <summary>Gets or sets the accessible name of the list.</summary>
+  [Parameter, EditorRequired]
+  public string ListLabel { get; set; } = "";
+
+  /// <summary>Gets or sets the attribute set on each list button, such as <c>data-machine</c>.</summary>
+  [Parameter, EditorRequired]
+  public string ItemAttribute { get; set; } = "";
+
+  /// <summary>Gets or sets the name whose story is shown, or null when no name has a story.</summary>
+  [Parameter]
+  public string? StoryName { get; set; }
+
+  /// <summary>Gets or sets the story shown under the title for <see cref="StoryName"/>.</summary>
+  [Parameter]
+  public string? Story { get; set; }
+
+  /// <summary>Gets or sets the diagram. The context carries the cached definition and the render options.</summary>
+  [Parameter, EditorRequired]
+  public RenderFragment<DiagramStageContext<TDefinition>> Diagram { get; set; } = default!;
+
+  private TDefinition SelectedDefinition => DefinitionFor(SelectedName);
+
+  private RenderOptions? ActiveRenderOptions => ShowOutputLimit ? LimitedRenderOptions : null;
+
+  private bool ShowStory => Story is not null && StoryName == SelectedName && !ShowOutputLimit;
+
+  private DiagramStageContext<TDefinition> Stage =>
+    new()
+    {
+      Definition = SelectedDefinition,
+      RenderOptions = ActiveRenderOptions,
+    };
+
+  protected override void OnInitialized()
+  {
+    ArgumentNullException.ThrowIfNull(Build);
+    ArgumentNullException.ThrowIfNull(Diagram);
+    ArgumentException.ThrowIfNullOrEmpty(InitialName);
+    ArgumentException.ThrowIfNullOrEmpty(ListLabel);
+    ArgumentException.ThrowIfNullOrEmpty(ItemAttribute);
+    SelectedName = InitialName;
+  }
+
+  private TDefinition DefinitionFor(string name)
+  {
+    if (Definitions.TryGetValue(name, out TDefinition? definition))
+    {
+      return definition;
+    }
+
+    definition = Build(name);
+    Definitions[name] = definition;
+    return definition;
+  }
+
+  private void Select(string name)
+  {
+    SelectedName = name;
+    ShowOutputLimit = false;
+    Boundary?.Recover();
+  }
+
+  private void ToggleOutputLimit()
+  {
+    ShowOutputLimit = !ShowOutputLimit;
+    Boundary?.Recover();
+  }
+
+  private Dictionary<string, object> AttributesFor(string name)
+  {
+    return new Dictionary<string, object> { [ItemAttribute] = name };
+  }
+}
+
+<PageTitle>@SelectedName</PageTitle>
+
+<div class="demo">
+  <nav class="demo-list" aria-label="@ListLabel">
+    @foreach (string name in Names)
+    {
+      <button @attributes="AttributesFor(name)"
+              type="button"
+              class="demo-list__item"
+              aria-pressed="@(name == SelectedName ? "true" : "false")"
+              @onclick="() => Select(name)">
+        @name
+      </button>
+    }
+  </nav>
+
+  <section class="demo-stage" aria-label="@SelectedName">
+    <div class="demo-stage__bar">
+      <h1>@SelectedName</h1>
+      <button type="button"
+              class="demo-limit"
+              data-limit-toggle="true"
+              aria-pressed="@(ShowOutputLimit ? "true" : "false")"
+              @onclick="ToggleOutputLimit">
+        @(ShowOutputLimit ? "Show diagram" : "Show output-limit error")
+      </button>
+    </div>
+    @if (ShowStory)
+    {
+      <p class="demo-stage__story">@Story</p>
+    }
+    @if (ShowOutputLimit)
+    {
+      <p class="demo-stage__note">
+        Pele refuses this drawing because the SVG is longer than @OutputLimit characters. The page stays up.
+      </p>
+    }
+    <div class="demo-stage__canvas">
+      <ErrorBoundary @ref="Boundary">
+        <ChildContent>
+          @Diagram(Stage)
+        </ChildContent>
+        <ErrorContent>
+          <p class="demo-stage__fault" role="alert">@context.Message</p>
+        </ErrorContent>
+      </ErrorBoundary>
+    </div>
+  </section>
+</div>

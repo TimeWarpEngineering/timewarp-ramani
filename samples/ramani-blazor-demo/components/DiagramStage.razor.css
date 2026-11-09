@@ -85,11 +85,13 @@
   overflow: auto;
 }
 
-.demo-stage__canvas ::deep .ramani-state-diagram {
+.demo-stage__canvas ::deep .ramani-state-diagram,
+.demo-stage__canvas ::deep .ramani-class-diagram {
   overflow: auto;
 }
 
-.demo-stage__canvas ::deep .ramani-state-diagram-error {
+.demo-stage__canvas ::deep .ramani-state-diagram-error,
+.demo-stage__canvas ::deep .ramani-class-diagram-error {
   margin: 0;
   color: var(--demo-ink);
 }
