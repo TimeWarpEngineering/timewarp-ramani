@@ -1,0 +1,110 @@
+@namespace RamaniBlazorDemo.Components.Pages
+@page "/classes"
+@rendermode InteractiveServer
+
+@*
+  Purpose: lists the class models and draws the selected one.
+  Design: choosing a model and the output-limit toggle are page-local UI state.
+  The diagram component already catches PeleException; the toggle passes a tiny
+  OutputLimit so that message is visible and this page stays up. Definitions are
+  cached by name so a re-render passes the same instance the component already drew.
+  TaskPhaseModel is the structure behind the state page's TaskPhaseMachine.
+*@
+
+@code {
+  private const int OutputLimit = 10;
+
+  private readonly Dictionary<string, ClassModelDefinition> Definitions = new(StringComparer.Ordinal);
+
+  private ErrorBoundary? Boundary;
+
+  private string SelectedName = "TaskPhaseModel";
+
+  private bool ShowOutputLimit;
+
+  private ClassModelDefinition SelectedDefinition => DefinitionFor(SelectedName);
+
+  private RenderOptions? ActiveRenderOptions => ShowOutputLimit ? LimitedRenderOptions : null;
+
+  private static readonly RenderOptions LimitedRenderOptions = new() { OutputLimit = OutputLimit };
+
+  private ClassModelDefinition DefinitionFor(string name)
+  {
+    if (Definitions.TryGetValue(name, out ClassModelDefinition? definition))
+    {
+      return definition;
+    }
+
+    DemoClassModel model = DemoClassModels.All.First(candidate => candidate.Name == name);
+    definition = model.Build();
+    Definitions[name] = definition;
+    return definition;
+  }
+
+  private void Select(string name)
+  {
+    SelectedName = name;
+    ShowOutputLimit = false;
+    Boundary?.Recover();
+  }
+
+  private void ToggleOutputLimit()
+  {
+    ShowOutputLimit = !ShowOutputLimit;
+    Boundary?.Recover();
+  }
+}
+
+<PageTitle>@SelectedName</PageTitle>
+
+<DemoShell>
+  <div class="demo">
+    <nav class="demo-list" aria-label="Class models">
+      @foreach (DemoClassModel model in DemoClassModels.All)
+      {
+        <button type="button"
+                class="demo-list__item"
+                data-model="@model.Name"
+                aria-pressed="@(model.Name == SelectedName ? "true" : "false")"
+                @onclick="() => Select(model.Name)">
+          @model.Name
+        </button>
+      }
+    </nav>
+
+    <section class="demo-stage" aria-label="@SelectedName">
+      <div class="demo-stage__bar">
+        <h1>@SelectedName</h1>
+        <button type="button"
+                class="demo-limit"
+                data-limit-toggle="true"
+                aria-pressed="@(ShowOutputLimit ? "true" : "false")"
+                @onclick="ToggleOutputLimit">
+          @(ShowOutputLimit ? "Show diagram" : "Show output-limit error")
+        </button>
+      </div>
+      @if (SelectedName == "TaskPhaseModel" && !ShowOutputLimit)
+      {
+        <p class="demo-stage__story">
+          This is the structure behind TaskPhaseMachine: a task, the claim on it, the worktree that claim owns, and its pull request.
+        </p>
+      }
+      @if (ShowOutputLimit)
+      {
+        <p class="demo-stage__note">
+          Pele refuses this drawing because the SVG is longer than @OutputLimit characters. The page stays up.
+        </p>
+      }
+      <div class="demo-stage__canvas">
+        <ErrorBoundary @ref="Boundary">
+          <ChildContent>
+            <ClassDiagram Definition="SelectedDefinition" RenderOptions="ActiveRenderOptions" />
+          </ChildContent>
+          <ErrorContent>
+            <p class="demo-stage__fault" role="alert">@context.Message</p>
+          </ErrorContent>
+        </ErrorBoundary>
+      </div>
+    </section>
+  </div>
+</DemoShell>

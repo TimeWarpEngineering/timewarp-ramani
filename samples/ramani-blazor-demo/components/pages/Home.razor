@@ -8,6 +8,7 @@
   The diagram component already catches PeleException; the toggle passes a tiny
   OutputLimit so that message is visible and this page stays up. Definitions are
   cached by name so a re-render passes the same instance the component already drew.
+  TaskPhaseMachine pairs with TaskPhaseModel on the class page. Chrome is DemoShell.
 *@
 
 @code {
@@ -56,6 +57,7 @@
 
 <PageTitle>@SelectedName</PageTitle>
 
+<DemoShell>
 <div class="demo">
   <nav class="demo-list" aria-label="Example machines">
     @foreach (DemoMachine machine in DemoMachines.All)
@@ -81,6 +83,12 @@
         @(ShowOutputLimit ? "Show diagram" : "Show output-limit error")
       </button>
     </div>
+    @if (SelectedName == "TaskPhaseMachine" && !ShowOutputLimit)
+    {
+      <p class="demo-stage__story">
+        This machine moves a task through its columns. The class page draws that task, its claim, the worktree the claim owns, and its pull request.
+      </p>
+    }
     @if (ShowOutputLimit)
     {
       <p class="demo-stage__note">
@@ -99,3 +107,4 @@
     </div>
   </section>
 </div>
+</DemoShell>
