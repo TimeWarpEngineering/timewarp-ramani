@@ -50,6 +50,7 @@ Follow `tw-blazor`, `tw-blazor-css-strategy` (CSS isolation, no `<style>` elemen
 - Review round 1 (2026-11-09): review oracle (claude, model claude-opus-5-5), effort 2, roster general. 1 bug open (M1: the readme's `dotnet publish --project` command fails with MSB1001). Fix pass requested. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. No disposition yet.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ac6cbcd-a090-44b4-88e6-845e007ef1d9, max-turns 120, artifacts general.md, merged.md — 2026-11-09T07:55:38Z
 - Fix pass (2026-11-09): M1 fixed. The readme publish command is positional, and the output path is named. Session 01a1bf4e-4008-79a0-b11d-11ad9ac34c49.
+- Review round 2 (2026-11-09): review-2 oracle (claude, model claude-opus-5-5), effort 1, roster general, headless ganda task work. Reviewed the fix delta `eab07f0..6832834`. M1 was confirmed fixed and there are no new findings. Disposition: clean.
 
 ## Results
 
@@ -83,10 +84,17 @@ Expect:
 - Both pages draw an SVG. The output-limit control shows Pele's refusal and the page stays up.
 - Publish finishes with 0 warnings. The static site is `samples/ramani-blazor-demo/bin/Release/net10.0/publish/wwwroot`.
 
+### Review disposition
+
+- Rounds: 2. Round 1 was effort 2 and round 2 was effort 1. Both used one general reviewer.
+- Final counts: bug 1 fixed, 0 open, 0 wontfix. No suggestions or nits.
+- Disposition: **clean**. M1 (the readme used `dotnet publish --project`, which fails with MSB1001) was fixed in `6832834` and checked in round 2 by running the publish command. No wontfix and no escalations.
+- Artifacts: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Review
 
-- Round 1: M1 fixed in `readme.md`. Round 2 has not run. No disposition yet.
-
+- Round 1: M1 fixed in `readme.md`.
+- Round 2: Done
 ## Notes
 
 Filed 2026-11-09. Do this after task 021 (class diagram page) merges so the conversion covers both pages at once. Task 020 (sequence page) is blocked on Pele task 008 and may land before or after; either order is fine.
