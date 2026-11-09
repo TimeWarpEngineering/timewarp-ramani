@@ -1,21 +1,10 @@
 @namespace RamaniBlazorDemo.Components
 
-<!DOCTYPE html>
-<html lang="en">
+@*
+  Purpose: the root component the WebAssembly host mounts at #app.
+  Design: the document, the stylesheets, and blazor.webassembly.js live in wwwroot/index.html.
+  This component only hosts Routes. HeadOutlet is a second root component, so PageTitle still
+  updates the host document.
+*@
 
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <base href="/" />
-  <link rel="stylesheet" href="@Assets["css/tokens.css"]" />
-  <link rel="stylesheet" href="@Assets["app.css"]" />
-  <link rel="stylesheet" href="@Assets["ramani-blazor-demo.styles.css"]" />
-  <HeadOutlet @rendermode="InteractiveServer" />
-</head>
-
-<body>
-  <Routes />
-  <script src="@Assets["_framework/blazor.web.js"]"></script>
-</body>
-
-</html>
+<Routes />

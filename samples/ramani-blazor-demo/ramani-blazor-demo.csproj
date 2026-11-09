@@ -1,7 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <!-- Blazor Server demo for StateMachineDiagram and ClassDiagram (tasks 015 and 021). Server rendering
-       is enough: the components draw the SVG in C# during render. WebAssembly is not referenced. -->
+  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram and ClassDiagram (tasks 015, 021, and 022).
+       The components draw the SVG in C# during render, so the site has no server and no circuit. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -9,9 +9,18 @@
     <IsPackable>false</IsPackable>
     <RootNamespace>RamaniBlazorDemo</RootNamespace>
     <AssemblyName>ramani-blazor-demo</AssemblyName>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Release publish gzip/brotli-compresses the framework files. Ahead-of-time compilation stays off:
+         the first diagram waits on the runtime download, and AOT makes that download larger. -->
+    <BlazorEnableCompression>true</BlazorEnableCompression>
     <!-- The linked conformance examples discard undecided pairs on purpose, the same as the test project. -->
     <NoWarn>$(NoWarn);SM028</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
