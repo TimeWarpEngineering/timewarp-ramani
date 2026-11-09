@@ -51,6 +51,7 @@ Follow `tw-blazor`, `tw-blazor-css-strategy` (CSS isolation, no `<style>` elemen
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ac6cbcd-a090-44b4-88e6-845e007ef1d9, max-turns 120, artifacts general.md, merged.md — 2026-11-09T07:55:38Z
 - Fix pass (2026-11-09): M1 fixed. The readme publish command is positional, and the output path is named. Session 01a1bf4e-4008-79a0-b11d-11ad9ac34c49.
 - Review round 2 (2026-11-09): review-2 oracle (claude, model claude-opus-5-5), effort 1, roster general, headless ganda task work. Reviewed the fix delta `eab07f0..6832834`. M1 was confirmed fixed and there are no new findings. Disposition: clean.
+- Installed ganda changed during this walk: was 50433520 bytes e7009d6cfb249b59c8f029c913a405aad910dd19db1f09032ba36c9df0eed8b6; now 50441856 bytes c96613f2405eba18846937d6cfa764ae39a6ea9f2a0cfd4154d1b721a58912f6
 
 ## Results
 
