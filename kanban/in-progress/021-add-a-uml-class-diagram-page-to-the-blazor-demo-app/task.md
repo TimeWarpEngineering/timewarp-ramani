@@ -59,11 +59,12 @@ Acceptance:
 - Review oracle round 1: general reviewer (Claude Opus 5.5, model claude-opus-5-5), effort 2, turn cap 120. Build passed and tests passed 756/0. Findings: 0 bug, 2 suggestion (M1, M2), 1 nit (M3), all open. A fix pass is requested. See `review/round-1/merged.md`. (2026-11-09)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 120, artifacts general.md, merged.md — 2026-11-09T05:27:38Z
 - Fix pass for review round 1: `DiagramStage` is the shared picker and stage. Task 023 tracks the Pele bump. Home's shell body is indented with the class page. (2026-11-09)
+- Review oracle round 2: general reviewer (Claude Opus 5.5, model claude-opus-5-5), effort 2, turn cap 120. Reviewed the fix delta `464df33..b0ff790`. Build passed and tests passed 756/0. M1–M3 are fixed, and there are no new findings. Disposition: clean. (2026-11-09)
 
 ## Review
 
-- Round 1: M1, M2, and M3 addressed in the fix pass. Round 2 has not run.
-
+- Round 1: M1, M2, and M3 addressed in the fix pass.
+- Round 2: Done
 ## Notes
 
 Filed 2026-11-09. Sibling: task 020 adds a sequence diagram page and is blocked on Pele task 008 (sequence port); this task is not, since the class port is already on Pele master. Do this one first and establish the component and page pattern 020 will follow.
@@ -96,6 +97,14 @@ Browser check on `http://127.0.0.1:5297` (5295 was already taken by the master w
 - Light `TaskPhaseModel`: text `rgb(28, 25, 21)` on the box fill `rgb(255, 253, 248)` at 17.23:1. The same pair is the relation stroke on the panel. Task, Claim, Worktree, and PullRequest are in the drawing.
 - Dark `TaskPhaseModel`: text `rgb(243, 236, 223)` on the box fill `rgb(34, 31, 26)` at 13.98:1. The relation stroke uses that same pair.
 - At 390px the class page stacks the list above the diagram and the SVG is still there.
+
+### Review disposition
+
+- Rounds: 2. Roster: general only (Claude Opus 5.5), effort 2 by-diff budget.
+- Final counts: bug 0; suggestion 2 fixed (M1 shared `DiagramStage`, M2 follow-up task 023); nit 1 fixed (M3 Home indentation). 0 open, 0 wontfix.
+- Disposition: **clean**. No escalations.
+- Round 2 re-ran `./bin/dev build` (succeeded, with only the existing CM004 test-fixture warning) and `./bin/dev test` (756 passed, 0 failed).
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
