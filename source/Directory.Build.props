@@ -5,7 +5,7 @@
   <!-- Package metadata for NuGet publishing -->
   <PropertyGroup Label="Package Metadata">
     <!-- 1.0.0-beta.22 is on the org GitHub Packages feed. A version on either declared feed counts as published, so beta.23 is the first version that also pushes TimeWarp.Ramani and TimeWarp.Ramani.Classes to nuget.org. -->
-    <Version>1.0.0-beta.23</Version>
+    <Version>1.0.0-beta.24</Version>
     <Authors>TimeWarpEngineering</Authors>
     <PackageProjectUrl>https://timewarp.software/projects/timewarp-ramani/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-ramani</RepositoryUrl>
