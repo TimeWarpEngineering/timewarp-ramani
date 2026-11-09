@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 745
+- Lines changed: 656
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
@@ -25,3 +25,11 @@
 - Do not invent issues to fill space; zero issues is a valid outcome
 - Address the diff and surrounding call sites; re-verify falsifiable claims against the repo
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+**Date:** 2026-11-09
+**Diff scope:** fix delta since round-1 base `464df33`: commit `b0ff790` (refactor: share the demo diagram stage)
+**Brief:** round-1 `merged.md` (M1–M3) and the updated `## Goal (implementer restatement)`
+**Effort:** 2, roster axis general only
+**Reviewer roster:** general (review oracle, Claude Opus 5.5, model claude-opus-5-5)
