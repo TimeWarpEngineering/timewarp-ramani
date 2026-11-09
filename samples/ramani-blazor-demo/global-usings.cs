@@ -2,6 +2,8 @@
 // Global usings for the Ramani Blazor demo.
 #endregion
 
+global using Microsoft.AspNetCore.Components.Web;
+global using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 global using RamaniAotHost;
 global using RamaniExamples;
 global using RamaniExamples.Claims;
