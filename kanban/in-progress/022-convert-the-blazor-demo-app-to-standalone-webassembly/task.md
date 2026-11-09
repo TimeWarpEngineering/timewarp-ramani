@@ -47,6 +47,9 @@ Follow `tw-blazor`, `tw-blazor-css-strategy` (CSS isolation, no `<style>` elemen
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-09)
 - Implementation: converted the demo on this branch. `ganda repo audit --fix` wrote the ignored `.vscode/settings.json` window title (`window.title` includes `timewarp-ramani`). That file stays untracked, the same as task 010. Audit then passed 40 checks, 0 failed.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1bf38-bb8c-7e01-bb67-c7608d6ac96e, max-turns 500, Done — 2026-11-09T07:52:41Z
+- Review round 1 (2026-11-09): review oracle (claude, model claude-opus-5-5), effort 2, roster general. 1 bug open (M1: the readme's `dotnet publish --project` command fails with MSB1001). Fix pass requested. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. No disposition yet.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ac6cbcd-a090-44b4-88e6-845e007ef1d9, max-turns 120, artifacts general.md, merged.md — 2026-11-09T07:55:38Z
+- Fix pass (2026-11-09): M1 fixed. The readme publish command is positional, and the output path is named. Session 01a1bf4e-4008-79a0-b11d-11ad9ac34c49.
 
 ## Results
 
@@ -54,7 +57,9 @@ Follow `tw-blazor`, `tw-blazor-css-strategy` (CSS isolation, no `<style>` elemen
 
 SVG comparison, `TaskPhaseMachine` and `TaskPhaseModel`. The Server build was prerendered at `http://127.0.0.1:5295/` and `/classes` before the conversion. The WebAssembly build was read from the browser after the runtime drew the same two diagrams. The browser writes empty elements as `<path></path>` where the Server HTML used `<path/>`. Parsed as XML, both trees match: 0 differences on the state diagram and 0 differences on the class diagram.
 
-Release publish (`dotnet publish -c Release` of the demo) reported 0 warnings. The linker ran (`Optimizing assemblies for size`). `BlazorEnableCompression` is true and the publish folder has 53 `.gz` files and 53 `.br` files. `wwwroot` is 17.03 MiB altogether: 10.10 MiB uncompressed, 3.89 MiB gzip, 3.04 MiB brotli. Published Ramani assemblies: `TimeWarp.Ramani.Blazor` 10,005 bytes, `TimeWarp.Ramani.Pele` 25,877 bytes, `TimeWarp.Ramani.Classes.Pele` 15,637 bytes. No trim warning from those projects, so nothing was suppressed. `RunAOTCompilation` stays off. A warm reload drew `TaskPhaseMachine` in 940 ms, so the first diagram is not slow enough to pay for a larger ahead-of-time download. The `wasm-tools` workload is not installed. After the linker, the publish log says `Publishing without optimizations`. That line is the optional native-size pass, not a skipped trim.
+The readme tells a person to publish with `dotnet publish samples/ramani-blazor-demo -c Release`. `dotnet publish` takes the project as a positional argument, so `--project` is not used. The static site lands in `samples/ramani-blazor-demo/bin/Release/net10.0/publish/wwwroot`.
+
+Release publish (`dotnet publish samples/ramani-blazor-demo -c Release`) reported 0 warnings. The linker ran (`Optimizing assemblies for size`). `BlazorEnableCompression` is true and the publish folder has 53 `.gz` files and 53 `.br` files. `wwwroot` is 17.03 MiB altogether: 10.10 MiB uncompressed, 3.89 MiB gzip, 3.04 MiB brotli. Published Ramani assemblies: `TimeWarp.Ramani.Blazor` 10,005 bytes, `TimeWarp.Ramani.Pele` 25,877 bytes, `TimeWarp.Ramani.Classes.Pele` 15,637 bytes. No trim warning from those projects, so nothing was suppressed. `RunAOTCompilation` stays off. A warm reload drew `TaskPhaseMachine` in 940 ms, so the first diagram is not slow enough to pay for a larger ahead-of-time download. The `wasm-tools` workload is not installed. After the linker, the publish log says `Publishing without optimizations`. That line is the optional native-size pass, not a skipped trim.
 
 GitHub Pages is not added. A later job would be a separate step in `.github/workflows/workflow.yml` with `if: github.event_name == 'push' && github.ref == 'refs/heads/master'`, so it does not run on `release` and does not enter the C# promotion path. That job needs `contents: write` for itself only. Publish with `<base href="/timewarp-ramani/" />` for the project Pages URL, and keep `/` for `dev run`. Push the publish `wwwroot` to `gh-pages`, and copy `index.html` to `404.html` so `/classes` survives a host with no SPA fallback.
 
@@ -70,11 +75,17 @@ Smoke:
 2. Open `http://127.0.0.1:5295/`. Confirm `TaskPhaseMachine` is drawn.
 3. Open Class. Confirm `TaskPhaseModel` is drawn.
 4. Click `Show output-limit error`.
+5. `dotnet publish samples/ramani-blazor-demo -c Release`
 
 Expect:
 
 - The terminal prints `Now listening on: http://127.0.0.1:5295`.
 - Both pages draw an SVG. The output-limit control shows Pele's refusal and the page stays up.
+- Publish finishes with 0 warnings. The static site is `samples/ramani-blazor-demo/bin/Release/net10.0/publish/wwwroot`.
+
+## Review
+
+- Round 1: M1 fixed in `readme.md`. Round 2 has not run. No disposition yet.
 
 ## Notes
 
