@@ -19,6 +19,7 @@
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="1.0.0" />
     <PackageVersion Include="TimeWarp.Builder" Version="1.0.0" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.15" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.15" />
     <!-- TimeWarp.Pele and TimeWarp.Taratibu are private, restored from the github-timewarp source (nuget.config). -->
     <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.1" />

@@ -173,3 +173,11 @@ jobs:
           name: Packages-${{ github.run_number }}
           path: artifacts/packages/*.nupkg
           if-no-files-found: error
+
+      - name: coverage
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: artifacts/coverage
+          if-no-files-found: warn

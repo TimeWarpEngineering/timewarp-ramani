@@ -55,8 +55,13 @@ public sealed class TestCommand : ICommand<Unit>
 
     private async Task<bool> TestAsync()
     {
-      CommandResult command = DotNet.Test()
-        .WithConfiguration("Release")
+      CommandResult command = Shell.Builder("dotnet")
+        .WithArguments(
+          "test",
+          "--configuration", "Release",
+          "--results-directory", "artifacts/coverage",
+          "--coverage",
+          "--coverage-output-format", "cobertura")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
         .Build();
