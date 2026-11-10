@@ -38,7 +38,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
   [Option("nuget-api-key", Description = "Short-lived nuget.org API key from nuget/login. Required in release mode.")]
   public string? NuGetApiKey { get; set; }
 
-  internal sealed partial class Handler : ICommandHandler<WorkflowCommand, Unit>
+  internal sealed partial class Handler : IRequestHandler<WorkflowCommand, Unit>
   {
     private readonly ITerminal Terminal;
     private readonly NuGetVersionService NuGetVersionService;
@@ -64,7 +64,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       PackableProjectService = packableProjectService;
     }
 
-    public async Task<Unit> Handle(WorkflowCommand command, CancellationToken ct)
+    public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
       Ct = ct;
       ApiKey = command.ApiKey;
@@ -170,7 +170,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       return true;
     }
 
-    private async Task<bool> RunStepAsync(string stepName, Task<Unit> step)
+    private async Task<bool> RunStepAsync(string stepName, ValueTask<Unit> step)
     {
       await step;
 

@@ -42,9 +42,13 @@ on:
         type: string
         default: ''
 
+defaults:
+  run:
+    shell: pwsh
+
 jobs:
   ci:
-    runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "twe-001"]') || 'ubuntu-latest' }}
+    runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
       id-token: write  # Required for NuGet Trusted Publishing (OIDC). The minted key pushes only the public packages.
@@ -54,39 +58,50 @@ jobs:
     steps:
       - name: Create job-local directories
         run: |
-          set -euo pipefail
-          {
-            echo "HOME=${RUNNER_TEMP}/home"
-            echo "NUGET_PACKAGES=${RUNNER_TEMP}/nuget/packages"
-            echo "NUGET_HTTP_CACHE_PATH=${RUNNER_TEMP}/nuget/http-cache"
-            echo "DOTNET_CLI_HOME=${RUNNER_TEMP}/dotnet-cli"
-            echo "GIT_CONFIG_GLOBAL=${RUNNER_TEMP}/gitconfig"
-            echo "XDG_CONFIG_HOME=${RUNNER_TEMP}/xdg/config"
-            echo "XDG_CACHE_HOME=${RUNNER_TEMP}/xdg/cache"
-            echo "XDG_DATA_HOME=${RUNNER_TEMP}/xdg/data"
-          } >> "$GITHUB_ENV"
-          mkdir -p \
-            "${RUNNER_TEMP}/home" \
-            "${RUNNER_TEMP}/nuget/packages" \
-            "${RUNNER_TEMP}/nuget/http-cache" \
-            "${RUNNER_TEMP}/dotnet-cli" \
-            "${RUNNER_TEMP}/xdg/config" \
-            "${RUNNER_TEMP}/xdg/cache" \
-            "${RUNNER_TEMP}/xdg/data"
-          : > "${RUNNER_TEMP}/gitconfig"
-          if [ ! -w /usr/share/dotnet ]; then
-            mkdir -p "${RUNNER_TOOL_CACHE}/dotnet"
-            echo "DOTNET_INSTALL_DIR=${RUNNER_TOOL_CACHE}/dotnet" >> "$GITHUB_ENV"
-          fi
+          $temp = $env:RUNNER_TEMP
+          $directories = @(
+            "$temp/home"
+            "$temp/nuget/packages"
+            "$temp/nuget/http-cache"
+            "$temp/dotnet-cli"
+            "$temp/xdg/config"
+            "$temp/xdg/cache"
+            "$temp/xdg/data"
+          )
+          foreach ($directory in $directories) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+          Set-Content -Path "$temp/gitconfig" -Value '' -NoNewline
+          @(
+            "HOME=$temp/home"
+            "NUGET_PACKAGES=$temp/nuget/packages"
+            "NUGET_HTTP_CACHE_PATH=$temp/nuget/http-cache"
+            "DOTNET_CLI_HOME=$temp/dotnet-cli"
+            "GIT_CONFIG_GLOBAL=$temp/gitconfig"
+            "XDG_CONFIG_HOME=$temp/xdg/config"
+            "XDG_CACHE_HOME=$temp/xdg/cache"
+            "XDG_DATA_HOME=$temp/xdg/data"
+          ) | Add-Content -Path $env:GITHUB_ENV
+          $shared = '/usr/share/dotnet'
+          $writable = $false
+          if (Test-Path -LiteralPath $shared -PathType Container) {
+            $probe = Join-Path $shared ".write-probe-$([guid]::NewGuid())"
+            try {
+              New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null
+              Remove-Item -LiteralPath $probe
+              $writable = $true
+            } catch {
+              $writable = $false
+            }
+          }
+          if (-not $writable) {
+            $dotnet = "$env:RUNNER_TOOL_CACHE/dotnet"
+            New-Item -ItemType Directory -Force -Path $dotnet | Out-Null
+            Add-Content -Path $env:GITHUB_ENV -Value "DOTNET_INSTALL_DIR=$dotnet"
+          }
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # Full history required for the release gate's tag/ancestor checks
 
-      - name: Prepare runner tools
-        run: bash .github/scripts/self-hosted-runner.sh prepare
-      - name: Check runner tools
-        run: bash .github/scripts/self-hosted-runner.sh verify
       # net10.0 targeting pack plus the SDK pinned in global.json. Keep the
       # exact RC band in lockstep with that pin. setup-dotnet v4 rewrites
       # rollForward latestFeature to the major.minor channel, so
@@ -135,15 +150,16 @@ jobs:
           # Every nested dotnet restore inherits this. Each package must grant this repo Actions read access.
           NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" == "release" ]; then
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key "${{ github.token }}" --nuget-api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
-          elif [ "${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}" == "true" ]; then
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key "${{ github.token }}" --nuget-api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
-          else
+          $isRelease = '${{ github.event_name }}' -eq 'release'
+          $isBreakGlass = '${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}' -eq 'true'
+          if ($isRelease -or $isBreakGlass) {
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key '${{ github.token }}' --nuget-api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}'
+          } else {
             # The Mermaid parse check fails instead of skipping without Node or its install.
-            export RAMANI_REQUIRE_MERMAID=1
+            $env:RAMANI_REQUIRE_MERMAID = '1'
             dotnet run --file tools/dev-cli/dev.cs -- workflow
-          fi
+          }
+          exit $LASTEXITCODE
 
       - name: Upload Artifacts
         # Release promotes the already-uploaded merge artifact. Break-glass release
@@ -157,11 +173,3 @@ jobs:
           name: Packages-${{ github.run_number }}
           path: artifacts/packages/*.nupkg
           if-no-files-found: error
-      - name: Clean runner state
-        if: ${{ !cancelled() }}
-        run: |
-          if [ -f .github/scripts/self-hosted-runner.sh ]; then
-            bash .github/scripts/self-hosted-runner.sh cleanup
-          else
-            echo "Cleanup script is not in the workspace. Skipped."
-          fi

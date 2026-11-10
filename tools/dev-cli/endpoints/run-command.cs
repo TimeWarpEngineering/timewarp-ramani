@@ -15,7 +15,7 @@ namespace DevCli.Commands;
 [NuruRoute("run", Description = "Run the Ramani Blazor demo app")]
 public sealed class RunCommand : ICommand<Unit>
 {
-  internal sealed class Handler : ICommandHandler<RunCommand, Unit>
+  internal sealed class Handler : IRequestHandler<RunCommand, Unit>
   {
     private readonly ITerminal Terminal;
 
@@ -24,7 +24,7 @@ public sealed class RunCommand : ICommand<Unit>
       Terminal = terminal;
     }
 
-    public async Task<Unit> Handle(RunCommand command, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(RunCommand command, CancellationToken cancellationToken)
     {
       string? root = Git.FindRoot();
       if (root is null)
