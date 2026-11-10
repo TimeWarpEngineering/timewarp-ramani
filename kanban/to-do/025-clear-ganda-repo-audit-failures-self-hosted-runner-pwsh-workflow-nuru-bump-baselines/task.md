@@ -17,9 +17,10 @@
 
 By hand:
 
+- Nuru 4.0.0-beta.12 pulls TimeWarp.Mediator 15, a breaking release: `ICommandHandler<,>` is gone and handlers return `ValueTask`. The six dev-cli handlers now implement `IRequestHandler<TCommand, Unit>` with `ValueTask<Unit> Handle`, `VerifySamplesCommand` returns `Unit.ValueTask`, and `WorkflowCommand.RunStepAsync` takes a `ValueTask<Unit>`. The first CI run on this branch caught it: the cached `bin/dev` binary had been built on beta.11, so the local build passed while the fresh `dotnet run --file tools/dev-cli/dev.cs` in CI failed.
 - "Run CI Pipeline" step converted from bash to pwsh. Release and break-glass branches collapsed into one condition; `RAMANI_REQUIRE_MERMAID` set via `$env:`; `exit $LASTEXITCODE` propagates the dev-cli result.
 
-Verification: `./bin/dev build` 0 errors, `./bin/dev test` all passed, `ganda repo audit` 44 passed, 1 warning (`ci-code-coverage`), 0 errors.
+Verification: fresh `dotnet run --file tools/dev-cli/dev.cs -- --help` compiles; `./bin/dev build` 0 errors, `./bin/dev test` all passed, `ganda repo audit` 44 passed, 1 warning (`ci-code-coverage`), 0 errors.
 
 Not done: `ci-code-coverage` (Warning). It needs `Microsoft.Testing.Extensions.CodeCoverage` in each test project, the `--coverage` flags through the Amuru `DotNet.Test()` builder in `tools/dev-cli/endpoints/test-command.cs`, and an upload step. Separate task.
 
