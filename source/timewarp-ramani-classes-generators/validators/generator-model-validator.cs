@@ -2,9 +2,9 @@
 // The generator's copy of DefinitionValidator, so a broken chain is not emitted.
 #endregion
 #region Design
-// The generator cannot reference TimeWarp.Ramani.Classes (it targets netstandard2.0 and is loaded into
-// the compiler). The rule ids match DefinitionValidator. CSharpNames is the same source file, compiled
-// into this assembly, so a name the runtime rejects is CM007 here and emission stops.
+// The generator cannot reference TimeWarp.Ramani.Classes (it is loaded into the compiler). The rule
+// ids match DefinitionValidator. CSharpNames is the same source file, compiled into this assembly, so
+// a name the runtime rejects is CM007 here and emission stops.
 // CM002 checks the part-to-whole upper bound and the stricter one-composition rule.
 // CM003 reports each cycle once. CM006 is a class with more than one general.
 // CM007 also rejects a specific class that reuses an attribute or role name its general declares, so

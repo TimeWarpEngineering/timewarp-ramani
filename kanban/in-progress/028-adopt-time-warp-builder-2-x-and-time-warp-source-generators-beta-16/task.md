@@ -32,6 +32,10 @@ Acceptance:
   `-taratibu`) target `net11.0` only. `samples/ramani-aot-host` moves from `net10.0` to `net11.0`, since it references them.
 - `TimeWarp.Builder` is at 2.1.0-beta.1. The task 030 `package-pin-currency.hold` for it is gone. No task 023 holds remain.
 - CI no longer installs the 10.0.x runtime that only the net10.0 legs needed.
+- Added 2026-11-16 (Steve): both generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`)
+  target `net11.0`, not `netstandard2.0`. Visual Studio loading is not a goal. The `IsExternalInit` polyfills go away,
+  and the two library csproj files pack the generator DLL from the `net11.0` output path. The packages still carry
+  `analyzers/dotnet/cs/*.Generators.dll`.
 - `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass.
 
 ## Steps
@@ -47,7 +51,7 @@ Acceptance:
 - [x] `package-pin-currency.hold` entries from task 023 removed
 - [x] `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass
 
-- [ ] Generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`) target `net11.0`, not `netstandard2.0`
+- [x] Generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`) target `net11.0`, not `netstandard2.0`
 
 ## Session
 
@@ -58,6 +62,10 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:48:11Z
 - Review oracle: grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83` (grok, model grok-4.7), 2026-11-16, effort 1, roster general, max-turns 80. Disposition clean. No product findings.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0c0-e221-7bd0-a055-967e9ffb7f83, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-15T19:52:03Z
+
+- Implement oracle (claude-opus-5-5, ganda task work), 2026-11-16, second pass: merged origin/master. Moved both
+  generator projects to net11.0, deleted the two `IsExternalInit` polyfills, and pointed the pack `None` items at
+  `bin/$(Configuration)/net11.0/`. RS1041 now warns on both generators. It is left visible and not suppressed (see Results).
 
 ## Review
 
@@ -91,6 +99,18 @@ Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pi
 - **`TimeWarp.SourceGenerators`** was already at 1.0.0-beta.16, the latest (task 030). No change.
 - **CI.** `.github/workflows/workflow.yml` Setup .NET now installs only `11.0.x`. The `10.0.x` runtime was only for the
   net10.0 legs.
+- **Generators on net11.0 (second pass, Steve 2026-11-16).** `timewarp-ramani-generators` and
+  `timewarp-ramani-classes-generators` went from `netstandard2.0` to `net11.0`. The `polyfills/is-external-init.cs`
+  files are gone, since net11.0 ships `IsExternalInit`. `timewarp-ramani.csproj` and `timewarp-ramani-classes.csproj`
+  now pack the generator DLL from `bin/$(Configuration)/net11.0/`. The generator csproj comment and the
+  `generator-model-validator.cs` Design note no longer say netstandard2.0.
+  - **RS1041** ("compiler extension should not be implemented in an assembly with target framework '.NET 11.0'") now
+    warns once per generator. That is the cost of the decision Steve made: the .NET 11 SDK compiler (net11.0 host) loads
+    them, and VS/.NET Framework hosts are not a goal. The warning is left visible. The repo bans a
+    `NoWarn`/`.editorconfig` downgrade without owner sign-off (Nuru's analyzer project carries `NoWarn RS1041` for the
+    same reason). If Steve wants it silenced, he can add a `NoWarn` with a reason in a follow-up.
+  - The generators still run: CM004 still fires from `abstract-leaf.cs`, the 759 tests (generator snapshot and
+    conformance tests among them) pass, and `verify-samples` passes.
 - `ganda nuget outdated`: 0 outdated (before: Roslyn 4.14.0 → 5.12.0).
 - Release note: dropping a TFM breaks consumers. The packages stay at `1.0.0-beta.24` here, and the next release bump
   should say that Ramani is now net11.0 only. `./bin/dev pack` produces `lib/net11.0` only, and the nuspec depends on
@@ -100,10 +120,10 @@ Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pi
 
 | Gate | Command | Result |
 |---|---|---|
-| Build | `./bin/dev build` | Build succeeded, 0 errors. 1 warning: CM004 from the intentional `abstract-leaf.cs` conformance fixture. |
+| Build | `./bin/dev build` | Build succeeded, 0 errors. 3 warnings: CM004 from the intentional `abstract-leaf.cs` conformance fixture, and RS1041 on each generator (net11.0 target, see above). |
 | Test | `./bin/dev test` | Passed: total 759, failed 0, succeeded 759, skipped 0 |
 | Audit | `ganda repo audit` | Exit 0, "Repository passes". 44 pass, 1 skip. `package-pin-currency` passes with no holds. One advisory warning: `vscode-window-icon` (`.vscode/settings.json` is gitignored and per-machine, as task 030 also noted). |
-| Extra | `./bin/dev verify-samples`, `./bin/dev pack` | Samples verified. Packages have `lib/net11.0` only. |
+| Extra | `./bin/dev verify-samples`, `./bin/dev pack` | Samples verified. Packages have `lib/net11.0` only. `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` still carry `analyzers/dotnet/cs/*.Generators.dll`. |
 
 ### How to validate
 
@@ -120,10 +140,11 @@ ganda repo audit
 
 **Expect**
 
-- Every library and sample targets `net11.0` (the generators target `netstandard2.0`). No `net10.0` anywhere outside `kanban/`.
+- Every library, generator, and sample targets `net11.0`. No `net10.0` or `netstandard2.0` anywhere outside `kanban/`.
 - Pins: CSharp 5.12.0, SourceGenerators 1.0.0-beta.16, Builder 2.1.0-beta.1. No `VersionOverride`, no
   `package-pin-currency.hold`.
-- Build: 0 errors. Tests: 759 passed. Audit: exit 0, `package-pin-currency` PASS.
+- Build: 0 errors (warnings: CM004 fixture and RS1041 on both generators). Tests: 759 passed.
+- `./bin/dev pack`: `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` packages contain `analyzers/dotnet/cs/*.Generators.dll`. Audit: exit 0, `package-pin-currency` PASS.
 
 ### Review
 
