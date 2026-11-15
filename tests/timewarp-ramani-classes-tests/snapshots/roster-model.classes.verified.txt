@@ -1,0 +1,39 @@
+direction LR
+title roster
+class Position "Position"
+  «enumeration»
+  attribute Keeper
+  attribute Striker
+class Colour "Colour"
+  attribute Hex : string [1]
+class Team "Team"
+  attribute Name : string [1]
+  attribute Tags : string [0..*]
+  attribute Motto : string [0..1]
+  attribute Colours : Colour [0..*]
+  attribute Members : Member [0..*]
+  attribute Kit : Kit [0..1]
+  attribute Captain : Captain [0..1]
+class Member "Member"
+  attribute Name : string [1]
+  attribute Position : Position [0..1]
+  attribute Team : Team [0..1]
+class Kit "Kit"
+  attribute Number : int [1]
+  attribute Team : Team [1]
+class Captain "Captain"
+  attribute Name : string [1]
+  attribute Team : Team [0..1]
+  attribute Badge : Badge [1]
+class Badge "Badge"
+  attribute Code : string [1]
+  attribute Holder : Captain [1]
+class Folder "Folder"
+  attribute Title : string [1]
+  attribute Children : Folder [0..*]
+  attribute Parent : Folder [0..1]
+Team composition-- Member : "Team 0..1" "Members 0..*"
+Team composition-- Kit : "Team 1" "Kit 0..1"
+Folder composition-- Folder : "Parent 0..1" "Children 0..*"
+Team -- Captain : "Team 0..1" "Captain 0..1"
+Captain -- Badge : "Holder 1" "Badge 1"

@@ -2,8 +2,9 @@
 // The public entry point for object diagrams: a built object model in, a Pele drawing out.
 #endregion
 #region Design
-// Matches RamaniClassDiagram: map to Pele statements, load a StateDb, call PeleRenderer.RenderState,
-// with the font pinned to RamaniClassDiagram.FontFamily so both diagram kinds measure the same.
+// Map to Pele state statements, load a StateDb, call PeleRenderer.RenderState, with the font pinned to
+// RamaniClassDiagram.FontFamily so both diagram kinds measure the same. The class diagram moved to
+// RenderClass in task 023. This one stays on the state renderer.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;

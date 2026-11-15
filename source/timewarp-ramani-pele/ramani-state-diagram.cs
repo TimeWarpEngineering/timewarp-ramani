@@ -97,6 +97,7 @@ public static class RamaniStateDiagram
       Config = options.Config,
       FontFamily = FontFamily,
       FontFamilyMono = options.FontFamilyMono,
+      Monospace = options.Monospace,
       IdPrefix = options.IdPrefix,
       Responsive = options.Responsive,
       LinkSchemes = options.LinkSchemes,

@@ -1,5 +1,6 @@
 #region Purpose
 // The class diagram draws an operations compartment, and a constrained operation carries a marker.
+// Since task 023 the lines are ClassDb members drawn by PeleRenderer.RenderClass.
 #endregion
 #region Design
 // The ledger's Post() is constrained and guarded. The valve model is built from a variable rather than
@@ -8,7 +9,7 @@
 #endregion
 
 using TimeWarp.Pele;
-using TimeWarp.Pele.Diagrams.State;
+using TimeWarp.Pele.Diagrams.Class;
 using TimeWarp.Ramani.Classes.Examples;
 using TimeWarp.Ramani.Classes.Pele;
 
@@ -23,10 +24,10 @@ public class OperationsCompartment_Given_
   public static async Task Ledger_Should_DrawPostWithItsConditions()
   {
     RenderResult result = RamaniClassDiagram.Render(LedgerModel.Definition());
-    StateDb db = RamaniClassDiagram.ToStateDb(LedgerModel.Definition());
+    ClassDb db = RamaniClassDiagram.ToClassDb(LedgerModel.Definition());
 
-    Lines(db, "JournalEntry").ShouldContain("Post() &#58; JournalEntry [1] {pre, post, guarded}");
-    result.Svg.ShouldContain("Post()");
+    Lines(db.Classes["JournalEntry"].Methods).ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
+    result.Svg.ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
     result.Svg.ShouldContain("pre Post.Balanced");
     result.Svg.ShouldContain("pre Post.PeriodOpen");
     result.Svg.ShouldContain("post Post.BalancesMoved");
@@ -36,14 +37,14 @@ public class OperationsCompartment_Given_
 
   public static async Task Operations_Should_FollowTheAttributesAndRoles()
   {
-    StateDb db = RamaniClassDiagram.ToStateDb(ValveModel(), new ClassDiagramOptions { ShowTitle = false });
+    ClassDb db = RamaniClassDiagram.ToClassDb(ValveModel(), new ClassDiagramOptions { ShowTitle = false });
+    ClassNode valve = db.Classes["Valve"];
 
-    string[] lines = Lines(db, "Valve");
-    lines.ShouldBe
+    Lines(valve.Members).ShouldBe(["Open : bool [1]"]);
+    Lines(valve.Methods).ShouldBe
     (
       [
-        "Open &#58; bool [1]",
-        "Turn(by &#58; int [1], tags &#58; string [0..&#42;]) &#58; bool [1] {pre}",
+        "Turn(by : int [1], tags : string [0..*]) : bool [1] {pre}",
         "Close()",
         "pre Turn.Shut",
       ]
@@ -51,8 +52,8 @@ public class OperationsCompartment_Given_
     await Task.CompletedTask;
   }
 
-  private static string[] Lines(StateDb db, string id) =>
-    [.. db.States[id].Descriptions.ShouldNotBeNull().Skip(1)];
+  private static string[] Lines(List<ClassMember> members) =>
+    [.. members.Select(static member => member.GetDisplayDetails().DisplayText)];
 
   private static ClassModelDefinition ValveModel()
   {

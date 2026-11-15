@@ -1,138 +1,160 @@
 #region Purpose
-// Maps a built class model to Pele state-diagram statements that read as a UML class diagram.
+// Fills a Pele ClassDb from a built class model, so PeleRenderer.RenderClass draws a UML class diagram.
 #endregion
 #region Design
-// Pele 1.0.0-beta.1 draws state diagrams, and RenderResult can only be built by PeleRenderer.RenderState.
-// A class is a state whose compartment lists the stereotype, attributes, roles, operations, invariant
-// names and operation condition names. An operation with a precondition or postcondition carries a
-// {pre, post} marker, plus guarded when the generated method checks them (task 004).
-// An edge label carries the UML kind (association, aggregation, composition, generalization), both roles
-// and both multiplicities. The role text is the navigation on the owning type; the drawing puts that
-// text on the edge because Pele has no separate end labels. Generalization points from the specific
-// to the general.
-// Ids come from PeleIds and the statement helpers from PeleStatements, shared with ObjectDiagramWriter.
+// Task 023 moved this writer from state statements to Pele 1.0.0-beta.2's class-diagram model.
+// - Ids are the model names. The class model builder only takes C# identifiers, so no name carries the `~`
+//   that ClassDb reads as a generic type, and none needs the suffixing PeleIds does for the state parser.
+// - A class label goes through Pele's label layout (markdown), so it is escaped with PeleStatements.Text.
+//   Member lines are not: Pele decodes entities and escapes the text itself.
+// - Every compartment line is a ClassMember whose Id is the whole line and whose MemberType is attribute.
+//   Pele then draws the line as written. Parsing `Post(...) : T [1] {pre}` as a method would print the
+//   return type after a second colon, and a leading `-` or a trailing `*` would turn into visibility or
+//   an abstract classifier.
+// - Attributes compartment: attributes, then the roles the class navigates (`role : Type [m]`).
+//   Operations compartment: operations, invariant names, then operation condition names. An operation with
+//   a precondition or postcondition carries a {pre, post} marker, plus guarded when the generated method
+//   checks them (task 004).
+// - An enumeration is a class annotated «enumeration» whose attributes are its literals. An abstract class
+//   is annotated «abstract».
+// - An association is one relation from End1's type to End2's type. Each end is labeled with the role and
+//   multiplicity that navigate to it: End2's role sits at End1's type and End1's role at End2's type. A
+//   composition or aggregation puts the filled or hollow diamond at End1, the whole. A generalization is a
+//   relation from the specific class with the hollow triangle at the general class.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
 
-using static TimeWarp.Ramani.Classes.Pele.PeleStatements;
-
 internal sealed class ClassDiagramWriter
 {
   private readonly ClassModelDefinition Definition;
-  private readonly PeleIds Ids = new();
 
   public ClassDiagramWriter(ClassModelDefinition definition)
   {
     Definition = definition;
-    foreach (ModelEnumeration enumeration in definition.Enumerations)
-    {
-      Ids.Assign(enumeration.Name);
-    }
-
-    foreach (ModelClass modelClass in definition.Classes)
-    {
-      Ids.Assign(modelClass.Name);
-    }
   }
 
-  public List<Stmt> Write(ClassDiagramOptions options)
+  public ClassDb Write(ClassDiagramOptions options)
   {
-    List<Stmt> doc = [];
+    ClassDb db = new();
     if (options.Direction.Length > 0)
     {
-      doc.Add(new DirectionStmt(options.Direction));
+      db.SetDirection(options.Direction);
     }
 
     foreach (ModelEnumeration enumeration in Definition.Enumerations)
     {
-      string id = Ids[enumeration.Name];
-      doc.Add(Declared(id, enumeration.Name));
-      doc.Add(Line(id, Text("«enumeration»")));
+      ClassNode node = Declare(db, enumeration.Name);
+      node.Annotations.Add("enumeration");
       foreach (string literal in enumeration.Literals)
       {
-        doc.Add(Line(id, Text(literal)));
+        node.Members.Add(Line(literal));
       }
     }
 
     foreach (ModelClass modelClass in Definition.Classes)
     {
-      string id = Ids[modelClass.Name];
-      doc.Add(Declared(id, modelClass.Name));
+      ClassNode node = Declare(db, modelClass.Name);
       if (modelClass.IsAbstract)
       {
-        doc.Add(Line(id, Text("«abstract»")));
+        node.Annotations.Add("abstract");
       }
 
       foreach (ModelAttribute attribute in modelClass.Attributes)
       {
-        doc.Add(Line(id, Text(attribute.Name + " : " + attribute.TypeName + " [" + attribute.Multiplicity + "]")));
+        node.Members.Add(Line(attribute.Name + " : " + attribute.TypeName + " [" + attribute.Multiplicity + "]"));
       }
 
       foreach (Association association in Definition.Associations)
       {
         if (association.End1.TypeName == modelClass.Name)
         {
-          doc.Add(Line(id, Text(association.End1.Role + " : " + association.End2.TypeName + " [" + association.End1.Multiplicity + "]")));
+          node.Members.Add(Line(association.End1.Role + " : " + association.End2.TypeName + " [" + association.End1.Multiplicity + "]"));
         }
 
         if (association.End2.TypeName == modelClass.Name)
         {
-          doc.Add(Line(id, Text(association.End2.Role + " : " + association.End1.TypeName + " [" + association.End2.Multiplicity + "]")));
+          node.Members.Add(Line(association.End2.Role + " : " + association.End1.TypeName + " [" + association.End2.Multiplicity + "]"));
         }
       }
 
       foreach (ModelOperation operation in modelClass.Operations)
       {
-        doc.Add(Line(id, Text(Signature(operation))));
+        node.Methods.Add(Line(Signature(operation)));
       }
 
       foreach (ClassInvariant invariant in modelClass.Invariants)
       {
-        doc.Add(Line(id, Text("inv " + invariant.Name)));
+        node.Methods.Add(Line("inv " + invariant.Name));
       }
 
       foreach (ModelOperation operation in modelClass.Operations)
       {
         foreach (OperationCondition condition in operation.Preconditions)
         {
-          doc.Add(Line(id, Text("pre " + operation.Name + "." + condition.Name)));
+          node.Methods.Add(Line("pre " + operation.Name + "." + condition.Name));
         }
 
         foreach (OperationCondition condition in operation.Postconditions)
         {
-          doc.Add(Line(id, Text("post " + operation.Name + "." + condition.Name)));
+          node.Methods.Add(Line("post " + operation.Name + "." + condition.Name));
         }
       }
     }
 
     foreach (Generalization generalization in Definition.Generalizations)
     {
-      if (Ids.Contains(generalization.Specific) && Ids.Contains(generalization.General))
+      if (db.Classes.ContainsKey(generalization.Specific) && db.Classes.ContainsKey(generalization.General))
       {
-        doc.Add(Relation(Ids[generalization.Specific], Ids[generalization.General], Text("«generalization»")));
+        db.AddRelation
+        (
+          new ClassRelation
+          {
+            Id1 = generalization.Specific,
+            Id2 = generalization.General,
+            Relation = new ClassRelationEnds
+            {
+              Type1 = RelationEnd.None,
+              Type2 = new RelationEnd(ClassDb.RelationExtension),
+              LineType = ClassDb.LineSolid,
+            },
+          }
+        );
       }
     }
 
     foreach (Association association in Definition.Associations)
     {
-      if (!Ids.Contains(association.End1.TypeName) || !Ids.Contains(association.End2.TypeName))
+      if (!db.Classes.ContainsKey(association.End1.TypeName) || !db.Classes.ContainsKey(association.End2.TypeName))
       {
         continue;
       }
 
-      string kind = association.Kind switch
+      RelationEnd whole = association.Kind switch
       {
-        AggregationKind.Composite => "composition",
-        AggregationKind.Shared => "aggregation",
-        _ => "association",
+        AggregationKind.Composite => new RelationEnd(ClassDb.RelationComposition),
+        AggregationKind.Shared => new RelationEnd(ClassDb.RelationAggregation),
+        _ => RelationEnd.None,
       };
-      string label = "«" + kind + "» " + association.End1.Role + " " + association.End1.Multiplicity
-        + " — " + association.End2.Role + " " + association.End2.Multiplicity;
-      doc.Add(Relation(Ids[association.End1.TypeName], Ids[association.End2.TypeName], Text(label)));
+      db.AddRelation
+      (
+        new ClassRelation
+        {
+          Id1 = association.End1.TypeName,
+          Id2 = association.End2.TypeName,
+          RelationTitle1 = association.End2.Role + " " + association.End2.Multiplicity,
+          RelationTitle2 = association.End1.Role + " " + association.End1.Multiplicity,
+          Relation = new ClassRelationEnds
+          {
+            Type1 = whole,
+            Type2 = RelationEnd.None,
+            LineType = ClassDb.LineSolid,
+          },
+        }
+      );
     }
 
-    return doc;
+    return db;
   }
 
   /// <summary>
@@ -174,4 +196,14 @@ internal sealed class ClassDiagramWriter
 
     return text.ToString();
   }
+
+  private static ClassNode Declare(ClassDb db, string name)
+  {
+    db.AddClass(name);
+    db.SetClassLabel(name, PeleStatements.Text(name));
+    return db.Classes[name];
+  }
+
+  /// <summary>A compartment line drawn exactly as <paramref name="text"/> reads.</summary>
+  private static ClassMember Line(string text) => new("", "attribute") { Id = text };
 }

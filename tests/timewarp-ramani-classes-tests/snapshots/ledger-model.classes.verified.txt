@@ -1,0 +1,59 @@
+direction LR
+title ledger
+class EntrySide "EntrySide"
+  «enumeration»
+  attribute Debit
+  attribute Credit
+class NormalBalance "NormalBalance"
+  «enumeration»
+  attribute Debit
+  attribute Credit
+class EntryStatus "EntryStatus"
+  «enumeration»
+  attribute Draft
+  attribute Posted
+class Account "Account"
+  «abstract»
+  attribute Code : string [1]
+  attribute Name : string [1]
+  attribute NormalBalance : NormalBalance [1]
+  attribute Balance : decimal [1]
+  attribute Chart : ChartOfAccounts [1]
+  attribute Postings : JournalLine [0..*]
+class AssetAccount "AssetAccount"
+class LiabilityAccount "LiabilityAccount"
+class ChartOfAccounts "ChartOfAccounts"
+  attribute Name : string [1]
+  attribute Accounts : Account [1..*]
+class AccountingPeriod "AccountingPeriod"
+  attribute Name : string [1]
+  attribute IsOpen : bool [1]
+  attribute Entries : JournalEntry [0..*]
+class Money "Money"
+  attribute Amount : decimal [1]
+  attribute Currency : string [1]
+class JournalLine "JournalLine"
+  attribute Amount : Money [1]
+  attribute FxRate : decimal [1]
+  attribute Side : EntrySide [1]
+  attribute Entry : JournalEntry [1]
+  attribute Account : Account [1]
+class JournalEntry "JournalEntry"
+  attribute OccurredOn : DateOnly [1]
+  attribute Description : string [1]
+  attribute Status : EntryStatus [1]
+  attribute Lines : JournalLine [1..*]
+  attribute Period : AccountingPeriod [1]
+  operation Post() : JournalEntry [1] {pre, post, guarded}
+  operation inv DebitsEqualCredits
+  operation pre Post.Balanced
+  operation pre Post.PeriodOpen
+  operation pre Post.Draft
+  operation post Post.BalancesMoved
+  operation post Post.Immutable
+AssetAccount --extension Account
+LiabilityAccount --extension Account
+JournalEntry composition-- JournalLine : "Entry 1" "Lines 1..*"
+ChartOfAccounts aggregation-- Account : "Chart 1" "Accounts 1..*"
+JournalLine -- Account : "Postings 0..*" "Account 1"
+JournalEntry -- AccountingPeriod : "Entries 0..*" "Period 1"

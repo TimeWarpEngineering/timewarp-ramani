@@ -425,3 +425,9 @@ dotnet_diagnostic.TWA002.severity = silent
 
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none
+
+[ganda.audit]
+# Task 023: ganda repo audit --fix bumped these two pins and the build broke. TimeWarp.Builder 2.x
+# targets only net11.0 (NU1202 on the net10.0 leg). TimeWarp.SourceGenerators beta.16 needs
+# Microsoft.CodeAnalysis.CSharp 5.12 against the 4.14 pin (NU1605). Task 028 adopts both and removes these holds.
+package-pin-currency.hold = TimeWarp.Builder=1.0.0 | 2.x targets only net11.0 and Ramani also targets net10.0 | timewarp-ramani 028, TimeWarp.SourceGenerators=1.0.0-beta.11 | beta.16 needs Roslyn 5.12 and the repo pins 4.14 | timewarp-ramani 028

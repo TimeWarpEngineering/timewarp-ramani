@@ -1,9 +1,9 @@
 #region Purpose
-// Builds the Pele state statements the class and object diagrams are drawn from, and escapes label text.
+// Builds the Pele state statements the object diagram is drawn from, and escapes label text for both diagrams.
 #endregion
 #region Design
 // Moved out of ClassDiagramWriter by task 003 so both writers declare boxes, compartment lines and
-// edges the same way.
+// edges the same way. Since task 023 the class diagram fills a ClassDb and uses only Text, for class labels.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
