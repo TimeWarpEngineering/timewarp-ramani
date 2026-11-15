@@ -6,11 +6,15 @@
 **Plan / brief:** task.md Description, Steps, and `## Goal (implementer restatement)` — retire the .NET 11 RC pin and move the Blazor library and demo to net11.0 with ASP.NET Core Components 11.0.0.
 **Effort:** 1 (general only)
 **Reviewer roster:** general
-**Session IDs:** review general grok `01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce` (2026-11-16). Implement oracle session not reported.
+**Session IDs:** review round 1 general grok `01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce` (2026-11-16). Review round 2 general grok `01a1e0aa-724e-7b72-a361-ca189c231201` (2026-11-16). Implement oracle session not reported.
+
+## Round 2 scope
+
+Delta since round-1 base `a7163f37`: `readme.md` publish path (`net10.0` to `net11.0`) plus the kitchen fix record. Effort 1, roster general, turn cap 80. Prior rounds stay immutable.
 
 ## Budget (by-diff)
 
-- Lines changed: 104
+- Lines changed: 92
 - Effort: 1
 - TCB hits: none
 - Roster axes: general

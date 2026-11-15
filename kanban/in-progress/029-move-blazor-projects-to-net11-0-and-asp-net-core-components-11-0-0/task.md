@@ -54,6 +54,7 @@ Acceptance:
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce, max-turns 80, artifacts general.md, merged.md — 2026-11-15T19:21:52Z
 - Fix pass for review round 2 (2026-11-16): fixed M1. The readme publish path now says `net11.0`.
 - Commit dd2e989: post-commit `ganda repo attest` again failed with "Text file busy" on `bin/dev`. This kitchen-note commit re-runs the hook to attest HEAD.
+- Review round 2: general (grok, effort 1, turn cap 80), session `01a1e0aa-724e-7b72-a361-ca189c231201` (2026-11-16). M1 verified fixed. No new findings. Disposition clean. See `review/round-2/merged.md` and `review/disposition.md`.
 
 ## Results
 
@@ -92,6 +93,13 @@ Acceptance:
 | Test | `./bin/dev test` | Pass. 759 passed, 0 failed, 0 skipped. |
 | Audit | `ganda repo audit` | Pass. 45 passed, 0 failed, 1 skipped. |
 
+### Review disposition
+
+- Rounds: 2. Roster: general only, effort 1 (turn cap 80).
+- Counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0.
+- Disposition: clean. No wontfix and no escalation. The implementer restatement matches the original steps, including the choice to drop the Blazor library's `net10.0` target. No misread.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke:
@@ -110,8 +118,8 @@ the TaskPhaseMachine diagram.
 
 ## Review
 
-- Round 1: Blocked — open M1
-
+- Round 1: one bug, M1 (readme publish path still said `net10.0`).
+- Round 2: Done
 ## Notes
 
 Sibling task 030 covers the remaining non-framework bumps (CodeAnalysis.Analyzers, TimeWarp.SourceGenerators, TimeWarp.Builder) and documents why `Microsoft.CodeAnalysis.CSharp` stays pinned.
