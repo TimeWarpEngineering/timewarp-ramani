@@ -23,6 +23,7 @@ public class TaskPhaseTrace_Given_
   {
     TaskPhaseMachine machine = new();
     TaskContext context = new();
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
     machine.State.ShouldBe(TaskPhase.Backlog);
     return (machine, context);
@@ -33,6 +34,7 @@ public class TaskPhaseTrace_Given_
     TaskPhaseMachine machine = new();
     TaskContext context = new();
     machine.Restore(phase, context);
+    TraceCoverageScope.Track(machine);
     machine.State.ShouldBe(phase);
     return (machine, context);
   }

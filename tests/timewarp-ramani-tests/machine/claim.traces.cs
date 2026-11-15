@@ -32,6 +32,7 @@ public class ClaimTrace_Given_
   {
     ClaimMachine machine = new();
     ClaimContext context = new();
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
     machine.State.ShouldBe(ClaimState.Free);
     return (machine, context);
@@ -42,6 +43,7 @@ public class ClaimTrace_Given_
     ClaimMachine machine = new();
     ClaimContext context = new() { Record = new ClaimRecord(holder, "wt-original", "task/original", AcquiredAt: 1), Clock = 1 };
     machine.Restore(ClaimState.Claimed, context);
+    TraceCoverageScope.Track(machine);
     return (machine, context);
   }
 

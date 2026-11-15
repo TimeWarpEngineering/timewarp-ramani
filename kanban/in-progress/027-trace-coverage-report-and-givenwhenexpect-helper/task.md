@@ -12,17 +12,104 @@ Add a trace coverage (conformance) report to Ramani, inspired by Specter's given
 - Thin given/when/expect helper over existing trace files ONLY where it measurably shortens them.
 - Add one sentence to test docs: checks cover declared traces, not every possible history.
 
+## Goal (implementer restatement)
+
+Give Ramani a way to say which parts of a machine's declaration the trace tests actually exercise.
+A `TraceCoverage` collector watches the steps of machines run by traces, explains each step against
+the built `StateMachineDefinition` (which declared transition or refusal produced it), and reports:
+
+- declared transitions no observed step took;
+- declared refusals (`.Refuse<T>`, state `RefuseOthers`, machine-wide `RefuseOthers`) no observed step used;
+- observed steps that no declaration explains (ignored signals, or a taken/refused step the model cannot account for).
+
+Acceptance:
+
+1. The report exists in `TimeWarp.Ramani` with tests of its own.
+2. It runs over the example machines' trace files (TaskPhase, HumanMerge, ReviewLoop, Claim, OracleRun,
+   StackedTaskSet, TaskStores, TaskTransition, WorktreeGc); each machine's gaps are pinned in a test and
+   recorded under Results. If no example has a gap, the failure assumption is false: keep only the helper decision.
+3. A given/when/expect helper is added only where it measurably shortens trace files; otherwise the
+   decision and the measurement are written down.
+4. The test docs say, in one sentence, that the checks cover the declared traces, not every possible history.
+
 ## Checklist
 
-- [ ] Coverage report implemented
-- [ ] Run over example machines, findings noted
-- [ ] Helper added only where it removes boilerplate (or noted as not needed)
-- [ ] Verification-limits sentence in test docs
+- [x] Coverage report implemented
+- [x] Run over example machines, findings noted
+- [x] Helper added only where it removes boilerplate (or noted as not needed)
+- [x] Verification-limits sentence in test docs
 
 ## Session
 
 - Created: 3731983 (2026-11-12)
+- 2026-11-16 implementer (claude, ganda task work): implemented `TraceCoverage` in `TimeWarp.Ramani`, ran it over all nine example trace files, pinned each report, wrote `documentation/trace-coverage.md`.
 
 ## Notes
 
 - Do not adopt Specter itself (runtime, editor, JSON export, persistence all KILLed).
+
+## Results
+
+### What changed
+
+- `source/timewarp-ramani/trace-coverage*.cs`, `trace-coverage-report.cs`, `trace-coverage-step.cs`,
+  `declared-refusal.cs`: new public `TraceCoverage` collector and `TraceCoverageReport`.
+  `new TraceCoverage(definition[, submachines])`, `Observe(machine)` (chains the existing
+  `StepObserver`; attach before `Start` or after `Restore`), `Record(before, step)` for journal readers,
+  `Report()`, `Describe(transition)`.
+- A generated machine reports (signal, outcome, configuration after), not the fired transition, so the
+  collector **infers** the transition by searching the definition from the before-configuration to the
+  after-configuration (completions, choice/junction, history slots, composite entry, invariant-violation
+  handlers before or after the signal, doActivity completion/fault, submachine exit points). No generator
+  change. Guards are not evaluated, so the report separates *not exercised* from *not proven* and lists
+  *ambiguous* steps instead of guessing.
+- Report lists: unexercised transitions, unproven transitions, unexercised refusals
+  (`.Refuse<T>`, state `RefuseOthers`, machine-wide `RefuseOthers`), unmatched steps (ignored signals, or
+  steps no declaration explains), ambiguous steps.
+- Tests: `tests/timewarp-ramani-tests/coverage/trace-coverage.cs` (7 unit tests),
+  `coverage/example-trace-coverage.cs` (9 pinned per-machine reports), `coverage/trace-coverage-scope.cs`
+  (runs a trace class's tests under an ambient collector). The nine `machine/*.traces.cs` files gained one
+  `TraceCoverageScope.Track(machine)` line at each machine creation/restore (no-op outside a coverage run).
+- Docs: `documentation/trace-coverage.md` (usage, report, inference limits) linked from `readme.md`. It
+  carries the verification-limits sentence: "These checks cover the declared traces, not every possible
+  history" (also in the example coverage test's Purpose).
+
+### Findings over the example machines (failure assumption confirmed: every machine has gaps)
+
+| Machine | Not exercised | Not proven | Unmatched (ignored) | Ambiguous |
+|---------|---------------|------------|---------------------|-----------|
+| TaskPhase | 6 (Backlog/ToDo/Claimed/Done `--Archive-->`, `Claimed --MoveBacklog-->`, `Done --MoveInProgress-->`) | 0 | 5 (deliberate discard traces) | 0 |
+| HumanMerge | 1 (`Refused --WalkReachedGate [guard]--> AwaitingHumanMerge`: no trace re-reaches the gate after a refusal) | 0 | 3 (deliberate) | 0 |
+| ReviewLoop | 1 (`Reviewing.H* --> Classify`: every Resume has a remembered history, the default never runs) | 0 | 0 | 0 |
+| Claim | 2 (`Free --Claim-->`, `Reserved --Steal-->`) | 7 (guarded internal rows on Claim/Steal/UpdateLocation) | 0 | 3 |
+| OracleRun | 1 (`ParkedBlocked --StopRequested--> Stopped`) | 0 | 2 (Heartbeat/LivenessReport after Done) | 0 |
+| StackedTaskSet | 2 (`via exit parked [guard]--> Walking`, `via exit blocked [else]--> Summarizing`) | 2 (`via exit failed` FailFast vs else, both end in Stopped) | 1 (deliberate) | 1 |
+| TaskStores | 21 (most guarded `KanbanPathAdded`/`KanbanMoved`/`KanbanPathRemoved` targets, most `WorktreeRemoved`/`PrOpened` rows of the worktree region) | 0 | 1 (`KanbanPathAdded` of a folder already held) | 0 |
+| TaskTransition | 16 (traces restore mid-machine; the Backlog/ToDo/Claimed moves and most Done rows never run here) | 0 | 5 (deliberate refusals by discard) | 0 |
+| WorktreeGc | 0 | 3 (`Releasing` path-present vs else completions: both reach Collected) | 2 (deliberate) | 0 |
+
+Gaps were spot-checked against the trace files (e.g. no Claim trace sends `Claim` from Free; ReviewLoop's
+T2 resumes into the remembered `Classify`). Not covered: `TaskWorkMachine` on its own (it only runs as
+StackedTaskSet's submachine; its definition is used to disambiguate the host's exits) and the Taratibu
+journal traces. Closing the gaps (new traces) is follow-up work, not part of this task.
+
+### Helper decision: not needed
+
+Measured over the nine trace files (2,290 lines, 100 tests): six already define a 4–7 line local
+`Step(machine, signal, expected…)` that does when+expect in one call (115 one-line call sites); the other
+three (HumanMerge, OracleRun, WorktreeGc) assert journals, logs, deferred queues, observers or async pump
+steps between sends, which a given/when/expect wrapper would not remove. A shared helper would replace at
+most ~30 lines of local helpers (~1.3%) and leave every call site the same length, so none was added.
+
+### How to validate
+
+- Smoke: `./bin/dev build && ./tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests --filter-class TraceCoverage_Given_`
+- Expect: 16 tests pass (7 `TraceCoverage_Given_` unit tests, 9 `ExampleTraceCoverage_Given_` pinned reports); e.g. `ReviewLoop_Should_ReportItsGaps` pins exactly `transition not exercised: Reviewing.H* --> Classify`.
+
+### Gates
+
+- `./bin/dev build`: passed, 0 warnings, 0 errors.
+- `./bin/dev test`: passed, 775 tests (interactions 33, taratibu 32, pele 30, classes 126, ramani 554), 0 failed.
+- `ganda repo audit`: passed after one fix. The first run passed with one advisory warning
+  (`vscode-window-icon`: `.vscode/settings.json` missing). `ganda repo audit --fix` wrote that git-ignored
+  local file (nothing to commit), and the rerun passed all checks.

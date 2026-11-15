@@ -2,6 +2,7 @@
 Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral state machines, and interactions
 
 - [Refusals and exhaustiveness](documentation/refusals-and-exhaustiveness.md): Ignored vs Refused step outcomes, `.Refuse<T>()`, `.RefuseOthers()` (per state or machine-wide), and the `.Exhaustive()` (state, signal) proof.
+- [Trace coverage](documentation/trace-coverage.md): `TraceCoverage` reports which declared transitions and refusals the trace tests ran, and which observed steps no declaration explains.
 
 ## Packages
 

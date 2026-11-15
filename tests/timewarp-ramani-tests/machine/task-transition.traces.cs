@@ -26,6 +26,7 @@ public class TaskTransitionTrace_Given_
     TaskTransitionMachine machine = new();
     TaskTransitionContext context = new();
     machine.Restore(phase, context);
+    TraceCoverageScope.Track(machine);
     return (machine, context);
   }
 
@@ -142,6 +143,7 @@ public class TaskTransitionTrace_Given_
   {
     TaskTransitionMachine machine = new();
     TaskTransitionContext context = new();
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
 
     Step(machine, new MoveInProgress(), TaskPhase.InProgress);

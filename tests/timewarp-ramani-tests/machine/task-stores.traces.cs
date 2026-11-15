@@ -27,6 +27,7 @@ public class TaskStoresTrace_Given_
   {
     TaskStoresMachine machine = new();
     TaskFacts facts = new();
+    TraceCoverageScope.Track(machine);
     machine.Start(facts);
     Configuration(machine).ShouldBe(["Task", "NoPath", "Unclaimed", "NoWorktree"]);
     return (machine, facts);
@@ -36,6 +37,7 @@ public class TaskStoresTrace_Given_
   {
     TaskStoresMachine machine = new();
     machine.Restore(new MachineSnapshot(TaskStoresMachine.DefinitionHash, new MachineConfiguration(activeStates)), facts);
+    TraceCoverageScope.Track(machine);
     Configuration(machine).ShouldBe(activeStates);
     return (machine, facts);
   }
