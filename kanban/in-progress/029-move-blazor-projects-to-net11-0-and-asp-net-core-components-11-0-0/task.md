@@ -53,6 +53,7 @@ Acceptance:
 - Review round 1: general (grok, effort 1, turn cap 80), session `01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce` (2026-11-16). One open bug, M1. See `review/round-1/merged.md`. Disposition not written.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce, max-turns 80, artifacts general.md, merged.md — 2026-11-15T19:21:52Z
 - Fix pass for review round 2 (2026-11-16): fixed M1. The readme publish path now says `net11.0`.
+- Commit dd2e989: post-commit `ganda repo attest` again failed with "Text file busy" on `bin/dev`. This kitchen-note commit re-runs the hook to attest HEAD.
 
 ## Results
 
