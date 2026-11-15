@@ -66,6 +66,7 @@ Acceptance:
 - Implement oracle (claude-opus-5-5, ganda task work), 2026-11-16, second pass: merged origin/master. Moved both
   generator projects to net11.0, deleted the two `IsExternalInit` polyfills, and pointed the pack `None` items at
   `bin/$(Configuration)/net11.0/`. RS1041 now warns on both generators. It is left visible and not suppressed (see Results).
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:56:20Z
 
 ## Review
 
