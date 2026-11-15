@@ -26,4 +26,4 @@ dotnet add package TimeWarp.Ramani.Classes
 
 ## Demo
 
-`dev run` starts the standalone Blazor WebAssembly demo in `samples/ramani-blazor-demo`. The dev server prints a listening URL; the launch profile uses `http://127.0.0.1:5295`. Open that URL to list the example machines and draw the one you select. The Class link lists the class models, including the task, claim, worktree, and pull request behind `TaskPhaseMachine`. `dotnet publish samples/ramani-blazor-demo -c Release` writes the static site to `samples/ramani-blazor-demo/bin/Release/net10.0/publish/wwwroot`. There is no SignalR circuit.
+`dev run` starts the standalone Blazor WebAssembly demo in `samples/ramani-blazor-demo`. The dev server prints a listening URL; the launch profile uses `http://127.0.0.1:5295`. Open that URL to list the example machines and draw the one you select. The Class link lists the class models, including the task, claim, worktree, and pull request behind `TaskPhaseMachine`. `dotnet publish samples/ramani-blazor-demo -c Release` writes the static site to `samples/ramani-blazor-demo/bin/Release/net11.0/publish/wwwroot`. There is no SignalR circuit.

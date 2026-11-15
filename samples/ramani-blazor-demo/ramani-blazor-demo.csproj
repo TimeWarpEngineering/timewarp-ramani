@@ -3,7 +3,7 @@
   <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram and ClassDiagram (tasks 015, 021, and 022).
        The components draw the SVG in C# during render, so the site has no server and no circuit. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
