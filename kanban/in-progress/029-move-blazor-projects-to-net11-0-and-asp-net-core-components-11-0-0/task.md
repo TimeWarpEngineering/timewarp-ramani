@@ -49,6 +49,7 @@ Acceptance:
   `ganda repo audit --fix`; nothing tracked changed.
 - Commit 29e87a7: post-commit `ganda repo attest` failed once with "Text file busy" on `bin/dev` (transient; nothing
   held the file afterwards). This kitchen-note commit re-runs the hook to attest HEAD.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:17:50Z
 
 ## Results
 
