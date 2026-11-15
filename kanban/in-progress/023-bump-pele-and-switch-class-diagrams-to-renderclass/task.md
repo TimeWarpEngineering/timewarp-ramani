@@ -43,6 +43,12 @@ Acceptance:
 - Implemented 2026-11-16 (implement oracle, ganda task work). `TimeWarp.Pele` `1.0.0-beta.2` was already on the TimeWarp GitHub feed with `RenderClass`, so no Pele release was needed from this session.
 - Boy-scout audit fix: `ganda repo audit` failed `package-pin-currency`. `ganda repo audit --fix` bumped the TimeWarp pins (Amuru 3.0.0-beta.5, Build.Tasks 2.0.1-beta.1, Jaribu 1.0.0-beta.16, Nuru 4.0.0-beta.14, Taratibu 1.0.0-beta.19, Terminal 2.0.0-beta.2) and refreshed the memsearch `.githooks`. Two of its bumps broke the build. TimeWarp.Builder 2.1.0-beta.1 targets only net11.0 (NU1202). TimeWarp.SourceGenerators 1.0.0-beta.16 needs Roslyn 5.12 against the 4.14 pin (NU1605). Those two stay at 1.0.0 and 1.0.0-beta.11 with `package-pin-currency.hold` entries under `[ganda.audit]` in `.editorconfig`. Follow-up task 028 (published to to-do) adopts both and removes the holds.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T18:18:42Z
+- Review oracle: grok session `01a1e06e-f839-7691-88ac-c99ad93d117d` (2026-11-16), effort 2, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e06e-f839-7691-88ac-c99ad93d117d, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-11-15T18:28:31Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -90,3 +96,10 @@ Expect:
 - `ramani-class-diagram.cs` calls `PeleRenderer.RenderClass`, and `ramani-object-diagram.cs` still calls `PeleRenderer.RenderState`.
 - `Directory.Packages.props` pins `TimeWarp.Pele` at `1.0.0-beta.2`.
 - The ledger SVG shows UML class boxes with name, attributes, and operations compartments, `«abstract»` on Account, `«enumeration»` boxes, and a filled diamond at JournalEntry on the JournalEntry–JournalLine composition with `Entry 1` / `Lines 1..*` at the ends. A hollow diamond sits at ChartOfAccounts, and generalization triangles point at Account.
+
+### Review
+
+- Round 1, effort 2, roster general. Reviewer: grok session `01a1e06e-f839-7691-88ac-c99ad93d117d` (2026-11-16).
+- Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 / 0 / 0. Final open count 0.
+- Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task. The published `1.0.0-beta.2` package already exposes `RenderClass`, so no Pele release was required from this walk.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
