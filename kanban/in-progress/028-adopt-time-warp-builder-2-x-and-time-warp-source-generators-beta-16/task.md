@@ -53,6 +53,7 @@ Acceptance:
 - Implement oracle (claude-opus-5-5, ganda task work), 2026-11-16: merged origin/master. Dropped net10.0 from the six
   libraries and the AOT host. Builder 2.1.0-beta.1, central Roslyn 5.12.0. Removed the task 030 Builder hold, the
   test-project `VersionOverride`s, and the CI 10.0.x install.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:48:11Z
 
 ## Notes
 
