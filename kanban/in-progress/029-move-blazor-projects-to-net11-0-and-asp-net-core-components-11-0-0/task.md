@@ -50,6 +50,9 @@ Acceptance:
 - Commit 29e87a7: post-commit `ganda repo attest` failed once with "Text file busy" on `bin/dev` (transient; nothing
   held the file afterwards). This kitchen-note commit re-runs the hook to attest HEAD.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:17:50Z
+- Review round 1: general (grok, effort 1, turn cap 80), session `01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce` (2026-11-16). One open bug, M1. See `review/round-1/merged.md`. Disposition not written.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0a5-1a77-76c2-b3db-4fdcc2d5c5ce, max-turns 80, artifacts general.md, merged.md — 2026-11-15T19:21:52Z
+- Fix pass for review round 2 (2026-11-16): fixed M1. The readme publish path now says `net11.0`.
 
 ## Results
 
@@ -76,6 +79,18 @@ Acceptance:
 | Outdated | `ganda nuget outdated` | The 3 ASP.NET packages are up to date at 11.0.0. The remaining 1 row is the deliberate `Microsoft.CodeAnalysis.CSharp` 4.14.0 pin (task 030). |
 | WASM load | `dotnet run -c Release --no-build --project samples/ramani-blazor-demo --urls http://127.0.0.1:5291`, then playwright-cli | Pass. Blazor booted and set the page title to `TaskPhaseMachine`. The only console error is a `favicon.ico` 404. |
 
+### Round-2 fix pass (M1)
+
+- `readme.md:29`: `dotnet publish samples/ramani-blazor-demo -c Release` output path changed from
+  `bin/Release/net10.0/publish/wwwroot` to `bin/Release/net11.0/publish/wwwroot`. The demo targets `net11.0` and sets
+  no output override. `review/round-1/merged.md` M1 is marked fixed.
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Build | `./bin/dev build` | Pass. 0 errors. |
+| Test | `./bin/dev test` | Pass. 759 passed, 0 failed, 0 skipped. |
+| Audit | `ganda repo audit` | Pass. 45 passed, 0 failed, 1 skipped. |
+
 ### How to validate
 
 Smoke:
@@ -83,13 +98,18 @@ Smoke:
 ./bin/dev build && ./bin/dev test && ./bin/dev verify-samples
 grep -n "TargetFramework" source/timewarp-ramani-blazor/timewarp-ramani-blazor.csproj samples/ramani-blazor-demo/ramani-blazor-demo.csproj
 grep -n "AspNetCore\|rc\." Directory.Packages.props global.json .github/workflows/workflow.yml
+grep -n "publish/wwwroot" readme.md
 ganda nuget outdated
 dotnet run --project samples/ramani-blazor-demo   # open the printed URL
 ```
 
 Expect: build and tests green. Both csproj files show `net11.0` only. The grep shows three ASP.NET `PackageVersion` lines
-at `11.0.0` and no `rc.` match. `ganda nuget outdated` lists no `Microsoft.AspNetCore.*` row. The demo opens and draws
+at `11.0.0` and no `rc.` match. The readme publish path ends in `bin/Release/net11.0/publish/wwwroot`. `ganda nuget outdated` lists no `Microsoft.AspNetCore.*` row. The demo opens and draws
 the TaskPhaseMachine diagram.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
