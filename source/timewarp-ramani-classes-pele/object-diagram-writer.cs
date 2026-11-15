@@ -2,9 +2,10 @@
 // Maps a built object model to Pele state-diagram statements that read as a UML object diagram.
 #endregion
 #region Design
-// Same approach as ClassDiagramWriter. An instance is a state headed `name : Class` (UML underlines
-// it; Pele cannot), with one compartment line per slot, `Attribute = value`. A string value is quoted,
-// a date is ISO 8601, a number is invariant culture, and an InstanceValue is the referenced instance name.
+// Pele has no object-diagram model, so the state renderer draws it (task 023 keeps it there). An instance
+// is a state headed `name : Class` (UML underlines it; Pele cannot), with one compartment line per slot,
+// `Attribute = value`. A string value is quoted, a date is ISO 8601, a number is invariant culture, and an
+// InstanceValue is the referenced instance name.
 // A link is an edge from the End1 instance to the End2 instance labeled with both roles, and with
 // «composition» or «aggregation» when the association is one, so the whole sits at the tail.
 // Instance names such as je-1 are not Pele ids. PeleIds gives them a suffixed id.

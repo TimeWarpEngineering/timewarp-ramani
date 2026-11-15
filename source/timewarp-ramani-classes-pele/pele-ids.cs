@@ -1,11 +1,12 @@
 #region Purpose
-// Allocates Pele state ids for model names: class names, enumeration names, instance names.
+// Allocates Pele state ids for instance names in the object diagram.
 #endregion
 #region Design
 // A Pele id that is a keyword, or that ends with _start or _end, is not stored as itself. The fallback
 // starts at a _c suffix, so the unsafe name is not the id. A character Pele cannot read in an id (the
 // dash in an instance name such as je-1) becomes an underscore in the fallback.
-// Moved out of ClassDiagramWriter by task 003 so the object diagram allocates ids the same way.
+// Moved out of ClassDiagramWriter by task 003. Since task 023 the class diagram uses model names as ClassDb
+// ids and only the object diagram allocates ids here.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;

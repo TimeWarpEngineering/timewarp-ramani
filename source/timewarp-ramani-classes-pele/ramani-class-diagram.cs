@@ -2,10 +2,10 @@
 // The public entry point: a built class model in, a Pele drawing out.
 #endregion
 #region Design
-// Matches RamaniStateDiagram.Render: map the model to Pele statements, load a StateDb, and call
-// PeleRenderer.RenderState. The font is pinned to Arial, the family Pele's measurer describes.
-// Pele has no class-diagram document. The statements use state compartments and edge labels so the
-// SVG reads as a class diagram (see ClassDiagramWriter).
+// Fill a Pele ClassDb from the model (see ClassDiagramWriter) and call PeleRenderer.RenderClass, which
+// Pele 1.0.0-beta.2 added (task 023; until then the model was drawn as state statements). The font is
+// pinned to Arial, the family Pele's measurer describes. RamaniObjectDiagram still draws with RenderState
+// and shares PinFont.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
@@ -21,17 +21,16 @@ public static class RamaniClassDiagram
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
   /// <summary>
-  /// Maps <paramref name="definition"/> to Pele statements and loads them into a new <see cref="StateDb"/>.
+  /// Maps <paramref name="definition"/> to a new Pele <see cref="ClassDb"/>.
   /// </summary>
   /// <param name="definition">The built class model.</param>
   /// <param name="options">Title and direction.</param>
-  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderState"/>.</returns>
-  public static StateDb ToStateDb(ClassModelDefinition definition, ClassDiagramOptions? options = null)
+  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderClass"/>.</returns>
+  public static ClassDb ToClassDb(ClassModelDefinition definition, ClassDiagramOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(definition);
     options ??= new ClassDiagramOptions();
-    StateDb db = new();
-    db.SetRootDoc(new ClassDiagramWriter(definition).Write(options));
+    ClassDb db = new ClassDiagramWriter(definition).Write(options);
     if (options.ShowTitle)
     {
       db.Title = PeleStatements.Text(definition.Name);
@@ -55,8 +54,8 @@ public static class RamaniClassDiagram
     RenderOptions? renderOptions = null
   )
   {
-    StateDb db = ToStateDb(definition, options);
-    return PeleRenderer.RenderState(db, PinFont(renderOptions));
+    ClassDb db = ToClassDb(definition, options);
+    return PeleRenderer.RenderClass(db, PinFont(renderOptions));
   }
 
   internal static RenderOptions PinFont(RenderOptions? options)
@@ -85,6 +84,7 @@ public static class RamaniClassDiagram
       Config = options.Config,
       FontFamily = FontFamily,
       FontFamilyMono = options.FontFamilyMono,
+      Monospace = options.Monospace,
       IdPrefix = options.IdPrefix,
       Responsive = options.Responsive,
       LinkSchemes = options.LinkSchemes,

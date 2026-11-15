@@ -158,6 +158,7 @@ public class StatementWriter_Given_
       Math = static (_, _) => null,
       Config = new PeleConfig(),
       FontFamilyMono = "Courier",
+      Monospace = ["members"],
       IdPrefix = "x",
       Responsive = false,
       LinkSchemes = ["https"],

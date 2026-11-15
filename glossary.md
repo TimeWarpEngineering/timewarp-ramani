@@ -28,7 +28,7 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Link | One instance of an association between two instances, written once as a role on the source instance. The opposite end is implied. |
 | Materialize | Build the generated records from an object model. One direction of each link holds the full record; the back-reference holds a shell. |
 | Shell | A record built for a back-reference during materialization: the same attribute values, empty collection navigations, and shells for its single navigations. |
-| Pele | The SVG diagram renderer. A class model is drawn by mapping it to Pele statements and calling `PeleRenderer.RenderState`. |
+| Pele | The SVG diagram renderer. A class model is drawn by filling a Pele `ClassDb` and calling `PeleRenderer.RenderClass`. An object model is still drawn as state statements with `PeleRenderer.RenderState`. |
 
 ## Acronyms
 

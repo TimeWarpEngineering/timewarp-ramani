@@ -34,7 +34,8 @@ public class ClassDiagram_Given_
     html.ShouldContain("style=\"--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;\"");
     html.ShouldContain("data-model=\"pair\"");
     html.ShouldContain(">Task<");
-    html.ShouldContain("association");
+    html.ShouldContain("pele-node pele-class");
+    html.ShouldContain(">Claim 0..1</text>");
   }
 
   public static async Task Attributes_Should_MergeClassAndStyle()

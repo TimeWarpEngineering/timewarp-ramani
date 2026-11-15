@@ -1,8 +1,13 @@
 #region Purpose
-// An unsafe Pele id is stored as a suffixed candidate, not as the name itself.
+// A class named like a Pele state keyword, or with a reserved suffix, keeps its name as the class-diagram id.
+#endregion
+#region Design
+// Task 023 moved the class diagram to Pele's ClassDb, which no state parser reads, so a class named after a
+// state keyword (State) or with a reserved suffix (Order_end) keeps its name as the id. The object diagram
+// is still drawn as state statements and still suffixes ids (see LedgerObjectDiagram_Given_).
 #endregion
 
-using TimeWarp.Pele.Diagrams.State;
+using TimeWarp.Pele.Diagrams.Class;
 using TimeWarp.Ramani.Classes;
 using TimeWarp.Ramani.Classes.Pele;
 
@@ -14,19 +19,19 @@ public class UnsafeId_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<UnsafeId_Given_>();
 
-  public static async Task KeywordAndReservedSuffix_Should_UseASuffixedId()
+  public static async Task KeywordAndReservedSuffix_Should_KeepTheClassName()
   {
-    ClassModelDefinition definition = ClassModel.Named("ids")
+    ClassDb db = RamaniClassDiagram.ToClassDb(Ids());
+
+    db.Classes.ContainsKey("State").ShouldBeTrue();
+    db.Classes.ContainsKey("Order_end").ShouldBeTrue();
+    RamaniClassDiagram.Render(Ids()).Svg.ShouldContain("data-id=\"Order_end\"");
+    await Task.CompletedTask;
+  }
+
+  private static ClassModelDefinition Ids() =>
+    ClassModel.Named("ids")
       .Class("State").Done()
       .Class("Order_end").Done()
       .Build();
-
-    StateDb db = RamaniClassDiagram.ToStateDb(definition);
-
-    db.States.ContainsKey("State").ShouldBeFalse();
-    db.States.ContainsKey("State_c").ShouldBeTrue();
-    db.States.ContainsKey("Order_end").ShouldBeFalse();
-    db.States.ContainsKey("Order_end_c").ShouldBeTrue();
-    await Task.CompletedTask;
-  }
 }
