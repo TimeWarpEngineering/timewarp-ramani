@@ -8,7 +8,11 @@
 //   then a violation of a state the step entered (checked on entry).
 // - Candidates for a firing are matched by trigger from the active states, innermost level first, and
 //   the first level that yields an explanation wins (UML 2.5.1 14.2.3.9.4: a substate's transition
-//   overrides its container's). DoActivityCompleted fires the completion transitions of its state;
+//   overrides its container's) when that level must have consumed the signal: one of its candidates is
+//   unguarded or an Else, or its source refuses or defers the signal. A level whose candidates are all
+//   `.When` guards may have failed every guard and handed the signal to its container (the dispatch
+//   loop's level walk), so the search keeps its explanations and also tries the outer levels; the
+//   contested rows are then unproven, never credited. DoActivityCompleted fires the completion transitions of its state;
 //   DoActivityFaulted the fault rows of its state or a container, most specific exception type first.
 // - After a firing, the run continues through automatic edges: a pseudostate's outgoing transitions,
 //   a history pseudostate's remembered states (from the configuration's history slots; virtual edges,
@@ -17,8 +21,9 @@
 //   transitions from a final state. The last firing must end in a state active after the step (or, in
 //   a submachine, on the exit point the host left by); an earlier firing may stop at any state.
 // - A Started step is the initial transition followed the same way; a Refused step credits the
-//   refusal that decides it (explicit refusals over the whole chain first, then the innermost
-//   RefuseOthers, then the machine-wide one).
+//   refusal that decides it, in the runtime's order: the first explicit refusal on the active leaves'
+//   chains in configuration order, then the innermost RefuseOthers of each leaf in that order, then the
+//   machine-wide one (trace-coverage.credit.cs).
 // Each explanation is a set of transitions. The step credits the transitions every explanation shares;
 // a transition only some explanations use is "possibly exercised", so a guard the search cannot
 // evaluate never credits a branch that may not have run. When explanations disagree on a triggered
@@ -150,11 +155,35 @@ public sealed partial class TraceCoverage
         }
       }
 
-      if (explanations.Count > found)
+      if (explanations.Count > found && ConsumesSignal(level, firing.Signal))
       {
         return;
       }
     }
+  }
+
+  // True when a level that matched the firing cannot have passed it to its container: a candidate is
+  // unguarded or an Else (the group always fires), or a candidate's source refuses or defers the signal
+  // (the walk stops there when every guard fails).
+  private static bool ConsumesSignal(List<Transition> level, ISignal? signal)
+  {
+    Type? signalType = signal?.GetType();
+    foreach (Transition candidate in level)
+    {
+      if (candidate.Guard is null || candidate.Guard.IsElse)
+      {
+        return true;
+      }
+
+      if (signalType is not null && candidate.Source is State source
+        && (source.Refusals.Any(refusal => refusal.Trigger.SignalType.IsAssignableFrom(signalType))
+          || source.DeferrableTriggers.Any(trigger => trigger.SignalType.IsAssignableFrom(signalType))))
+      {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   private IEnumerable<List<Transition>> ViolationLevels(string stateName, HashSet<string> active)

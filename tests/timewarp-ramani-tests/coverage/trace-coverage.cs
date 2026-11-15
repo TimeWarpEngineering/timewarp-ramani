@@ -85,6 +85,54 @@ public class TraceCoverage_Given_
     await Task.CompletedTask;
   }
 
+  // Review round 1, M1: Inner's GfGo row is guarded with no Else, so a failed guard hands GfGo to Outer.
+  // Both rows reach Away; the step proves neither, and Outer's row is not reported as simply unexercised.
+  public static async Task GuardedSubstateRow_Should_NotHideItsContainersRow()
+  {
+    TraceCoverage coverage = new(GuardFallMachine.Definition());
+    GuardFallMachine machine = new();
+    coverage.Observe(machine);
+    machine.Start(new GuardFallContext { InnerAllowed = false });
+
+    machine.Send(new GfGo());
+    machine.Configuration.ActiveStates.ShouldBe(["Away"]);
+
+    TraceCoverageReport report = coverage.Report();
+    report.UnprovenTransitions.Select(coverage.Describe).ShouldBe(["Outer --GfGo--> Away", "Inner --GfGo [guard]--> Away"], ignoreOrder: true);
+    report.UnexercisedTransitions.Select(coverage.Describe).ShouldBe(["Away --GfBack--> Outer"]);
+    report.AmbiguousSteps.ShouldHaveSingleItem().Description.ShouldStartWith("Inner + GfGo: 2 explanations");
+    await Task.CompletedTask;
+  }
+
+  // Review round 1, M2: both regions refuse SrPing; the runtime answers with region a's (configuration
+  // order), so that refusal is the exercised one even though region b's is deeper.
+  public static async Task OrthogonalRefusal_Should_CreditTheRefusalInConfigurationOrder()
+  {
+    TraceCoverage coverage = new(SplitRefusalMachine.Definition());
+    SplitRefusalMachine machine = new();
+    coverage.Observe(machine);
+    MachineStep? last = null;
+    IMachineStepObserver observer = machine.StepObserver!;
+    machine.StepObserver = new LastStep(observer, step => last = step);
+    machine.Start(new GuardFallContext());
+
+    machine.Send(new SrPing());
+    last!.Outcome.ShouldBe(MachineStepOutcome.Refused);
+    last.Reason.ShouldBe("a refuses ping");
+
+    coverage.Report().UnexercisedRefusals.Select(static refusal => refusal.ToString()).ShouldBe(["B1: SrPing / refuse"]);
+    await Task.CompletedTask;
+  }
+
+  private sealed class LastStep(IMachineStepObserver inner, Action<MachineStep> onStep) : IMachineStepObserver
+  {
+    public void OnStep(MachineStep step)
+    {
+      inner.OnStep(step);
+      onStep(step);
+    }
+  }
+
   // A host that holds the configurations already (a journal) records steps without a machine.
   public static async Task Record_Should_ExplainJournaledSteps()
   {

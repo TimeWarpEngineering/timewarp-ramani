@@ -57,7 +57,9 @@ That inference has limits, and the report names them rather than guessing:
 
 - **Guards are not evaluated.** Two guarded rows that end in the same configuration cannot be told
   apart. Internal rows on one signal are the common case (the claim machine's `Claim` rows). These show
-  as ambiguous steps and unproven transitions.
+  as ambiguous steps and unproven transitions. The same holds across levels: when a substate's rows on a
+  signal are all `.When` guards (no unguarded row, no `Else`), a failed guard hands the signal to the
+  container, so a substate row and a container row that reach the same configuration are both unproven.
 - **Submachines.** A signal a submachine state takes belongs to the submachine. Pass the submachine's
   definition so the host can tell which exit point it left by:
   `new TraceCoverage(definition, new Dictionary<Type, StateMachineDefinition> { [typeof(TaskWorkMachine)] = TaskWorkMachine.Definition() })`.

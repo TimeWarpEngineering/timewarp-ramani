@@ -44,6 +44,13 @@ Acceptance:
 - Created: 3731983 (2026-11-12)
 - 2026-11-16 implementer (claude, ganda task work): implemented `TraceCoverage` in `TimeWarp.Ramani`, ran it over all nine example trace files, pinned each report, wrote `documentation/trace-coverage.md`.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T20:28:53Z
+- Reviewer: grok, session `01a1e0e6-2621-7ce1-b7dd-3cf0fd62f473` (2026-11-16), effort 3, roster general, round 1
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0e6-2621-7ce1-b7dd-3cf0fd62f473, max-turns 200, artifacts general.md, merged.md — 2026-11-15T20:46:07Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Round 1 fixes (implement-fix-2, claude, 2026-11-16): M1 and M2 fixed, see Results › Review round 1 fixes.
 
 ## Notes
 
@@ -102,15 +109,42 @@ three (HumanMerge, OracleRun, WorktreeGc) assert journals, logs, deferred queues
 steps between sends, which a given/when/expect wrapper would not remove. A shared helper would replace at
 most ~30 lines of local helpers (~1.3%) and leave every call site the same length, so none was added.
 
+### Review round 1 fixes
+
+- M1 (`trace-coverage.explain.cs`, `Search`): a level that matched the step now ends the search only when
+  it must have consumed the signal (`ConsumesSignal`): a candidate is unguarded or an `Else`, or a
+  candidate's source refuses or defers the signal. A level of `.When` rows only keeps its explanations and
+  the search also tries the outer levels, so an inner guarded row and a container row that reach the same
+  configuration are both unproven and the step is ambiguous. Test: `GuardedSubstateRow_Should_NotHideItsContainersRow`
+  on the new `GuardFallMachine` (guard false, container fires).
+- M2 (`trace-coverage.credit.cs`, `CreditRefusal`): refusal credit follows the runtime order: active leaves
+  in configuration order, each climbed to the root, first explicit refusal; else the first leaf chain's
+  innermost `RefuseOthers`; else machine-wide. Test: `OrthogonalRefusal_Should_CreditTheRefusalInConfigurationOrder`
+  on the new `SplitRefusalMachine` (region a's shallow refusal answers, region b's deeper one stays unexercised).
+- Both new tests failed against the round-1 code and pass now. The nine example pins did not change.
+- Fixture machines: `tests/timewarp-ramani-tests/coverage/trace-coverage-machines.cs` (no suppression; the
+  `SrTurn` rows keep A1 and B1 from being SM010 dead ends). Docs: `documentation/trace-coverage.md`
+  guard limit now names the cross-level case.
+
 ### How to validate
 
 - Smoke: `./bin/dev build && ./tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests --filter-class TraceCoverage_Given_`
-- Expect: 16 tests pass (7 `TraceCoverage_Given_` unit tests, 9 `ExampleTraceCoverage_Given_` pinned reports); e.g. `ReviewLoop_Should_ReportItsGaps` pins exactly `transition not exercised: Reviewing.H* --> Classify`.
+- Expect: 18 tests pass (9 `TraceCoverage_Given_` unit tests, including `GuardedSubstateRow_Should_NotHideItsContainersRow` and `OrthogonalRefusal_Should_CreditTheRefusalInConfigurationOrder`, and 9 `ExampleTraceCoverage_Given_` pinned reports); e.g. `ReviewLoop_Should_ReportItsGaps` pins exactly `transition not exercised: Reviewing.H* --> Classify`.
 
-### Gates
+### Gates (round 1 fix pass, 2026-11-16)
+
+- `./bin/dev build`: passed, 0 warnings, 0 errors.
+- `./bin/dev test`: passed, 777 tests, 0 failed.
+- `ganda repo audit`: passed all checks (one run, after the last product edit).
+
+### Gates (implement pass)
 
 - `./bin/dev build`: passed, 0 warnings, 0 errors.
 - `./bin/dev test`: passed, 775 tests (interactions 33, taratibu 32, pele 30, classes 126, ramani 554), 0 failed.
 - `ganda repo audit`: passed after one fix. The first run passed with one advisory warning
   (`vscode-window-icon`: `.vscode/settings.json` missing). `ganda repo audit --fix` wrote that git-ignored
   local file (nothing to commit), and the rerun passed all checks.
+
+## Learnings
+
+- Goal restatement checked against the original task: same deliverables (coverage report, example-machine run and recorded gaps, helper only where it measurably shortens traces, one sentence that checks cover declared traces rather than every history). No misread. The report's unproven and ambiguous lists are an inference limit on top of those three categories, stated in `documentation/trace-coverage.md`.

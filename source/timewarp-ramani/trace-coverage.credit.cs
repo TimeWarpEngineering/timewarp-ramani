@@ -41,44 +41,55 @@ public sealed partial class TraceCoverage
     }
   }
 
+  // The runtime's refusal order (machine-emitter.orthogonal-dispatch.cs Design, refusals bullet; the
+  // single-chain dispatch is the one-leaf case): walk the active leaves in configuration order, climbing
+  // each to the root, and the first explicit refusal found answers; else the innermost RefuseOthers of
+  // each leaf, in the same order; else the machine-wide RefuseOthers.
   private void CreditRefusal(MachineConfiguration before, MachineStep step, HashSet<string> after)
   {
     Type signalType = step.Signal?.GetType() ?? typeof(ISignal);
-    List<State> chain = [];
-    foreach (string name in after)
+    IReadOnlyList<string> configuration = step.Configuration.ActiveStates;
+    HashSet<string> leafNames = LeafNames(configuration);
+    List<State> leaves = [];
+    foreach (string name in configuration)
     {
-      if (StateNamed(name) is State state)
+      if (leafNames.Contains(name) && StateNamed(name) is State leaf)
       {
-        chain.Add(state);
+        leaves.Add(leaf);
       }
     }
 
-    chain.Sort((left, right) => Depth(right).CompareTo(Depth(left)));
-    foreach (State state in chain)
+    foreach (State leaf in leaves)
     {
-      StateRefusal? best = null;
-      foreach (StateRefusal refusal in state.Refusals)
+      for (State? state = leaf; state is not null; state = Parent(state))
       {
-        if (refusal.Trigger.SignalType.IsAssignableFrom(signalType)
-          && (best is null || best.Trigger.SignalType.IsAssignableFrom(refusal.Trigger.SignalType)))
+        StateRefusal? best = null;
+        foreach (StateRefusal refusal in state.Refusals)
         {
-          best = refusal;
+          if (refusal.Trigger.SignalType.IsAssignableFrom(signalType)
+            && (best is null || best.Trigger.SignalType.IsAssignableFrom(refusal.Trigger.SignalType)))
+          {
+            best = refusal;
+          }
+        }
+
+        if (best is not null)
+        {
+          ExercisedRefusals.Add(new DeclaredRefusal(state, best.Trigger.SignalType));
+          return;
         }
       }
-
-      if (best is not null)
-      {
-        ExercisedRefusals.Add(new DeclaredRefusal(state, best.Trigger.SignalType));
-        return;
-      }
     }
 
-    foreach (State state in chain)
+    foreach (State leaf in leaves)
     {
-      if (state.RefuseOthers is not null)
+      for (State? state = leaf; state is not null; state = Parent(state))
       {
-        ExercisedRefusals.Add(new DeclaredRefusal(state, SignalType: null));
-        return;
+        if (state.RefuseOthers is not null)
+        {
+          ExercisedRefusals.Add(new DeclaredRefusal(state, SignalType: null));
+          return;
+        }
       }
     }
 
