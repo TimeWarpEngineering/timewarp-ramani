@@ -25,6 +25,7 @@ public class HumanMergeTrace_Given_
     MachineSnapshot snapshot = new(HumanMergeMachine.DefinitionHash, previous.Configuration) { Deferred = previous.Deferred };
     HumanMergeMachine machine = new();
     machine.Restore(snapshot, context);
+    TraceCoverageScope.Track(machine);
     return machine;
   }
 
@@ -33,6 +34,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new();
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
     context.RootAwaitsHumanMerge.ShouldBeFalse();
 
@@ -60,6 +62,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new();
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
 
     walk.Send(new MergeVerb());
@@ -82,6 +85,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new();
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
     walk.Send(new MergeVerb());
 
@@ -99,6 +103,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new() { BranchPushed = false };
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
     walk.Send(new MergeVerb());
 
@@ -115,6 +120,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new();
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
     walk.Send(new WalkReachedGate());
     walk.Send(new MergeVerb());
@@ -134,6 +140,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new();
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
     walk.Send(new WalkReachedGate());
 
@@ -141,6 +148,7 @@ public class HumanMergeTrace_Given_
     rebuilt.Journal.AddRange(context.Journal);
     HumanMergeMachine resume = NewProcess(walk, rebuilt);
     resume.StepObserver = new Recorder(out List<MachineStep> steps);
+    TraceCoverageScope.Track(resume);
     resume.Send(new MergeVerb());
 
     rebuilt.Log.ShouldBe(["ReportRefusal", "unhandled MergeVerb in Refused"]);
@@ -156,6 +164,7 @@ public class HumanMergeTrace_Given_
   {
     MergeCtx context = new();
     HumanMergeMachine walk = new();
+    TraceCoverageScope.Track(walk);
     walk.Start(context);
     walk.Send(new WalkReachedGate());
 

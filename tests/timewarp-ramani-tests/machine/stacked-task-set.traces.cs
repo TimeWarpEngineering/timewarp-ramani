@@ -38,6 +38,7 @@ public class StackedTaskSetTrace_Given_
   private static (StackedTaskSetMachine Machine, StackCtx Context) Started(StackCtx context, string[] log)
   {
     StackedTaskSetMachine machine = new();
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
     context.Log.ShouldBe(log);
     return (machine, context);
@@ -197,6 +198,7 @@ public class StackedTaskSetTrace_Given_
     (StackedTaskSetMachine machine, StackCtx context) = Started(new StackCtx { Ids = [10] }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
     StepLog steps = new();
     machine.StepObserver = steps;
+    TraceCoverageScope.Track(machine);
     Step(machine, context, new MasterMerged(), WalkingIn("Running", "Implementing"), []);
     steps.Steps.ShouldHaveSingleItem().Outcome.ShouldBe(MachineStepOutcome.Ignored);
     await Task.CompletedTask;
@@ -209,6 +211,7 @@ public class StackedTaskSetTrace_Given_
     (StackedTaskSetMachine first, StackCtx context) = Started(new StackCtx { Ids = [10, 11] }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
     StepLog steps = new();
     first.StepObserver = steps;
+    TraceCoverageScope.Track(first);
     Step(first, context, new Answer(Continue.Done), WalkingIn("Running", "Reviewing"), ["review 10"]);
     MachineStep journaled = steps.Steps.ShouldHaveSingleItem();
     journaled.Configuration.ShouldBe(WalkingIn("Running", "Reviewing"));
@@ -217,6 +220,7 @@ public class StackedTaskSetTrace_Given_
     rebuilt.Journaled.UnionWith(context.Journaled);
     StackedTaskSetMachine machine = new();
     machine.Restore(new MachineSnapshot(StackedTaskSetMachine.DefinitionHash, journaled.Configuration), rebuilt);
+    TraceCoverageScope.Track(machine);
     machine.Configuration.ShouldBe(journaled.Configuration);
     rebuilt.Log.ShouldBeEmpty();
 

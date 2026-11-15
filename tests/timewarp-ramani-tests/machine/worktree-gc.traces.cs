@@ -36,6 +36,7 @@ public class WorktreeGcTrace_Given_
     StepRecorder steps = new();
     machine.StepObserver = steps;
     machine.Restore(state, context);
+    TraceCoverageScope.Track(machine);
     return (machine, steps);
   }
 
@@ -245,6 +246,7 @@ public class WorktreeGcTrace_Given_
   {
     GcCtx context = new();
     WorktreeGcMachine machine = new();
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
 
     machine.Send(new GcRequest());
@@ -280,6 +282,7 @@ public class WorktreeGcTrace_Given_
 
     WorktreeGcMachine second = new();
     second.Restore(snapshot, context);
+    TraceCoverageScope.Track(second);
     second.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
     second.Send(new PrMerged());
 

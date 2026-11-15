@@ -30,6 +30,7 @@ public class ReviewLoopTrace_Given_
   {
     ReviewLoopMachine machine = new();
     ReviewCtx context = new() { Budget = budget };
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
     return (machine, context);
   }
@@ -119,6 +120,7 @@ public class ReviewLoopTrace_Given_
 
     ReviewLoopMachine machine = new();
     machine.Restore(snapshot, context);
+    TraceCoverageScope.Track(machine);
     machine.Configuration.ShouldBe(snapshot.Configuration);
     context.Log.ShouldBeEmpty();
     return (machine, context);

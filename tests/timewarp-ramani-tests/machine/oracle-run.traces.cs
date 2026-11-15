@@ -78,6 +78,7 @@ public class OracleRunTrace_Given_
     RunCtx context = new() { Launcher = new ScriptedLauncher { IgnoreCancellation = ignoreCancellation } };
     StepLog steps = new();
     OracleRunMachine machine = new() { StepObserver = steps };
+    TraceCoverageScope.Track(machine);
     machine.Start(context);
     return (machine, context, steps);
   }
