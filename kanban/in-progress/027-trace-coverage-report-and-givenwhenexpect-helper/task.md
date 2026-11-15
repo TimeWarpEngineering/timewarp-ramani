@@ -46,12 +46,14 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T20:28:53Z
 - Reviewer: grok, session `01a1e0e6-2621-7ce1-b7dd-3cf0fd62f473` (2026-11-16), effort 3, roster general, round 1
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0e6-2621-7ce1-b7dd-3cf0fd62f473, max-turns 200, artifacts general.md, merged.md — 2026-11-15T20:46:07Z
+- Reviewer: grok, session `01a1e0f9-aa30-7511-aba8-79b009315c9e` (2026-11-16), effort 2, roster general, round 2
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a1e0f9-aa30-7511-aba8-79b009315c9e, max-turns 120, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-11-16
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 1 fixes (implement-fix-2, claude, 2026-11-16): M1 and M2 fixed, see Results › Review round 1 fixes.
-
+- Round 2: Done
 ## Notes
 
 - Do not adopt Specter itself (runtime, editor, JSON export, persistence all KILLed).
@@ -74,7 +76,7 @@ Acceptance:
 - Report lists: unexercised transitions, unproven transitions, unexercised refusals
   (`.Refuse<T>`, state `RefuseOthers`, machine-wide `RefuseOthers`), unmatched steps (ignored signals, or
   steps no declaration explains), ambiguous steps.
-- Tests: `tests/timewarp-ramani-tests/coverage/trace-coverage.cs` (7 unit tests),
+- Tests: `tests/timewarp-ramani-tests/coverage/trace-coverage.cs` (9 unit tests),
   `coverage/example-trace-coverage.cs` (9 pinned per-machine reports), `coverage/trace-coverage-scope.cs`
   (runs a trace class's tests under an ambient collector). The nine `machine/*.traces.cs` files gained one
   `TraceCoverageScope.Track(machine)` line at each machine creation/restore (no-op outside a coverage run).
@@ -137,6 +139,13 @@ most ~30 lines of local helpers (~1.3%) and leave every call site the same lengt
 - `./bin/dev test`: passed, 777 tests, 0 failed.
 - `ganda repo audit`: passed all checks (one run, after the last product edit).
 
+### Review disposition
+
+- Rounds: 2. Roster: general. Round 1 effort 3 (1878 lines, whole branch). Round 2 effort 2 (334-line fix delta since `6fd0717`).
+- Final counts: bug 0 open / 2 fixed / 0 wontfix; suggestion 0; nit 0.
+- Disposition: clean. M1 and M2 are fixed. Round 2 raised nothing new.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### Gates (implement pass)
 
 - `./bin/dev build`: passed, 0 warnings, 0 errors.
@@ -148,3 +157,4 @@ most ~30 lines of local helpers (~1.3%) and leave every call site the same lengt
 ## Learnings
 
 - Goal restatement checked against the original task: same deliverables (coverage report, example-machine run and recorded gaps, helper only where it measurably shortens traces, one sentence that checks cover declared traces rather than every history). No misread. The report's unproven and ambiguous lists are an inference limit on top of those three categories, stated in `documentation/trace-coverage.md`.
+- Round 2 rechecked that restatement against the original requirements and against the fix delta. Still no misread. The fix stays inside the inference limit the restatement already named.
