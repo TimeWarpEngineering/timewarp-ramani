@@ -1,3 +1,7 @@
+#region Purpose
+// Shared usings for the state-machine source generator.
+#endregion
+
 global using System;
 global using System.Collections;
 global using System.Collections.Generic;
