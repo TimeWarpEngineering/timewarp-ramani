@@ -62,16 +62,18 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:48:11Z
 - Review oracle: grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83` (grok, model grok-4.7), 2026-11-16, effort 1, roster general, max-turns 80. Disposition clean. No product findings.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0c0-e221-7bd0-a055-967e9ffb7f83, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-15T19:52:03Z
+- Review oracle (round 2): grok session `01a1e0c8-5abb-7151-af77-40a767851ca3` (grok, vendor xai, model grok-4.7), 2026-11-16, effort 1, roster general, max-turns 80. Disposition clean. No product findings.
 
 - Implement oracle (claude-opus-5-5, ganda task work), 2026-11-16, second pass: merged origin/master. Moved both
   generator projects to net11.0, deleted the two `IsExternalInit` polyfills, and pointed the pack `None` items at
   `bin/$(Configuration)/net11.0/`. RS1041 now warns on both generators. It is left visible and not suppressed (see Results).
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:56:20Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0c8-5abb-7151-af77-40a767851ca3, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-15T20:01:13Z
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pins that fix bumped (Amuru, Build.Tasks, Jaribu, Nuru, Taratibu, Terminal) built and passed tests and landed with 023.
@@ -93,7 +95,7 @@ Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pi
   is clean on 2.x.
 - **`Microsoft.CodeAnalysis.CSharp` 4.14.0 → 5.12.0 (step 2).** The 11.0.100 SDK compiler is Roslyn
   `5.12.0-1.26529.118`. Ramani now requires net11.0, so every consumer builds with that compiler or a newer one. The
-  generators (netstandard2.0) now compile against 5.12.0. They still load and run in this SDK: CM004 still fires from the
+  generators now compile against 5.12.0 (they target `net11.0`; see the second pass below). They still load and run in this SDK: CM004 still fires from the
   `abstract-leaf.cs` conformance fixture, and there is no CS9057. The props comment now gives the new floor and its reason.
   The two task 030 `VersionOverride="5.12.0"` lines in `timewarp-ramani-tests` and `timewarp-ramani-classes-tests` are
   gone, because the central pin now matches.
@@ -149,14 +151,16 @@ ganda repo audit
 
 ### Review
 
-- Round 1, effort 1, roster general (grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83`).
-- Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
+- Round 1, effort 1, roster general (grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83`). No findings.
+- Round 2, effort 1, roster general (grok session `01a1e0c8-5abb-7151-af77-40a767851ca3`). Re-read the branch after the generator `net11.0` pass. No findings.
+- Counts (round 2, final): bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
 - Disposition: clean. No wontfix and no escalation.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
-- The restatement misread is under `## Learnings`. The diff follows the original task.
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 stays under `review/round-1/`.
+- The restatement misread is under `## Learnings`. The diff follows the original task. Gates in this section were not re-run.
 
 ## Learnings
 
 - Misread: `## Goal (implementer restatement)` Decision (step 2) said leave the central `Microsoft.CodeAnalysis.CSharp` pin at 4.14.0, because task 030 had kept that floor and the test projects already overrode 5.12.0. The original task step 2 says move that pin to 5.12.0 or later where it is safe, and check that the generators still load. The diff follows the original step (central pin 5.12.0, test `VersionOverride`s removed). The restatement acceptance bullets do not require the 4.14.0 pin. why: review round 1, 2026-11-16
+- Round 2 re-checked the same restatement. Decision (step 2) still says leave the pin at 4.14.0. The diff still follows the original step. The generator `net11.0` acceptance bullets match the second pass. No new misread. why: review round 2, 2026-11-16
 
 - Steve 2026-11-16: also move both source-generator projects from `netstandard2.0` to `net11.0`. Visual Studio loading is not a goal; every other TimeWarp generator already targets net11.0. Do this in this task, before review closes.
