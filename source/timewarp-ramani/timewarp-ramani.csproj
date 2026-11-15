@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>TimeWarp.Ramani</AssemblyName>
     <RootNamespace>TimeWarp.Ramani</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../timewarp-ramani-generators/bin/$(Configuration)/netstandard2.0/TimeWarp.Ramani.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="../timewarp-ramani-generators/bin/$(Configuration)/net11.0/TimeWarp.Ramani.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
   </ItemGroup>
 

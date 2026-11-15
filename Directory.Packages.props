@@ -9,17 +9,17 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageVersion>
-    <!-- Ramani generator: compiled against Roslyn 4.14 so the analyzer loads in .NET 10 and 11 SDK compilers.
-         The consumer's compiler supplies Microsoft.CodeAnalysis at run time.
-         The 4.14.0 pin is deliberate (task 030): it sets the oldest compiler that can load the generator.
-         Ignore the newer version `ganda nuget outdated` reports unless the generator needs a newer Roslyn API. -->
+    <!-- Ramani generator: compiled against Roslyn 5.12, the compiler in the .NET 11.0.100 SDK (task 028).
+         The consumer's compiler supplies Microsoft.CodeAnalysis at run time, so this pin sets the oldest compiler that
+         can load the generator. Ramani targets net11.0 only, so every consumer already builds with SDK 11.0.100 or later.
+         Keep this pin at or below the Roslyn version in the oldest .NET 11 SDK band global.json accepts. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.5" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.5" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.1" />
-    <PackageVersion Include="TimeWarp.Builder" Version="1.1.0" />
+    <PackageVersion Include="TimeWarp.Builder" Version="2.1.0-beta.1" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.16" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.16" />

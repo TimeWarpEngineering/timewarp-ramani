@@ -7,9 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
-    <!-- Tests only (task 030): TimeWarp.SourceGenerators 1.0.0-beta.16 depends on Microsoft.CodeAnalysis.CSharp 5.12.0 for net11.0,
-         so the central 4.14.0 pin would be a downgrade (NU1605). The generators stay compiled against 4.14.0. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani/timewarp-ramani.csproj" />
