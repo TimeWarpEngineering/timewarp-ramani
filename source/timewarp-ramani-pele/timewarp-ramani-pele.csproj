@@ -4,7 +4,7 @@
        renders the SVG with the C# Pele port. No Blazor dependency, so a CLI can write SVG files too.
        TimeWarp.Pele is a package from the timewarp-pele repo (067), restored from the github-timewarp source. -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>TimeWarp.Ramani.Pele</AssemblyName>
     <RootNamespace>TimeWarp.Ramani.Pele</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>

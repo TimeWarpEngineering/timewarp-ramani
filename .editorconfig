@@ -427,6 +427,3 @@ dotnet_diagnostic.TWA002.severity = silent
 dotnet_diagnostic.IDE0290.severity = none
 
 [ganda.audit]
-# Task 030: TimeWarp.Builder 2.x (2.1.0-beta.1) ships only lib/net11.0, and Ramani also targets net10.0
-# (NU1202 on that leg). 1.1.0 is the newest release with both legs. Drop this hold when Ramani drops net10.0.
-package-pin-currency.hold = TimeWarp.Builder=1.1.0 | 2.x targets only net11.0 and Ramani also targets net10.0 | timewarp-ramani 030

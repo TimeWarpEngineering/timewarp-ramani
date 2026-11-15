@@ -102,14 +102,12 @@ jobs:
         with:
           fetch-depth: 0  # Full history required for the release gate's tag/ancestor checks
 
-      # net10.0 runtime for the multi-targeted libraries, plus the GA 11.0 SDK
-      # that global.json pins (rollForward latestFeature accepts the newest 11.0.x).
+      # The GA 11.0 SDK that global.json pins (rollForward latestFeature accepts the newest 11.0.x).
+      # Every project targets net11.0 (task 028), so no 10.0.x runtime is needed.
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
+          dotnet-version: 11.0.x
 
       - name: Setup Node
         if: github.event_name != 'release' && (github.event_name != 'workflow_dispatch' || (inputs.mode != 'release' && inputs.mode != 'probe'))

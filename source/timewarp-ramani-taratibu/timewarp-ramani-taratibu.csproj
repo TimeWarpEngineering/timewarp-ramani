@@ -5,7 +5,7 @@
        TimeWarp.Taratibu is the 1.0.0-beta.18 package (Directory.Packages.props, github-timewarp).
        TimeWarp.Ramani stays a project reference. -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>TimeWarp.Ramani.Taratibu</AssemblyName>
     <RootNamespace>TimeWarp.Ramani.Taratibu</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
