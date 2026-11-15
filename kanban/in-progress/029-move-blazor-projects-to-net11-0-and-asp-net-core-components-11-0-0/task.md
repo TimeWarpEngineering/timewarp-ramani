@@ -47,6 +47,8 @@ Acceptance:
 - Implement (2026-11-16): merged origin/master (kanban land commit), then made the edits below. The audit
   advisory `vscode-window-icon` (missing local, gitignored `.vscode/settings.json`) was cleared with
   `ganda repo audit --fix`; nothing tracked changed.
+- Commit 29e87a7: post-commit `ganda repo attest` failed once with "Text file busy" on `bin/dev` (transient; nothing
+  held the file afterwards). This kitchen-note commit re-runs the hook to attest HEAD.
 
 ## Results
 
