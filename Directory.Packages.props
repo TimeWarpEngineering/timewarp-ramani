@@ -10,14 +10,16 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageVersion>
     <!-- Ramani generator: compiled against Roslyn 4.14 so the analyzer loads in .NET 10 and 11 SDK compilers.
-         The consumer's compiler supplies Microsoft.CodeAnalysis at run time. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
+         The consumer's compiler supplies Microsoft.CodeAnalysis at run time.
+         The 4.14.0 pin is deliberate (task 030): it sets the oldest compiler that can load the generator.
+         Ignore the newer version `ganda nuget outdated` reports unless the generator needs a newer Roslyn API. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.5" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.5" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.1" />
-    <PackageVersion Include="TimeWarp.Builder" Version="1.0.0" />
+    <PackageVersion Include="TimeWarp.Builder" Version="1.1.0" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.16" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.16" />
@@ -27,7 +29,7 @@
     <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.19" />
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.14" />
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.14" />
-    <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.11" />
+    <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.16" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.2" />
   </ItemGroup>
   <!-- Blazor component (timewarp-ramani-blazor) and the WebAssembly demo: ASP.NET packages follow the target framework. -->

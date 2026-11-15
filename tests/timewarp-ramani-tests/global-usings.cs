@@ -1,3 +1,7 @@
+#region Purpose
+// Shared usings for the state-machine DSL and generator tests.
+#endregion
+
 global using System.Collections.Immutable;
 global using Microsoft.CodeAnalysis;
 global using Microsoft.CodeAnalysis.CSharp;

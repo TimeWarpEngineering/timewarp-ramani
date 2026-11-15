@@ -1,3 +1,7 @@
+#region Purpose
+// Shared usings for the Taratibu routine adapter.
+#endregion
+
 global using System;
 global using System.Collections.Generic;
 global using System.Globalization;

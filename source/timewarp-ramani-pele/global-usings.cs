@@ -1,3 +1,7 @@
+#region Purpose
+// Shared usings for the state-diagram renderer.
+#endregion
+
 global using System.Globalization;
 global using System.Text;
 global using TimeWarp.Pele;
