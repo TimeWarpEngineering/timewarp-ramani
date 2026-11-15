@@ -32,6 +32,10 @@ Acceptance:
   `-taratibu`) target `net11.0` only. `samples/ramani-aot-host` moves from `net10.0` to `net11.0`, since it references them.
 - `TimeWarp.Builder` is at 2.1.0-beta.1. The task 030 `package-pin-currency.hold` for it is gone. No task 023 holds remain.
 - CI no longer installs the 10.0.x runtime that only the net10.0 legs needed.
+- Added 2026-11-16 (Steve): both generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`)
+  target `net11.0`, not `netstandard2.0`. Visual Studio loading is not a goal. The `IsExternalInit` polyfills go away,
+  and the two library csproj files pack the generator DLL from the `net11.0` output path. The packages still carry
+  `analyzers/dotnet/cs/*.Generators.dll`.
 - `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass.
 
 ## Steps
@@ -47,7 +51,7 @@ Acceptance:
 - [x] `package-pin-currency.hold` entries from task 023 removed
 - [x] `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass
 
-- [ ] Generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`) target `net11.0`, not `netstandard2.0`
+- [x] Generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`) target `net11.0`, not `netstandard2.0`
 
 ## Session
 
@@ -58,11 +62,18 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:48:11Z
 - Review oracle: grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83` (grok, model grok-4.7), 2026-11-16, effort 1, roster general, max-turns 80. Disposition clean. No product findings.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0c0-e221-7bd0-a055-967e9ffb7f83, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-15T19:52:03Z
+- Review oracle (round 2): grok session `01a1e0c8-5abb-7151-af77-40a767851ca3` (grok, vendor xai, model grok-4.7), 2026-11-16, effort 1, roster general, max-turns 80. Disposition clean. No product findings.
+
+- Implement oracle (claude-opus-5-5, ganda task work), 2026-11-16, second pass: merged origin/master. Moved both
+  generator projects to net11.0, deleted the two `IsExternalInit` polyfills, and pointed the pack `None` items at
+  `bin/$(Configuration)/net11.0/`. RS1041 now warns on both generators. It is left visible and not suppressed (see Results).
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:56:20Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e0c8-5abb-7151-af77-40a767851ca3, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-15T20:01:13Z
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pins that fix bumped (Amuru, Build.Tasks, Jaribu, Nuru, Taratibu, Terminal) built and passed tests and landed with 023.
@@ -84,13 +95,25 @@ Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pi
   is clean on 2.x.
 - **`Microsoft.CodeAnalysis.CSharp` 4.14.0 → 5.12.0 (step 2).** The 11.0.100 SDK compiler is Roslyn
   `5.12.0-1.26529.118`. Ramani now requires net11.0, so every consumer builds with that compiler or a newer one. The
-  generators (netstandard2.0) now compile against 5.12.0. They still load and run in this SDK: CM004 still fires from the
+  generators now compile against 5.12.0 (they target `net11.0`; see the second pass below). They still load and run in this SDK: CM004 still fires from the
   `abstract-leaf.cs` conformance fixture, and there is no CS9057. The props comment now gives the new floor and its reason.
   The two task 030 `VersionOverride="5.12.0"` lines in `timewarp-ramani-tests` and `timewarp-ramani-classes-tests` are
   gone, because the central pin now matches.
 - **`TimeWarp.SourceGenerators`** was already at 1.0.0-beta.16, the latest (task 030). No change.
 - **CI.** `.github/workflows/workflow.yml` Setup .NET now installs only `11.0.x`. The `10.0.x` runtime was only for the
   net10.0 legs.
+- **Generators on net11.0 (second pass, Steve 2026-11-16).** `timewarp-ramani-generators` and
+  `timewarp-ramani-classes-generators` went from `netstandard2.0` to `net11.0`. The `polyfills/is-external-init.cs`
+  files are gone, since net11.0 ships `IsExternalInit`. `timewarp-ramani.csproj` and `timewarp-ramani-classes.csproj`
+  now pack the generator DLL from `bin/$(Configuration)/net11.0/`. The generator csproj comment and the
+  `generator-model-validator.cs` Design note no longer say netstandard2.0.
+  - **RS1041** ("compiler extension should not be implemented in an assembly with target framework '.NET 11.0'") now
+    warns once per generator. That is the cost of the decision Steve made: the .NET 11 SDK compiler (net11.0 host) loads
+    them, and VS/.NET Framework hosts are not a goal. The warning is left visible. The repo bans a
+    `NoWarn`/`.editorconfig` downgrade without owner sign-off (Nuru's analyzer project carries `NoWarn RS1041` for the
+    same reason). If Steve wants it silenced, he can add a `NoWarn` with a reason in a follow-up.
+  - The generators still run: CM004 still fires from `abstract-leaf.cs`, the 759 tests (generator snapshot and
+    conformance tests among them) pass, and `verify-samples` passes.
 - `ganda nuget outdated`: 0 outdated (before: Roslyn 4.14.0 → 5.12.0).
 - Release note: dropping a TFM breaks consumers. The packages stay at `1.0.0-beta.24` here, and the next release bump
   should say that Ramani is now net11.0 only. `./bin/dev pack` produces `lib/net11.0` only, and the nuspec depends on
@@ -100,10 +123,10 @@ Found by `ganda repo audit --fix` on task 023's branch, 2026-11-16. The other pi
 
 | Gate | Command | Result |
 |---|---|---|
-| Build | `./bin/dev build` | Build succeeded, 0 errors. 1 warning: CM004 from the intentional `abstract-leaf.cs` conformance fixture. |
+| Build | `./bin/dev build` | Build succeeded, 0 errors. 3 warnings: CM004 from the intentional `abstract-leaf.cs` conformance fixture, and RS1041 on each generator (net11.0 target, see above). |
 | Test | `./bin/dev test` | Passed: total 759, failed 0, succeeded 759, skipped 0 |
 | Audit | `ganda repo audit` | Exit 0, "Repository passes". 44 pass, 1 skip. `package-pin-currency` passes with no holds. One advisory warning: `vscode-window-icon` (`.vscode/settings.json` is gitignored and per-machine, as task 030 also noted). |
-| Extra | `./bin/dev verify-samples`, `./bin/dev pack` | Samples verified. Packages have `lib/net11.0` only. |
+| Extra | `./bin/dev verify-samples`, `./bin/dev pack` | Samples verified. Packages have `lib/net11.0` only. `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` still carry `analyzers/dotnet/cs/*.Generators.dll`. |
 
 ### How to validate
 
@@ -120,21 +143,24 @@ ganda repo audit
 
 **Expect**
 
-- Every library and sample targets `net11.0` (the generators target `netstandard2.0`). No `net10.0` anywhere outside `kanban/`.
+- Every library, generator, and sample targets `net11.0`. No `net10.0` or `netstandard2.0` anywhere outside `kanban/`.
 - Pins: CSharp 5.12.0, SourceGenerators 1.0.0-beta.16, Builder 2.1.0-beta.1. No `VersionOverride`, no
   `package-pin-currency.hold`.
-- Build: 0 errors. Tests: 759 passed. Audit: exit 0, `package-pin-currency` PASS.
+- Build: 0 errors (warnings: CM004 fixture and RS1041 on both generators). Tests: 759 passed.
+- `./bin/dev pack`: `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes` packages contain `analyzers/dotnet/cs/*.Generators.dll`. Audit: exit 0, `package-pin-currency` PASS.
 
 ### Review
 
-- Round 1, effort 1, roster general (grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83`).
-- Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
+- Round 1, effort 1, roster general (grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83`). No findings.
+- Round 2, effort 1, roster general (grok session `01a1e0c8-5abb-7151-af77-40a767851ca3`). Re-read the branch after the generator `net11.0` pass. No findings.
+- Counts (round 2, final): bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
 - Disposition: clean. No wontfix and no escalation.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
-- The restatement misread is under `## Learnings`. The diff follows the original task.
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 stays under `review/round-1/`.
+- The restatement misread is under `## Learnings`. The diff follows the original task. Gates in this section were not re-run.
 
 ## Learnings
 
 - Misread: `## Goal (implementer restatement)` Decision (step 2) said leave the central `Microsoft.CodeAnalysis.CSharp` pin at 4.14.0, because task 030 had kept that floor and the test projects already overrode 5.12.0. The original task step 2 says move that pin to 5.12.0 or later where it is safe, and check that the generators still load. The diff follows the original step (central pin 5.12.0, test `VersionOverride`s removed). The restatement acceptance bullets do not require the 4.14.0 pin. why: review round 1, 2026-11-16
+- Round 2 re-checked the same restatement. Decision (step 2) still says leave the pin at 4.14.0. The diff still follows the original step. The generator `net11.0` acceptance bullets match the second pass. No new misread. why: review round 2, 2026-11-16
 
 - Steve 2026-11-16: also move both source-generator projects from `netstandard2.0` to `net11.0`. Visual Studio loading is not a goal; every other TimeWarp generator already targets net11.0. Do this in this task, before review closes.

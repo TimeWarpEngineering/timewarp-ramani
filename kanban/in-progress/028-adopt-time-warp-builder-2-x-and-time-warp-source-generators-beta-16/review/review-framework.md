@@ -2,15 +2,19 @@
 
 **Date:** 2026-11-16
 **Host task:** kanban/in-progress/028-adopt-time-warp-builder-2-x-and-time-warp-source-generators-beta-16/
-**Diff scope:** branch `task/028-adopt-time-warp-builder-2-x-and-time-warp-source` vs `master` (product commit `f1fe4cb`; kitchen commits excluded from the product read). 13 files, +109/−31 against master, about 140 lines changed.
-**Plan / brief:** Adopt `TimeWarp.Builder` 2.1.0-beta.1 by dropping `net10.0` from the Ramani libraries and the AOT host, move `Microsoft.CodeAnalysis.CSharp` to 5.12.0 where that is safe, keep `TimeWarp.SourceGenerators` at 1.0.0-beta.16, and remove the `package-pin-currency` hold.
+**Diff scope:** branch `task/028-adopt-time-warp-builder-2-x-and-time-warp-source` vs `master` (product commits `f1fe4cb` and `8c68366`). 108 lines changed on the branch, as recorded below.
+**Plan / brief:** Adopt `TimeWarp.Builder` 2.1.0-beta.1 by dropping `net10.0` from the Ramani libraries and the AOT host, move `Microsoft.CodeAnalysis.CSharp` to 5.12.0 where that is safe, keep `TimeWarp.SourceGenerators` at 1.0.0-beta.16, remove the `package-pin-currency` hold, and target both generator projects at `net11.0`.
 **Effort:** 1 (general only)
 **Reviewer roster:** general
-**Session IDs:** review oracle grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83` (2026-11-16). Implementer session was not reported.
+**Session IDs:** round 1 review oracle grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83` (2026-11-16). Round 2 review oracle grok session `01a1e0c8-5abb-7151-af77-40a767851ca3` (2026-11-16). Implementer session was not reported.
+
+## Round 2
+
+Re-review after the generator TFM pass. Prior round stays immutable under `review/round-1/`. Same effort and roster. Gates were not re-run.
 
 ## Budget (by-diff)
 
-- Lines changed: 140
+- Lines changed: 108
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
