@@ -102,18 +102,14 @@ jobs:
         with:
           fetch-depth: 0  # Full history required for the release gate's tag/ancestor checks
 
-      # net10.0 targeting pack plus the SDK pinned in global.json. Keep the
-      # exact RC band in lockstep with that pin. setup-dotnet v4 rewrites
-      # rollForward latestFeature to the major.minor channel, so
-      # global-json-file would not install this RC. A bare 11.0.x channel does
-      # not resolve a release candidate, and dotnet-quality applies to every
-      # version in one step.
+      # net10.0 runtime for the multi-targeted libraries, plus the GA 11.0 SDK
+      # that global.json pins (rollForward latestFeature accepts the newest 11.0.x).
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             10.0.x
-            11.0.100-rc.3.26522.148
+            11.0.x
 
       - name: Setup Node
         if: github.event_name != 'release' && (github.event_name != 'workflow_dispatch' || (inputs.mode != 'release' && inputs.mode != 'probe'))

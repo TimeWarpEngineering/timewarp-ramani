@@ -32,13 +32,10 @@
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.16" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.2" />
   </ItemGroup>
-  <!-- Blazor component (timewarp-ramani-blazor) and the WebAssembly demo: ASP.NET packages follow the target framework. -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.13" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.13" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.13" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0-rc.3.26522.148" />
+  <!-- Blazor component (timewarp-ramani-blazor) and the WebAssembly demo target net11.0 only (task 029). -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" />
   </ItemGroup>
 </Project>

@@ -14,17 +14,79 @@ Today `source/timewarp-ramani-blazor` multi-targets `net10.0;net11.0` while `sam
 4. Check `tools/dev-cli` and `.githooks` for any net10.0 or RC assumptions.
 5. `./bin/dev build`, `./bin/dev test`, `./bin/dev verify-samples` (if present), and `ganda repo audit`. Run the WASM sample locally once to confirm it loads.
 
+## Goal (implementer restatement)
+
+Retire the .NET 11 RC pin and the net10.0 branch of the Blazor stack now that .NET 11 is GA.
+
+Decision (step 1): `timewarp-ramani-blazor` drops `net10.0` and targets `net11.0` only. The package is
+still `1.0.0-beta.x`, the only in-repo consumer is the demo, and keeping net10.0 would leave a
+10.0.13 -> 11.0.0 row in `ganda nuget outdated`, which the checklist says must be gone. The other
+libraries (runtime, classes, pele, taratibu, interactions) keep `net10.0;net11.0`; this task does not touch them.
+
+Acceptance:
+- `timewarp-ramani-blazor` and `samples/ramani-blazor-demo` target `net11.0`.
+- `Directory.Packages.props` has one unconditioned group with Components.Web, WebAssembly and
+  WebAssembly.DevServer at 11.0.0; the net10.0 group and the RC pin are gone.
+- `global.json` pins the GA SDK `11.0.100`; the workflow "Setup .NET" step installs `10.0.x` (runtime for the
+  multi-targeted libraries) and `11.0.x`, with a short comment and no RC-band workaround.
+- `tools/dev-cli` and `.githooks` checked for net10.0/RC assumptions.
+- `./bin/dev build`, `./bin/dev test`, `./bin/dev verify-samples`, `ganda repo audit` green; WASM demo loads once locally.
+- `ganda nuget outdated` lists no ASP.NET rows.
+
 ## Checklist
 
-- [ ] Blazor library and demo target net11.0 (and net10.0 only if deliberately kept)
-- [ ] ASP.NET Core Components packages on 11.0.0 stable; RC pin gone
-- [ ] `global.json` on GA SDK; workflow Setup .NET simplified
-- [ ] Build, tests, samples, audit green
-- [ ] `ganda nuget outdated` shows no ASP.NET rows
+- [x] Blazor library and demo target net11.0 (and net10.0 only if deliberately kept)
+- [x] ASP.NET Core Components packages on 11.0.0 stable; RC pin gone
+- [x] `global.json` on GA SDK; workflow Setup .NET simplified
+- [x] Build, tests, samples, audit green
+- [x] `ganda nuget outdated` shows no ASP.NET rows
 
 ## Session
 
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-16)
+- Implement (2026-11-16): merged origin/master (kanban land commit), then made the edits below. The audit
+  advisory `vscode-window-icon` (missing local, gitignored `.vscode/settings.json`) was cleared with
+  `ganda repo audit --fix`; nothing tracked changed.
+
+## Results
+
+- `source/timewarp-ramani-blazor` now targets `net11.0` only (was `net10.0;net11.0`). Decided to drop net10.0: the package is
+  beta, the demo is its only in-repo consumer, and a kept net10.0 row would stay outdated (10.0.13 -> 11.0.0).
+  The other libraries keep `net10.0;net11.0`.
+- `samples/ramani-blazor-demo` targets `net11.0`.
+- `Directory.Packages.props`: the two `TargetFramework`-conditioned ASP.NET groups are gone. One unconditioned group pins
+  Components.Web, WebAssembly and WebAssembly.DevServer at 11.0.0 stable. The RC pin is gone.
+- `global.json` SDK `11.0.100-rc.3.26522.148` -> `11.0.100` (rollForward `latestFeature` kept).
+- `.github/workflows/workflow.yml` "Setup .NET" installs `10.0.x` and `11.0.x` with a two-line comment. The RC-band and
+  `dotnet-quality` explanation is removed.
+- `tools/dev-cli` and `.githooks`: no net10.0 or RC assumptions found (grep for `net10`, `rc.`, `11.0.100`, `10.0.`).
+  `ramani-aot-host` stays `net10.0`; it uses no ASP.NET packages and is out of scope.
+
+### Gates
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Build | `./bin/dev build` | Pass. 0 errors, 1 warning: the deliberate CM004 conformance fixture `abstract-leaf.cs`, already present. |
+| Test | `./bin/dev test` | Pass. 759 passed, 0 failed, 0 skipped. |
+| Samples | `./bin/dev verify-samples` | Pass. "Samples verified successfully!" |
+| Audit | `ganda repo audit`, then `ganda repo audit --fix` | First run passed with 1 advisory (`vscode-window-icon`). After `--fix`: 45 passed, 0 failed, 1 skipped. |
+| Outdated | `ganda nuget outdated` | The 3 ASP.NET packages are up to date at 11.0.0. The remaining 1 row is the deliberate `Microsoft.CodeAnalysis.CSharp` 4.14.0 pin (task 030). |
+| WASM load | `dotnet run -c Release --no-build --project samples/ramani-blazor-demo --urls http://127.0.0.1:5291`, then playwright-cli | Pass. Blazor booted and set the page title to `TaskPhaseMachine`. The only console error is a `favicon.ico` 404. |
+
+### How to validate
+
+Smoke:
+```bash
+./bin/dev build && ./bin/dev test && ./bin/dev verify-samples
+grep -n "TargetFramework" source/timewarp-ramani-blazor/timewarp-ramani-blazor.csproj samples/ramani-blazor-demo/ramani-blazor-demo.csproj
+grep -n "AspNetCore\|rc\." Directory.Packages.props global.json .github/workflows/workflow.yml
+ganda nuget outdated
+dotnet run --project samples/ramani-blazor-demo   # open the printed URL
+```
+
+Expect: build and tests green. Both csproj files show `net11.0` only. The grep shows three ASP.NET `PackageVersion` lines
+at `11.0.0` and no `rc.` match. `ganda nuget outdated` lists no `Microsoft.AspNetCore.*` row. The demo opens and draws
+the TaskPhaseMachine diagram.
 
 ## Notes
 

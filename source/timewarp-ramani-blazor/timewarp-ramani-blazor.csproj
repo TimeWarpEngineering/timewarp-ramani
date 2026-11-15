@@ -3,7 +3,7 @@
   <!-- Blazor component that draws a Ramani machine with the C# Pele port (task 064-009). Works on Server,
        prerender and WebAssembly: the default text measurer is Pele's Arial table, no JS interop. -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>TimeWarp.Ramani.Blazor</AssemblyName>
     <RootNamespace>TimeWarp.Ramani.Blazor</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
