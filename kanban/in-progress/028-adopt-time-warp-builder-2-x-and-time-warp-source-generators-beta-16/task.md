@@ -47,6 +47,8 @@ Acceptance:
 - [x] `package-pin-currency.hold` entries from task 023 removed
 - [x] `./bin/dev build`, `./bin/dev test`, and `ganda repo audit` pass
 
+- [ ] Generator projects (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`) target `net11.0`, not `netstandard2.0`
+
 ## Session
 
 - Created: 302178 (2026-11-15), filed from task 023's audit gate (2026-11-16)
@@ -54,6 +56,7 @@ Acceptance:
   libraries and the AOT host. Builder 2.1.0-beta.1, central Roslyn 5.12.0. Removed the task 030 Builder hold, the
   test-project `VersionOverride`s, and the CI 10.0.x install.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-15T19:48:11Z
+- Review oracle: grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83` (grok, model grok-4.7), 2026-11-16, effort 1, roster general, max-turns 80. Disposition clean. No product findings.
 
 ## Notes
 
@@ -116,3 +119,17 @@ ganda repo audit
 - Pins: CSharp 5.12.0, SourceGenerators 1.0.0-beta.16, Builder 2.1.0-beta.1. No `VersionOverride`, no
   `package-pin-currency.hold`.
 - Build: 0 errors. Tests: 759 passed. Audit: exit 0, `package-pin-currency` PASS.
+
+### Review
+
+- Round 1, effort 1, roster general (grok session `01a1e0c0-e221-7bd0-a055-967e9ffb7f83`).
+- Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
+- Disposition: clean. No wontfix and no escalation.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- The restatement misread is under `## Learnings`. The diff follows the original task.
+
+## Learnings
+
+- Misread: `## Goal (implementer restatement)` Decision (step 2) said leave the central `Microsoft.CodeAnalysis.CSharp` pin at 4.14.0, because task 030 had kept that floor and the test projects already overrode 5.12.0. The original task step 2 says move that pin to 5.12.0 or later where it is safe, and check that the generators still load. The diff follows the original step (central pin 5.12.0, test `VersionOverride`s removed). The restatement acceptance bullets do not require the 4.14.0 pin. why: review round 1, 2026-11-16
+
+- Steve 2026-11-16: also move both source-generator projects from `netstandard2.0` to `net11.0`. Visual Studio loading is not a goal; every other TimeWarp generator already targets net11.0. Do this in this task, before review closes.
