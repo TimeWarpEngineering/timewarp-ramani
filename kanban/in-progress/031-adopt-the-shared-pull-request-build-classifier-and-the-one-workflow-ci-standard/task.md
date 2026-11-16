@@ -24,8 +24,9 @@ Acceptance:
 - `dev workflow` (PR/merge path) calls `PullRequestBuildClassifier.DecideAsync` before any build step; on a
   skip it prints the classifier message and exits 0. Release path unchanged.
 - `workflow.yml` `pull_request` trigger has no `paths`/`paths-ignore`; the `push` filter stays with a why comment.
-- Inputs outside the default build roots that feed the build (the packed root `readme.md` and `assets/logo.png`)
-  are declared through `pullRequestBuild.buildPaths` in `.timewarp/dev.jsonc`.
+- Every input outside the default build roots that feeds the build is declared through
+  `pullRequestBuild.buildPaths` in `.timewarp/dev.jsonc`: the packed root `readme.md`, `assets/logo.png`, and
+  `third-party-notices.md` (packed into TimeWarp.Ramani.Pele and TimeWarp.Ramani.Blazor; round 1 M1).
 - No local copy of the classification rule in `tools/dev-cli/`.
 - `ganda repo audit` clean (including the ganda 655 CI-standard checks); build and test pass.
 
@@ -62,9 +63,11 @@ Acceptance:
   skip it prints `Pipeline SUCCEEDED (build and test skipped)` and returns with exit code 0. Push/merge and local
   runs always build (the classifier answers build for any non-`pull_request` event). Release path unchanged.
   Design region updated.
-- `.timewarp/dev.jsonc`: `pullRequestBuild.buildPaths = ["readme.md", "assets/**"]`. Every package packs the root
-  `readme.md` and `assets/logo.png`, which the default rule would treat as non-build. No other build input lives
-  outside the protected roots: `samples/` non-markdown files already build under the default rule, and
+- `.timewarp/dev.jsonc`: `pullRequestBuild.buildPaths = ["readme.md", "third-party-notices.md", "assets/**"]`.
+  Every package packs the root `readme.md` and `assets/logo.png`, and TimeWarp.Ramani.Pele and TimeWarp.Ramani.Blazor
+  pack the root `third-party-notices.md` (round 1 M1). The default rule would treat those as non-build. Inventory
+  (grep of `$(RepositoryRoot)` items in every `*.csproj` / `*.props` / `*.targets`): no other packed or compiled
+  input lives outside the protected roots: `samples/` non-markdown files already build under the default rule, and
   `Directory.*.props`, `global.json`, `nuget.config`, `BannedSymbols.txt` are not markdown, so they build.
 - `.github/workflows/workflow.yml`: the `pull_request` trigger already had no `paths` filter (kept, comment now
   names the classifier). The `push` paths filter is kept; its comment says a kanban-only merge must not rebuild and
@@ -78,9 +81,9 @@ Acceptance:
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Build | `./bin/dev build` (after `dotnet run --file tools/dev-cli/dev.cs -- self-install`, since `tools/dev-cli/` changed) | PASS, 0 errors (3 pre-existing warnings: RS1041 x2, CM004 test fixture) |
-| Test | `./bin/dev test` | PASS, 777 total, 0 failed |
-| Audit | `ganda repo audit` | PASS, "Repository passes all audit checks." (`dev-workflow-classifier` PASS) |
+| Build | `./bin/dev build` (fix pass round 1, after the M1 `dev.jsonc` edit) | PASS, 0 errors (3 pre-existing warnings: RS1041 x2, CM004 test fixture) |
+| Test | `./bin/dev test` (fix pass round 1) | PASS, 777 total, 0 failed |
+| Audit | `ganda repo audit` (fix pass round 1, after the last edit) | PASS, "Repository passes all audit checks." (`dev-workflow-classifier` PASS) |
 
 ### How to validate
 
@@ -100,6 +103,22 @@ skipped)`, and `exit=0`. Run 2026-11-17 with base 5ec96a1 / head 2ff7d3d: matche
 Expect also: `ganda repo audit` shows `dev-workflow-classifier` PASS. This task's pull request shows a `CI` run
 that executes the full pipeline (it changes `tools/`, `.github/workflows/`, and `Directory.Packages.props`).
 
+Smoke (round 1 M1, a pull request that changes only `third-party-notices.md`): build a commit object off HEAD that
+edits only that file, without moving the branch, and run the workflow against it:
+
+```bash
+B=$(git rev-parse HEAD); export GIT_INDEX_FILE=$(mktemp -u /tmp/idx.XXXX); git read-tree HEAD
+BLOB=$( (git show HEAD:third-party-notices.md; echo smoke) | git hash-object -w --stdin)
+git update-index --cacheinfo 100644,$BLOB,third-party-notices.md; T=$(git write-tree); unset GIT_INDEX_FILE
+H=$(git commit-tree $T -p $B -m smoke)
+echo "{\"pull_request\":{\"base\":{\"sha\":\"$B\"},\"head\":{\"sha\":\"$H\"}}}" > /tmp/event.json
+GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/event.json ./bin/dev workflow 2>&1 | head -5
+```
+
+Expect: `Build path changed: third-party-notices.md. Full build.` (the pipeline then proceeds to self-install and
+build; `head -5` stops it). Run 2026-11-17 fix pass: matched. The kanban-only smoke above was rerun in the same
+pass and still prints the skip message and exits 0.
+
 ### Follow-ups
 
 - Checklist item "This task's pull request shows a `CI` run (record the URL in Results)" waits for the host
@@ -107,6 +126,16 @@ that executes the full pipeline (it changes `tools/`, `.github/workflows/`, and 
 - Pre-existing, out of scope: the `push` paths filter does not list `readme.md` or `assets/**`, so a merge that
   changes only the packed readme or logo does not re-pack on master. The release path promotes the CI artifact of
   the tagged commit, so such a change ships with the next code merge.
+
+### Review
+
+Round 1 (effort 2, roster general) is the ledger at `review/round-1/merged.md`. Counts: 0 open, 1 fixed, 0 wontfix.
+M1 fixed in the round 1 fix pass: `third-party-notices.md` added to `pullRequestBuild.buildPaths`, Results inventory
+corrected. Round 2 is the host's next review node. Framework: `review/review-framework.md`.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -119,3 +148,12 @@ plain `ganda pr merge` (no `--allow-no-ci`).
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-16)
 - 2026-11-17 implement oracle (claude): classifier wired, DevCli beta.15, build/test/audit green.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9a3ca8b5-8cc0-4d9a-89e3-47598d327106, max-turns 500, Done — 2026-11-16T17:14:48Z
+- Review oracle: grok, session 01a1e55a-d209-7ee3-820f-69574c7b3ea5, effort 2, roster general, round 1, 2026-11-17. M1 open. Disposition not written.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1e55a-d209-7ee3-820f-69574c7b3ea5, max-turns 120, artifacts general.md, merged.md — 2026-11-16T17:22:03Z
+
+- 2026-11-17 implement-fix oracle (claude), review round 1 fix pass: M1 fixed (`third-party-notices.md` in
+  `pullRequestBuild.buildPaths`); build, test, audit rerun.
+
+## Learnings
+
+- Misread: `## Goal (implementer restatement)` treats the out-of-default inputs that feed the build as the packed root `readme.md` and `assets/logo.png` only. Requirement 5 asks for every input outside the classifier defaults (`source`, `tests`, `tools`, `msbuild`) that feeds the build to be declared through `PullRequestBuildConfig`. `third-party-notices.md` is packed into TimeWarp.Ramani.Pele and TimeWarp.Ramani.Blazor and was left undeclared. Round 1 M1.

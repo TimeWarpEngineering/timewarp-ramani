@@ -7,7 +7,8 @@
   },
   // Additions to the shared pull request build rule (PullRequestBuildClassifier, kanban task 031).
   "pullRequestBuild": {
-    // Every package packs the root readme.md and assets/logo.png, so a change to either must build.
-    "buildPaths": ["readme.md", "assets/**"]
+    // Every package packs the root readme.md and assets/logo.png, and TimeWarp.Ramani.Pele and
+    // TimeWarp.Ramani.Blazor pack the root third-party-notices.md, so a change to any of them must build.
+    "buildPaths": ["readme.md", "third-party-notices.md", "assets/**"]
   }
 }
