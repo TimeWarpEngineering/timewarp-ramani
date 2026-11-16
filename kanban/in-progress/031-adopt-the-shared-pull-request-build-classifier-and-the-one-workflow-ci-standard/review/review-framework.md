@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 203
-- Effort: 2
+- Lines changed: 126
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-11-17
+**Diff scope:** delta since round-1 base `3a23f8b2d69e397b4f29e59ac2c15819422b71bf` through `b0cf1e3`. Product file: `.timewarp/dev.jsonc`.
+**Effort:** 1 (general), host budget above (126 lines, turn cap 80)
+**Reviewer roster:** general
+**Session IDs:** review grok `01a1e563-c12f-7873-becd-d1d215b51cb8`

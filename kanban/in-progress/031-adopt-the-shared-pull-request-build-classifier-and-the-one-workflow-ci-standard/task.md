@@ -129,14 +129,16 @@ pass and still prints the skip message and exits 0.
 
 ### Review
 
-Round 1 (effort 2, roster general) is the ledger at `review/round-1/merged.md`. Counts: 0 open, 1 fixed, 0 wontfix.
-M1 fixed in the round 1 fix pass: `third-party-notices.md` added to `pullRequestBuild.buildPaths`, Results inventory
-corrected. Round 2 is the host's next review node. Framework: `review/review-framework.md`.
+Two rounds, roster general. Round 1 effort 2; round 2 effort 1 (delta since `3a23f8b2`).
+Final counts (round 2 ledger `review/round-2/merged.md`): bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0.
+Disposition: clean (`review/disposition.md`). M1 (`third-party-notices.md` in `pullRequestBuild.buildPaths`) was fixed
+in the round 1 fix pass and re-checked in round 2. No wontfix and no escalation.
+Framework: `review/review-framework.md`. Round 1 ledger: `review/round-1/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 
@@ -153,6 +155,7 @@ plain `ganda pr merge` (no `--allow-no-ci`).
 
 - 2026-11-17 implement-fix oracle (claude), review round 1 fix pass: M1 fixed (`third-party-notices.md` in
   `pullRequestBuild.buildPaths`); build, test, audit rerun.
+- Review oracle: grok, session 01a1e563-c12f-7873-becd-d1d215b51cb8, effort 1, roster general, round 2, 2026-11-17. Disposition clean. No new findings.
 
 ## Learnings
 
