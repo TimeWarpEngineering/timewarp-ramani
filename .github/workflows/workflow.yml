@@ -3,7 +3,7 @@ name: CI/CD
 # Thin trigger. The pipeline lives in C# — invoke the runfile, not ./bin/dev.
 # bin/dev is gitignored, so a fresh CI checkout does not have it. The factory
 # `workflow` command self-installs first, then runs ./bin/dev clean|build|test.
-# push/PR: self-install → clean → build → test → pack IsPackable into artifacts/packages.
+# push/PR: classify (PR only) → self-install → clean → build → test → pack IsPackable into artifacts/packages.
 # release: promote the CI-built Packages-* artifact (no rebuild).
 # Publishing pushes TimeWarp.Ramani and TimeWarp.Ramani.Classes to nuget.org
 # (OIDC trusted publishing) and the full packable set to GitHub Packages.
@@ -11,7 +11,8 @@ name: CI/CD
 on:
   push:
     branches: [ master, main ]
-    # A kanban-only merge must not rebuild. Pull requests do not use this filter.
+    # A kanban-only merge must not rebuild and upload packages. Pull requests do not use
+    # this filter; dev workflow runs the shared PullRequestBuildClassifier instead.
     paths:
       - 'source/**'
       - 'tests/**'
@@ -23,7 +24,8 @@ on:
       - 'global.json'
       - 'nuget.config'
   pull_request:
-    # No paths filter: every pull request reports CI. The pipeline decides what to run.
+    # No paths filter: every pull request reports CI. dev workflow calls the shared
+    # PullRequestBuildClassifier and skips build and test for non-build-only changes.
     branches: [ master, main, 'feature/**' ]
   release:
     types: [published]
@@ -166,7 +168,8 @@ jobs:
         with:
           name: Packages-${{ github.run_number }}
           path: artifacts/packages/*.nupkg
-          if-no-files-found: error
+          # A pull request the classifier skips packs nothing. Push stays strict.
+          if-no-files-found: ${{ github.event_name == 'pull_request' && 'ignore' || 'error' }}
 
       - name: coverage
         if: success()
