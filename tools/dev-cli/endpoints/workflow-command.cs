@@ -2,7 +2,11 @@
 // Mode-aware CI/CD pipeline for TimeWarp.Ramani
 #endregion
 #region Design
-// PR/merge: self-install -> clean -> build -> test -> pack. Pack writes the IsPackable
+// PR/merge: classify -> self-install -> clean -> build -> test -> pack. Classify is the
+// shared PullRequestBuildClassifier (TimeWarp.Nuru.DevCli, kanban task 031): a pull
+// request that changes only non-build paths prints its message and exits 0 without
+// building. Push, release, and local runs always build. Repo additions to the rule
+// live in .timewarp/dev.jsonc under pullRequestBuild. Pack writes the IsPackable
 // set to artifacts/packages and verifies file names with CiRunPromotion; workflow.yml
 // uploads that directory as the Packages-* artifact.
 // Self-install uses the runfile because bin/dev is gitignored and missing on a
@@ -105,10 +109,19 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
     private async Task RunPrAsync()
     {
-      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> pack\n");
       Environment.ExitCode = 0;
 
       if (!FindRepoRoot()) return;
+
+      PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, Ct);
+      Terminal.WriteLine(decision.Message);
+      if (!decision.RequiresBuild)
+      {
+        Terminal.WriteLine("\nPipeline SUCCEEDED (build and test skipped)".Green());
+        return;
+      }
+
+      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> pack\n");
       if (!await SelfInstallAsync()) return;
       if (!await RunDevStepAsync("clean", "Clean")) return;
       if (!await RunDevStepAsync("build", "Build")) return;

@@ -4,5 +4,10 @@
     // Public packages go to nuget.org and the full set goes to GitHub Packages.
     // A version listed on either feed counts as published (kanban task 016).
     "feeds": "nuget.org,github-packages"
+  },
+  // Additions to the shared pull request build rule (PullRequestBuildClassifier, kanban task 031).
+  "pullRequestBuild": {
+    // Every package packs the root readme.md and assets/logo.png, so a change to either must build.
+    "buildPaths": ["readme.md", "assets/**"]
   }
 }

@@ -11,6 +11,24 @@ Tracked by timewarp-ganda 656 (architecture reposet rollout).
 
 Survey 2026-11-16 for this repo: no `pull_request` paths filter; `dev workflow` does not classify. Work: add the classifier call.
 
+## Goal (implementer restatement)
+
+Every pull request in timewarp-ramani must report a `CI` check, and a pull request that touches only
+non-build paths (kanban, docs, ...) must skip build and test quickly instead of running the full pipeline.
+The skip decision comes from the shared `PullRequestBuildClassifier` in `TimeWarp.Nuru.DevCli` 4.0.0-beta.15,
+not from a local rule or a workflow `paths` filter.
+
+Acceptance:
+- `ganda repo audit --fix` run first; anything it changes is committed.
+- `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` pinned at 4.0.0-beta.15.
+- `dev workflow` (PR/merge path) calls `PullRequestBuildClassifier.DecideAsync` before any build step; on a
+  skip it prints the classifier message and exits 0. Release path unchanged.
+- `workflow.yml` `pull_request` trigger has no `paths`/`paths-ignore`; the `push` filter stays with a why comment.
+- Inputs outside the default build roots that feed the build (the packed root `readme.md` and `assets/logo.png`)
+  are declared through `pullRequestBuild.buildPaths` in `.timewarp/dev.jsonc`.
+- No local copy of the classification rule in `tools/dev-cli/`.
+- `ganda repo audit` clean (including the ganda 655 CI-standard checks); build and test pass.
+
 ## Requirements
 
 1. Run `ganda repo audit --fix` first and commit what it changes.
@@ -26,13 +44,69 @@ Survey 2026-11-16 for this repo: no `pull_request` paths filter; `dev workflow` 
 
 ## Checklist
 
-- [ ] `ganda repo audit --fix` run and committed
-- [ ] DevCli pin at 4.0.0-beta.15
-- [ ] `dev workflow` calls the shared classifier on pull requests; skip exits 0 with its message
-- [ ] No `paths` filter on `pull_request`; `push` filter kept with a why comment
-- [ ] Extra build roots (if any) declared through config
-- [ ] `ganda repo audit` clean
+- [x] `ganda repo audit --fix` run and committed (it changed nothing)
+- [x] DevCli pin at 4.0.0-beta.15
+- [x] `dev workflow` calls the shared classifier on pull requests; skip exits 0 with its message
+- [x] No `paths` filter on `pull_request`; `push` filter kept with a why comment
+- [x] Extra build roots (if any) declared through config
+- [x] `ganda repo audit` clean
 - [ ] This task's pull request shows a `CI` run (record the URL in Results)
+
+## Results
+
+### Changes
+
+- `Directory.Packages.props`: `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.14 -> 4.0.0-beta.15.
+- `tools/dev-cli/endpoints/workflow-command.cs`: the PR/merge path (`RunPrAsync`) finds the repo root, then calls
+  `PullRequestBuildClassifier.DecideAsync(RepoRoot, Ct)` before self-install. It prints the decision message; on a
+  skip it prints `Pipeline SUCCEEDED (build and test skipped)` and returns with exit code 0. Push/merge and local
+  runs always build (the classifier answers build for any non-`pull_request` event). Release path unchanged.
+  Design region updated.
+- `.timewarp/dev.jsonc`: `pullRequestBuild.buildPaths = ["readme.md", "assets/**"]`. Every package packs the root
+  `readme.md` and `assets/logo.png`, which the default rule would treat as non-build. No other build input lives
+  outside the protected roots: `samples/` non-markdown files already build under the default rule, and
+  `Directory.*.props`, `global.json`, `nuget.config`, `BannedSymbols.txt` are not markdown, so they build.
+- `.github/workflows/workflow.yml`: the `pull_request` trigger already had no `paths` filter (kept, comment now
+  names the classifier). The `push` paths filter is kept; its comment says a kanban-only merge must not rebuild and
+  upload packages. `Upload Artifacts` uses `if-no-files-found: ignore` on `pull_request` (a skipped PR packs
+  nothing) and stays `error` on push.
+- No local copy of the classification rule exists in `tools/dev-cli/` (the rule ships as DevCli content).
+- `ganda repo audit --fix` (run first) changed no files; the only failure before the work was
+  `dev-workflow-classifier`, now PASS.
+
+### Gates
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Build | `./bin/dev build` (after `dotnet run --file tools/dev-cli/dev.cs -- self-install`, since `tools/dev-cli/` changed) | PASS, 0 errors (3 pre-existing warnings: RS1041 x2, CM004 test fixture) |
+| Test | `./bin/dev test` | PASS, 777 total, 0 failed |
+| Audit | `ganda repo audit` | PASS, "Repository passes all audit checks." (`dev-workflow-classifier` PASS) |
+
+### How to validate
+
+Smoke (simulated kanban-only pull request; HEAD~1..HEAD on the task branch before this commit was the kanban
+move commit, use any base/head pair whose diff is only `kanban/**`):
+
+```bash
+B=<base sha>; H=<head sha>   # git diff --name-only $B...$H lists only kanban/ paths
+echo "{\"pull_request\":{\"base\":{\"sha\":\"$B\"},\"head\":{\"sha\":\"$H\"}}}" > /tmp/event.json
+GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/event.json ./bin/dev workflow; echo "exit=$?"
+```
+
+Expect: `Pull request changes only declared non-build paths. Skipping build and test. The rule is
+PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)`, then `Pipeline SUCCEEDED (build and test
+skipped)`, and `exit=0`. Run 2026-11-17 with base 5ec96a1 / head 2ff7d3d: matched exactly.
+
+Expect also: `ganda repo audit` shows `dev-workflow-classifier` PASS. This task's pull request shows a `CI` run
+that executes the full pipeline (it changes `tools/`, `.github/workflows/`, and `Directory.Packages.props`).
+
+### Follow-ups
+
+- Checklist item "This task's pull request shows a `CI` run (record the URL in Results)" waits for the host
+  open-pr node; the PR is not opened from this oracle.
+- Pre-existing, out of scope: the `push` paths filter does not list `readme.md` or `assets/**`, so a merge that
+  changes only the packed readme or logo does not re-pack on master. The release path promotes the CI artifact of
+  the tagged commit, so such a change ships with the next code merge.
 
 ## Notes
 
@@ -43,3 +117,4 @@ plain `ganda pr merge` (no `--allow-no-ci`).
 ## Session
 
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-16)
+- 2026-11-17 implement oracle (claude): classifier wired, DevCli beta.15, build/test/audit green.
