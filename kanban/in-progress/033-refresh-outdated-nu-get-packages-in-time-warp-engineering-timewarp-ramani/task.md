@@ -39,6 +39,9 @@ packages still pass; `ganda repo audit` passes.
   `dotnet run --file tools/dev-cli/dev.cs -- self-install` at 23f1439, `ganda repo attest` returned
   `ganda/attestation=success`.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5), session not reported, max-turns 500, Done — 2026-11-19T02:42:39Z
+- Review round 1: general (grok, session `01a1f1af-6b18-7dc3-a8e5-35981a2a762a`), effort 1, turn cap 80 — 2026-11-19. M1 open. Disposition not written.
+- Fix pass (2026-11-19, review round 1 M1): ran the five Jaribu test projects one at a time on 1.0.0-beta.18. All pass. Counts are under `## Results`. No product edit, so the audit was not rerun.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1f1af-6b18-7dc3-a8e5-35981a2a762a, max-turns 80, artifacts general.md, merged.md — 2026-11-19T02:51:32Z
 
 ## Results
 
@@ -46,6 +49,14 @@ packages still pass; `ganda repo audit` passes.
 - `dotnet build tools/dev-cli/dev.cs`: first FAIL (9x AMURU0001 from the Amuru.Tools bump), PASS after the builder migration.
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install`: PASS; `./bin/dev --capabilities` returns JSON.
 - Tests: no test file added or edited, and no test covers the dev CLI types (grep for PackCommand/TestCommand/WorkflowCommand/GitHubPackagesRestore in tests: no hits). No test file in `tests/` is a standalone runfile (no `#if !JARIBU_MULTI` guard), so CI runs the Jaribu.TestingPlatform suites on the bumped packages.
+- Fix pass, review round 1 M1 (Jaribu suites on beta.18). `./bin/dev test` takes no file or project argument, so each test
+  project ran alone with `dotnet run --project tests/<name>/<name>.csproj`. `obj/project.assets.json` resolves
+  TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform 1.0.0-beta.18:
+  - `dotnet run --project tests/timewarp-ramani-classes-tests/timewarp-ramani-classes-tests.csproj`: PASS (126 total, 126 succeeded, 0 failed, 0 skipped).
+  - `dotnet run --project tests/timewarp-ramani-interactions-tests/timewarp-ramani-interactions-tests.csproj`: PASS (33/33, 0 failed).
+  - `dotnet run --project tests/timewarp-ramani-pele-tests/timewarp-ramani-pele-tests.csproj`: PASS (30/30, 0 failed).
+  - `dotnet run --project tests/timewarp-ramani-taratibu-tests/timewarp-ramani-taratibu-tests.csproj`: PASS (32/32, 0 failed).
+  - `dotnet run --project tests/timewarp-ramani-tests/timewarp-ramani-tests.csproj`: PASS (556/556, 0 failed).
 - `ganda repo audit`: PASS with 1 advisory (`vscode-window-icon`); `ganda repo audit --fix` fixed it, and a second audit passes all checks.
 
 ### How to validate
@@ -55,7 +66,23 @@ Smoke:
 grep -E 'TimeWarp\.(Amuru|Amuru\.Tools|Jaribu|Jaribu\.TestingPlatform|Nuru|Nuru\.DevCli|SourceGenerators)"' Directory.Packages.props
 dotnet run --file tools/dev-cli/dev.cs -- self-install && ./bin/dev build
 grep -rn 'Shell.Builder("\(dotnet\|gh\)")' tools/dev-cli || echo none
+for n in classes interactions pele taratibu; do dotnet run --project tests/timewarp-ramani-$n-tests/timewarp-ramani-$n-tests.csproj; done
+dotnet run --project tests/timewarp-ramani-tests/timewarp-ramani-tests.csproj
 ```
 Expect: Amuru/Amuru.Tools 3.0.0-beta.10, Jaribu/Jaribu.TestingPlatform 1.0.0-beta.18, Nuru/Nuru.DevCli 4.0.0-beta.16,
 SourceGenerators 1.0.0-beta.17; the self-install and build succeed with no AMURU0001 errors; the last grep prints `none`;
-`git diff origin/master -- source/Directory.Build.props` is empty.
+`git diff origin/master -- source/Directory.Build.props` is empty; each test project prints `Passed!` with 0 failed
+(126, 33, 30, 32, 556 tests).
+
+### Review
+
+- Round 1, effort 1, roster general (grok session `01a1f1af-6b18-7dc3-a8e5-35981a2a762a`).
+- Counts: bug 1 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 1 (M1).
+- Disposition: not written. M1 is open, so the round is not clean and not accepted-exceptions.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- The restatement matches the original task (same seven pins, props-only product edit, `<Version>` held). No misread under `## Learnings`.
+- Gates in this section were not re-run. M1 is the missing suite result for the Jaribu pins.
+
+## Review
+
+- Round 1: Blocked — open M1
