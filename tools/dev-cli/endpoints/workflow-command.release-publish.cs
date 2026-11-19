@@ -30,8 +30,11 @@ public sealed partial class WorkflowCommand
       CommandOutput runListResult;
       try
       {
-        runListResult = await Shell.Builder("gh")
-          .WithArguments("run", "list", "--workflow", "workflow.yml", "--commit", headSha, "--status", "success", "--json", "databaseId,event,headSha,createdAt")
+        runListResult = await Gh.Run().List()
+          .WithWorkflow("workflow.yml")
+          .WithCommit(headSha)
+          .WithStatus("success")
+          .WithJson("databaseId", "event", "headSha", "createdAt")
           .WithNoValidation()
           .CaptureAsync(Ct);
       }
@@ -60,8 +63,7 @@ public sealed partial class WorkflowCommand
 
       foreach (CiRunSummary run in candidateRuns)
       {
-        CommandOutput artifactsResult = await Shell.Builder("gh")
-          .WithArguments("api", $"repos/{{owner}}/{{repo}}/actions/runs/{run.DatabaseId}/artifacts")
+        CommandOutput artifactsResult = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{run.DatabaseId}/artifacts")
           .WithNoValidation()
           .CaptureAsync(Ct);
 
@@ -95,8 +97,9 @@ public sealed partial class WorkflowCommand
 
         Terminal.WriteLine($"Downloading artifact '{artifact.Name}' from run {run.DatabaseId} ({run.Event})...");
 
-        int exitCode = await Shell.Builder("gh")
-          .WithArguments("run", "download", run.DatabaseId.ToString(CultureInfo.InvariantCulture), "--name", artifact.Name, "--dir", artifactsDir)
+        int exitCode = await Gh.Run().Download(run.DatabaseId.ToString(CultureInfo.InvariantCulture))
+          .WithName(artifact.Name)
+          .WithDirectory(artifactsDir)
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
           .RunAsync(Ct);
@@ -136,11 +139,11 @@ public sealed partial class WorkflowCommand
 
         Terminal.WriteLine($"Pushing {project.PackageId}.{version}.nupkg to NuGet.org...");
 
-        List<string> args = ["nuget", "push", nupkgPath, "--source", source, "--api-key", nugetApiKey, "--skip-duplicate"];
-
-        int exitCode = await Shell.Builder("dotnet")
-          .WithArguments([.. args])
-          .WithWorkingDirectory(repoRoot)
+        int exitCode = await DotNet.NuGet()
+          .Push(nupkgPath)
+          .WithSource(source)
+          .WithApiKey(nugetApiKey)
+          .WithSkipDuplicate()
           .WithNoValidation()
           .RunAsync(Ct);
 
@@ -210,11 +213,18 @@ public sealed partial class WorkflowCommand
           PublicPackagePublish.AssertGitHubPackagesArgument(arg);
         }
 
-        int exitCode = await Shell.Builder("dotnet")
-          .WithArguments([.. args])
-          .WithWorkingDirectory(repoRoot)
-          .WithNoValidation()
-          .RunAsync(Ct);
+        DotNetNuGetPushBuilder push = DotNet.NuGet()
+          .Push(nupkgPath)
+          .WithSource(source)
+          .WithSkipDuplicate()
+          .WithNoValidation();
+
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+          push = push.WithApiKey(apiKey);
+        }
+
+        int exitCode = await push.RunAsync(Ct);
 
         if (exitCode != 0)
         {

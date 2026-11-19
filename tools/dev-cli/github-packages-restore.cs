@@ -26,8 +26,7 @@ internal static class GitHubPackagesRestore
 
     try
     {
-      CommandOutput token = await Shell.Builder("gh")
-        .WithArguments("auth", "token")
+      CommandOutput token = await Gh.Auth().Token()
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
