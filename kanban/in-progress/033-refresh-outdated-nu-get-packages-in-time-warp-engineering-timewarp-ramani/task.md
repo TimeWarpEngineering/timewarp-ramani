@@ -42,6 +42,7 @@ packages still pass; `ganda repo audit` passes.
 - Review round 1: general (grok, session `01a1f1af-6b18-7dc3-a8e5-35981a2a762a`), effort 1, turn cap 80 — 2026-11-19. M1 open. Disposition not written.
 - Fix pass (2026-11-19, review round 1 M1): ran the five Jaribu test projects one at a time on 1.0.0-beta.18. All pass. Counts are under `## Results`. No product edit, so the audit was not rerun.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a1f1af-6b18-7dc3-a8e5-35981a2a762a, max-turns 80, artifacts general.md, merged.md — 2026-11-19T02:51:32Z
+- Review round 2: general (grok, session `01a1f1b9-12db-7ef1-b0f1-278d2e281c69`), effort 1, turn cap 80 — 2026-11-19. Delta since `095b6c7`. M1 verified fixed. No new findings. Disposition clean.
 
 ## Results
 
@@ -76,13 +77,15 @@ SourceGenerators 1.0.0-beta.17; the self-install and build succeed with no AMURU
 
 ### Review
 
-- Round 1, effort 1, roster general (grok session `01a1f1af-6b18-7dc3-a8e5-35981a2a762a`).
-- Counts: bug 1 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 1 (M1).
-- Disposition: not written. M1 is open, so the round is not clean and not accepted-exceptions.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
-- The restatement matches the original task (same seven pins, props-only product edit, `<Version>` held). No misread under `## Learnings`.
-- Gates in this section were not re-run. M1 is the missing suite result for the Jaribu pins.
+- Round 1, effort 1, roster general (grok session `01a1f1af-6b18-7dc3-a8e5-35981a2a762a`). Raised M1 (bug): the Jaribu pin bump had no recorded suite result.
+- Round 2, effort 1, roster general (grok session `01a1f1b9-12db-7ef1-b0f1-278d2e281c69`). Scope was the delta since `095b6c7`. Product files unchanged. M1 is fixed: five `dotnet run --project` suites pass (126, 33, 30, 32, 556) on Jaribu and Jaribu.TestingPlatform `1.0.0-beta.18`. No new findings.
+- Counts (round 2): bug 0 open / 1 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
+- Disposition: clean. No wontfix.
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- The restatement matches the original task (same seven pins, `<Version>` held). No misread under `## Learnings`.
+- Gates were not re-run in round 2.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
