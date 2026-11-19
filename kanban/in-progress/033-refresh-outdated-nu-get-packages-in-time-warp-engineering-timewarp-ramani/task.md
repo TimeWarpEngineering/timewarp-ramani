@@ -34,6 +34,11 @@ packages still pass; `ganda repo audit` passes.
   so the two pushes behave the same without it. `source/Directory.Build.props` `<Version>` is unchanged.
 - Audit boy-scout: `ganda repo audit --fix` created the gitignored `.vscode/settings.json` (advisory `vscode-window-icon`); nothing to commit from that.
 
+- Attest (2026-11-19): the post-commit `ganda repo attest` on 23f1439 failed with `Text file busy: bin/dev`. Its dev-CLI
+  freshness gate saw the `bin/dev` built at 067615b as stale and tried to replace it in place. After
+  `dotnet run --file tools/dev-cli/dev.cs -- self-install` at 23f1439, `ganda repo attest` returned
+  `ganda/attestation=success`.
+
 ## Results
 
 - `./bin/dev build`: PASS (0 errors; 3 existing warnings: RS1041 x2, CM004 conformance fixture).
