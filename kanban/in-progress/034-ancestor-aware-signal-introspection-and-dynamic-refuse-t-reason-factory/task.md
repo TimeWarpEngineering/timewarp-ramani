@@ -106,6 +106,7 @@ Gates:
   - `analyzer-suppressions`: the new orthogonal test machine had `#pragma warning disable SM010`; removed it and gave A2 and B1 a `DyoReset` row instead (`DynamicRefusal_Given_` rerun: 13/13 pass).
   - `dev-cli-telemetry` (pre-existing): `tools/dev-cli/dev.cs` now calls `.UseTelemetry(options => options.ServiceName = "timewarp-ramani-dev")`; reinstalled with `self-install`, `./bin/dev build` rerun: pass.
   - `region-annotations` (pre-existing): `tests/mermaid-parse/parse-mermaid.mjs` header wrapped in `// #region Purpose` / `// #region Design`.
+- Commit-hook attest then failed `package-pin-currency`: editing `tools/dev-cli` made the dev-only pins `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.16 stale (beta.17 is published). Bumped both to 4.0.0-beta.17 in `Directory.Packages.props`; `self-install` and `./bin/dev build`: pass; `ganda repo audit` rerun: pass (exit 0, same advisory warning).
 
 ### How to validate
 
