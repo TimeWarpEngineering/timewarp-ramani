@@ -56,6 +56,7 @@ internal static partial class MachineEmitter
   )
   {
     EmitSignalsHandledIn(writer, model.States.ToArray(), transitions, state);
+    EmitSignalsEffectiveIn(writer, model.States.ToArray(), transitions, triggers, state);
     EmitRefusalSurface(writer, model, state, isHierarchical: true);
     bool hasExplicitRefusals = HasExplicitRefusals(model);
     string refusalOut = hasExplicitRefusals ? ", out string? refusal" : string.Empty;

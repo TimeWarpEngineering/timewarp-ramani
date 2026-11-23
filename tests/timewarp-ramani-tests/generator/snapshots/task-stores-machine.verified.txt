@@ -606,6 +606,51 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  private static readonly global::System.Type[] NoPathEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanPathAdded) };
+  private static readonly global::System.Type[] OnePathEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanMoved), typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] BacklogEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanMoved), typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] ToDoEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanMoved), typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] InProgressEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanMoved), typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] DoneEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanMoved), typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] ArchivedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanMoved), typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] MultiPathEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.KanbanPathAdded), typeof(global::RamaniExamples.TaskStores.KanbanPathRemoved) };
+  private static readonly global::System.Type[] UnclaimedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.ClaimTaken) };
+  private static readonly global::System.Type[] ClaimedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.ClaimReleased) };
+  private static readonly global::System.Type[] NoWorktreeEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.WorktreeCut), typeof(global::RamaniExamples.TaskStores.PrReadFailed) };
+  private static readonly global::System.Type[] WorktreeOnlyEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.WorktreeRemoved), typeof(global::RamaniExamples.TaskStores.PrOpened), typeof(global::RamaniExamples.TaskStores.PrReadFailed) };
+  private static readonly global::System.Type[] PrAbsentEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.PrOpened), typeof(global::RamaniExamples.TaskStores.WorktreeRemoved) };
+  private static readonly global::System.Type[] PrOpenEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.PrMerged), typeof(global::RamaniExamples.TaskStores.PrClosedUnmerged), typeof(global::RamaniExamples.TaskStores.WorktreeRemoved) };
+  private static readonly global::System.Type[] PrMergedDefaultEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.WorktreeRemoved) };
+  private static readonly global::System.Type[] PrMergedElsewhereEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.FeatureChainProven), typeof(global::RamaniExamples.TaskStores.WorktreeRemoved) };
+  private static readonly global::System.Type[] PrClosedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.PrOpened), typeof(global::RamaniExamples.TaskStores.WorktreeRemoved) };
+  private static readonly global::System.Type[] PrUnreadEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.TaskStores.PrReadOk) };
+
+  /// <summary>Returns the signal types that have a transition from <paramref name="state"/> or from a composite state that contains it.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The effective signal types, innermost first, declaration order within each level, with duplicates removed.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn(global::RamaniExamples.TaskStores.TaskStore state) => state switch
+  {
+    global::RamaniExamples.TaskStores.TaskStore.NoPath => NoPathEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.OnePath => OnePathEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.Backlog => BacklogEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.ToDo => ToDoEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.InProgress => InProgressEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.Done => DoneEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.Archived => ArchivedEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.MultiPath => MultiPathEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.Unclaimed => UnclaimedEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.Claimed => ClaimedEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.NoWorktree => NoWorktreeEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.WorktreeOnly => WorktreeOnlyEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.PrAbsent => PrAbsentEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.PrOpen => PrOpenEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.PrMergedDefault => PrMergedDefaultEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.PrMergedElsewhere => PrMergedElsewhereEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.PrClosed => PrClosedEffectiveSignals,
+    global::RamaniExamples.TaskStores.TaskStore.PrUnread => PrUnreadEffectiveSignals,
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
   /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
   public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskStores.TaskFacts>>? SignalIgnored;
 

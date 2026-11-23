@@ -54,7 +54,7 @@ internal sealed partial class MachineInterpreter
 
     public List<InvariantModel> Invariants { get; } = [];
 
-    public List<(ITypeSymbol Type, string Reason, LocationInfo Location)> Refusals { get; } = [];
+    public List<(ITypeSymbol Type, string? Reason, ActivityModel? ReasonFactory, LocationInfo Location)> Refusals { get; } = [];
 
     public bool HasRefuseOthers { get; set; }
 

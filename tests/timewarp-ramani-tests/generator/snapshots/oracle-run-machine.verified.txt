@@ -623,6 +623,11 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  /// <summary>Returns the signal types that have a transition from <paramref name="state"/> or from a composite state that contains it.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The effective signal types, innermost first, declaration order within each level, with duplicates removed.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn(global::RamaniExamples.OracleState state) => SignalsHandledIn(state);
+
   /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
   public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.RunCtx>>? SignalIgnored;
 

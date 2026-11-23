@@ -103,7 +103,7 @@ allocated only for a `SendAsync` made from a behavior. Nothing uses reflection.
   .Done()
 ```
 
-- The reason must be a compile-time constant string.
+- The constant overload takes a compile-time constant string.
 - It is a row of its state, so it has the same priority as that state's transitions. In each state of
   the active chain, innermost first, Ramani tries the state's transitions, then its explicit refusals,
   then its deferral. So a substate's refusal shadows a container's transition on the same signal.
@@ -112,6 +112,36 @@ allocated only for a `SendAsync` made from a behavior. Nothing uses reflection.
 - A signal of a subtype is refused too. When two refused types both match, the most specific one wins.
 - A state lists each type once, and cannot both defer and refuse one type. Build throws, and the
   generator reports SM023.
+
+### `.Refuse<TSignal>(reasonFactory)`
+
+```csharp
+.State(Door.Closed)
+  .On<OpenDoor>().GoTo(Door.Opened).Done()
+  .Refuse<CloseDoor>(static context => $"door {context.Id} is already closed")
+  .Done()
+```
+
+The factory overload is the same row as the constant one. The reason is built from the context when the
+signal is refused, so a host can name a task id or the legal next command without faking the refusal as
+an internal transition. The factory is a static method, or a lambda that captures nothing, and takes the
+context only. It does not take the signal: a reason that needs the signal uses `.RefuseOthers`.
+
+Dispatch, events, the journal and diagrams treat it as an explicit `.Refuse<T>()`:
+
+- The step is `Refused`, and `MachineStep.Reason` is the factory's text. `SignalRefused` carries that
+  text. The journal writes `"outcome":"Refused"` and `"reason"` from the step. `OnUnhandled` does not run.
+- It has the same priority as a constant refusal: after the state's transitions, before its deferral,
+  innermost first. A substate's dynamic refusal shadows a container's transition. A guarded transition
+  falls back to it when every guard is false. The most specific refused type wins.
+- `SignalsRefusedIn(state)` lists the type, in declaration order, beside any constant refusals.
+- `.Exhaustive()` treats it as deciding `(state, T)` and its subtypes. It is an explicit decision, so
+  the generator does not report SM029 for it.
+- Mermaid and Pele draw `CloseDoor / refuse`, the same line as the constant form.
+- A duplicate type, or a type the state also defers, throws in `Build` and the generator reports SM023.
+  A refusal behind an unguarded transition or an `.Else()` on that type or a supertype reports SM030.
+- The definition hash covers the factory, the same way it covers `RefuseOthers`. A machine that declares
+  no dynamic refusal keeps the hash it had.
 
 ### `.RefuseOthers(reasonFactory)`
 
@@ -176,7 +206,12 @@ note; the per-pair coverage it used to prove is gone either way.
 ### Queries and diagrams
 
 - `SignalsHandledIn(state)`: the signal types that have a transition from the state (unchanged).
-- `SignalsRefusedIn(state)`: the types of the state's `.Refuse<T>()` rows.
+- `SignalsEffectiveIn(state)`: those types, plus the signal types that have a transition from a composite
+  state that contains it. The walk is innermost first, declaration order within each level, and a type
+  already listed is not listed again. A flat machine returns the same list as `SignalsHandledIn(state)`.
+  A host that builds "legal here" text from a leaf uses this query, so a transition hoisted onto a
+  composite still appears. It does not change the definition hash.
+- `SignalsRefusedIn(state)`: the types of the state's `.Refuse<T>()` rows, constant and dynamic.
 - `RefusesOthers(state)`: whether the state declares `.RefuseOthers(...)`. A machine-wide one does not
   make it true for any state.
 - `MachineRefusesOthers`: whether the machine declares a machine-wide `.RefuseOthers(...)`. It is the
@@ -194,7 +229,7 @@ for the signal's type or a supertype of it:
 
 - a transition that is always enabled: an unguarded row, or an `.Else()` row;
 - a `.Defer<T>()`;
-- a `.Refuse<T>(reason)`;
+- a `.Refuse<T>(reason)` or `.Refuse<T>(reasonFactory)`;
 - a `.RefuseOthers(...)`, which decides every type;
 - or, for every state at once, a machine-wide `.RefuseOthers(...)` (see above: the proof is then the
   fallback's, not the states').

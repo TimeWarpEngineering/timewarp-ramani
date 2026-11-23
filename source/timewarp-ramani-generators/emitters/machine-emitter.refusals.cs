@@ -13,7 +13,8 @@
 // Dispatch order (decisions in TimeWarp.Ramani's state-builder.refusals.cs):
 // - at each level of the active chain, innermost first: the level's transitions, then
 //   ExplicitRefusalOf(level, signal) (a `.Refuse<T>()` of that level, most specific type first, as a
-//   static switch with the constant reasons), then the level's deferral;
+//   switch with the constant reasons, or an instance method that calls a context factory when any
+//   row is dynamic), then the level's deferral;
 // - after every level: DefaultRefusalOf(State, signal), the reason of the innermost active state that
 //   declares `.RefuseOthers(...)` (an instance method, the factory reads the context);
 // - only then the signal is Ignored: OnUnhandled, then SignalIgnored.
@@ -150,8 +151,9 @@ internal static partial class MachineEmitter
 
     if (refusing.Length > 0)
     {
+      bool hasDynamicRefusal = refusing.Any(static s => s.Refusals.Any(static refusal => refusal.ReasonFactory is not null));
       writer.Line("// The explicit refusal of one state (not its containers), most specific type first.");
-      writer.Line($"private static string? ExplicitRefusalOf({state} state, {SignalType} signal) => state switch");
+      writer.Line($"{(hasDynamicRefusal ? "private" : "private static")} string? ExplicitRefusalOf({state} state, {SignalType} signal) => state switch");
       writer.Open();
       foreach (StateModel s in refusing)
       {
@@ -159,13 +161,23 @@ internal static partial class MachineEmitter
           .Select(static (refusal, index) => (Refusal: refusal, Index: index))
           .OrderByDescending(static pair => pair.Refusal.Rank)
           .ThenBy(static pair => pair.Index)
-          .Select(static pair => $"{pair.Refusal.SignalTypeName} => {SymbolDisplay.FormatLiteral(pair.Refusal.Reason, quote: true)}");
+          .Select(pair => RefusalArm(s, pair.Refusal, pair.Index));
         writer.Line($"{state}.{s.Name} => signal switch {{ {string.Join(", ", arms)}, _ => null }},");
       }
 
       writer.Line("_ => null,");
       writer.Close(";");
       writer.Blank();
+      if (hasDynamicRefusal)
+      {
+        foreach (StateModel s in refusing)
+        {
+          for (int index = 0; index < s.Refusals.Length; index++)
+          {
+            EmitBehaviorMethod(writer, s.Refusals[index].ReasonFactory, ExplicitRefusalFactoryName(s, index), [context], "string");
+          }
+        }
+      }
     }
 
     if (model.MachineRefuseOthers is ActivityModel machineWide)
@@ -223,6 +235,16 @@ internal static partial class MachineEmitter
   }
 
   private static string RefusalReasonName(StateModel state) => $"{state.Name}RefusalReason";
+
+  private static string ExplicitRefusalFactoryName(StateModel state, int index) =>
+    $"{state.Name}ExplicitRefusal{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+  // A constant arm is a literal. A dynamic arm calls the factory with the context. Index is the
+  // declaration index, so the generated method name stays stable when rank reorders the switch.
+  private static string RefusalArm(StateModel state, RefusalModel refusal, int index) =>
+    refusal.ReasonFactory is ActivityModel factory
+      ? $"{refusal.SignalTypeName} => {CallTarget(factory, ExplicitRefusalFactoryName(state, index))}(MachineContext)"
+      : $"{refusal.SignalTypeName} => {SymbolDisplay.FormatLiteral(refusal.Reason!, quote: true)}";
 
   private const string MachineRefusalReasonName = "MachineRefusalReason";
 

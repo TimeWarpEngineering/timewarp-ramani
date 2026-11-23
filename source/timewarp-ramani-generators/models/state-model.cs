@@ -29,7 +29,7 @@
 // 060-008, init-only and null by default:
 //   DoActivity  the `.Do(...)` doActivity (14.2.3.4.3), or null.
 // Task 008, init-only and empty or null by default so earlier models read as before:
-//   Refusals      the `.Refuse<T>(reason)` rows, in declaration order.
+//   Refusals      the `.Refuse<T>(reason)` rows, constant or context factory, in declaration order.
 //   RefuseOthers  the `.RefuseOthers(reason)` reason factory, or null.
 #endregion
 

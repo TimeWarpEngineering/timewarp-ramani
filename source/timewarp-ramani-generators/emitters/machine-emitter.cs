@@ -22,6 +22,8 @@
 //                         machine, completes with the step after the current one.
 //   SignalsHandledIn(s)   the trigger types with a transition from s, so an OnUnhandled hook can
 //                         build a "legal here" refusal like ganda's (example.md, discard vs refuse).
+//   SignalsEffectiveIn(s) those types plus the transitions of every composite that contains s
+//                         (task 034), innermost first. A flat machine delegates to SignalsHandledIn.
 //   OnUnhandled           partial void hook, called when a dispatched signal enables no transition.
 //                         The signal is discarded (14.2.3.9.1); the hook may log or throw to refuse.
 //   SignalIgnored         event (task 008), raised after OnUnhandled with signal, configuration and
@@ -225,6 +227,7 @@ internal static partial class MachineEmitter
     }
 
     EmitSignalsHandledIn(writer, states, transitions, state);
+    EmitSignalsEffectiveIn(writer, states, transitions, triggers, state);
     EmitRefusalSurface(writer, model, state, hierarchy is not null);
 
     writer.Line("/// <summary>");
