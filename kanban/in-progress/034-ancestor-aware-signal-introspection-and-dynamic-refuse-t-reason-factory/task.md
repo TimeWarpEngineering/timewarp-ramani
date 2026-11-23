@@ -83,6 +83,7 @@ Done when:
 - Created: 4070075 (2026-11-23)
 - Implementation: opencode ses_df7295ebaffe2EV4JFGkY64cjk (2026-11-23)
 - Finish pass: claude implementer (2026-11-23). Fixed the emitted XML doc of `SignalsEffectiveIn` (it was attached to the first array field), added tests, refreshed generated-code snapshots.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 74fb2f8e-1b1a-482d-ac58-5164f95ce3bd, max-turns 500, Done — 2026-11-23T15:04:44Z
 
 ## Results
 
