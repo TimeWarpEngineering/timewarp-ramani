@@ -84,6 +84,8 @@ Done when:
 - Implementation: opencode ses_df7295ebaffe2EV4JFGkY64cjk (2026-11-23)
 - Finish pass: claude implementer (2026-11-23). Fixed the emitted XML doc of `SignalsEffectiveIn` (it was attached to the first array field), added tests, refreshed generated-code snapshots.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 74fb2f8e-1b1a-482d-ac58-5164f95ce3bd, max-turns 500, Done — 2026-11-23T15:04:44Z
+- Review: grok session 01a208f0-244b-76c3-b06a-3adcb272167e (2026-11-23), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a208f0-244b-76c3-b06a-3adcb272167e, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-23T15:11:49Z
 
 ## Results
 
@@ -123,3 +125,10 @@ $T --filter-class Emit_Given_
 
 Expect: build succeeds; each run reports `failed: 0` (13, 6 and 23 tests). `DynNestMachine.SignalsEffectiveIn(DynNest.InnerA)` is `[DnNext, DnShared, DnGo]` while `SignalsHandledIn(InnerA)` is `[DnNext]`; a `DgStop` sent to `DynGateMachine` in `Idle` is `Refused` with reason `task 034 is not running`, and changes to `task 713 ...` after the context's `TaskId` changes.
 
+### Review disposition
+
+Round 1, effort 3, roster general (grok session 01a208f0-244b-76c3-b06a-3adcb272167e). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. No wontfix and no escalation. The restatement matches the task, including leaving off the optional signal-taking factory because that call is a different emitter path. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
