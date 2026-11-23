@@ -1,6 +1,6 @@
 #region Purpose
-// Emits the (state, signal) dispatch switch and SignalsHandledIn, with the naming helpers the
-// dispatch and fire code share (transition groups, Fire and member names, effect calls).
+// Emits the (state, signal) dispatch switch, SignalsHandledIn and SignalsEffectiveIn, with the naming
+// helpers the dispatch and fire code share (transition groups, Fire and member names, effect calls).
 #endregion
 #region Design
 // Guards, internal transitions, choice and junction (060-004). The transitions of one state on one
@@ -44,6 +44,89 @@ internal static partial class MachineEmitter
     writer.Close(";");
     writer.Blank();
   }
+
+  // Task 034: the signals a state or a composite that contains it handles. A flat machine delegates to
+  // SignalsHandledIn and emits no extra arrays. A hierarchical or orthogonal machine precomputes one
+  // array per state that has any, innermost first, declaration order within each level, duplicates dropped.
+  private static void EmitSignalsEffectiveIn(Writer writer, StateModel[] states, TransitionModel[] transitions, TriggerModel[] triggers, string state)
+  {
+    if (!states.Any(static s => s.Parent is not null))
+    {
+      EmitSignalsEffectiveInDoc(writer);
+      writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn({state} state) => SignalsHandledIn(state);");
+      writer.Blank();
+      return;
+    }
+
+    Dictionary<string, StateModel> byName = states.ToDictionary(static s => s.Name);
+    List<StateModel> listed = [];
+    foreach (StateModel s in states)
+    {
+      string[] types = EffectiveSignalTypes(s.Name, byName, transitions, triggers);
+      if (types.Length == 0)
+      {
+        continue;
+      }
+
+      listed.Add(s);
+      string joined = string.Join(", ", types.Select(static type => $"typeof({type})"));
+      writer.Line($"private static readonly global::System.Type[] {s.Name}EffectiveSignals = new global::System.Type[] {{ {joined} }};");
+    }
+
+    if (listed.Count > 0)
+    {
+      writer.Blank();
+    }
+
+    EmitSignalsEffectiveInDoc(writer);
+    writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn({state} state) => state switch");
+    writer.Open();
+    foreach (StateModel s in listed)
+    {
+      writer.Line($"{state}.{s.Name} => {s.Name}EffectiveSignals,");
+    }
+
+    writer.Line("_ => global::System.Array.Empty<global::System.Type>(),");
+    writer.Close(";");
+    writer.Blank();
+  }
+
+  private static void EmitSignalsEffectiveInDoc(Writer writer)
+  {
+    writer.Line("/// <summary>Returns the signal types that have a transition from <paramref name=\"state\"/> or from a composite state that contains it.</summary>");
+    writer.Line("/// <param name=\"state\">The state.</param>");
+    writer.Line("/// <returns>The effective signal types, innermost first, declaration order within each level, with duplicates removed.</returns>");
+  }
+
+  private static string[] EffectiveSignalTypes
+  (
+    string name,
+    Dictionary<string, StateModel> byName,
+    TransitionModel[] transitions,
+    TriggerModel[] triggers
+  )
+  {
+    List<string> types = [];
+    HashSet<string> seen = [];
+    for (string? level = name; level is not null; level = byName[level].Parent)
+    {
+      foreach (string type in HandledTypeNames(level, transitions, triggers))
+      {
+        if (seen.Add(type))
+        {
+          types.Add(type);
+        }
+      }
+    }
+
+    return types.ToArray();
+  }
+
+  private static IEnumerable<string> HandledTypeNames(string source, TransitionModel[] transitions, TriggerModel[] triggers) =>
+    transitions
+      .Where(transition => transition.Source == source && transition.IsSignalRow)
+      .Select(transition => triggers[transition.TriggerId].SignalTypeName)
+      .Distinct();
 
   // 060-007: the dispatch switch holds signal rows only (completion and violation transitions are
   // fired by the pump). With the phase-4 pump, Dispatch returns the step outcome, and a level with no

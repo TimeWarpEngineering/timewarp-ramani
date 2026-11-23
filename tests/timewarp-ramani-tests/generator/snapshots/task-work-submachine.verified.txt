@@ -784,6 +784,33 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  private static readonly global::System.Type[] RunningEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] ClaimingEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] ImplementingEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Answer), typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] ReviewingEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Answer), typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] OpeningPrEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] AwaitingMergeEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.MergeApproved), typeof(global::RamaniExamples.MergeWithheld), typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] MergingEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] MarkingDoneEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.NodeFailed) };
+  private static readonly global::System.Type[] CollectingEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.NodeFailed) };
+
+  /// <summary>Returns the signal types that have a transition from <paramref name="state"/> or from a composite state that contains it.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The effective signal types, innermost first, declaration order within each level, with duplicates removed.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn(global::RamaniExamples.TaskWorkState state) => state switch
+  {
+    global::RamaniExamples.TaskWorkState.Running => RunningEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.Claiming => ClaimingEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.Implementing => ImplementingEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.Reviewing => ReviewingEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.OpeningPr => OpeningPrEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.AwaitingMerge => AwaitingMergeEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.Merging => MergingEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.MarkingDone => MarkingDoneEffectiveSignals,
+    global::RamaniExamples.TaskWorkState.Collecting => CollectingEffectiveSignals,
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
   /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
   public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.StackCtx>>? SignalIgnored;
 

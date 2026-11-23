@@ -31,7 +31,8 @@
 // named regions hashes as before.
 // Task 008: a state's explicit refusals ("refusals": reason and signal type, declaration order) and its
 // RefuseOthers reason factory ("refuseOthers"), each written only when present, so a machine without
-// refusals hashes as before. `.Exhaustive()` and `.Signals<...>()` are compile-time checks that change
+// refusals hashes as before. Task 034: a dynamic `.Refuse<T>` writes "reasonFactory" instead of "reason",
+// only on that row, so a constant refusal hashes as before. `.Exhaustive()` and `.Signals<...>()` are compile-time checks that change
 // no dispatch, so they are not covered.
 // Task 012: the machine-wide RefuseOthers reason factory ("refuseOthers" on the machine object), written
 // only when present, so a machine without it hashes as before.
@@ -201,7 +202,16 @@ internal static class MachineDefinitionHash
         foreach (RefusalModel refusal in state.Refusals)
         {
           json.Open();
-          json.Member("reason").String(refusal.Reason);
+          if (refusal.ReasonFactory is ActivityModel reasonFactory)
+          {
+            json.Member("reasonFactory");
+            Behavior(json, reasonFactory);
+          }
+          else
+          {
+            json.Member("reason").String(refusal.Reason!);
+          }
+
           json.Member("signal").String(refusal.SignalTypeName);
           json.Close();
         }

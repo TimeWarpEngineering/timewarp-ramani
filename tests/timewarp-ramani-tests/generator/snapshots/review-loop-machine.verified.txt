@@ -492,6 +492,29 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  private static readonly global::System.Type[] LaunchEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.ReviewReturned) };
+  private static readonly global::System.Type[] ClassifyEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Evaluate) };
+  private static readonly global::System.Type[] FixLaunchEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.FixReturned) };
+  private static readonly global::System.Type[] LandEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Landed) };
+  private static readonly global::System.Type[] ParkedExhaustedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Resume) };
+  private static readonly global::System.Type[] ParkedTerminalEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Resume) };
+  private static readonly global::System.Type[] ParkedFixBlockedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.Resume) };
+
+  /// <summary>Returns the signal types that have a transition from <paramref name="state"/> or from a composite state that contains it.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The effective signal types, innermost first, declaration order within each level, with duplicates removed.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn(global::RamaniExamples.ReviewState state) => state switch
+  {
+    global::RamaniExamples.ReviewState.Launch => LaunchEffectiveSignals,
+    global::RamaniExamples.ReviewState.Classify => ClassifyEffectiveSignals,
+    global::RamaniExamples.ReviewState.FixLaunch => FixLaunchEffectiveSignals,
+    global::RamaniExamples.ReviewState.Land => LandEffectiveSignals,
+    global::RamaniExamples.ReviewState.ParkedExhausted => ParkedExhaustedEffectiveSignals,
+    global::RamaniExamples.ReviewState.ParkedTerminal => ParkedTerminalEffectiveSignals,
+    global::RamaniExamples.ReviewState.ParkedFixBlocked => ParkedFixBlockedEffectiveSignals,
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
   /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
   public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.ReviewCtx>>? SignalIgnored;
 

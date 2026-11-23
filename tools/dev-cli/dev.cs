@@ -22,6 +22,11 @@
 // Thin wrapper around TimeWarp.Nuru. Shared endpoints (clean, self-install,
 // check-version, release) come from TimeWarp.Nuru.DevCli and require the DI
 // registrations below (NURU050 names any that are missing).
+//
+// UseTelemetry is on so a CI job or a ganda walk that shells out to dev exports one command span per
+// route. The OTLP endpoint stays unset here: an unset OTEL_EXPORTER_OTLP_ENDPOINT exports nothing.
+// ServiceName is the literal timewarp-ramani-dev; OTEL_SERVICE_NAME overrides it (ganda repo audit
+// dev-cli-telemetry, task 034).
 #endregion
 
 // TimeWarp.Pele and TimeWarp.Taratibu restore from the private github-timewarp source (nuget.config).
@@ -32,6 +37,7 @@ await GitHubPackagesRestore.PrepareAsync();
 NuruApp app = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-ramani")
+  .UseTelemetry(options => options.ServiceName = "timewarp-ramani-dev")
   .ConfigureServices(services =>
   {
     services.AddSingleton<IRepoCleanService, RepoCleanService>();

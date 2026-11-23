@@ -818,6 +818,25 @@ stateDiagram-v2
     _ => global::System.Array.Empty<global::System.Type>(),
   };
 
+  private static readonly global::System.Type[] InProgressEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.PrOpened) };
+  private static readonly global::System.Type[] PrOpenEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.PrMerged), typeof(global::RamaniExamples.PrClosedUnmerged) };
+  private static readonly global::System.Type[] MergedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.GcRequest) };
+  private static readonly global::System.Type[] CollectedEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.GcRequest), typeof(global::RamaniExamples.ProgressWrite) };
+  private static readonly global::System.Type[] AbandonableEffectiveSignals = new global::System.Type[] { typeof(global::RamaniExamples.AbandonRequest) };
+
+  /// <summary>Returns the signal types that have a transition from <paramref name="state"/> or from a composite state that contains it.</summary>
+  /// <param name="state">The state.</param>
+  /// <returns>The effective signal types, innermost first, declaration order within each level, with duplicates removed.</returns>
+  public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn(global::RamaniExamples.GcState state) => state switch
+  {
+    global::RamaniExamples.GcState.InProgress => InProgressEffectiveSignals,
+    global::RamaniExamples.GcState.PrOpen => PrOpenEffectiveSignals,
+    global::RamaniExamples.GcState.Merged => MergedEffectiveSignals,
+    global::RamaniExamples.GcState.Collected => CollectedEffectiveSignals,
+    global::RamaniExamples.GcState.Abandonable => AbandonableEffectiveSignals,
+    _ => global::System.Array.Empty<global::System.Type>(),
+  };
+
   /// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>
   public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.GcCtx>>? SignalIgnored;
 

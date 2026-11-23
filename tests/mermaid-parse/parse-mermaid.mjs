@@ -1,9 +1,12 @@
+// #region Purpose
 // Test-only (063-001, 063-004): parse every .mmd file in a directory with Mermaid and check what it built.
 // Usage: node parse-mermaid.mjs <directory>. Prints "ok <file>" or "fail <file>: <message>" per file,
 // then "parsed <ok>/<total>", and exits 1 when any file fails. Three diagram types are accepted: Ramani's
 // state diagrams (stateDiagram), Taratibu routine flowcharts (flowchart-v2), and sequence diagrams
 // (sequence). A sequence diagram is accepted when mermaid.parse accepts it. Anything else fails.
+// #endregion
 //
+// #region Design
 // Parsing alone is not enough: Mermaid's state grammar treats `;` as a statement separator, so an
 // unescaped `;` in a label still parses but splits the line into made-up states. So after
 // mermaid.parse (the stateDiagram grammar and its StateDB, the same code the renderer runs first) the
@@ -16,6 +19,7 @@
 // written endpoints in the written order, and each vertex's shape must match the kind in its label
 // (Compute square, Oracle diamond, Gate stadium), so a label that broke out of its quotes is caught.
 // Mermaid needs a DOM for DOMPurify, so jsdom supplies one; nothing is rendered.
+// #endregion
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';

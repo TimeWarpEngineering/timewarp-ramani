@@ -3,8 +3,9 @@
 // end-of-chain checks: dead refusals (SM030) and undecided (state, signal) pairs (SM027, SM028, SM029).
 #endregion
 #region Design
-// Task 008. `.Refuse<T>(reason)`: a concrete signal type and a non-empty compile-time constant reason
-// (SM012 otherwise); a second refusal of one type in a state, or a refusal of a type the state
+// Task 008. `.Refuse<T>(reason)`: a concrete signal type and either a non-empty compile-time constant
+// reason or a static method or non-capturing lambda of (context) returning the reason (task 034;
+// SM012 otherwise). A second refusal of one type in a state, or a refusal of a type the state
 // defers, is SM023 (Build throws). `.RefuseOthers(reason)`: a static method or a non-capturing lambda
 // of (context, signal) returning the reason, read like a behavior; a second one in a state is SM023.
 // `.Exhaustive()` and `.Signals<T1, ...>()` are machine builder calls; Signals adds its type
@@ -50,18 +51,6 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    string? reason = arguments.Count == 1
-      && SemanticModel.GetConstantValue(arguments[0].Expression, CancellationToken) is { HasValue: true, Value: string text }
-      && text.Length > 0
-        ? text
-        : null;
-    if (reason is null)
-    {
-      Unreadable(arguments.Count == 1 ? LocationInfo.From(arguments[0].Expression) : location, "the reason of Refuse<TSignal>(reason) must be a non-empty compile-time constant string");
-      return;
-    }
-
     if (state.Refusals.Any(refusal => SymbolEqualityComparer.Default.Equals(refusal.Type, signalType)))
     {
       IllFormed(location, $"state '{state.Name}' already refuses {signalType.Name} (a state lists each refused signal type once; Build throws)");
@@ -74,8 +63,42 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    state.Refusals.Add((signalType, reason, location));
+    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
+    if (IsConstantRefuse(method))
+    {
+      string? reason = arguments.Count == 1
+        && SemanticModel.GetConstantValue(arguments[0].Expression, CancellationToken) is { HasValue: true, Value: string text }
+        && text.Length > 0
+          ? text
+          : null;
+      if (reason is null)
+      {
+        Unreadable(arguments.Count == 1 ? LocationInfo.From(arguments[0].Expression) : location, "the reason of Refuse<TSignal>(reason) must be a non-empty compile-time constant string");
+        return;
+      }
+
+      state.Refusals.Add((signalType, reason, null, location));
+      return;
+    }
+
+    if (arguments.Count != 1)
+    {
+      Unreadable(location, "'Refuse<TSignal>' needs a reason factory");
+      return;
+    }
+
+    ActivityModel? factory = ReadActivity(arguments[0].Expression, ActivityRole.Behavior);
+    if (factory is null)
+    {
+      return;
+    }
+
+    state.Refusals.Add((signalType, null, factory, location));
   }
+
+  // The string overload is the constant reason. Any other Refuse<T> parameter is the context factory.
+  private static bool IsConstantRefuse(IMethodSymbol method) =>
+    method.Parameters.Length == 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String;
 
   private void DispatchRefuseOthers(InvocationExpressionSyntax call, LocationInfo location)
   {
@@ -136,10 +159,10 @@ internal sealed partial class MachineInterpreter
   {
     Compilation compilation = SemanticModel.Compilation;
     ImmutableArray<RefusalModel>.Builder models = ImmutableArray.CreateBuilder<RefusalModel>(state.Refusals.Count);
-    foreach ((ITypeSymbol type, string reason, LocationInfo location) in state.Refusals)
+    foreach ((ITypeSymbol type, string? reason, ActivityModel? factory, LocationInfo location) in state.Refusals)
     {
       int rank = state.Refusals.Count(other => !SymbolEqualityComparer.Default.Equals(other.Type, type) && IsSignalCompatible(compilation, type, other.Type));
-      models.Add(new RefusalModel(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), type.Name, reason, rank, location));
+      models.Add(new RefusalModel(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), type.Name, reason, rank, location, factory));
     }
 
     return new EquatableArray<RefusalModel>(models.MoveToImmutable());
@@ -151,7 +174,7 @@ internal sealed partial class MachineInterpreter
   {
     foreach (KeyValuePair<string, PendingState> entry in RefusalsByState)
     {
-      foreach ((ITypeSymbol refused, string _, LocationInfo location) in entry.Value.Refusals)
+      foreach ((ITypeSymbol refused, string? _, ActivityModel? _, LocationInfo location) in entry.Value.Refusals)
       {
         TransitionModel? always = transitions.FirstOrDefault(transition => transition.Source == entry.Key && IsAlwaysEnabledFor(transition, refused));
         if (always is not null)
