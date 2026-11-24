@@ -174,3 +174,4 @@ Expect: the build succeeds; the test run reports `total: 41, failed: 0`; the fix
 
 - 2026-11-25 implementer (claude-opus-5-5): implemented the package, tests, and docs on the task
   branch. Follow-up after merge: add 019 to pele 030 `## Depends on`.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f1321a4b-f4d2-44be-9916-3893ec4e4147, max-turns 500, Done — 2026-11-24T18:27:13Z
