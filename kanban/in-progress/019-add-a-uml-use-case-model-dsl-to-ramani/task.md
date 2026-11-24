@@ -87,7 +87,7 @@ Acceptance:
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Downstream: pele 030 (use-case renderer) and a `TimeWarp.Ramani.UseCases.Pele` adapter.
@@ -183,6 +183,10 @@ point; UML chapter 18) updated.
     total 42, failed 0.
   - `ganda repo audit`: pass ("Repository passes all audit checks").
 
+### Review disposition
+
+Round 1 (general, effort 3) raised M1 (bug: a usecase-beta keyword used as an actor, subject, or use case name) and M2 (suggestion: the releasing guide omitted `TimeWarp.Ramani.UseCases`). The fix pass in `b518f98` addressed both. Round 2 (general, effort 1) reviewed that delta only and raised nothing new. Final counts: 1 bug fixed, 1 suggestion fixed, 0 nits, 0 open, 0 wontfix. **Disposition: clean.** No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke:
@@ -209,6 +213,8 @@ Expect: the build succeeds; the test run reports `total: 42, failed: 0`; the fix
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a20ecf-fd9f-75a0-90a4-a28166ccdf30, max-turns 200, artifacts general.md, merged.md — 2026-11-24T18:42:05Z
 - 2026-11-25 implementer (claude-opus-5-5): round-1 fix pass. Fixed M1 (keyword names refused
   in the builder, new test) and M2 (releasing guide lists UseCases). See `### Fix pass, review round 1`.
+- 2026-11-25 review round 2, general, effort 1 (grok, session 01a20edf-ab5e-7b92-8f1a-842390f83864, turn cap 80). Re-verified M1 and M2 as fixed on `b518f98`. No new findings. Disposition: clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a20edf-ab5e-7b92-8f1a-842390f83864, max-turns 80, artifacts round-2/general.md, round-2/merged.md, disposition.md — 2026-11-25
 
 ## Learnings
 
