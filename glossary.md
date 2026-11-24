@@ -17,6 +17,9 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Interaction use | A reference from one interaction to another interaction in the same model. The use graph is acyclic. |
 | Execution specification | The activation of a lifeline between a synchronous call and its reply. `SequenceDiagram.Emit` writes it as `activate` and `deactivate`. |
 | Gate | The named end of a found or lost message that is not a lifeline of this interaction. |
+| Use case model | A UML 2.5.1 use case model (chapter 18): actors, subjects, use cases, extension points, include, extend, and generalization, authored with `UseCaseModel.Named` in `TimeWarp.Ramani.UseCases`. `DefinitionValidator` checks it with rules UC001 to UC008. |
+| Subject | The system a use case belongs to, drawn as a system boundary (`systemBoundary` in Pele's `usecase-beta`). It may name the class or component that implements it. |
+| Extension point | A named point in a use case where an extending use case may add behavior. An extend names one or more of them. |
 | Invariant | A named C# boolean expression on a class. The generator pastes it into the record, and `Violations()` reports each one that does not hold. |
 | Operation | A UML 2.5.1 behavioral feature of a class (clause 9.6), declared with `Operation<T>("Name")`. It has parameters, an optional return type, and named preconditions and postconditions. The generator emits a public method with that signature, backed by a private partial `NameCore` the author implements. |
 | Precondition | A named static C# lambda over the pre-state, declared with `Pre(name, static e => ...)`. It must hold before the operation runs. |
@@ -34,5 +37,5 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 
 | Acronym | Expansion |
 |---------|-----------|
-| UML | Unified Modeling Language. Class models in this repo follow UML 2.5.1 chapters 9 to 11, plus multiplicity from clause 7.5.4. Interactions follow chapter 17. |
+| UML | Unified Modeling Language. Class models in this repo follow UML 2.5.1 chapters 9 to 11, plus multiplicity from clause 7.5.4. Interactions follow chapter 17. Use case models follow chapter 18. |
 | SVG | Scalable Vector Graphics. `RamaniClassDiagram.Render` and `RamaniObjectDiagram.Render` return an SVG document. |
