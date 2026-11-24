@@ -5,7 +5,11 @@
 // Implements TimeWarp.Builder IBuilder<UseCaseModelDefinition>. Actors, subjects, and use cases
 // share one name space because Mermaid gives them one id space, so a second declaration of any
 // name throws here. A name is an identifier so Mermaid can use it as an id. Labels are free text
-// and are escaped at export.
+// and are escaped at export. An element name is also not a usecase-beta keyword: Pele's usecase
+// lexer reads a whole-token keyword as that keyword, so `actor end` or a use case named `note`
+// does not parse. The list follows Pele 1.13.0 `diagrams/usecase/lexer.ts`; it matches by case
+// except `include` and `extend`, which that lexer matches without regard to case. Extension-point
+// names stay inside note text, so they are not ids and are not checked against the list.
 // Relationship ends are not resolved here. DefinitionValidator reports an unresolved end (UC001),
 // so a test can build any ill-formed shape and read the rule that refuses it.
 // Build copies the lists. The definition does not share the builder's storage. Build runs
@@ -28,6 +32,17 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
   private readonly List<Extend> Extends = [];
   private readonly List<Generalization> Generalizations = [];
   private readonly HashSet<string> ElementNames = new(StringComparer.Ordinal);
+
+  private static readonly HashSet<string> DiagramKeywords = new(StringComparer.Ordinal)
+  {
+    "accDescr", "accTitle", "actor", "BT", "class", "classDef", "direction", "end", "false", "for", "json", "LR",
+    "note", "RL", "style", "systemBoundary", "TB", "TD", "true",
+  };
+
+  private static readonly HashSet<string> CaseInsensitiveDiagramKeywords = new(StringComparer.OrdinalIgnoreCase)
+  {
+    "extend", "include",
+  };
 
   internal UseCaseModelBuilder(string name)
   {
@@ -228,6 +243,11 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
   private void ClaimName(string name, string kind)
   {
     RequireIdentifier(name, kind);
+    if (DiagramKeywords.Contains(name) || CaseInsensitiveDiagramKeywords.Contains(name))
+    {
+      throw new ArgumentException($"The {kind} name '{name}' is a Mermaid usecase-beta keyword and cannot be a diagram id.", nameof(name));
+    }
+
     if (!ElementNames.Add(name))
     {
       throw new InvalidOperationException($"The name '{name}' is already declared in use case model '{Name}'.");

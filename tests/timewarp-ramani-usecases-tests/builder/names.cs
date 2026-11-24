@@ -24,6 +24,19 @@ public class Names_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task NameThatIsADiagramKeyword_Should_Throw()
+  {
+    ArgumentException exception = Should.Throw<ArgumentException>(static () => UseCaseModel.Named("m").Actor("end"));
+
+    exception.Message.ShouldContain("usecase-beta keyword");
+    Should.Throw<ArgumentException>(static () => UseCaseModel.Named("m").UseCase("note"));
+    Should.Throw<ArgumentException>(static () => UseCaseModel.Named("m").Subject("class"));
+    Should.Throw<ArgumentException>(static () => UseCaseModel.Named("m").Actor("include"));
+    Should.Throw<ArgumentException>(static () => UseCaseModel.Named("m").UseCase("Extend"));
+    UseCaseModel.Named("m").Actor("End").UseCase("Note").Done().Associate("End", "Note").Build().Actors.ShouldHaveSingleItem();
+    await Task.CompletedTask;
+  }
+
   public static async Task NameDeclaredTwiceAcrossKinds_Should_Throw()
   {
     InvalidOperationException exception = Should.Throw<InvalidOperationException>

@@ -62,6 +62,10 @@ Acceptance:
    with no actor that no include or extend reaches.
 4. `UseCaseDiagram.Emit` writes `usecase-beta` text (actors, `systemBoundary ... end`,
    `-->`, `..> : include`, `..> : extend`, `--|>`), checked against a committed fixture.
+   Following the `mermaid-emitter.cs` pattern, every emitted id is one Pele's usecase lexer
+   reads as an identifier: the builder refuses an actor, subject, or use case named for a
+   usecase-beta keyword (`end`, `note`, `class`, `include`, ...). (Added in the round-1 fix
+   pass, review M1.)
 5. The ledger example (Bookkeeper, Auditor generalizing a read-only actor, subject Ledger,
    Post Journal Entry, Reverse Entry including Post, Close Period extending Post at
    "period closed") builds clean, and trace tests play it.
@@ -79,6 +83,10 @@ Acceptance:
 - [x] Traces-as-tests for the example
 - [x] Record package layout and open design questions in Notes
 - [ ] PR open, CI green
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -155,6 +163,26 @@ point; UML chapter 18) updated.
   bun) parsed `fixtures/ledger.mmd` and the three inline expected texts. It read the actors,
   boundary members, association, include, extend, and generalization edges, and notes as intended.
 
+### Fix pass, review round 1
+
+- M1: `UseCaseModelBuilder.ClaimName` now refuses an actor, subject, or use case name that is a
+  usecase-beta keyword in Pele 1.13.0's usecase lexer (`accDescr`, `accTitle`, `actor`, `BT`,
+  `class`, `classDef`, `direction`, `end`, `false`, `for`, `json`, `LR`, `note`, `RL`, `style`,
+  `systemBoundary`, `TB`, `TD`, `true` by case; `include` and `extend` without regard to case).
+  Extension-point names are note text, not ids, and are not checked. New test
+  `Names_Given_.NameThatIsADiagramKeyword_Should_Throw` (`Actor("end")`, `UseCase("note")`,
+  `Subject("class")`, `Actor("include")`, `UseCase("Extend")` throw; `End` and `Note` build).
+- M2: `documentation/developer/guides/releasing.md` lists `TimeWarp.Ramani.UseCases` (GitHub
+  Packages) in the package list, says why it is not on nuget.org (not in
+  `PublicPackagePublish.NuGetOrgPackageIds`, though it depends only on `TimeWarp.Builder`), and
+  adds it to the consumer setup sentences.
+- Gates:
+  - `./bin/dev build`: pass, 0 errors.
+  - `builder/names.cs` (not a standalone runfile; the project defines `JARIBU_MULTI`): ran the
+    built test binary `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests`:
+    total 42, failed 0.
+  - `ganda repo audit`: pass ("Repository passes all audit checks").
+
 ### How to validate
 
 Smoke:
@@ -165,7 +193,9 @@ Smoke:
 cat tests/timewarp-ramani-usecases-tests/fixtures/ledger.mmd
 ```
 
-Expect: the build succeeds; the test run reports `total: 41, failed: 0`; the fixture starts with
+The run includes `NameThatIsADiagramKeyword_Should_Throw` (review M1).
+
+Expect: the build succeeds; the test run reports `total: 42, failed: 0`; the fixture starts with
 `usecase-beta`, has a `systemBoundary Ledger ... end` block with the four ledger use cases,
 `ReverseEntry ..> : include PostJournalEntry`, `ClosePeriod ..> : extend PostJournalEntry`, and
 `Auditor --|> ReadOnlyUser`.
@@ -175,3 +205,11 @@ Expect: the build succeeds; the test run reports `total: 41, failed: 0`; the fix
 - 2026-11-25 implementer (claude-opus-5-5): implemented the package, tests, and docs on the task
   branch. Follow-up after merge: add 019 to pele 030 `## Depends on`.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f1321a4b-f4d2-44be-9916-3893ec4e4147, max-turns 500, Done — 2026-11-24T18:27:13Z
+- 2026-11-25 review round 1, general, effort 3 (grok, session 01a20ecf-fd9f-75a0-90a4-a28166ccdf30, turn cap 200). Open findings M1 (bug) and M2 (suggestion) in `review/round-1/merged.md`. Disposition waits on the fix pass.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a20ecf-fd9f-75a0-90a4-a28166ccdf30, max-turns 200, artifacts general.md, merged.md — 2026-11-24T18:42:05Z
+- 2026-11-25 implementer (claude-opus-5-5): round-1 fix pass. Fixed M1 (keyword names refused
+  in the builder, new test) and M2 (releasing guide lists UseCases). See `### Fix pass, review round 1`.
+
+## Learnings
+
+- Misread: the restatement's acceptance item 4 checks fixture shape (actors, `systemBoundary`, `-->`, include, extend, `--|>`) and drops the task's "following the `mermaid-emitter.cs` pattern". That pattern is what keeps a diagram keyword from being used as an id. The implementation follows the fixture and emits keyword ids that Pele's usecase lexer rejects (review M1).
