@@ -113,3 +113,64 @@ Acceptance:
   Use cases have no behavior steps here, so includes and extends are not interleaved.
 - Mermaid import of `usecase-beta` is a follow-up, not in this task.
 
+
+## Results
+
+New package `TimeWarp.Ramani.UseCases` (`source/timewarp-ramani-usecases`, 19 files, largest 255
+lines) and test project `tests/timewarp-ramani-usecases-tests` (41 tests), both added to
+`timewarp-ramani.slnx`. Readme package table and glossary (Use case model, Subject, Extension
+point; UML chapter 18) updated.
+
+- Builder: `UseCaseModel.Named(...)` with `Actor`, `Subject`, `UseCase(...).In(...).ExtensionPoint(...).Done()`,
+  `Associate`, `Include`, `Extend`, `Generalize`, `Build`. Names are identifiers in one id space.
+- `DefinitionValidator`: UC001 to UC008 (see Notes). Each rule has a failing-input test under
+  `tests/timewarp-ramani-usecases-tests/conformance/`.
+- `UseCaseDiagram.Emit`: Pele `usecase-beta` text, fixture `fixtures/ledger.mmd`.
+- `UseCaseTrace.Available` and `UseCaseTrace.Play`: trace tests in `traces/ledger.traces.cs`.
+- Example: `examples/ledger-use-cases.cs`. It adds a View Ledger use case so the read-only actor
+  (and the Auditor through generalization) has something to start.
+
+### Gates
+
+- `./bin/dev build`: pass (only the existing RS1041 and CM004 warnings in other projects).
+- Test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard; the project defines
+  `JARIBU_MULTI`), and `./bin/dev test` takes no file arguments, so CI runs them. I ran the built
+  test project binary alone, `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests`:
+  41/41 passed. Per file:
+  - `builder/immutability.cs`: pass
+  - `builder/names.cs`: pass
+  - `conformance/references.cs`: pass (first run failed: a generalization to a subject was not UC001; fixed in `definition-validator.cs`)
+  - `conformance/include-extend-cycles.cs`: pass
+  - `conformance/extension-points.cs`: pass
+  - `conformance/subjects.cs`: pass
+  - `conformance/generalization.cs`: pass
+  - `conformance/reach.cs`: pass
+  - `mermaid/use-case-diagram.cs`: pass
+  - `traces/ledger.traces.cs`: pass
+- `ganda repo audit`: passed with 2 advisory warnings: `glossary-stale` (the new terms were in
+  untracked files before commit) and `vscode-window-icon` (existing; fixed with
+  `ganda repo audit --fix --checks vscode-window-icon`, which writes the ignored
+  `.vscode/settings.json`). Rerun after the fix and commit: passes all audit checks.
+- One-off, not committed: the upstream Pele 1.13.0 `parseUsecase` (`/tmp/pele-1.13.0`, run with
+  bun) parsed `fixtures/ledger.mmd` and the three inline expected texts. It read the actors,
+  boundary members, association, include, extend, and generalization edges, and notes as intended.
+
+### How to validate
+
+Smoke:
+
+```bash
+./bin/dev build
+./tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests
+cat tests/timewarp-ramani-usecases-tests/fixtures/ledger.mmd
+```
+
+Expect: the build succeeds; the test run reports `total: 41, failed: 0`; the fixture starts with
+`usecase-beta`, has a `systemBoundary Ledger ... end` block with the four ledger use cases,
+`ReverseEntry ..> : include PostJournalEntry`, `ClosePeriod ..> : extend PostJournalEntry`, and
+`Auditor --|> ReadOnlyUser`.
+
+## Session
+
+- 2026-11-25 implementer (claude-opus-5-5): implemented the package, tests, and docs on the task
+  branch. Follow-up after merge: add 019 to pele 030 `## Depends on`.
