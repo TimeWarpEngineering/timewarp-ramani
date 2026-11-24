@@ -1,0 +1,19 @@
+usecase-beta
+%% ledger
+actor Bookkeeper
+actor ReadOnlyUser("Read-only user")
+actor Auditor
+systemBoundary Ledger
+  PostJournalEntry("Post Journal Entry")
+  ReverseEntry("Reverse Entry")
+  ClosePeriod("Close Period")
+  ViewLedger("View Ledger")
+end
+Bookkeeper --> PostJournalEntry
+Bookkeeper --> ReverseEntry
+ReadOnlyUser --> ViewLedger
+ReverseEntry ..> : include PostJournalEntry
+ClosePeriod ..> : extend PostJournalEntry
+Auditor --|> ReadOnlyUser
+note for PostJournalEntry "extension points: period closed"
+note for ClosePeriod "condition: {period end reached} extension point: period closed"
