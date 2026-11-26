@@ -24,6 +24,8 @@ Acceptance criteria:
 - Minted by ganda task wave run 20261126T021837Z-0cb631
 - 2026-11-26 implementer: bumped TimeWarp.Pele 1.0.0-beta.2 → 1.0.0-beta.3 in `Directory.Packages.props` and `<Version>` 1.0.0-beta.25 → 1.0.0-beta.26 in `source/Directory.Build.props`. No code changes needed.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d063caeb-33e5-4977-a9ac-b76f1767be7b, max-turns 500, Done — 2026-11-26T03:03:24Z
+- Review oracle: general (grok, vendor xAI, Grok 4.7), session 01a215ce-eddd-77b0-ba95-072053e70246, effort 1, turn cap 80, 2026-11-26
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a215ce-eddd-77b0-ba95-072053e70246, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-26T03:07:41Z
 
 ## Results
 
@@ -48,3 +50,14 @@ grep -n '<Version>' source/Directory.Build.props
 ```
 
 Expect: `TimeWarp.Pele` pinned at `1.0.0-beta.3`, `<Version>1.0.0-beta.26</Version>`, and the build succeeds with 0 errors.
+
+### Review
+
+- Round 1, effort 1, roster general.
+- Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. Final open count 0.
+- Disposition: clean. No wontfix. No escalation. The implementer restatement matches the original task. No misread.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
