@@ -1,0 +1,74 @@
+#region Purpose
+// Failing input for names that do not resolve (PK001).
+#endregion
+
+using TimeWarp.Ramani.Packages;
+
+namespace TimeWarp.Ramani.Packages.Tests;
+
+[TestTag("Conformance")]
+public class References_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<References_Given_>();
+
+  public static async Task UnknownParent_Should_FailPk001()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => PackageModel.Named("m").Package("Orders").In("Features").BoundTo("Orders").Done().Build()
+    );
+
+    exception.Message.ShouldStartWith("PK001");
+    exception.Message.ShouldContain("parent 'Features'");
+    await Task.CompletedTask;
+  }
+
+  public static async Task UnknownDependencyEnd_Should_FailPk001()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Depends("A", "Missing").Build()
+    );
+
+    exception.Message.ShouldStartWith("PK001");
+    exception.Message.ShouldContain("'Missing', which is not a declared package");
+    await Task.CompletedTask;
+  }
+
+  public static async Task UnknownImport_Should_FailPk001()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Import("Ghost", "A").Build()
+    );
+
+    exception.Message.ShouldStartWith("PK001");
+    exception.Message.ShouldContain("'Ghost', which is not a declared package");
+    await Task.CompletedTask;
+  }
+
+  public static async Task UnknownMerge_Should_FailPk001()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Merge("A", "DevCli").Build()
+    );
+
+    exception.Message.ShouldStartWith("PK001");
+    exception.Message.ShouldContain("'DevCli', which is not a declared package");
+    await Task.CompletedTask;
+  }
+
+  public static async Task UnknownIsolatedParent_Should_FailPk001()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().IsolateChildren("Features").Build()
+    );
+
+    exception.Message.ShouldStartWith("PK001");
+    exception.Message.ShouldContain("IsolateChildren names 'Features'");
+    await Task.CompletedTask;
+  }
+}
