@@ -54,6 +54,8 @@ Acceptance:
 
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-09)
 - Implementer (2026-11-28): mapped interactions onto Pele `RenderSequence`, added the Sequences page, and kept the new package on GitHub Packages.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T12:59:08Z
+- Evidence (2026-11-28): captured the stage, shell, imports, token, and sequence-diagram screenshots the evidence gate named. No product file changed.
 
 ## Notes
 
@@ -73,7 +75,9 @@ The package is packable and stays on GitHub Packages. It depends on private `Tim
 
 The reply-after-alt activation limit from task 018 does not appear in these two drawings. `PostJournalEntry` restores the ledger bar on the else operand, and the SVG shows that bar separately from the first branch. The Mermaid emitter was left as it is.
 
-Screenshots: [sequences.png](evidence/sequences.png), [sequences-dark.png](evidence/sequences-dark.png), [sequences-coverage.png](evidence/sequences-coverage.png). See [evidence/readme.md](evidence/readme.md).
+Screenshots: [sequences.png](evidence/sequences.png), [sequences-dark.png](evidence/sequences-dark.png), [sequences-coverage.png](evidence/sequences-coverage.png), [diagram-stage.png](evidence/diagram-stage.png), [demo-shell.png](evidence/demo-shell.png), [imports.png](evidence/imports.png), [tokens.png](evidence/tokens.png), [sequence-diagram.png](evidence/sequence-diagram.png). See [evidence/readme.md](evidence/readme.md).
+
+This evidence pass changed no product file, so the build, test, and audit lines below stay the record from the earlier pass. In the browser, `PostJournalEntry` and `Coverage` both draw, the output-limit control shows "Diagram output is longer than the limit of 10 characters." and restores the diagram, and `/`, `/classes`, and `/use-cases` still set their page titles to `TaskPhaseMachine`, `TaskPhaseModel`, and `LedgerUseCases`. Console errors stayed the hot-reload settings 404 and, on the first load, the favicon 404.
 
 ### How to validate
 
