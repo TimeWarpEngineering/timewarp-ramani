@@ -36,6 +36,7 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" />
+    <!-- DevServer is deprecated in .NET 11. Gateway hosts the standalone demo (task 037). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" />
   </ItemGroup>
 </Project>

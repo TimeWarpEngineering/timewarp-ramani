@@ -19,6 +19,10 @@
     <DevelopmentDependency>true</DevelopmentDependency>
     <!-- CA1305: generators emit C# source, not localized text. -->
     <NoWarn>$(NoWarn);CA1305</NoWarn>
+    <!-- RS1041 says a compiler extension should target netstandard2.0. Targeting net11.0 is the
+         decision (task 028): the package needs the .NET 11 SDK compiler and does not load in
+         Visual Studio. Only RS1041 is suppressed. -->
+    <NoWarn>$(NoWarn);RS1041</NoWarn>
     <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
 
