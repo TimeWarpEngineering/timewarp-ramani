@@ -10,6 +10,12 @@ Add a sequence-diagram page to the demo, drawn the same way: C# SVG from Pele, p
 
 - **timewarp-pele task 008** (backlog): port Pele's sequence diagram so `PeleRenderer` gains a `RenderSequence` entry. Pele 1.0.0-beta.1, the version Ramani restores, has only state diagrams. This task cannot start until 008 ships in a Pele release and `Directory.Packages.props` here moves to it.
 
+## Status 2026-11-28
+
+- Pele task 008 merged (Pele PR #15) and shipped in TimeWarp.Pele 1.0.0-beta.3. `Directory.Packages.props` here is already on beta.3 (task 036). The dependency is satisfied; no pin change needed.
+- The demo is standalone Blazor WebAssembly now (task 022), not Blazor Server. Follow the pattern of the use case page from task 035: bridge project `source/timewarp-ramani-usecases-pele` (`RamaniUseCaseDiagram` fills a Pele model and calls the renderer), Blazor component in `source/timewarp-ramani-blazor`, page `samples/ramani-blazor-demo/components/pages/UseCases.razor`, nav in `DemoShell.razor`. Do the same for interactions: `timewarp-ramani-interactions-pele` calling `PeleRenderer.RenderSequence`, `SequenceDiagram.razor` component, `Sequences.razor` page, themed by the `--pele-*` tokens.
+- No version bump; beta.26 is unreleased and this ships in it.
+
 ## Steps
 
 1. New project `source/timewarp-ramani-interactions-pele`, mirroring `timewarp-ramani-pele` and `timewarp-ramani-classes-pele`: map an `InteractionDefinition` (lifelines, messages, activations, fragments, notes, found and lost ends) to Pele's sequence model and call `RenderSequence`. Pin the font the way `RamaniStateDiagram` does.
