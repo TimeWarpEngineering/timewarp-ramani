@@ -46,6 +46,8 @@ Acceptance:
 
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-26)
 - 2026-11-28 implementer: drew use case models through `RenderUseCase`, added the demo page, and put `TimeWarp.Ramani.UseCases` on the nuget.org list. The Pele pin and package version were already `1.0.0-beta.3` and `1.0.0-beta.26` from task 036. The public nupkg check skips a generator DLL for UseCases because that package has none. Editing `tools/dev-cli` made the dev-only pins `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.17 stale against 4.0.0-beta.18; both were bumped so `package-pin-currency` passes.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T08:18:32Z
+- 2026-11-28 evidence: captured one screenshot per changed UI file on `/use-cases`. Light mode shows the shell, the stage, and the ledger SVG. Dark mode follows `--pele-*`. The output-limit toggle still replaces the SVG and restores it. `/` still draws `TaskPhaseMachine` and `/classes` still draws `TaskPhaseModel`. Console errors stayed the favicon 404 and the hot-reload settings 404.
 
 ## Results
 
@@ -59,6 +61,11 @@ Screenshots:
 
 - [evidence/use-cases.png](evidence/use-cases.png) — `/use-cases` in light mode
 - [evidence/use-cases-dark.png](evidence/use-cases-dark.png) — `/use-cases` in dark mode
+- [evidence/diagram-stage.png](evidence/diagram-stage.png) — the diagram stage on `/use-cases`: model list, story, and ledger drawing
+- [evidence/demo-shell.png](evidence/demo-shell.png) — the demo shell on `/use-cases` with Use cases selected
+- [evidence/imports.png](evidence/imports.png) — `/use-cases` rendered through the UseCases imports
+- [evidence/tokens.png](evidence/tokens.png) — `/use-cases` in dark mode, using the `--pele-*` tokens
+- [evidence/use-case-diagram.png](evidence/use-case-diagram.png) — the `UseCaseDiagram` SVG for the ledger model
 
 `dev run` opened `http://127.0.0.1:5295/use-cases`. The page title became `LedgerUseCases`, the diagram showed the ledger actors and use cases, and the output-limit toggle showed Pele's limit message and then restored the diagram. Console errors were the existing favicon 404 and the dev-server hot-reload settings 404.
 
@@ -69,6 +76,7 @@ Gates:
   - `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests` — passed 45/45.
   - `tests/timewarp-ramani-pele-tests/bin/Release/net11.0/timewarp-ramani-pele-tests` — passed 33/33.
 - `ganda repo audit` — passed (exit 0) after the Nuru pin bump. One advisory warning, `vscode-window-icon` (`.vscode/settings.json` missing); that file is gitignored local state. The commit-hook attest had failed `package-pin-currency` on `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.17; both are now 4.0.0-beta.18.
+- Evidence recapture changed no product or test file, so those gates were not run again.
 
 ### How to validate
 
