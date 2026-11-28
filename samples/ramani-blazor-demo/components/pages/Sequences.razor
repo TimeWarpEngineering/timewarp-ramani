@@ -1,0 +1,40 @@
+@namespace RamaniBlazorDemo.Components.Pages
+@page "/sequences"
+
+@*
+  Purpose: lists the interactions and draws the selected one.
+  Design: the list, the output-limit toggle, and the error boundary live in
+  DiagramStage. This page supplies the interactions and the sequence-diagram fragment.
+  Choosing an interaction stays page-local UI state inside that stage. Definitions are
+  cached by name in the stage, so a re-render passes the same instance.
+  PostJournalEntry is the ledger posting flow, and Coverage is the operator example.
+  Both are compiled from the interaction tests. The parameter type is fully qualified
+  so the Mermaid SequenceDiagram type is not imported beside this component.
+*@
+
+@code {
+  private static readonly IReadOnlyList<string> Names =
+  [
+    .. DemoInteractions.All.Select(static interaction => interaction.Name),
+  ];
+
+  private static TimeWarp.Ramani.Interactions.InteractionDefinition BuildInteraction(string name)
+  {
+    return DemoInteractions.All.First(interaction => interaction.Name == name).Build();
+  }
+}
+
+<DemoShell>
+  <DiagramStage TDefinition="TimeWarp.Ramani.Interactions.InteractionDefinition"
+                Names="Names"
+                Build="BuildInteraction"
+                InitialName="PostJournalEntry"
+                ListLabel="Interactions"
+                ItemAttribute="data-interaction"
+                StoryName="PostJournalEntry"
+                Story="A client posts a journal entry. The ledger resolves accounts, then either records a balanced entry and replies Posted, or rejects an unbalanced entry and notes that it stays draft.">
+    <Diagram Context="stage">
+      <SequenceDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+    </Diagram>
+  </DiagramStage>
+</DemoShell>

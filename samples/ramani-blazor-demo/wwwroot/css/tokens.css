@@ -15,8 +15,8 @@
   --demo-sans: "Segoe UI", "Helvetica Neue", sans-serif;
   color-scheme: light;
 
-  /* Pele reads these from the host page. State diagrams, class diagrams, and
-     use case diagrams share them. Mixing ink into the panel darkens
+  /* Pele reads these from the host page. State diagrams, class diagrams,
+     use case diagrams, and sequence diagrams share them. Mixing ink into the panel darkens
      fills here and lightens them once the dark query flips ink and panel.
      --demo-line is a hairline (~1.6:1); state strokes need about 3:1, so the
      border is an ink mix near the gray Pele uses when the page sets nothing. */

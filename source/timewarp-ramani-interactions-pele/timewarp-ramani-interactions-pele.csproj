@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.Interactions.Pele</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Interactions.Pele</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Draws a Ramani interaction as a UML sequence diagram (SVG) with TimeWarp.Pele.</Description>
+    <PackageTags>timewarp;ramani;pele;uml;sequence-diagram;svg;aot</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
+    <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+</Project>

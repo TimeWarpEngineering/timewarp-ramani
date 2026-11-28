@@ -87,13 +87,15 @@
 
 .demo-stage__canvas ::deep .ramani-state-diagram,
 .demo-stage__canvas ::deep .ramani-class-diagram,
-.demo-stage__canvas ::deep .ramani-use-case-diagram {
+.demo-stage__canvas ::deep .ramani-use-case-diagram,
+.demo-stage__canvas ::deep .ramani-sequence-diagram {
   overflow: auto;
 }
 
 .demo-stage__canvas ::deep .ramani-state-diagram-error,
 .demo-stage__canvas ::deep .ramani-class-diagram-error,
-.demo-stage__canvas ::deep .ramani-use-case-diagram-error {
+.demo-stage__canvas ::deep .ramani-use-case-diagram-error,
+.demo-stage__canvas ::deep .ramani-sequence-diagram-error {
   margin: 0;
   color: var(--demo-ink);
 }

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram, ClassDiagram, and UseCaseDiagram
-       (tasks 015, 021, 022, and 035). The components draw the SVG in C# during render, so the site has
-       no server and no circuit. -->
+  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram, ClassDiagram, UseCaseDiagram,
+       and SequenceDiagram (tasks 015, 021, 022, 035, and 020). The components draw the SVG in C#
+       during render, so the site has no server and no circuit. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -27,6 +27,7 @@
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
     <!-- The generators run as analyzers only; nothing at run time loads them. -->
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
                       OutputItemType="Analyzer"
@@ -53,6 +54,11 @@
     <!-- Ledger use cases, compiled from their one source so the use case page cannot drift from the tests. -->
     <Compile Include="$(TestsDirectory)timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs"
              Link="examples/ledger-use-cases.cs" />
+    <!-- Posting flow and operator coverage, compiled from their one source so the sequence page cannot drift from the tests. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-interactions-tests/examples/posting-flow.cs"
+             Link="examples/posting-flow.cs" />
+    <Compile Include="$(TestsDirectory)timewarp-ramani-interactions-tests/examples/operator-coverage.cs"
+             Link="examples/operator-coverage.cs" />
   </ItemGroup>
 
 </Project>

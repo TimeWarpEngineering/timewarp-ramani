@@ -2,8 +2,8 @@
 
 @*
   Purpose: the demo chrome. Header, diagram links, and the page body.
-  Design: MainLayout stays empty. This component is the one shell, so a later sequence
-  page adds a link here and does not grow the layout. The demo has no state store;
+  Design: MainLayout stays empty. This component is the one shell. The sequence page
+  adds its link here and does not grow the layout. The demo has no state store;
   choosing a diagram stays page-local, the same as Home.
 *@
 
@@ -16,11 +16,12 @@
 <div class="demo-shell">
   <header class="demo-bar">
     <p class="demo-mark">Ramani</p>
-    <p class="demo-tag">State, class, and use case diagrams</p>
+    <p class="demo-tag">State, class, use case, and sequence diagrams</p>
     <nav class="demo-nav" aria-label="Diagram kinds">
       <NavLink class="demo-nav__link" href="" Match="NavLinkMatch.All">State</NavLink>
       <NavLink class="demo-nav__link" href="classes">Class</NavLink>
       <NavLink class="demo-nav__link" href="use-cases">Use cases</NavLink>
+      <NavLink class="demo-nav__link" href="sequences">Sequences</NavLink>
     </nav>
   </header>
   <main class="demo-main">

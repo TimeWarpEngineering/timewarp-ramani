@@ -1,0 +1,24 @@
+title PostJournalEntry
+actor client "client" actor
+actor ledger "ledger" participant
+actor chart "ChartOfAccounts" participant
+actor journal "JournalEntry" participant
+0 solid client -> ledger "Post"
+1 activate ledger -> -
+2 solid ledger -> chart "ResolveAccounts"
+3 activate chart -> -
+4 dotted chart -> ledger "Accounts"
+5 deactivate chart -> -
+6 alt "debits == credits"
+7 solid ledger -> journal "Record"
+8 activate journal -> -
+9 dotted journal -> ledger "Recorded"
+10 deactivate journal -> -
+11 dotted ledger -> client "Posted"
+12 deactivate ledger -> -
+13 else "debits != credits"
+14 activate ledger -> -
+15 dotted ledger -> client "Rejected"
+16 deactivate ledger -> -
+17 note ledger -> ledger "entry stays draft"
+18 end alt

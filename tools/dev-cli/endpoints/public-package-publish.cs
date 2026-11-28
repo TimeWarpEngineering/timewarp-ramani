@@ -10,7 +10,8 @@
 // nuget.org until this check allows a dependency other than TimeWarp.Builder. It does
 // not depend on TimeWarp.Pele or TimeWarp.Taratibu. The Pele and Taratibu packages do,
 // and those dependencies are private, so they are refused on the nuget.org push for
-// that reason. TimeWarp.Ramani.UseCases.Pele is one of those. The GitHub Packages push
+// that reason. TimeWarp.Ramani.UseCases.Pele and TimeWarp.Ramani.Interactions.Pele are two of
+// those. The GitHub Packages push
 // still takes the full set and refuses a nuget.org source, so a non-public package
 // cannot ride the public key.
 // The nuget.org push runs first. A version on either declared feed counts as published,
@@ -96,7 +97,7 @@ internal static class PublicPackagePublish
       throw new InvalidOperationException(
         $"Refusing to push {packageId} to NuGet.org. Only {string.Join(", ", NuGetOrgPackageIds)} are public. " +
         "TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes. " +
-        "The Pele and Taratibu packages, including TimeWarp.Ramani.UseCases.Pele, depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
+        "The Pele and Taratibu packages, including TimeWarp.Ramani.UseCases.Pele and TimeWarp.Ramani.Interactions.Pele, depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
     }
 
     if (!string.Equals(source, NuGetOrgSource, StringComparison.OrdinalIgnoreCase))

@@ -9,6 +9,7 @@
     <Project Path="source/timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
     <Project Path="source/timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <Project Path="source/timewarp-ramani-generators/timewarp-ramani-generators.csproj" />
+    <Project Path="source/timewarp-ramani-interactions-pele/timewarp-ramani-interactions-pele.csproj" />
     <Project Path="source/timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
     <Project Path="source/timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
     <Project Path="source/timewarp-ramani-taratibu/timewarp-ramani-taratibu.csproj" />
