@@ -1,0 +1,8 @@
+- evidence/sequences.png route /sequences principal anonymous visitor look at the PostJournalEntry sequence diagram, the Sequences nav link, and the posting story in light mode
+- evidence/sequences-dark.png route /sequences principal anonymous visitor look at the same posting diagram and chrome in dark mode
+- evidence/sequences-coverage.png route /sequences principal anonymous visitor look at the Coverage interaction, its frames, the created child, the lost and found messages, and the destroy mark
+- evidence/diagram-stage.png route /sequences principal anonymous visitor look at the interaction list, the posting story, and the drawing in the diagram stage
+- evidence/demo-shell.png route /sequences principal anonymous visitor look at the Ramani bar with State, Class, Use cases, and Sequences, and Sequences selected
+- evidence/imports.png route /sequences principal anonymous visitor look at the posting page that the sequence imports render
+- evidence/tokens.png route /sequences principal anonymous visitor look at the dark paper, ink, and diagram fills from the pele tokens
+- evidence/sequence-diagram.png route /sequences principal anonymous visitor look at the SequenceDiagram SVG for the posting lifelines, the alt frame, the note, and the replies
