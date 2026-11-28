@@ -18,6 +18,11 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Execution specification | The activation of a lifeline between a synchronous call and its reply. `SequenceDiagram.Emit` writes it as `activate` and `deactivate`. |
 | Gate | The named end of a found or lost message that is not a lifeline of this interaction. |
 | Use case model | A UML 2.5.1 use case model (chapter 18): actors, subjects, use cases, extension points, include, extend, and generalization, authored with `UseCaseModel.Named` in `TimeWarp.Ramani.UseCases`. `DefinitionValidator` checks it with rules UC001 to UC008. |
+| Package model | A UML 2.5.1 package model (clause 12, with Dependency from clause 7): packages, nesting, package import, package merge, and dependency, authored with `PackageModel.Named` in `TimeWarp.Ramani.Packages`. It declares which dependencies are allowed. `DefinitionValidator` checks it with rules PK001 to PK005. `PackageConformance.Check` judges observed edges (PK010 to PK012). |
+| UML package | A named package in a package model. It may name a parent package and one bound name, a C# namespace or an assembly name. Distinct from a NuGet package. |
+| Package import | A package's use of another package (UML PackageImport). The importer may depend on the imported package. A public import does not allow a further package to depend on the imported package. |
+| Package merge | A receiving package takes another package's contents (UML PackageMerge). The receiver may depend on the merged package, and the merged package's bound names also count as the receiver's. A source-only package is this relationship. The model does not compute merged contents. |
+| IsolateChildren | The group rule on a package model: the children of one package, and packages nested under different children, do not depend on each other unless the depending package declares its own dependency, import, or merge to the other. |
 | Subject | The system a use case belongs to, drawn as a system boundary (`systemBoundary` in Pele's `usecase-beta`). It may name the class or component that implements it. |
 | Extension point | A named point in a use case where an extending use case may add behavior. An extend names one or more of them. |
 | Invariant | A named C# boolean expression on a class. The generator pastes it into the record, and `Violations()` reports each one that does not hold. |
@@ -37,5 +42,5 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 
 | Acronym | Expansion |
 |---------|-----------|
-| UML | Unified Modeling Language. Class models in this repo follow UML 2.5.1 chapters 9 to 11, plus multiplicity from clause 7.5.4. Interactions follow chapter 17. Use case models follow chapter 18. |
+| UML | Unified Modeling Language. Class models in this repo follow UML 2.5.1 chapters 9 to 11, plus multiplicity from clause 7.5.4. Interactions follow chapter 17. Use case models follow chapter 18. Package models follow clause 12, with Dependency from clause 7. |
 | SVG | Scalable Vector Graphics. `RamaniClassDiagram.Render` and `RamaniObjectDiagram.Render` return an SVG document. |

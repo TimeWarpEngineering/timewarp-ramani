@@ -7,6 +7,8 @@ One `<Version>` ships once, to two destinations:
 
 `TimeWarp.Ramani.Interactions` stays on GitHub Packages. It depends on `TimeWarp.Ramani.Classes`. The public-package check allows only `TimeWarp.Builder`, so this package is not pushed to nuget.org.
 
+`TimeWarp.Ramani.Packages` depends only on `TimeWarp.Builder`. It is not in `PublicPackagePublish.NuGetOrgPackageIds`, so it stays on GitHub Packages until that list includes it.
+
 These six also stay on GitHub Packages. They depend on `TimeWarp.Pele` or `TimeWarp.Taratibu`, which are private, and a public package cannot depend on a private one:
 
 - `TimeWarp.Ramani.Pele`
@@ -27,6 +29,7 @@ The release set is every project under `source/` with `IsPackable=true`:
 - `TimeWarp.Ramani` (nuget.org and GitHub Packages)
 - `TimeWarp.Ramani.Classes` (nuget.org and GitHub Packages)
 - `TimeWarp.Ramani.UseCases` (nuget.org and GitHub Packages)
+- `TimeWarp.Ramani.Packages` (GitHub Packages)
 - `TimeWarp.Ramani.Interactions` (GitHub Packages)
 - `TimeWarp.Ramani.Pele` (GitHub Packages)
 - `TimeWarp.Ramani.Blazor` (GitHub Packages)
@@ -93,6 +96,6 @@ If the source changed since that tag, bump the version instead.
 gh auth refresh -h github.com -s read:packages
 ```
 
-`./bin/dev` copies `gh auth token` into `NuGetPackageSourceCredentials_github-timewarp` when it is unset. Other consumers add the org feed (for example as `github-timewarp`) and map `TimeWarp.Pele`, `TimeWarp.Taratibu`, `TimeWarp.Ramani.Interactions`, `TimeWarp.Ramani.UseCases.Pele`, and `TimeWarp.Ramani.Interactions.Pele` to that source. `TimeWarp.Ramani.Interactions` depends on `TimeWarp.Ramani.Classes`, which stays on nuget.org. The public package ids stay on nuget.org.
+`./bin/dev` copies `gh auth token` into `NuGetPackageSourceCredentials_github-timewarp` when it is unset. Other consumers add the org feed (for example as `github-timewarp`) and map `TimeWarp.Pele`, `TimeWarp.Taratibu`, `TimeWarp.Ramani.Packages`, `TimeWarp.Ramani.Interactions`, `TimeWarp.Ramani.UseCases.Pele`, and `TimeWarp.Ramani.Interactions.Pele` to that source. `TimeWarp.Ramani.Interactions` depends on `TimeWarp.Ramani.Classes`, which stays on nuget.org. The public package ids stay on nuget.org.
 
 **CI in another org repo** that restores a private package: use `GITHUB_TOKEN` with `permissions: packages: read` and pass it as the source credential. The package owner must grant the consumer repo Actions read access.
