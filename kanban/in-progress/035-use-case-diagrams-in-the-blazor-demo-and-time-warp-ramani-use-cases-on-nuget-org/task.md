@@ -48,6 +48,7 @@ Acceptance:
 - 2026-11-28 implementer: drew use case models through `RenderUseCase`, added the demo page, and put `TimeWarp.Ramani.UseCases` on the nuget.org list. The Pele pin and package version were already `1.0.0-beta.3` and `1.0.0-beta.26` from task 036. The public nupkg check skips a generator DLL for UseCases because that package has none. Editing `tools/dev-cli` made the dev-only pins `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.17 stale against 4.0.0-beta.18; both were bumped so `package-pin-currency` passes.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T08:18:32Z
 - 2026-11-28 evidence: captured one screenshot per changed UI file on `/use-cases`. Light mode shows the shell, the stage, and the ledger SVG. Dark mode follows `--pele-*`. The output-limit toggle still replaces the SVG and restores it. `/` still draws `TaskPhaseMachine` and `/classes` still draws `TaskPhaseModel`. Console errors stayed the favicon 404 and the hot-reload settings 404.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T08:23:53Z
 
 ## Results
 
