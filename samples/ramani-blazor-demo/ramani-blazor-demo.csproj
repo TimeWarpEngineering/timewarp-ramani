@@ -16,11 +16,13 @@
     <BlazorEnableCompression>true</BlazorEnableCompression>
     <!-- The linked conformance examples discard undecided pairs on purpose, the same as the test project. -->
     <NoWarn>$(NoWarn);SM028</NoWarn>
+    <!-- Gateway serves client routes from the static-asset manifest. The SDK leaves this off. -->
+    <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

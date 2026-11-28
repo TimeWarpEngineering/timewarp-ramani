@@ -15,6 +15,10 @@
     <DevelopmentDependency>true</DevelopmentDependency>
     <!-- RS2008: spike diagnostics are not shipped as a numbered analyzer release yet. -->
     <NoWarn>$(NoWarn);CA1305;RS2008</NoWarn>
+    <!-- RS1041 says a compiler extension should target netstandard2.0. Targeting net11.0 is the
+         decision (task 028): the package needs the .NET 11 SDK compiler and does not load in
+         Visual Studio. Only RS1041 is suppressed. -->
+    <NoWarn>$(NoWarn);RS1041</NoWarn>
     <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
 

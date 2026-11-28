@@ -14,7 +14,10 @@ global using System.Runtime.CompilerServices;
 global using System.Runtime.InteropServices;
 global using System.Globalization;
 global using System.Xml.Linq;
+global using System.Net;
 global using System.Net.Http;
+global using System.Net.NetworkInformation;
+global using System.Net.Sockets;
 global using System.Text.Json;
 
 global using TimeWarp.Nuru;
