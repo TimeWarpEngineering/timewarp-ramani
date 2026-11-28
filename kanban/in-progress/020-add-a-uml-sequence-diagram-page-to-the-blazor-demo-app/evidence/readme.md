@@ -1,0 +1,3 @@
+- evidence/sequences.png route /sequences principal anonymous visitor look at the PostJournalEntry sequence diagram, the Sequences nav link, and the posting story in light mode
+- evidence/sequences-dark.png route /sequences principal anonymous visitor look at the same posting diagram and chrome in dark mode
+- evidence/sequences-coverage.png route /sequences principal anonymous visitor look at the Coverage interaction, its frames, the created child, the lost and found messages, and the destroy mark

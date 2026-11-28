@@ -9,8 +9,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
-    <Description>Blazor components that draw a Ramani state machine, a Ramani class model, and a Ramani use case model as UML diagrams with TimeWarp.Pele; no JS interop, AOT-compatible</Description>
-    <PackageTags>timewarp;ramani;pele;blazor;state-machine;class-diagram;use-case-diagram;uml;svg;diagram;aot</PackageTags>
+    <Description>Blazor components that draw a Ramani state machine, a Ramani class model, a Ramani use case model, and a Ramani interaction as UML diagrams with TimeWarp.Pele; no JS interop, AOT-compatible</Description>
+    <PackageTags>timewarp;ramani;pele;blazor;state-machine;class-diagram;use-case-diagram;sequence-diagram;uml;svg;diagram;aot</PackageTags>
 
     <!-- AOT Compatibility -->
     <IsAotCompatible>true</IsAotCompatible>
@@ -30,6 +30,7 @@
     <ProjectReference Include="../timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
     <ProjectReference Include="../timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
     <ProjectReference Include="../timewarp-ramani-usecases-pele/timewarp-ramani-usecases-pele.csproj" />
+    <ProjectReference Include="../timewarp-ramani-interactions-pele/timewarp-ramani-interactions-pele.csproj" />
   </ItemGroup>
 
   <ItemGroup>

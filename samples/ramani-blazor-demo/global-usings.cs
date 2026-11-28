@@ -14,3 +14,4 @@ global using TimeWarp.Ramani.Classes.Examples;
 global using TimeWarp.Ramani.Classes.Examples.Roster;
 global using TimeWarp.Ramani.UseCases;
 global using TimeWarp.Ramani.UseCases.Examples;
+global using TimeWarp.Ramani.Interactions.Examples;

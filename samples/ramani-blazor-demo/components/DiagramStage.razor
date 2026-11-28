@@ -3,12 +3,12 @@
 
 @*
   Purpose: the shared list and drawing stage for a demo diagram page.
-  Design: Home and ClassModels each pass the diagram as a fragment, so a later
-  sequence page adds a page and does not copy this markup or this CSS. Selection,
+  Design: Home, ClassModels, UseCases, and Sequences each pass the diagram as a
+  fragment, so a page does not copy this markup or this CSS. Selection,
   the output-limit toggle, and the error boundary stay here. They are page-local
   UI state, the same choice task 015 recorded for the demo. The canvas rules name
-  the state and class wrapper classes. A new diagram kind adds its wrapper class
-  to DiagramStage.razor.css.
+  the state, class, use case, and sequence wrapper classes. A new diagram kind
+  adds its wrapper class to DiagramStage.razor.css.
 *@
 
 @code {

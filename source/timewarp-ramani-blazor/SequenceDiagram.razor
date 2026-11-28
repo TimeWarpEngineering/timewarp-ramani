@@ -1,0 +1,93 @@
+@namespace TimeWarp.Ramani.Blazor
+@using InteractionDefinition = TimeWarp.Ramani.Interactions.InteractionDefinition
+@*
+  Purpose: draws a Ramani interaction as a UML sequence diagram (SVG markup) with Pele.
+  Design:
+  - Same shape as UseCaseDiagram. RamaniSequenceDiagram.Render draws the SVG in C# during render,
+    so Server, prerender and WebAssembly give the same markup. The default measurer is Pele's Arial
+    table. A JS-interop canvas measurer is not the default.
+  - The wrapper pins --pele-font to Arial / Liberation Sans in its style attribute, so a page font
+    cannot make drawn widths differ from measured ones. It is an inline style, not CSS isolation,
+    because the pin is a correctness setting that must hold even when the host page does not link
+    the scoped-CSS bundle. A caller's own style is appended after it.
+  - Pele escapes text and drops unsafe links, so the SVG is rendered as MarkupString. A PeleException
+    (output limit) is shown as a message instead of failing the render.
+  - The SVG is redrawn only when a parameter reference changes; options are treated as immutable.
+  - RamaniSequenceDiagram chooses the Pele entry point. This component calls Render and does not.
+  - InteractionDefinition is aliased. TimeWarp.Ramani.Interactions.SequenceDiagram is the Mermaid
+    emitter, and importing that namespace would hide this component.
+*@
+
+@code {
+  /// <summary>The style that pins the drawing font to the one the labels were measured in.</summary>
+  public const string FontStyle = "--pele-font: Arial, 'Liberation Sans', sans-serif;";
+
+  private InteractionDefinition? DrawnDefinition;
+  private SequenceDiagramOptions? DrawnOptions;
+  private RenderOptions? DrawnRenderOptions;
+  private RenderResult? Result;
+  private string? Error;
+
+  /// <summary>Gets or sets the built interaction to draw.</summary>
+  [Parameter, EditorRequired]
+  public InteractionDefinition Definition { get; set; } = default!;
+
+  /// <summary>Gets or sets the title.</summary>
+  [Parameter]
+  public SequenceDiagramOptions? Options { get; set; }
+
+  /// <summary>Gets or sets Pele's render options. The font family defaults to Arial.</summary>
+  [Parameter]
+  public RenderOptions? RenderOptions { get; set; }
+
+  /// <summary>Gets or sets attributes added to the wrapper element.</summary>
+  [Parameter(CaptureUnmatchedValues = true)]
+  public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  /// <summary>Gets the last drawing, or null before the first render or after an error.</summary>
+  public RenderResult? Drawing => Result;
+
+  protected override void OnParametersSet()
+  {
+    ArgumentNullException.ThrowIfNull(Definition);
+    if (ReferenceEquals(Definition, DrawnDefinition) && ReferenceEquals(Options, DrawnOptions) && ReferenceEquals(RenderOptions, DrawnRenderOptions))
+    {
+      return;
+    }
+
+    DrawnDefinition = Definition;
+    DrawnOptions = Options;
+    DrawnRenderOptions = RenderOptions;
+    try
+    {
+      Result = RamaniSequenceDiagram.Render(Definition, Options, RenderOptions);
+      Error = null;
+    }
+    catch (PeleException exception)
+    {
+      Result = null;
+      Error = exception.Message;
+    }
+  }
+
+  private string WrapperStyle =>
+    AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out object? style) && style is not null
+      ? FontStyle + style
+      : FontStyle;
+
+  private string WrapperClass =>
+    AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("class", out object? css) && css is not null
+      ? "ramani-sequence-diagram " + css
+      : "ramani-sequence-diagram";
+}
+
+<div @attributes="AdditionalAttributes" class="@WrapperClass" style="@WrapperStyle" data-interaction="@Definition.Name">
+  @if (Result is not null)
+  {
+    @((MarkupString)Result.Svg)
+  }
+  else if (Error is not null)
+  {
+    <p class="ramani-sequence-diagram-error" role="alert">@Error</p>
+  }
+</div>

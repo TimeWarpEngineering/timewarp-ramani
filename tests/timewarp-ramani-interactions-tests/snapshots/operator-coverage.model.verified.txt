@@ -1,0 +1,60 @@
+title Coverage
+actor user "user" actor
+actor service "service" participant
+actor child "child" participant
+actor outside "outside" participant
+actor [found] "found" participant
+create child at 0
+destroy child at 48
+0 solid service -> child "birth"
+1 solid user -> service "start"
+2 activate service -> -
+3 dotted service -> user "started"
+4 deactivate service -> -
+5 solid user -> service "c1"
+6 activate service -> -
+7 solid service -> child "c2"
+8 activate child -> -
+9 solid child -> service "c3"
+10 activate service -> -
+11 dotted service -> child "r3"
+12 deactivate service -> -
+13 dotted child -> service "r2"
+14 deactivate child -> -
+15 dotted service -> user "r1"
+16 deactivate service -> -
+17 opt "needsWork"
+18 open service -> child "go"
+19 end opt
+20 loop "0..2 failed"
+21 solid user -> service "again"
+22 end loop
+23 par "one"
+24 open service -> user "left"
+25 and "two"
+26 open service -> child "right"
+27 end par
+28 alt "ok"
+29 open user -> service "goYes"
+30 else
+31 open user -> child "goNo"
+32 end alt
+33 break "halted"
+34 open service -> user "halt"
+35 end break
+36 critical "locked"
+37 solid service -> child "update"
+38 option "expired"
+39 open service -> user "giveUp"
+40 end critical
+41 rect "rgb(255, 236, 236)"
+42 note user -> child "neg forbidden"
+43 open user -> service "bad"
+44 open service -> child "worse"
+45 end rect
+46 cross user -> outside "vanish"
+47 open [found] -> service "appear"
+48 cross service -> child "drop"
+49 rect "rgb(245, 245, 245)"
+50 note user -> child "ref Check"
+51 end rect
