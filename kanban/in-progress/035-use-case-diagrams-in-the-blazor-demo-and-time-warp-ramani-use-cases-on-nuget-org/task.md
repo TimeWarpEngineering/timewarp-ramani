@@ -31,15 +31,15 @@ Follow Steve's request (2026-11-26): the Blazor demo shows use case models, and 
 
 ## Goal (implementer restatement)
 
-The use case model already builds and can emit `usecase-beta` text, and nothing in the Blazor demo draws it. `TimeWarp.Ramani.UseCases` also stays off nuget.org because it is missing from the public package list. I will draw the model through Pele's `RenderUseCase`, show the ledger example on a demo page, and put that package on the public list.
+The use case model already builds and can emit `usecase-beta` text, and the Blazor demo has to draw it. `TimeWarp.Ramani.UseCases` belongs on nuget.org because it depends only on `TimeWarp.Builder`. The drawing goes through Pele's `RenderUseCase`, the ledger example appears on a demo page, and that package is on the public list.
 
 Acceptance:
 
 - `TimeWarp.Pele` stays at `1.0.0-beta.3` and `<Version>` stays `1.0.0-beta.26`. Task 036 already landed both, so this walk does not bump them again.
 - `TimeWarp.Ramani.UseCases.Pele` maps a `UseCaseModelDefinition` onto a Pele `UseCaseModel` and calls `RenderUseCase`. The Arial font pin matches the class diagram. The mapping does not go through mermaid text.
 - `UseCaseDiagram` draws that SVG in C#, themed by the existing `--pele-*` tokens. The demo nav has a Use cases page for the ledger model, readable in light and dark.
-- The ledger example moves into the UseCases package so the demo does not compile a test project.
-- `TimeWarp.Ramani.UseCases` is on the public package list. The workflow comment, the readme table, and the releasing guide say nuget.org. `TimeWarp.Ramani.UseCases.Pele` stays on GitHub Packages. The public nupkg check skips the generator DLL for UseCases, because that package has no generator; it still requires the `TimeWarp.Builder` dependency.
+- `LedgerUseCases` stays in the use case test project and is link-compiled into the demo, the same way the class examples are. The namespace stays `TimeWarp.Ramani.UseCases.Examples`. The type does not ship in the nuget.org package.
+- `TimeWarp.Ramani.UseCases` is on the public package list. The workflow comment, the readme table, and the releasing guide say nuget.org. `TimeWarp.Ramani.UseCases.Pele` stays on GitHub Packages. The public nupkg check skips the generator DLL for UseCases, because that package has no generator; it still requires the `TimeWarp.Builder` dependency. `./bin/dev pack` shows that nupkg passing the check.
 - Substring checks and a snapshot cover the ledger SVG. Build, the affected test suites, and audit pass.
 
 ## Session
@@ -49,12 +49,15 @@ Acceptance:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T08:18:32Z
 - 2026-11-28 evidence: captured one screenshot per changed UI file on `/use-cases`. Light mode shows the shell, the stage, and the ledger SVG. Dark mode follows `--pele-*`. The output-limit toggle still replaces the SVG and restores it. `/` still draws `TaskPhaseMachine` and `/classes` still draws `TaskPhaseModel`. Console errors stayed the favicon 404 and the hot-reload settings 404.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T08:23:53Z
+- 2026-11-28 review round 1: review oracle (claude, model claude-opus-5-5), effort 3, roster general. 3 open findings (M1 suggestion, M2 nit, M3 nit) in `review/round-1/merged.md`; fix pass requested. No misread of the goal restatement.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 94217df3-beda-4170-9f5a-3a59852201fb, max-turns 200, artifacts general.md, merged.md — 2026-11-28T08:27:09Z
+- 2026-11-28 implement-fix: moved `LedgerUseCases` back to the use case tests and link-compiled it into the demo, dropped the public-nupkg count from the pack comment, and recorded `./bin/dev pack`.
 
 ## Results
 
 `TimeWarp.Ramani.UseCases.Pele` maps a built use case model onto Pele's `UseCaseModel` and calls `RenderUseCase`. The Blazor demo draws the ledger model at `/use-cases`. `TimeWarp.Ramani.UseCases` is in the public package list. `TimeWarp.Ramani.UseCases.Pele` stays on GitHub Packages.
 
-The ledger example moved from the test project into `source/timewarp-ramani-usecases/examples/ledger-use-cases.cs`, so the demo and the tests share one definition.
+`LedgerUseCases` stays in `tests/timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs`. The demo link-compiles that file, so the page and the tests share one definition and the type does not ship in `TimeWarp.Ramani.UseCases`.
 
 The public nupkg check still requires a `TimeWarp.Builder` dependency. It no longer requires a generator DLL for `TimeWarp.Ramani.UseCases`, because that package does not ship a generator.
 
@@ -79,16 +82,43 @@ Gates:
 - `ganda repo audit` — passed (exit 0) after the Nuru pin bump. One advisory warning, `vscode-window-icon` (`.vscode/settings.json` missing); that file is gitignored local state. The commit-hook attest had failed `package-pin-currency` on `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.17; both are now 4.0.0-beta.18.
 - Evidence recapture changed no product or test file, so those gates were not run again.
 
+Fix-pass gates (review round 1):
+
+- `./bin/dev build` — passed (0 errors). Pre-existing RS1041 (×2) and CM004 warnings.
+- The tests that name `LedgerUseCases` are project Jaribu files with no `#if !JARIBU_MULTI` guard, so `dotnet run --file` does not apply and CI runs the suite:
+  - `tests/timewarp-ramani-usecases-tests/pele/ledger-diagram.cs` — included in the suite run below.
+  - `tests/timewarp-ramani-usecases-tests/pele/use-case-diagram-snapshots.cs` — included in the suite run below.
+  - `tests/timewarp-ramani-usecases-tests/traces/ledger.traces.cs` — included in the suite run below.
+  - `tests/timewarp-ramani-usecases-tests/mermaid/use-case-diagram.cs` — included in the suite run below.
+- `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests` — passed 45/45.
+- `./bin/dev pack` — passed. Output ended with `Packed set verified` and listed `TimeWarp.Ramani.UseCases.1.0.0-beta.26.nupkg`. That nupkg passed the public check: no `analyzers/` entry, `readme.md` present, and `lib/net11.0/TimeWarp.Ramani.UseCases.dll` does not contain `LedgerUseCases`.
+- `ganda repo audit` — passed (exit 0). One advisory warning, `vscode-window-icon`.
+- [evidence/use-cases.png](evidence/use-cases.png) — recaptured on `/use-cases` after the `UseCases.razor` comment edit. The file bytes did not change. Heading `LedgerUseCases`, the ledger SVG, and nav State, Class, Use cases. Console errors stayed the favicon 404 and the hot-reload settings 404.
+
 ### How to validate
 
 Smoke:
 ```bash
 grep -n 'TimeWarp.Ramani.UseCases' tools/dev-cli/endpoints/public-package-publish.cs
 ./bin/dev build
+./bin/dev pack
 ./bin/dev run
 ```
 
-Expect: `TimeWarp.Ramani.UseCases` is in `NuGetOrgPackageIds`, the build succeeds with 0 errors, and `http://127.0.0.1:5295/use-cases` draws the ledger model with the Use cases link selected. Light and dark follow the page's `--pele-*` tokens. The output-limit button replaces the SVG with Pele's limit message and the page stays up.
+Expect: `TimeWarp.Ramani.UseCases` is in `NuGetOrgPackageIds`. The build succeeds with 0 errors. `./bin/dev pack` prints `Packed set verified`, and `TimeWarp.Ramani.UseCases` passes the public nupkg check: readme, Unlicense, repository URL, release-notes link, a `TimeWarp.Builder` dependency, and no generator DLL. `http://127.0.0.1:5295/use-cases` draws the ledger model with the Use cases link selected. Light and dark follow the page's `--pele-*` tokens. The output-limit button replaces the SVG with Pele's limit message and the page stays up. The ledger example is `tests/timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs`, link-compiled into the demo.
+
+### Review
+
+- Round 1 (effort 3, roster general): 0 bug, 1 suggestion, 2 nit. The fix pass implemented all three.
+  - M1 (suggestion): `LedgerUseCases` is back in the use case test project and link-compiled into the demo. It is not in the public nupkg.
+  - M2 (nit): `tools/dev-cli/endpoints/pack-command.cs` Design comment says "The public nupkgs" and no longer counts them.
+  - M3 (nit): `./bin/dev pack` is recorded above. `TimeWarp.Ramani.UseCases` passed the public nupkg check.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+- Round 1 fix pass: M1, M2, and M3 are implemented on this branch. Round 2 has not run.
 
 ## Notes
 

@@ -50,6 +50,9 @@
              Link="examples/journal-entry.cs" />
     <Compile Include="$(TestsDirectory)timewarp-ramani-classes-tests/examples/roster-model.cs"
              Link="examples/roster-model.cs" />
+    <!-- Ledger use cases, compiled from their one source so the use case page cannot drift from the tests. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs"
+             Link="examples/ledger-use-cases.cs" />
   </ItemGroup>
 
 </Project>

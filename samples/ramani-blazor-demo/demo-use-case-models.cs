@@ -2,8 +2,8 @@
 // The use case models the demo page can draw.
 #endregion
 #region Design
-// LedgerUseCases lives in TimeWarp.Ramani.UseCases so this page and the tests share one definition.
-// The list is fixed. The page does not discover models by reflection.
+// LedgerUseCases is the conformance model under the use case tests, compiled from that source so
+// the page cannot drift from it. The list is fixed. The page does not discover models by reflection.
 #endregion
 
 namespace RamaniBlazorDemo;
