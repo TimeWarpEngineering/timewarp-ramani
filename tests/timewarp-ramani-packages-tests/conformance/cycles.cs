@@ -1,5 +1,6 @@
 #region Purpose
-// Failing input for a dependency cycle that is not marked as allowed (PK005).
+// Failing input for an allowance cycle that is not marked as allowed (PK005).
+// Depends, Import, and Merge share the graph. Only a Depends edge can be marked.
 #endregion
 
 using TimeWarp.Ramani.Packages;
@@ -50,6 +51,45 @@ public class Cycles_Given_
       [new ObservedDependency("A", "B"), new ObservedDependency("B", "A")]
     );
     result.IsConforming.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  public static async Task ImportCycle_Should_FailPk005()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Import("A", "B").Import("B", "A").Build()
+    );
+
+    exception.Message.ShouldStartWith("PK005");
+    exception.Message.ShouldContain("A -> B -> A");
+    exception.Message.ShouldContain("not marked as allowed");
+    await Task.CompletedTask;
+  }
+
+  public static async Task ImportWithAMarkedDependency_Should_FailPk005()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Import("A", "B").Depends("B", "A", allowCycle: true).Build()
+    );
+
+    exception.Message.ShouldStartWith("PK005");
+    exception.Message.ShouldContain("A -> B -> A");
+    exception.Message.ShouldContain("not marked as allowed");
+    await Task.CompletedTask;
+  }
+
+  public static async Task MergeCycle_Should_FailPk005()
+  {
+    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Merge("A", "B").Merge("B", "A").Build()
+    );
+
+    exception.Message.ShouldStartWith("PK005");
+    exception.Message.ShouldContain("A -> B -> A");
+    exception.Message.ShouldContain("not marked as allowed");
     await Task.CompletedTask;
   }
 }

@@ -1,5 +1,5 @@
 #region Purpose
-// PackageConformance.Check: inheritance, transitivity, isolation, merge, and unclaimed names.
+// PackageConformance.Check: inheritance, transitivity, supplier nesting, isolation, merge, and unclaimed names.
 #endregion
 
 using TimeWarp.Ramani.Packages;
@@ -69,6 +69,28 @@ public class Check_Given_
     result.Violations.ShouldHaveSingleItem().RuleId.ShouldBe("PK010");
     result.Violations[0].FromPackage.ShouldBe("A");
     result.Violations[0].ToPackage.ShouldBe("C");
+    await Task.CompletedTask;
+  }
+
+  public static async Task DependsOnAPackage_Should_NotCoverItsNestedPackages()
+  {
+    PackageModelDefinition definition = PackageModel.Named("m")
+      .Package("Client").BoundTo("App.Client").Done()
+      .Package("Application").BoundTo("App.Application").Done()
+      .Package("Commands").In("Application").BoundTo("App.Application.Commands").Done()
+      .Depends("Client", "Application")
+      .Build();
+
+    PackageConformance.Check(definition, [new ObservedDependency("App.Client", "App.Application")]).IsConforming.ShouldBeTrue();
+
+    PackageConformanceResult nested = PackageConformance.Check
+    (
+      definition,
+      [new ObservedDependency("App.Client", "App.Application.Commands")]
+    );
+    nested.Violations.ShouldHaveSingleItem().RuleId.ShouldBe("PK010");
+    nested.Violations[0].FromPackage.ShouldBe("Client");
+    nested.Violations[0].ToPackage.ShouldBe("Commands");
     await Task.CompletedTask;
   }
 

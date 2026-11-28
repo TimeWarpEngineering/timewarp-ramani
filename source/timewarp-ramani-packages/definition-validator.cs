@@ -9,8 +9,10 @@
 // the receiver claiming it is not a second declaration. Two declarations of the same name fail
 // even when one package merges the other.
 // PK004: a dependency, import, or merge does not name its own package.
-// PK005: a dependency cycle is an error when any edge on it is not marked AllowCycle. A cycle
-// whose every edge is marked is kept. A self-dependency is PK004 and is left out of this graph.
+// PK005: a cycle through Depends, Import, or Merge is an error when any edge on it is not marked
+// AllowCycle. Only a Depends edge can be marked. An import or a merge is always unmarked, so a
+// cycle that contains one cannot be kept. A cycle whose every edge is a marked Depends is kept.
+// A self-relationship is PK004 and is left out of this graph.
 // Rules after PK001 skip ends that do not resolve, so one bad name is reported once.
 #endregion
 
@@ -167,21 +169,17 @@ public static class DefinitionValidator
     List<(string From, string To)> unmarked = [];
     foreach (Dependency dependency in definition.Dependencies)
     {
-      if (dependency.Client == dependency.Supplier)
-      {
-        continue;
-      }
+      AddAllowanceEdge(definition, edges, unmarked, dependency.Client, dependency.Supplier, dependency.AllowCycle);
+    }
 
-      if (definition.FindPackage(dependency.Client) is null || definition.FindPackage(dependency.Supplier) is null)
-      {
-        continue;
-      }
+    foreach (PackageImport import in definition.Imports)
+    {
+      AddAllowanceEdge(definition, edges, unmarked, import.ImportingPackage, import.ImportedPackage, allowCycle: false);
+    }
 
-      edges.Add((dependency.Client, dependency.Supplier));
-      if (!dependency.AllowCycle)
-      {
-        unmarked.Add((dependency.Client, dependency.Supplier));
-      }
+    foreach (PackageMerge merge in definition.Merges)
+    {
+      AddAllowanceEdge(definition, edges, unmarked, merge.ReceivingPackage, merge.MergedPackage, allowCycle: false);
     }
 
     HashSet<string> reported = new(StringComparer.Ordinal);
@@ -199,7 +197,34 @@ public static class DefinitionValidator
       }
 
       List<string> cycle = [from, .. path];
-      diagnostics.Add(Error("PK005", $"Package '{from}' depends on itself: {string.Join(" -> ", cycle)}. A dependency on the cycle is not marked as allowed."));
+      diagnostics.Add(Error("PK005", $"Package '{from}' is allowed to depend on itself: {string.Join(" -> ", cycle)}. An edge on the cycle is not marked as allowed."));
+    }
+  }
+
+  private static void AddAllowanceEdge
+  (
+    PackageModelDefinition definition,
+    List<(string From, string To)> edges,
+    List<(string From, string To)> unmarked,
+    string from,
+    string to,
+    bool allowCycle
+  )
+  {
+    if (from == to)
+    {
+      return;
+    }
+
+    if (definition.FindPackage(from) is null || definition.FindPackage(to) is null)
+    {
+      return;
+    }
+
+    edges.Add((from, to));
+    if (!allowCycle)
+    {
+      unmarked.Add((from, to));
     }
   }
 

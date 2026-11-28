@@ -4,7 +4,8 @@
 #region Design
 // A source-only package compiles into each consumer. Merge is that relationship: the receiver
 // may depend on the merged package, and the merged package's bound names also count as the
-// receiver's. This type records the relationship. It does not compute merged contents.
+// receiver's. This type records the relationship. It does not compute merged contents. PK005
+// includes this edge. It cannot be marked AllowCycle, so a cycle that contains a merge is an error.
 #endregion
 
 namespace TimeWarp.Ramani.Packages.Uml;

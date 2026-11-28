@@ -7,7 +7,9 @@
 // edge whose ends one package claims is inside that package and is allowed.
 // A Reference edge is otherwise allowed when the owning package may depend on the other: by its
 // own Depends, Import, or Merge, or, when it declares no Depends, by the allow set it inherits
-// from its parent. The allow set is not transitive through a supplier's own allowances.
+// from its parent. The allow set names exact packages. It is not transitive through a supplier's
+// own allowances, and it does not cover packages nested under the named supplier. Depends on
+// Application does not allow an edge to Application.Commands.
 // IsolateChildren refuses an edge between different children of that parent, and between packages
 // nested under different children, unless the depending package itself declares a Depends, Import,
 // or Merge to the other. That check runs before the allow-list, so the refusal names PK012.
@@ -87,20 +89,20 @@ public static class PackageConformance
 
       if (edge.Kind == ObservedDependencyKind.SourcePackage)
       {
-        violations.Add(Refuse(fromPackage, toPackage, edge, "PK011", $"SourcePackage edge '{fromPackage.Name}' to '{toPackage.Name}' ({edge.From} -> {edge.To}) has no package merge."));
+        violations.Add(Refuse(fromPackage, toPackage, "PK011", $"SourcePackage edge '{fromPackage.Name}' to '{toPackage.Name}' ({edge.From} -> {edge.To}) has no package merge."));
         continue;
       }
 
       string? isolatedParent = IsolatedBoundary(definition, byName, fromPackage, toPackage);
       if (isolatedParent is not null && !HasExplicitAllowance(definition, fromPackage.Name, toPackage.Name))
       {
-        violations.Add(Refuse(fromPackage, toPackage, edge, "PK012", $"Package '{fromPackage.Name}' must not depend on '{toPackage.Name}' ({edge.From} -> {edge.To}). The children of '{isolatedParent}' are isolated."));
+        violations.Add(Refuse(fromPackage, toPackage, "PK012", $"Package '{fromPackage.Name}' must not depend on '{toPackage.Name}' ({edge.From} -> {edge.To}). The children of '{isolatedParent}' are isolated."));
         continue;
       }
 
       if (!IsAllowed(definition, byName, fromPackage, toPackage))
       {
-        violations.Add(Refuse(fromPackage, toPackage, edge, "PK010", $"Package '{fromPackage.Name}' is not allowed to depend on '{toPackage.Name}' ({edge.From} -> {edge.To})."));
+        violations.Add(Refuse(fromPackage, toPackage, "PK010", $"Package '{fromPackage.Name}' is not allowed to depend on '{toPackage.Name}' ({edge.From} -> {edge.To})."));
       }
     }
 
@@ -115,7 +117,7 @@ public static class PackageConformance
     }
   }
 
-  private static PackageViolation Refuse(Package fromPackage, Package toPackage, ObservedDependency edge, string ruleId, string text) =>
+  private static PackageViolation Refuse(Package fromPackage, Package toPackage, string ruleId, string text) =>
     new(fromPackage.Name, toPackage.Name, ruleId, ruleId + ": " + text);
 
   private static Dictionary<string, HashSet<string>> Claimants

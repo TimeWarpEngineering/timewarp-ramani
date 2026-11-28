@@ -4,7 +4,8 @@
 #region Design
 // Visibility is stored because UML PackageImport has it. Conformance treats public and private
 // the same: the importer may depend on the imported package. A public import does not let a
-// further package depend on the imported package.
+// further package depend on the imported package. PK005 includes this edge. It cannot be marked
+// AllowCycle, so a cycle that contains an import is an error.
 #endregion
 
 namespace TimeWarp.Ramani.Packages.Uml;
