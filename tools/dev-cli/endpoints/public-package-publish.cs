@@ -2,14 +2,17 @@
 // Decides which Ramani packages may be pushed to nuget.org and checks the public nupkg layout.
 #endregion
 #region Design
-// Two package ids are public: TimeWarp.Ramani and TimeWarp.Ramani.Classes. Their only
-// allowed package dependency is TimeWarp.Builder, which is on nuget.org.
+// Three package ids are public: TimeWarp.Ramani, TimeWarp.Ramani.Classes, and
+// TimeWarp.Ramani.UseCases. Their only allowed package dependency is TimeWarp.Builder,
+// which is on nuget.org. UseCases has no source generator, so the nupkg check does not
+// look for an analyzer DLL in that package.
 // TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes, so it stays off
 // nuget.org until this check allows a dependency other than TimeWarp.Builder. It does
 // not depend on TimeWarp.Pele or TimeWarp.Taratibu. The Pele and Taratibu packages do,
 // and those dependencies are private, so they are refused on the nuget.org push for
-// that reason. The GitHub Packages push still takes the full set and refuses a
-// nuget.org source, so a non-public package cannot ride the public key.
+// that reason. TimeWarp.Ramani.UseCases.Pele is one of those. The GitHub Packages push
+// still takes the full set and refuses a nuget.org source, so a non-public package
+// cannot ride the public key.
 // The nuget.org push runs first. A version on either declared feed counts as published,
 // so a GitHub-first push that then failed would look fully published and would not resume.
 #endregion
@@ -23,7 +26,8 @@ internal static class PublicPackagePublish
   internal static readonly string[] NuGetOrgPackageIds =
   [
     "TimeWarp.Ramani",
-    "TimeWarp.Ramani.Classes"
+    "TimeWarp.Ramani.Classes",
+    "TimeWarp.Ramani.UseCases"
   ];
 
   private const string AllowedDependencyId = "TimeWarp.Builder";
@@ -90,9 +94,9 @@ internal static class PublicPackagePublish
     if (!IsPublicPackage(packageId))
     {
       throw new InvalidOperationException(
-        $"Refusing to push {packageId} to NuGet.org. Only {string.Join(" and ", NuGetOrgPackageIds)} are public. " +
+        $"Refusing to push {packageId} to NuGet.org. Only {string.Join(", ", NuGetOrgPackageIds)} are public. " +
         "TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes. " +
-        "The Pele and Taratibu packages depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
+        "The Pele and Taratibu packages, including TimeWarp.Ramani.UseCases.Pele, depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
     }
 
     if (!string.Equals(source, NuGetOrgSource, StringComparison.OrdinalIgnoreCase))
@@ -102,8 +106,8 @@ internal static class PublicPackagePublish
   }
 
   /// <summary>
-  /// Checks a packed public nupkg: generator under analyzers/dotnet/cs, readme, Unlicense,
-  /// repository URL, release-notes link, and package dependencies limited to TimeWarp.Builder.
+  /// Checks a packed public nupkg: generator under analyzers/dotnet/cs when the package ships one,
+  /// readme, Unlicense, repository URL, release-notes link, and package dependencies limited to TimeWarp.Builder.
   /// </summary>
   internal static void AssertPublicNupkg(string nupkgPath, string packageId)
   {
@@ -111,9 +115,9 @@ internal static class PublicPackagePublish
     AssertNuGetOrgPush(packageId, NuGetOrgSource);
 
     using ZipArchive archive = ZipFile.OpenRead(nupkgPath);
-    string analyzerEntryName = AnalyzerEntryName(packageId);
+    string? analyzerEntryName = AnalyzerEntryName(packageId);
 
-    if (!ContainsEntry(archive, analyzerEntryName))
+    if (analyzerEntryName is not null && !ContainsEntry(archive, analyzerEntryName))
     {
       throw new InvalidOperationException($"{packageId} is missing {analyzerEntryName}.");
     }
@@ -186,10 +190,14 @@ internal static class PublicPackagePublish
     }
   }
 
-  private static string AnalyzerEntryName(string packageId) => packageId switch
+  /// <summary>
+  /// The generator DLL packed for <paramref name="packageId"/>, or null when that package has no generator.
+  /// </summary>
+  private static string? AnalyzerEntryName(string packageId) => packageId switch
   {
     "TimeWarp.Ramani" => "analyzers/dotnet/cs/TimeWarp.Ramani.Generators.dll",
     "TimeWarp.Ramani.Classes" => "analyzers/dotnet/cs/TimeWarp.Ramani.Classes.Generators.dll",
+    "TimeWarp.Ramani.UseCases" => null,
     _ => throw new InvalidOperationException($"No analyzer is packed for {packageId}.")
   };
 

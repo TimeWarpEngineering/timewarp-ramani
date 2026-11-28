@@ -22,16 +22,64 @@ Follow Steve's request (2026-11-26): the Blazor demo shows use case models, and 
 
 ## Checklist
 
-- [ ] Pele pin 1.0.0-beta.3
-- [ ] `TimeWarp.Ramani.UseCases.Pele` renders the ledger model via `RenderUseCase`
-- [ ] `UseCaseDiagram` Blazor component; demo page in nav; readable in light and dark
-- [ ] UseCases in the public package list; workflow comment and readme table updated
-- [ ] Tests and snapshot added; build, test, audit green
-- [ ] Version 1.0.0-beta.26
+- [x] Pele pin 1.0.0-beta.3
+- [x] `TimeWarp.Ramani.UseCases.Pele` renders the ledger model via `RenderUseCase`
+- [x] `UseCaseDiagram` Blazor component; demo page in nav; readable in light and dark
+- [x] UseCases in the public package list; workflow comment and readme table updated
+- [x] Tests and snapshot added; build, test, audit green
+- [x] Version 1.0.0-beta.26
+
+## Goal (implementer restatement)
+
+The use case model already builds and can emit `usecase-beta` text, and nothing in the Blazor demo draws it. `TimeWarp.Ramani.UseCases` also stays off nuget.org because it is missing from the public package list. I will draw the model through Pele's `RenderUseCase`, show the ledger example on a demo page, and put that package on the public list.
+
+Acceptance:
+
+- `TimeWarp.Pele` stays at `1.0.0-beta.3` and `<Version>` stays `1.0.0-beta.26`. Task 036 already landed both, so this walk does not bump them again.
+- `TimeWarp.Ramani.UseCases.Pele` maps a `UseCaseModelDefinition` onto a Pele `UseCaseModel` and calls `RenderUseCase`. The Arial font pin matches the class diagram. The mapping does not go through mermaid text.
+- `UseCaseDiagram` draws that SVG in C#, themed by the existing `--pele-*` tokens. The demo nav has a Use cases page for the ledger model, readable in light and dark.
+- The ledger example moves into the UseCases package so the demo does not compile a test project.
+- `TimeWarp.Ramani.UseCases` is on the public package list. The workflow comment, the readme table, and the releasing guide say nuget.org. `TimeWarp.Ramani.UseCases.Pele` stays on GitHub Packages. The public nupkg check skips the generator DLL for UseCases, because that package has no generator; it still requires the `TimeWarp.Builder` dependency.
+- Substring checks and a snapshot cover the ledger SVG. Build, the affected test suites, and audit pass.
 
 ## Session
 
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-26)
+- 2026-11-28 implementer: drew use case models through `RenderUseCase`, added the demo page, and put `TimeWarp.Ramani.UseCases` on the nuget.org list. The Pele pin and package version were already `1.0.0-beta.3` and `1.0.0-beta.26` from task 036. The public nupkg check skips a generator DLL for UseCases because that package has none.
+
+## Results
+
+`TimeWarp.Ramani.UseCases.Pele` maps a built use case model onto Pele's `UseCaseModel` and calls `RenderUseCase`. The Blazor demo draws the ledger model at `/use-cases`. `TimeWarp.Ramani.UseCases` is in the public package list. `TimeWarp.Ramani.UseCases.Pele` stays on GitHub Packages.
+
+The ledger example moved from the test project into `source/timewarp-ramani-usecases/examples/ledger-use-cases.cs`, so the demo and the tests share one definition.
+
+The public nupkg check still requires a `TimeWarp.Builder` dependency. It no longer requires a generator DLL for `TimeWarp.Ramani.UseCases`, because that package does not ship a generator.
+
+Screenshots:
+
+- [evidence/use-cases.png](evidence/use-cases.png) — `/use-cases` in light mode
+- [evidence/use-cases-dark.png](evidence/use-cases-dark.png) — `/use-cases` in dark mode
+
+`dev run` opened `http://127.0.0.1:5295/use-cases`. The page title became `LedgerUseCases`, the diagram showed the ledger actors and use cases, and the output-limit toggle showed Pele's limit message and then restored the diagram. Console errors were the existing favicon 404 and the dev-server hot-reload settings 404.
+
+Gates:
+
+- `./bin/dev build` — passed (0 errors, 0 warnings on the final incremental build). A full compile earlier in the walk reported the pre-existing RS1041 and CM004 warnings.
+- The new and edited test files are project Jaribu suites with no `#if !JARIBU_MULTI` standalone runfile, and `./bin/dev test` takes no file arguments, so CI runs them. The built suite executables were run directly:
+  - `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests` — passed 45/45.
+  - `tests/timewarp-ramani-pele-tests/bin/Release/net11.0/timewarp-ramani-pele-tests` — passed 33/33.
+- `ganda repo audit` — passed (exit 0). One advisory warning, `vscode-window-icon` (`.vscode/settings.json` missing); that file is gitignored local state.
+
+### How to validate
+
+Smoke:
+```bash
+grep -n 'TimeWarp.Ramani.UseCases' tools/dev-cli/endpoints/public-package-publish.cs
+./bin/dev build
+./bin/dev run
+```
+
+Expect: `TimeWarp.Ramani.UseCases` is in `NuGetOrgPackageIds`, the build succeeds with 0 errors, and `http://127.0.0.1:5295/use-cases` draws the ledger model with the Use cases link selected. Light and dark follow the page's `--pele-*` tokens. The output-limit button replaces the SVG with Pele's limit message and the page stays up.
 
 ## Notes
 

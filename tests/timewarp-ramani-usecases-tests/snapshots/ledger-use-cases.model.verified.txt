@@ -1,0 +1,22 @@
+direction LR
+title ledger
+actor Bookkeeper "Bookkeeper" normal
+actor ReadOnlyUser "Read-only user" normal
+actor Auditor "Auditor" normal
+boundary Ledger "Ledger" rect
+  member PostJournalEntry
+  member ReverseEntry
+  member ClosePeriod
+  member ViewLedger
+usecase PostJournalEntry "Post Journal Entry" ellipse parent Ledger
+usecase ReverseEntry "Reverse Entry" ellipse parent Ledger
+usecase ClosePeriod "Close Period" ellipse parent Ledger
+usecase ViewLedger "View Ledger" ellipse parent Ledger
+edge edge-0 Bookkeeper --> PostJournalEntry association
+edge edge-1 Bookkeeper --> ReverseEntry association
+edge edge-2 ReadOnlyUser --> ViewLedger association
+edge edge-3 ReverseEntry ..> PostJournalEntry include
+edge edge-4 ClosePeriod ..> PostJournalEntry extend
+edge edge-5 Auditor --|> ReadOnlyUser generalization
+note note-0 PostJournalEntry "extension points: period closed"
+note note-1 ClosePeriod "condition: {period end reached} extension point: period closed"

@@ -13,7 +13,7 @@
 // fresh CI checkout. Later PR/merge steps use ./bin/dev (bin/dev.exe on Windows).
 // Release: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push,
 // run in-process from the runfile (no self-install, no rebuild). It promotes the CI
-// artifact twice: TimeWarp.Ramani and TimeWarp.Ramani.Classes to nuget.org with
+// artifact twice: TimeWarp.Ramani, TimeWarp.Ramani.Classes, and TimeWarp.Ramani.UseCases to nuget.org with
 // --nuget-api-key (the short-lived nuget/login key), then the full packable set to
 // the org GitHub Packages feed with --api-key (GITHUB_TOKEN). The nuget.org push is
 // first so a later GitHub failure stays Partial and can resume. Private packages are

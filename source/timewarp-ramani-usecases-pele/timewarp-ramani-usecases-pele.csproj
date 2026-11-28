@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.UseCases.Pele</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.UseCases.Pele</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Draws a Ramani use case model as a UML use case diagram (SVG) with TimeWarp.Pele.</Description>
+    <PackageTags>timewarp;ramani;pele;uml;use-case;use-case-diagram;svg;aot</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
+    <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-ramani-usecases-tests" />
+  </ItemGroup>
+
+</Project>

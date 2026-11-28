@@ -1,0 +1,2 @@
+- evidence/use-cases.png route /use-cases principal anonymous visitor look at the ledger use case diagram, the Use cases nav link, and the story in light mode
+- evidence/use-cases-dark.png route /use-cases principal anonymous visitor look at the same ledger diagram and chrome in dark mode

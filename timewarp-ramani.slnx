@@ -12,6 +12,7 @@
     <Project Path="source/timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
     <Project Path="source/timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
     <Project Path="source/timewarp-ramani-taratibu/timewarp-ramani-taratibu.csproj" />
+    <Project Path="source/timewarp-ramani-usecases-pele/timewarp-ramani-usecases-pele.csproj" />
     <Project Path="source/timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
     <Project Path="source/timewarp-ramani/timewarp-ramani.csproj" />
   </Folder>
