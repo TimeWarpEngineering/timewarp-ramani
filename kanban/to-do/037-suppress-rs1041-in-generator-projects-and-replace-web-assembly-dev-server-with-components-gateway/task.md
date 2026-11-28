@@ -22,6 +22,10 @@
 2. Replace `Microsoft.AspNetCore.Components.WebAssembly.DevServer` with `Microsoft.AspNetCore.Components.Gateway` 11.0.0 in `Directory.Packages.props` and the demo csproj (keep `PrivateAssets="all"`). Check `samples/ramani-blazor-demo/Properties/launchSettings.json` and the `dev run` command in `tools/dev-cli` still start the app; adjust if Gateway changes the launch profile shape.
 3. `./bin/dev build` must show no RS1041 and `./bin/dev run` no DevServer deprecation warning. Load the demo once and confirm the state, class, use case, and (if task 020 has landed) sequence pages render.
 4. Bind the demo on all interfaces: `applicationUrl` to `http://0.0.0.0:5295` in `samples/ramani-blazor-demo/Properties/launchSettings.json` (and any `--urls` the `dev run` command passes). Make `dev run` print the reachable URLs: the WSL address from `hostname -I` plus `localhost`, so the operator can click one from Windows. Keep `launchBrowser` false.
+   Binding alone is not enough. Blazor WebAssembly requires `crypto.subtle`, available only in a secure context (https or `localhost`). Opening `http://172.16.67.13:5296` from Windows reached the server but the runtime failed: "MONO_WASM: Assert failed: This engine doesn't support crypto.subtle" (2026-11-28). Pick one and document it in the demo readme:
+   - serve https in `dev run` (`dotnet dev-certs https --export-path` so Windows can trust the certificate; print the https URL), or
+   - a Windows-side port proxy so `http://localhost:5295` reaches WSL (`netsh interface portproxy add v4tov4 listenport=5295 connectaddress=<wsl ip> connectport=5295`), printed by `dev run` as the command the operator runs once.
+   Interim workaround: Edge flag `edge://flags/#unsafely-treat-insecure-origin-as-secure` with the WSL origin.
 5. `./bin/dev test`, `ganda repo audit`.
 
 ## Checklist
