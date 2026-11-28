@@ -52,6 +52,7 @@ Acceptance:
 - 2026-11-28 review round 1: review oracle (claude, model claude-opus-5-5), effort 3, roster general. 3 open findings (M1 suggestion, M2 nit, M3 nit) in `review/round-1/merged.md`; fix pass requested. No misread of the goal restatement.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 94217df3-beda-4170-9f5a-3a59852201fb, max-turns 200, artifacts general.md, merged.md — 2026-11-28T08:27:09Z
 - 2026-11-28 implement-fix: moved `LedgerUseCases` back to the use case tests and link-compiled it into the demo, dropped the public-nupkg count from the pack comment, and recorded `./bin/dev pack`.
+- 2026-11-28 review round 2: review oracle (claude, model claude-opus-5-5), effort 1, roster general. M1, M2, M3 verified fixed; no new findings. Disposition `clean` in `review/disposition.md`. The goal restatement edit (link-compile instead of moving into the package) matches task Step 4 ("move or share"); no misread.
 
 ## Results
 
@@ -113,13 +114,16 @@ Expect: `TimeWarp.Ramani.UseCases` is in `NuGetOrgPackageIds`. The build succeed
   - M1 (suggestion): `LedgerUseCases` is back in the use case test project and link-compiled into the demo. It is not in the public nupkg.
   - M2 (nit): `tools/dev-cli/endpoints/pack-command.cs` Design comment says "The public nupkgs" and no longer counts them.
   - M3 (nit): `./bin/dev pack` is recorded above. `TimeWarp.Ramani.UseCases` passed the public nupkg check.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, roster general): M1, M2, M3 verified fixed; no new findings.
+- Final counts: bug 0; suggestion 1 fixed; nit 2 fixed; 0 open; 0 wontfix.
+- Disposition: **clean**, 2 rounds, no escalations.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md` (final ledger), `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-- Round 1 fix pass: M1, M2, and M3 are implemented on this branch. Round 2 has not run.
-
+- Round 1 fix pass: M1, M2, and M3 are implemented on this branch.
+- Round 2: Done
 ## Notes
 
 - Task 020 (sequence page) also unblocks on Pele beta.3 (Pele 008 merged 2026-11-26). It can run after this task on the same Pele pin.

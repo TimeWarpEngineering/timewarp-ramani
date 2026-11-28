@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1081
-- Effort: 3
+- Lines changed: 173
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Scope (round 1)
 
@@ -15,6 +15,15 @@
 **Diff scope:** branch `task/035-use-case-diagrams-in-the-blazor-demo-and-time-warp` vs `master` (commits 49b2dbf, d3f5af1, 773517a; merge base before task 036's kanban lands)
 **Plan / brief:** task.md Steps 1–7 and `## Goal (implementer restatement)`: `TimeWarp.Ramani.UseCases.Pele` maps a use case model onto Pele's `UseCaseModel` and calls `RenderUseCase`; `UseCaseDiagram` Blazor component; `/use-cases` demo page; `TimeWarp.Ramani.UseCases` on the nuget.org list.
 **Effort:** 3 (by-diff budget), roster axes: general
+**Reviewer roster:** general (review oracle, claude-opus-5-5)
+**Evidence viewed:** the six screenshots the prompt named under `evidence/`
+
+## Scope (round 2)
+
+**Date:** 2026-11-28
+**Diff scope:** fix delta since round 1: commit 44ae3db (product files) and the `task.md` changes in `773517a..HEAD`
+**Plan / brief:** re-verify round-1 M1, M2, M3 and scan the fix delta for new defects
+**Effort:** 1 (by-diff budget, 173 lines), roster axes: general
 **Reviewer roster:** general (review oracle, claude-opus-5-5)
 **Evidence viewed:** the six screenshots the prompt named under `evidence/`
 
