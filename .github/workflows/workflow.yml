@@ -5,7 +5,7 @@ name: CI/CD
 # `workflow` command self-installs first, then runs ./bin/dev clean|build|test.
 # push/PR: classify (PR only) → self-install → clean → build → test → pack IsPackable into artifacts/packages.
 # release: promote the CI-built Packages-* artifact (no rebuild).
-# Publishing pushes TimeWarp.Ramani and TimeWarp.Ramani.Classes to nuget.org
+# Publishing pushes TimeWarp.Ramani, TimeWarp.Ramani.Classes, and TimeWarp.Ramani.UseCases to nuget.org
 # (OIDC trusted publishing) and the full packable set to GitHub Packages.
 # probe: OIDC login only, no build and no push.
 on:

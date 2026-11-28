@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram and ClassDiagram (tasks 015, 021, and 022).
-       The components draw the SVG in C# during render, so the site has no server and no circuit. -->
+  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram, ClassDiagram, and UseCaseDiagram
+       (tasks 015, 021, 022, and 035). The components draw the SVG in C# during render, so the site has
+       no server and no circuit. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -25,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
     <!-- The generators run as analyzers only; nothing at run time loads them. -->
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
                       OutputItemType="Analyzer"
@@ -48,6 +50,9 @@
              Link="examples/journal-entry.cs" />
     <Compile Include="$(TestsDirectory)timewarp-ramani-classes-tests/examples/roster-model.cs"
              Link="examples/roster-model.cs" />
+    <!-- Ledger use cases, compiled from their one source so the use case page cannot drift from the tests. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs"
+             Link="examples/ledger-use-cases.cs" />
   </ItemGroup>
 
 </Project>

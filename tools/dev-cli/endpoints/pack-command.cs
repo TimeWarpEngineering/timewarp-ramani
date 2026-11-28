@@ -5,7 +5,7 @@
 // Discovers packable projects via IPackableProjectService (MSBuild IsPackable).
 // Clears artifacts/packages first so leftovers cannot ship. Reads <Version> from
 // source/Directory.Build.props (shared PropsVersionReader) and verifies the nupkg set with CiRunPromotion.
-// The two public nupkgs are checked for a nuget.org-safe layout before the command succeeds.
+// The public nupkgs are checked for a nuget.org-safe layout before the command succeeds.
 // Merge CI uploads that directory; release mode downloads it and does not rebuild.
 #endregion
 

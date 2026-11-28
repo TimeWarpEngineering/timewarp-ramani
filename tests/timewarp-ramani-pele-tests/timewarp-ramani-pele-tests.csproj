@@ -17,6 +17,8 @@
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-usecases-pele/timewarp-ramani-usecases-pele.csproj" />
     <!-- The 060 example machines compile against the generated partials (one example has test seams over
          generated members), so the generator runs here as an analyzer. -->
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-generators/timewarp-ramani-generators.csproj"
