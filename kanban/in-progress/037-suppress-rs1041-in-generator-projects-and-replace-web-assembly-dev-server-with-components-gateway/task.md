@@ -55,6 +55,8 @@ Acceptance criteria:
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-28)
 - 2026-11-28 implementer: suppressed only RS1041 on both generator projects, replaced DevServer with Components.Gateway 11.0.0, and made `dev run` serve HTTPS on every interface. Recorded the two new RS1041 `NoWarn` entries in `.timewarp/suppression-baseline.json` so `analyzer-suppressions` matches the disk. The `vscode-window-icon` warning is `.vscode/settings.json` missing; that file is gitignored, so there is nothing to commit.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T14:07:07Z
+- Review oracle: claude (Opus 5.5, claude-opus-5-5), effort 2, roster general, turn cap 120, round 1. Disposition accepted-exceptions — 2026-11-28
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f326b84c-a1af-4615-991b-9342bc889d10, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-11-28T14:08:49Z
 
 ## Results
 
@@ -75,3 +77,14 @@ Gates:
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install` — passed, so `./bin/dev run` includes the certificate check and the URL list.
 - `./bin/dev run` — passed. Printed `https://172.16.67.13:5297` and `https://localhost:5297`. Kestrel listened on `https://0.0.0.0:5297` and `http://0.0.0.0:5296`. No DevServer deprecation. `curl -k` got HTTP 200 for `https://127.0.0.1:5297/`, `https://127.0.0.1:5297/classes` (same host page), and `https://172.16.67.13:5297/`. Headless Chromium, accepting the dev certificate: `https://localhost:5297/` and `https://172.16.67.13:5297/` set the document title to `TaskPhaseMachine`. `http://172.16.67.13:5296/` stayed on title `Ramani` and logged `MONO_WASM: Assert failed: This engine doesn't support crypto.subtle`.
 - `ganda repo audit` — first run failed `analyzer-suppressions` (RS1041 on both generator csproj files, not in the baseline). After the baseline entries above, the rerun passed: 44 passed, 0 failed, 1 warning `vscode-window-icon`.
+
+### Review disposition
+
+- Rounds: 1. Effort 2, roster general.
+- Final counts: bug 0, suggestion 0, nit 1 (wontfix). Open: 0.
+- Disposition: **accepted-exceptions**. M1 (nit) is wontfix. The checklist ticks the test gate, but `./bin/dev test` was not run locally. CI runs it and the merge gate refuses red. The diff touches no tests.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
