@@ -119,7 +119,7 @@ follow-up tasks. This task takes observed edges as plain input.
 ## Session
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
-- 2026-11-29 implementer: added `TimeWarp.Ramani.Packages` and `tests/timewarp-ramani-packages-tests`. The package stays off nuget.org until it is added to `PublicPackagePublish.NuGetOrgPackageIds`. The first audit warned that the glossary term "Isolate children" was unused; the term is `IsolateChildren`. It also warned that `.vscode/settings.json` was missing. `ganda repo audit --fix --checks vscode-window-icon` wrote that gitignored file.
+- 2026-11-29 implementer: added `TimeWarp.Ramani.Packages` and `tests/timewarp-ramani-packages-tests`. The package stays off nuget.org until it is added to `PublicPackagePublish.NuGetOrgPackageIds`. The first audit warned that the glossary term "Isolate children" was unused; the term is `IsolateChildren`. It also warned that `.vscode/settings.json` was missing. `ganda repo audit --fix --checks vscode-window-icon` wrote that gitignored file. The commit hook then refused to attest because four dev-only pins were behind nuget.org. `Directory.Packages.props` now pins `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` at `3.0.0-beta.11`, `TimeWarp.Build.Tasks` at `2.0.1-beta.2`, and `TimeWarp.Terminal` at `2.0.0-beta.3`.
 
 ## Results
 
@@ -131,8 +131,8 @@ The test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard; the pr
 
 ### Gates
 
-- `./bin/dev build`: pass, 0 errors. One existing CM004 warning in `tests/timewarp-ramani-classes-tests/conformance/abstract-leaf.cs`.
-- `builder/immutability.cs` (not a standalone runfile): pass, included in the 35.
+- `./bin/dev build`: pass, 0 errors. One existing CM004 warning in `tests/timewarp-ramani-classes-tests/conformance/abstract-leaf.cs`. Repeated after the pin bump below: pass, 0 errors, same CM004 warning.
+- `builder/immutability.cs` (not a standalone runfile): pass, included in the 35. Repeated after the pin bump: the suite still passed 35.
 - `builder/names.cs` (not a standalone runfile): pass, included in the 35.
 - `conformance/references.cs` (not a standalone runfile): pass, included in the 35.
 - `conformance/nesting.cs` (not a standalone runfile): pass, included in the 35.
@@ -141,7 +141,7 @@ The test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard; the pr
 - `conformance/cycles.cs` (not a standalone runfile): pass, included in the 35.
 - `conformance/check.cs` (not a standalone runfile): pass, included in the 35.
 - `conformance/layered-application.cs` (not a standalone runfile): pass, included in the 35.
-- `ganda repo audit`: pass, 45 passed, 0 failed, 0 warnings. The run before the glossary rename reported advisory warnings `glossary-stale` and `vscode-window-icon`. The term is `IsolateChildren`, and `ganda repo audit --fix --checks vscode-window-icon` wrote the gitignored `.vscode/settings.json`.
+- `ganda repo audit`: pass, 45 passed, 0 failed, 0 warnings. Repeated after the pin bump: pass, 45 passed, 0 failed, 0 warnings. The run before the glossary rename reported advisory warnings `glossary-stale` and `vscode-window-icon`. The term is `IsolateChildren`, and `ganda repo audit --fix --checks vscode-window-icon` wrote the gitignored `.vscode/settings.json`. The attest hook then failed `package-pin-currency`; `Directory.Packages.props` bumps `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` to `3.0.0-beta.11`, `TimeWarp.Build.Tasks` to `2.0.1-beta.2`, and `TimeWarp.Terminal` to `2.0.0-beta.3`.
 
 ### How to validate
 
