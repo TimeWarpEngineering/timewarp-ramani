@@ -124,6 +124,7 @@ follow-up tasks. This task takes observed edges as plain input.
 - Review oracle round 1 (2026-11-29): claude-opus-5-5, effort 3, roster general, turn cap 200. Findings in `review/round-1/merged.md`: M1 and M2 (suggestion), M3 (nit), all open. Fix pass requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4a950907-761b-4810-bd82-9a1f6d1a6a62, max-turns 200, artifacts general.md, merged.md — 2026-11-28T22:44:44Z
 - 2026-11-29 implement-fix (review round 1): PK005 now walks `Depends`, `Import`, and `Merge`. An import or a merge cannot be marked `AllowCycle`, so a cycle that contains one fails. Notes and the `PackageConformance` Design region record that an allowance names one package and does not cover packages nested under that supplier. `Refuse` no longer takes the unused `edge` parameter.
+- Review oracle round 2 (2026-11-29): claude-opus-5-5, effort 2, roster general, turn cap 120, session id not exposed to the oracle. Reviewed delta `7f5073e`. M1, M2, M3 fixed, no new findings. Artifacts `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Disposition clean.
 
 ## Results
 
@@ -153,7 +154,10 @@ The test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard; the pr
   - M1 (suggestion): PK005 walks `Depends`, `Import`, and `Merge`. Only a `Depends` edge can be marked `AllowCycle`, so a cycle that contains an import or a merge fails. Notes and the validator Design region say so. Tests: `ImportCycle_Should_FailPk005`, `ImportWithAMarkedDependency_Should_FailPk005`, `MergeCycle_Should_FailPk005`.
   - M2 (suggestion): an allowance names one package and does not cover packages nested under that supplier. Notes and the `PackageConformance` Design region record it. Test: `DependsOnAPackage_Should_NotCoverItsNestedPackages`.
   - M3 (nit): `Refuse` no longer takes the unused `edge` parameter.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 2, general, delta `7f5073e`): M1, M2, and M3 checked as fixed. No new findings.
+- Final counts: bug 0, suggestion 2 fixed, nit 1 fixed; 0 open, 0 wontfix.
+- Disposition: **clean**.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -170,7 +174,7 @@ Expect: the build succeeds with 0 errors. The test binary prints `total: 39`, `f
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 1 fix pass: M1, M2, and M3 are implemented on this branch.
-
+- Round 2: Done
 ## Notes
 
 - Why: Steve 2026-11-28. A package diagram read from slnx and csproj is a derived view, not a
