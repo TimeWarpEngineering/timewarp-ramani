@@ -29,7 +29,14 @@ follow-up tasks. This task takes observed edges as plain input.
   mirroring `UseCaseModel.Named(...).Build()` in style, naming, immutability after `Build`,
   and conformance-test layout.
 - UML types under `uml/`, one file each: `Package` (name, optional parent, optional bound
-  name: a C# namespace or an assembly name), `PackageImport`, `Dependency`.
+  name: a C# namespace or an assembly name), `PackageImport`, `PackageMerge`, `Dependency`.
+- `PackageMerge` declares that one package receives another's contents. The use is a
+  source-only NuGet package (Nuru DevCli for one): its files compile into each consumer, so
+  the merged package's namespaces are declared inside every receiver. A merge allows the
+  receiver to depend on the merged package, and an observed edge that Muundo reports as
+  `SourcePackage` conforms only where a merge is declared. This task records and checks
+  the relationship. It does not compute merged contents (the match-by-name rules of
+  clause 12.2.3.2).
 - A way to state a rule for many packages at once, because slice isolation is one rule over
   N siblings: for example "the children of `Features` do not depend on each other". Choose
   the shape and record it in Notes.
@@ -38,7 +45,8 @@ follow-up tasks. This task takes observed edges as plain input.
 - A child package inherits what its parent is allowed, unless the child declares otherwise.
   Record the exact rule in Notes.
 - `DefinitionValidator` rules, one id per rule (`PK001`...), each with a failing-input test:
-  names resolve; package nesting is acyclic; a bound name is unique in the model; a
+  names resolve; package nesting is acyclic; a bound name is unique in the model, except that a merged package's
+  bound names also count as the receiver's; a
   dependency does not name its own package; a declared dependency cycle between packages is
   an error unless marked as allowed.
 - `PackageConformance.Check(definition, observed)`: `observed` is a list of (from, to) bound
@@ -63,7 +71,7 @@ follow-up tasks. This task takes observed edges as plain input.
 - An analyzer or audit check that fails the build.
 - Drawing. Mermaid has no package diagram, so there is no text export here. A Pele renderer
   and a `TimeWarp.Ramani.Packages.Pele` adapter are a later pair of tasks.
-- Package merge and profiles (clause 12.3 and 12.4).
+- Computing the result of a package merge, and profiles.
 
 ## Checklist
 
@@ -85,6 +93,10 @@ follow-up tasks. This task takes observed edges as plain input.
 
 - Why: Steve 2026-11-28. A package diagram read from slnx and csproj is a derived view, not a
   source of truth. The allowed-dependency rules are the part no file states today.
+- Merge added 2026-11-28 (Steve): a source-only package, Nuru DevCli for one, compiles its
+  files into the consumer. UML package merge is the nearest relationship: the contents become
+  part of the receiver. It is a loose reading where the package ships whole types and an
+  exact one where it ships partial types the consumer completes.
 - Follow-ups, not filed yet: (1) an observer that reads project references and namespace
   usage and feeds `PackageConformance.Check`, with an analyzer or audit check on top;
   (2) a package diagram renderer in timewarp-pele (Pele's own, since upstream Pele and
