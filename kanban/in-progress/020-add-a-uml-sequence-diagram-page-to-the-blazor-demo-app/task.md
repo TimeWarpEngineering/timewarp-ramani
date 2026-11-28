@@ -57,6 +57,12 @@ Acceptance:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T12:59:08Z
 - Evidence (2026-11-28): captured the stage, shell, imports, token, and sequence-diagram screenshots the evidence gate named. No product file changed.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T13:05:08Z
+- Review oracle (2026-11-28): Claude Code (claude-opus-5-5), session id not exposed, effort 3, roster general, turn cap 200. Round 1, disposition clean.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d1d804a2-d6e8-42d4-8b8d-3884dfa3db21, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-28T13:09:56Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -65,6 +71,8 @@ Filed 2026-11-09 after task 018 merged. The reviewer on 018 noted a limitation: 
 Sibling: task 021 adds a class diagram page. The demo picker and stage are `DiagramStage` (`samples/ramani-blazor-demo/components/DiagramStage.razor`). The sequence page passes its diagram as that component's `Diagram` fragment. Do not copy `Home.razor`. Add the sequence wrapper class to `DiagramStage.razor.css` beside the state and class selectors.
 
 ## Results
+
+**Review disposition: clean.** One round, effort 3, roster general. Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix). The six required screenshots were viewed and are named in the merged review's `## Evidence`. Files: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md), [review/disposition.md](review/disposition.md).
 
 `TimeWarp.Ramani.Interactions.Pele` maps an `InteractionDefinition` onto a Pele `SequenceDb` and `RamaniSequenceDiagram.Render` calls `PeleRenderer.RenderSequence`. The Arial font pin matches the state and use-case diagrams. The mapping does not go through mermaid text. `TimeWarp.Pele` stays `1.0.0-beta.3` and `<Version>` stays `1.0.0-beta.26`.
 
