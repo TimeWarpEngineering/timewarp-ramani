@@ -1,0 +1,7 @@
+- evidence/use-cases.png route /use-cases principal anonymous visitor look at the ledger use case diagram, the Use cases nav link, and the story in light mode
+- evidence/use-cases-dark.png route /use-cases principal anonymous visitor look at the same ledger diagram and chrome in dark mode
+- evidence/diagram-stage.png route /use-cases principal anonymous visitor look at the model list, the ledger story, and the drawing in the diagram stage
+- evidence/demo-shell.png route /use-cases principal anonymous visitor look at the Ramani bar with State, Class, and Use cases, and Use cases selected
+- evidence/imports.png route /use-cases principal anonymous visitor look at the ledger page that the UseCases imports render
+- evidence/tokens.png route /use-cases principal anonymous visitor look at the dark paper, ink, and diagram fills from the pele tokens
+- evidence/use-case-diagram.png route /use-cases principal anonymous visitor look at the UseCaseDiagram SVG for the ledger actors and use cases
