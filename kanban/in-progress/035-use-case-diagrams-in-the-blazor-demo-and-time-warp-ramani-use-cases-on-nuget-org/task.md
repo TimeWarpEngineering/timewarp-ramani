@@ -45,7 +45,7 @@ Acceptance:
 ## Session
 
 - Created: 4791cf15-d6b7-4af4-98f6-e16d3874da55 (2026-11-26)
-- 2026-11-28 implementer: drew use case models through `RenderUseCase`, added the demo page, and put `TimeWarp.Ramani.UseCases` on the nuget.org list. The Pele pin and package version were already `1.0.0-beta.3` and `1.0.0-beta.26` from task 036. The public nupkg check skips a generator DLL for UseCases because that package has none.
+- 2026-11-28 implementer: drew use case models through `RenderUseCase`, added the demo page, and put `TimeWarp.Ramani.UseCases` on the nuget.org list. The Pele pin and package version were already `1.0.0-beta.3` and `1.0.0-beta.26` from task 036. The public nupkg check skips a generator DLL for UseCases because that package has none. Editing `tools/dev-cli` made the dev-only pins `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.17 stale against 4.0.0-beta.18; both were bumped so `package-pin-currency` passes.
 
 ## Results
 
@@ -64,11 +64,11 @@ Screenshots:
 
 Gates:
 
-- `./bin/dev build` — passed (0 errors, 0 warnings on the final incremental build). A full compile earlier in the walk reported the pre-existing RS1041 and CM004 warnings.
+- `./bin/dev build` — passed (0 errors). The rebuild after the Nuru pin bump reported the pre-existing RS1041 (×2) and CM004 warnings.
 - The new and edited test files are project Jaribu suites with no `#if !JARIBU_MULTI` standalone runfile, and `./bin/dev test` takes no file arguments, so CI runs them. The built suite executables were run directly:
   - `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests` — passed 45/45.
   - `tests/timewarp-ramani-pele-tests/bin/Release/net11.0/timewarp-ramani-pele-tests` — passed 33/33.
-- `ganda repo audit` — passed (exit 0). One advisory warning, `vscode-window-icon` (`.vscode/settings.json` missing); that file is gitignored local state.
+- `ganda repo audit` — passed (exit 0) after the Nuru pin bump. One advisory warning, `vscode-window-icon` (`.vscode/settings.json` missing); that file is gitignored local state. The commit-hook attest had failed `package-pin-currency` on `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.17; both are now 4.0.0-beta.18.
 
 ### How to validate
 
