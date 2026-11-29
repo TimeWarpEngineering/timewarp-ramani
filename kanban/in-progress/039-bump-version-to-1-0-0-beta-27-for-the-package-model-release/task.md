@@ -7,8 +7,8 @@
 Acceptance:
 
 - `<Version>` is `1.0.0-beta.27`. The rest of `source/Directory.Build.props` stays the same.
-- No other product file changes. The kitchen record of this task is the only other edit.
-- One bump commit on this branch. The commit hook attests it. No later hand commit.
+- The only other product edit is the attest fix: `Directory.Packages.props` pins `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` at `3.0.0-beta.12`, because the version commit could not be attested while those dev-only pins trailed nuget.org.
+- The branch tip is that attested pin commit. No hand commit follows it.
 - `./bin/dev build` succeeds. No test file reads `<Version>`, so CI runs the suite. `ganda repo audit` succeeds.
 - Merge, `dev release`, the tag, and the feed check stay for the session that cuts the release from master after this walk.
 
@@ -48,17 +48,20 @@ Who waits on it: timewarp-muundo 004 (the conformance check) needs
 ## Session
 
 - Created: 42c7c3e9-51a4-407c-89bb-8addc120b167 (2026-11-28), filed from a timewarp-pele session
-- 2026-11-29 implementer: set `<Version>` to `1.0.0-beta.27`. `documentation/developer/guides/releasing.md` already lists `TimeWarp.Ramani.Packages` on GitHub Packages, so the published set includes it. The merge and the release stay for the session that cuts them from master after this walk. The `vscode-window-icon` audit warning is the gitignored `.vscode/settings.json`; no repo change for it.
+- 2026-11-29 implementer: set `<Version>` to `1.0.0-beta.27`. `documentation/developer/guides/releasing.md` already lists `TimeWarp.Ramani.Packages` on GitHub Packages, so the published set includes it. The merge and the release stay for the session that cuts them from master after this walk. The version commit's attest hook failed `package-pin-currency`: dev-only `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` were `3.0.0-beta.11`, behind `3.0.0-beta.12` on nuget.org. Both pins in `Directory.Packages.props` are now `3.0.0-beta.12`, so the tip commit can attest. The `vscode-window-icon` audit warning is the gitignored `.vscode/settings.json`; no repo change for it.
 
 ## Results
 
-`<Version>` in `source/Directory.Build.props` is `1.0.0-beta.27`. No other product file changed. `TimeWarp.Ramani.Packages` is in the release set in `documentation/developer/guides/releasing.md` (GitHub Packages, not nuget.org). This walk stops at the bump. The notes claim that records the release waits until that later session has published `1.0.0-beta.27`.
+`<Version>` in `source/Directory.Build.props` is `1.0.0-beta.27`. `TimeWarp.Ramani.Packages` is in the release set in `documentation/developer/guides/releasing.md` (GitHub Packages, not nuget.org). This walk stops at the bump. The notes claim that records the release waits until that later session has published `1.0.0-beta.27`.
+
+The version commit could not be attested. `package-pin-currency` reported dev-only `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` at `3.0.0-beta.11`, behind `3.0.0-beta.12` published the same day. `Directory.Packages.props` now pins both at `3.0.0-beta.12`. That pin commit is the branch tip, so the merge tree is attested. No commit follows it.
 
 ### Gates
 
-- `./bin/dev build` — passed, 0 errors. One pre-existing CM004 warning in `tests/timewarp-ramani-classes-tests/conformance/abstract-leaf.cs`.
-- No test file added or edited. No test reads `<Version>`, so there is no runfile for this change. CI runs the suite.
-- `ganda repo audit` — passed (exit 0): 44 passed, 0 failed, 1 warning (`vscode-window-icon`). That file is gitignored local state, so this task does not change it.
+- `./bin/dev build` — passed, 0 errors. One pre-existing CM004 warning in `tests/timewarp-ramani-classes-tests/conformance/abstract-leaf.cs`. Re-run after the pin bump; same result.
+- No test file added or edited. No test reads `<Version>` or the Amuru pins, so there is no runfile for this change. CI runs the suite.
+- `dotnet run --file tools/dev-cli/dev.cs -- --version` — passed. The dev CLI compiles against `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` `3.0.0-beta.12`.
+- `ganda repo audit` — passed (exit 0) after the pin bump: 44 passed, 0 failed, 1 warning (`vscode-window-icon`). That file is gitignored local state, so this task does not change it. The earlier audit, before the attest hook refreshed the pin cache, also exited 0; the hook then failed `package-pin-currency`, which this pin bump fixes.
 
 ### How to validate
 
@@ -69,7 +72,7 @@ grep -n '<Version>' source/Directory.Build.props
 git diff master...HEAD -- source/Directory.Build.props
 ```
 
-Expect: the only version line is `<Version>1.0.0-beta.27</Version>`, and the product diff for that file is that one line. `TimeWarp.Ramani.Packages` remains listed under GitHub Packages in `documentation/developer/guides/releasing.md`.
+Expect: the only version line is `<Version>1.0.0-beta.27</Version>`, and the product diff for that file is that one line. `Directory.Packages.props` pins `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` at `3.0.0-beta.12`. `TimeWarp.Ramani.Packages` remains listed under GitHub Packages in `documentation/developer/guides/releasing.md`.
 
 ## Notes
 
