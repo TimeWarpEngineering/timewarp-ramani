@@ -51,6 +51,9 @@ Who waits on it: timewarp-muundo 004 (the conformance check) needs
 - 2026-11-29 implementer: set `<Version>` to `1.0.0-beta.27`. `documentation/developer/guides/releasing.md` already lists `TimeWarp.Ramani.Packages` on GitHub Packages, so the published set includes it. The merge and the release stay for the session that cuts them from master after this walk. The version commit's attest hook failed `package-pin-currency`: dev-only `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` were `3.0.0-beta.11`, behind `3.0.0-beta.12` on nuget.org. Both pins in `Directory.Packages.props` are now `3.0.0-beta.12`, so the tip commit can attest. The `vscode-window-icon` audit warning is the gitignored `.vscode/settings.json`; no repo change for it.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T02:00:10Z
 
+- 2026-11-29 review oracle: claude (Opus 5.5), effort 1, general reviewer, round 1. Disposition `accepted-exceptions`, 0 open (M1 nit wontfix). Turn cap 80.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a142ad89-ef21-4b44-9d22-12526f1f0733, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-29T02:01:39Z
+
 ## Results
 
 `<Version>` in `source/Directory.Build.props` is `1.0.0-beta.27`. `TimeWarp.Ramani.Packages` is in the release set in `documentation/developer/guides/releasing.md` (GitHub Packages, not nuget.org). This walk stops at the bump. The notes claim that records the release waits until that later session has published `1.0.0-beta.27`.
@@ -74,6 +77,21 @@ git diff master...HEAD -- source/Directory.Build.props
 ```
 
 Expect: the only version line is `<Version>1.0.0-beta.27</Version>`, and the product diff for that file is that one line. `Directory.Packages.props` pins `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` at `3.0.0-beta.12`. `TimeWarp.Ramani.Packages` remains listed under GitHub Packages in `documentation/developer/guides/releasing.md`.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: bug 0, suggestion 0, nit 1 (wontfix). Open: 0.
+- Disposition: `accepted-exceptions`. M1 (nit): the Gates line "No test reads ... the Amuru pins" is not accurate. `tests/Directory.Build.props:20` references `TimeWarp.Amuru`, so the test build uses `3.0.0-beta.12`, and CI's test run on the PR is the test gate for the pin bump. Marked wontfix because CI gates the merge, and a fix commit would follow the attested tip.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Learnings
+
+- Review round 1: the restatement is not a misread. It goes past "Nothing else changes" and "One bump commit" with the Amuru pin commit, and it says so and gives the reason (the attest gate). Gap: the task requires `./bin/dev test` green, and the record hands that to CI on the claim that no test reads the Amuru pins. Tests do reference `TimeWarp.Amuru` (`tests/Directory.Build.props:20`). When a pin bump touches a package the tests reference, run the suite or name CI as the test gate. Do not write that tests are unaffected. why: task 039 review round 1, 2026-11-29
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
