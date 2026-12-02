@@ -40,10 +40,10 @@ Who waits on it: timewarp-muundo 004 (the conformance check) needs
 ## Checklist
 
 - [x] `<Version>` bumped to 1.0.0-beta.27
-- [ ] PR merged, master CI green on the merge
-- [ ] `dev release --dry-run` passes all guards
-- [ ] v1.0.0-beta.27 tag, GitHub Release, release run succeeded
-- [ ] `TimeWarp.Ramani.Packages` visible on GitHub Packages
+- [x] PR merged, master CI green on the merge
+- [x] `dev release --dry-run` passes all guards
+- [x] v1.0.0-beta.27 tag, GitHub Release, release run succeeded
+- [x] `TimeWarp.Ramani.Packages` visible on GitHub Packages
 
 ## Session
 
@@ -84,6 +84,18 @@ Expect: the only version line is `<Version>1.0.0-beta.27</Version>`, and the pro
 - Final counts: bug 0, suggestion 0, nit 1 (wontfix). Open: 0.
 - Disposition: `accepted-exceptions`. M1 (nit): the Gates line "No test reads ... the Amuru pins" is not accurate. `tests/Directory.Build.props:20` references `TimeWarp.Amuru`, so the test build uses `3.0.0-beta.12`, and CI's test run on the PR is the test gate for the pin bump. Marked wontfix because CI gates the merge, and a fix commit would follow the attested tip.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+### Release (2026-12-02)
+
+- Bump merged as PR #39 (`85e4655`); master CI run 46214326339 green.
+- `./bin/dev release --dry-run` passed all guards; target tree attested.
+- Tag `v1.0.0-beta.27` at `85e4655`; GitHub Release
+  https://github.com/TimeWarpEngineering/timewarp-ramani/releases/tag/v1.0.0-beta.27
+- Release run 46938761809 succeeded. It started late: GitHub Actions had an outage when the
+  release was created.
+- `TimeWarp.Ramani.Packages` 1.0.0-beta.27 is on GitHub Packages, with the other Ramani
+  packages at the same version. `TimeWarp.Ramani` 1.0.0-beta.27 is also on nuget.org.
+- Cut from the Pele session that filed this task; the walk's session stopped at the merge.
 
 ## Learnings
 
