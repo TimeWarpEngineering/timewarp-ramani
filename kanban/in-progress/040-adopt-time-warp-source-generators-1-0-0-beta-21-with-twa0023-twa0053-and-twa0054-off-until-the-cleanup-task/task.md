@@ -56,6 +56,7 @@ Acceptance:
 - `.editorconfig` carries the three `none` lines (one per rule, no older duplicates), each naming task 041.
 - `./bin/dev build` passes with no source edits for these rules.
 - The host audit passes with `package-pin-currency` green.
+- The dev-cli runfile compiles. The audit bump to `TimeWarp.Nuru.DevCli` 4.0.0-beta.20 renamed `PackagesArtifactOutcome`'s members to `PackagesArtifactStatus` and `RunArtifact`. The release download step reads those members, so `dotnet run --file tools/dev-cli/dev.cs` succeeds the way CI invokes `workflow`.
 
 ## Checklist
 
@@ -70,6 +71,7 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fb3434fe-15b7-4e97-a8eb-af7e2b888ea4, max-turns 500, Done — 2026-12-07T00:18:34Z
 - Review oracle: general (grok, session 4ccbc9ba-9010-4787-93bf-04b2e5c3cf84), effort 1, turn cap uncapped (cursor; budget turn cap 80), round 1 clean — 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 4ccbc9ba-9010-4787-93bf-04b2e5c3cf84, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-07T00:22:50Z
+- CI fix: run 47722395502 attempt 1 failed compiling `workflow-command.release-publish.cs` (`PackagesArtifactOutcome` has no `Status` or `Artifact` after the DevCli 4.0.0-beta.20 bump). Head was 0d4bcd87dc48e2444290510b9b8d16d654122909.
 
 ## Review
 
@@ -85,10 +87,17 @@ Bumps `TimeWarp.SourceGenerators` from 1.0.0-beta.17 to 1.0.0-beta.21 (the newes
 in `Directory.Packages.props`, so `package-pin-currency` stops failing the audit. beta.21 turns on
 TWA0023, TWA0053 and TWA0054 by default. `.editorconfig` switches them off in the `[*.cs]` section
 with the agreed block, and each line names task 041, the cleanup task that removes it. No
-`.editorconfig` line set these rules before, so there was nothing older to delete. No source file
-changed. beta.21 also reports TW0007 (move file-level usings to `global-usings.cs`) as a warning in
+`.editorconfig` line set these rules before, so there was nothing older to delete. beta.21 also reports TW0007 (move file-level usings to `global-usings.cs`) as a warning in
 454 places across every project. Before the bump there were none. These are warnings, so the build
 still passes. This change does not touch or silence them. Task 041 or a follow-up can clean them up.
+
+The bump itself edited no C# source. The audit pass on the same branch also moved
+`TimeWarp.Nuru.DevCli` from 4.0.0-beta.19 to 4.0.0-beta.20. That content package renamed
+`PackagesArtifactOutcome`'s members from `Status` and `Artifact` to `PackagesArtifactStatus`
+and `RunArtifact`. CI compiles `tools/dev-cli/dev.cs` before `workflow` runs, so run
+47722395502 failed with CS1061 on those two old names. The release download step now reads
+the renamed members. `./bin/dev build` does not compile that runfile, which is why the
+earlier build stayed green.
 
 The host audit's `analyzer-suppressions` check then failed on those three `.editorconfig` lines.
 `.timewarp/suppression-baseline.json` now lists TWA0023, TWA0053 and TWA0054 under `.editorconfig`,
@@ -102,6 +111,9 @@ three `.editorconfig` lines and these three baseline entries together, and its c
 - Tests: this change edits no test file and no C# source. The test projects are not standalone runfiles (`JARIBU_MULTI` is set in each test `.csproj`), and `./bin/dev test` takes no file argument, so CI runs the suite. The build above compiled every test project against beta.21.
 - `./bin/dev deps check`: not run. This dev CLI has no `deps` command.
 - Audit fix pass (`analyzer-suppressions`): changed only `.timewarp/suppression-baseline.json` and kanban text, no code and no build input, so no gate was rerun.
+- CI fix: `dotnet run --file tools/dev-cli/dev.cs -- --help` passed (exit 0). That is the compile CI runs before `workflow`. The CS1061 errors on `PackagesArtifactOutcome.Status` and `.Artifact` are gone.
+- CI fix: `./bin/dev build` passed, 0 errors, 228 warnings (TW0007 and the existing CM004). Incremental, not `--clean`.
+- CI fix tests: no test file names `PackagesArtifactOutcome` or `WorkflowCommand`. The test projects are not standalone runfiles (`JARIBU_MULTI` is set in each test `.csproj`), so CI runs the suite.
 
 Smoke: `./bin/dev build --clean`
 Expect: `Build completed successfully!`, `0 Error(s)`, and no TWA0023, TWA0053 or TWA0054 diagnostics in the output.
