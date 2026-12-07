@@ -90,11 +90,18 @@ changed. beta.21 also reports TW0007 (move file-level usings to `global-usings.c
 454 places across every project. Before the bump there were none. These are warnings, so the build
 still passes. This change does not touch or silence them. Task 041 or a follow-up can clean them up.
 
+The host audit's `analyzer-suppressions` check then failed on those three `.editorconfig` lines.
+`.timewarp/suppression-baseline.json` now lists TWA0023, TWA0053 and TWA0054 under `.editorconfig`,
+added by hand. That follows the route this task names: timewarp-nuru (commit 3643b85f, task 609)
+and timewarp-mediator (commit d8c5668, task 049) did the same for this bump. Task 041 removes the
+three `.editorconfig` lines and these three baseline entries together, and its checklist now says so.
+
 ### How to validate
 
 - `./bin/dev build --clean`: passed, 0 errors, 456 warnings (454 TW0007 new in beta.21, 2 CM004 that were already there). The beta.17 baseline had only the 2 CM004.
 - Tests: this change edits no test file and no C# source. The test projects are not standalone runfiles (`JARIBU_MULTI` is set in each test `.csproj`), and `./bin/dev test` takes no file argument, so CI runs the suite. The build above compiled every test project against beta.21.
 - `./bin/dev deps check`: not run. This dev CLI has no `deps` command.
+- Audit fix pass (`analyzer-suppressions`): changed only `.timewarp/suppression-baseline.json` and kanban text, no code and no build input, so no gate was rerun.
 
 Smoke: `./bin/dev build --clean`
 Expect: `Build completed successfully!`, `0 Error(s)`, and no TWA0023, TWA0053 or TWA0054 diagnostics in the output.
