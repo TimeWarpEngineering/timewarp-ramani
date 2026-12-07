@@ -67,6 +67,7 @@ Acceptance:
 ## Session
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fb3434fe-15b7-4e97-a8eb-af7e2b888ea4, max-turns 500, Done — 2026-12-07T00:18:34Z
 
 ## Notes
 
