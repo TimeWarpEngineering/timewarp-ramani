@@ -68,6 +68,12 @@ Acceptance:
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fb3434fe-15b7-4e97-a8eb-af7e2b888ea4, max-turns 500, Done — 2026-12-07T00:18:34Z
+- Review oracle: general (grok, session 4ccbc9ba-9010-4787-93bf-04b2e5c3cf84), effort 1, turn cap uncapped (cursor; budget turn cap 80), round 1 clean — 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 4ccbc9ba-9010-4787-93bf-04b2e5c3cf84, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-07T00:22:50Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -92,3 +98,11 @@ still passes. This change does not touch or silence them. Task 041 or a follow-u
 
 Smoke: `./bin/dev build --clean`
 Expect: `Build completed successfully!`, `0 Error(s)`, and no TWA0023, TWA0053 or TWA0054 diagnostics in the output.
+
+### Review
+
+Round 1, effort 1, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Learnings
+
+Misread: the original checklist requires `./bin/dev build` and the tests to pass. The Goal restatement's acceptance requires the build and the host audit, and does not require a test run. The description's four steps also do not name a test run. The product change matches those steps. `### How to validate` records that the suite was not run here and is left to CI. No product finding: this launch assigns that run to the recorded results, the host audit node, and CI, and the record states the deferral.
