@@ -73,20 +73,20 @@ public sealed partial class WorkflowCommand
         }
 
         RunArtifactListResponse? artifactList = JsonSerializer.Deserialize(artifactsResult.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
-        PackagesArtifactOutcome selectOutcome = CiRunPromotion.SelectPackagesArtifact(artifactList?.Artifacts ?? []);
+        PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifactList?.Artifacts ?? []);
 
-        if (selectOutcome.Status == PackagesArtifactStatus.Expired)
+        if (packagesArtifactOutcome.PackagesArtifactStatus == PackagesArtifactStatus.Expired)
         {
-          expiredEncounters.Add(new ExpiredArtifactEncounter(run.DatabaseId, run.Event, selectOutcome.ExpiredNames));
+          expiredEncounters.Add(new ExpiredArtifactEncounter(run.DatabaseId, run.Event, packagesArtifactOutcome.ExpiredNames));
           continue;
         }
 
-        if (selectOutcome.Status == PackagesArtifactStatus.NoneMatching)
+        if (packagesArtifactOutcome.PackagesArtifactStatus == PackagesArtifactStatus.NoneMatching)
         {
           continue;
         }
 
-        RunArtifact artifact = selectOutcome.Artifact!;
+        RunArtifact runArtifact = packagesArtifactOutcome.RunArtifact!;
 
         if (Directory.Exists(artifactsDir))
         {
@@ -95,10 +95,10 @@ public sealed partial class WorkflowCommand
 
         Directory.CreateDirectory(artifactsDir);
 
-        Terminal.WriteLine($"Downloading artifact '{artifact.Name}' from run {run.DatabaseId} ({run.Event})...");
+        Terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {run.DatabaseId} ({run.Event})...");
 
         int exitCode = await Gh.Run().Download(run.DatabaseId.ToString(CultureInfo.InvariantCulture))
-          .WithName(artifact.Name)
+          .WithName(runArtifact.Name)
           .WithDirectory(artifactsDir)
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
@@ -106,10 +106,10 @@ public sealed partial class WorkflowCommand
 
         if (exitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to download artifact '{artifact.Name}' from run {run.DatabaseId}!");
+          throw new InvalidOperationException($"Failed to download artifact '{runArtifact.Name}' from run {run.DatabaseId}!");
         }
 
-        return new DownloadArtifactOutcome(DownloadArtifactStatus.Downloaded, run, artifact.Name, expiredEncounters);
+        return new DownloadArtifactOutcome(DownloadArtifactStatus.Downloaded, run, runArtifact.Name, expiredEncounters);
       }
 
       return new DownloadArtifactOutcome(DownloadArtifactStatus.Exhausted, null, null, expiredEncounters);
