@@ -2,6 +2,11 @@
 // Failing input for the one-composite-owner rule (CM002).
 #endregion
 
+#region Design
+// ManyOwners:
+// One chain per type, so the generator does not report CM011 for the second fixture.
+#endregion
+
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Tests;
@@ -40,7 +45,6 @@ public class Composition_Given_
     await Task.CompletedTask;
   }
 
-  // One chain per type, so the generator does not report CM011 for the second fixture.
   private static class ManyOwners
   {
     public static ClassModelDefinition Define() =>

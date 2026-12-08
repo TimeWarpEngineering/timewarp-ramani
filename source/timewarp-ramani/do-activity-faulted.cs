@@ -20,11 +20,4 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// A doActivity threw. Handled by <c>.OnFault&lt;TException&gt;()</c> transitions of the state that
-/// owns the activity, or of a state that contains it.
-/// </summary>
-/// <param name="State">The name of the state whose doActivity threw.</param>
-/// <param name="Activation">The activation id allocated when the state was entered.</param>
-/// <param name="Exception">The exception the activity threw.</param>
 public sealed record DoActivityFaulted(string State, long Activation, Exception Exception) : ISignal;

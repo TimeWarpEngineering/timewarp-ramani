@@ -10,13 +10,17 @@
 // not be materialized. An invariant violation (OM009) does not throw. It is kept on Diagnostics,
 // because a fixture that breaks an invariant on purpose is a negative example worth keeping.
 // Build copies every list, so a later Instance call cannot change a built definition.
+//
+// Instance:
+// Starts an instance of the generated record T. Call InstanceBuilder.Done to return here.
+// Declares an instance of the generated record T configured by configure.
+//
+// Build:
+// Builds the object model. Throws when an instance breaks a structural conformance rule.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Builds an <see cref="ObjectModelDefinition"/> from a fluent chain.
-/// </summary>
 public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
 {
   private readonly ClassModelDefinition Model;
@@ -28,25 +32,12 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
     Model = model;
   }
 
-  /// <summary>
-  /// Starts an instance of the generated record <typeparamref name="T"/>. Call <see cref="InstanceBuilder.Done"/> to return here.
-  /// </summary>
-  /// <typeparam name="T">The generated record. Its model class is the instance's classifier.</typeparam>
-  /// <param name="name">The instance name, unique in the object model.</param>
-  /// <returns>The nested instance builder.</returns>
   public InstanceBuilder Instance<T>(string name) where T : class, IModelRecord<T>
   {
     RequireName(name);
     return Start<T>(name, configuredByLambda: false);
   }
 
-  /// <summary>
-  /// Declares an instance of the generated record <typeparamref name="T"/> configured by <paramref name="configure"/>.
-  /// </summary>
-  /// <typeparam name="T">The generated record.</typeparam>
-  /// <param name="name">The instance name, unique in the object model.</param>
-  /// <param name="configure">Adds slots and links. Do not call <see cref="InstanceBuilder.Done"/> inside it.</param>
-  /// <returns>This builder.</returns>
   public ObjectModelBuilder Instance<T>(string name, Action<InstanceBuilder> configure) where T : class, IModelRecord<T>
   {
     ArgumentNullException.ThrowIfNull(configure);
@@ -57,11 +48,6 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Builds the object model. Throws when an instance breaks a structural conformance rule.
-  /// </summary>
-  /// <returns>The immutable definition. Invariant violations (<c>OM009</c>) are on <see cref="ObjectModelDefinition.Diagnostics"/>.</returns>
-  /// <exception cref="InvalidOperationException">Thrown on the first finding from <c>OM001</c> to <c>OM008</c>.</exception>
   public ObjectModelDefinition Build()
   {
     IReadOnlyList<InstanceSpecification> instances = Instances.ToArray();

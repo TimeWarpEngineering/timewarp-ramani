@@ -20,6 +20,10 @@
 // refused on the nuget.org source.
 // workflow_dispatch without --mode stays merge and does not publish. dev release
 // remains the human tag + GitHub Release cut; this command is what Actions calls.
+//
+// GitHubPackagesSource:
+// Org GitHub Packages NuGet feed. The full packable set is pushed here. Only
+// PublicPackagePublish.NuGetOrgPackageIds also go to nuget.org.
 #endregion
 
 namespace DevCli.Commands;
@@ -27,10 +31,6 @@ namespace DevCli.Commands;
 [NuruRoute("workflow", Description = "Execute full CI/CD pipeline (mode-aware)")]
 public sealed partial class WorkflowCommand : ICommand<Unit>
 {
-  /// <summary>
-  /// Org GitHub Packages NuGet feed. The full packable set is pushed here.
-  /// Only <see cref="PublicPackagePublish.NuGetOrgPackageIds"/> also go to nuget.org.
-  /// </summary>
   internal const string GitHubPackagesSource = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
 
   [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]

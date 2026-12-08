@@ -15,10 +15,10 @@
 // - 14.5.6.7 initial_vertex and outgoing_from_initial, 14.5.11.8 initial_transition: the initial
 //   pseudostate gets exactly one outgoing transition with no trigger and no guard.
 // - Figure 14.1: transitions default to kind external.
-// - 14.5.11.8 state_is_internal (060-004): an internal transition's target is its source State.
-// - 14.5.6.7 choice_vertex and junction_vertex (060-004): a choice or junction has at least one
+// - 14.5.11.8 state_is_internal: an internal transition's target is its source State.
+// - 14.5.6.7 choice_vertex and junction_vertex: a choice or junction has at least one
 //   incoming and one outgoing transition. 7.8.10: its name is distinct from every other vertex name.
-// Hierarchy rules (060-006), checked by Build over every region:
+// Hierarchy rules, checked by Build over every region:
 // - 7.8.10 members_distinguishable, widened: a state id is declared once in the whole machine, not
 //   only in its region. The id is an enum member and the generated machine names a state by it
 //   alone (State, Configuration, Restore), so two regions cannot reuse one.
@@ -31,7 +31,7 @@
 // - 14.5.11.8 state_is_local: a local transition's source is a composite state, and Ramani requires
 //   its target to be a state inside it (the source is not exited, so the target must be within).
 // - GoToHistory names a composite state that declares `.History(...)`.
-// Submachine rules (060-009), each with a test in builder/state-machine-builder.submachine.cs:
+// Submachine rules, each with a test in builder/state-machine-builder.submachine.cs:
 // - 14.5.9.8 submachine_or_regions: a submachine state declares no region (the state builder throws).
 // - 14.5.9.8 submachine_states: only a submachine state has connection point references (ViaEntry,
 //   ViaExit throw on any other state).
@@ -43,7 +43,7 @@
 // - 14.2.3.4.7: the submachine type is a generated machine over this machine's context type.
 // The rules that need the submachine's own definition (its entry and exit point names, recursion) are
 // compile-time only: SM017, SM018, SM021 (RamaniGenerator.Resolve).
-// Region rules (060-010), each with a test in builder/state-machine-builder.regions.cs:
+// Region rules, each with a test in builder/state-machine-builder.regions.cs:
 // - 14.2.3.2: each named region (`.Region(name, r => ...)`) has its own initial pseudostate, which
 //   targets a direct substate of that region; Build lowers each into a Region owned by the State, so a
 //   State with two or more is orthogonal (14.2.3.4.1). A transition belongs to its source's region.
@@ -56,6 +56,16 @@
 // Choice and junction are vertices of the top region. A compound transition through one from a
 // nested state exits up to the top region, and the branch target is entered from there (14.2.3.9.6).
 // Failures throw InvalidOperationException at authoring time, like Taratibu's RoutineBuilder.
+//
+// Build:
+// Every state of every region, with its parent (null for the top region), in declaration order.
+// Region vertices: the initial pseudostate of each region of each composite state (060-010: one per
+// named region), and the history pseudostate of an implicit region.
+// Entry and exit points (14.5.10 connectionPoint). An entry point has one outgoing transition.
+// The connection point references of each submachine state (14.2.3.5); entry first.
+//
+// ThrowIfContextDiffers:
+// A submachine shares the context object of its containing machine (StateBuilder Design).
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -63,11 +73,6 @@ namespace TimeWarp.Ramani;
 public sealed partial class StateMachineBuilder<TState, TContext>
   where TState : struct, Enum
 {
-  /// <summary>
-  /// Builds the state machine definition.
-  /// </summary>
-  /// <returns>The definition.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the machine is ill formed.</exception>
   public StateMachineDefinition Build()
   {
     if (InitialTarget is not TState initialTarget)
@@ -79,7 +84,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       );
     }
 
-    // Every state of every region, with its parent (null for the top region), in declaration order.
     List<StateDeclaration<TState, TContext>> declarations = [];
     Dictionary<TState, TState?> parents = [];
     Dictionary<TState, int> regionIndexes = [];
@@ -117,8 +121,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       );
     }
 
-    // Region vertices: the initial pseudostate of each region of each composite state (060-010: one per
-    // named region), and the history pseudostate of an implicit region.
     Dictionary<(TState State, int Region), Pseudostate> initials = [];
     Dictionary<TState, Pseudostate> histories = [];
     foreach (StateDeclaration<TState, TContext> declaration in declarations)
@@ -147,7 +149,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       new Transition(initial, Resolve(states, initialTarget, "the initial pseudostate"), TransitionKind.External, [])
     ];
 
-    // 060-009: entry and exit points (14.5.10 connectionPoint). An entry point has one outgoing transition.
     Dictionary<string, Pseudostate> exitPoints = new(StringComparer.Ordinal);
     List<Pseudostate> connectionPoints = [];
     foreach ((string pointName, TState? pointTarget) in ConnectionPointDeclarations)
@@ -164,7 +165,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       }
     }
 
-    // 060-009: the connection point references of each submachine state (14.2.3.5); entry first.
     Dictionary<(TState State, string ExitPoint), ConnectionPointReference> exitReferences = [];
     foreach (StateDeclaration<TState, TContext> declaration in declarations)
     {
@@ -312,7 +312,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     };
   }
 
-  // 060-009: a submachine shares the context object of its containing machine (StateBuilder Design).
   private void ThrowIfContextDiffers(TState id, Type submachine)
   {
     if (!typeof(IRestorableMachine<TContext>).IsAssignableFrom(submachine))

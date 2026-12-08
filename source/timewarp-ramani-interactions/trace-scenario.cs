@@ -5,25 +5,21 @@
 // Alt takes the first operand whose guard value is true. A guard text of "else" is the fallback
 // when no earlier operand is taken. Opt and break read the same values. A loop uses Times when
 // the scenario sets it, otherwise the fragment minimum. The count must lie inside the bounds.
+//
+// When:
+// Sets whether an operand is taken.
+//
+// Times:
+// Sets how many times a loop runs.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Guard values and loop counts for <see cref="InteractionTrace.Play"/>.
-/// </summary>
 public sealed class TraceScenario
 {
   private readonly Dictionary<string, bool> Guards = new(StringComparer.Ordinal);
   private readonly Dictionary<string, int> Loops = new(StringComparer.Ordinal);
 
-  /// <summary>
-  /// Sets whether an operand is taken.
-  /// </summary>
-  /// <param name="operandName">The operand name.</param>
-  /// <param name="taken">Whether the guard holds.</param>
-  /// <returns>This scenario.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="operandName"/> is empty.</exception>
   public TraceScenario When(string operandName, bool taken)
   {
     ArgumentException.ThrowIfNullOrEmpty(operandName);
@@ -31,14 +27,6 @@ public sealed class TraceScenario
     return this;
   }
 
-  /// <summary>
-  /// Sets how many times a loop runs.
-  /// </summary>
-  /// <param name="fragmentName">The loop fragment name.</param>
-  /// <param name="count">The repetition count.</param>
-  /// <returns>This scenario.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="fragmentName"/> is empty.</exception>
-  /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count"/> is negative.</exception>
   public TraceScenario Times(string fragmentName, int count)
   {
     ArgumentException.ThrowIfNullOrEmpty(fragmentName);

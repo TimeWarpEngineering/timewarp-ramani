@@ -4,7 +4,7 @@
 // Send of a machine without the phase-4 pump.
 #endregion
 #region Design
-// Restorable surface (060-005): the machine type implements IRestorableMachine<TContext>.
+// Restorable surface: the machine type implements IRestorableMachine<TContext>.
 //   DefinitionHash        const, MachineDefinitionHash over the model (see machine-definition-hash.cs).
 //   Configuration         the active configuration by state name (14.2.3.1); Empty before Start.
 //   StepObserver          told after every completed step: Start reports Started after the initial
@@ -15,6 +15,28 @@
 //                         known state name, then sets State and binds the context. No behavior runs
 //                         (14.2.3.4.5) and no step is reported. StateNameOf/TryStateOf map names with
 //                         switches, so there is still no Enum.Parse or ToString reflection.
+//
+// EmitStart:
+// Emission requires an initial state: SM004 is an error, and a machine with errors is not emitted.
+// Start runs as the pump's consumer, so an activity that ends at once waits for it.
+// An initial state refused by its invariant, with no handler that enters
+// another state, leaves nothing entered. Start did not happen, so it can be called again.
+//
+// EmitRestorableSurface:
+// The active submachines' configurations are part of this one (MachineSubmachineSlot).
+//
+// EmitRestoreSnapshot:
+// The snapshot overload. Checks run before anything changes, and no behavior runs.
+//
+// EmitStateNames:
+// StateNameOf and TryStateOf: state names by switch, so there is no Enum.Parse or ToString reflection.
+//
+// EmitRestore:
+// A composite state is active only with a substate, so the innermost state is restored.
+// a submachine state needs its submachine's configuration, so only Restore(snapshot) restores it.
+//
+// EmitRestoreTail:
+// The last statement of every Restore. 060-008: a restored state with a doActivity starts it again.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -23,7 +45,6 @@ internal static partial class MachineEmitter
 {
   private static void EmitStart(Writer writer, MachineModel model, string context, MachineHierarchy? hierarchy)
   {
-    // Emission requires an initial state: SM004 is an error, and a machine with errors is not emitted.
     writer.Line("/// <summary>");
     writer.Line("/// Binds the context object and runs the initial transition: the initial state is entered and");
     writer.Line("/// its entry behavior runs (UML 2.5.1 14.2.3.9.1). Signals sent meanwhile are dispatched after.");
@@ -31,7 +52,6 @@ internal static partial class MachineEmitter
     writer.Line("/// <param name=\"context\">The context object passed to every behavior.</param>");
     if (model.HasDoActivities)
     {
-      // 060-008: Start runs as the pump's consumer, so an activity that ends at once waits for it.
       writer.Line($"public void Start({context} context)");
       writer.Open();
       writer.Line("ThrowIfStarted();");
@@ -82,8 +102,6 @@ internal static partial class MachineEmitter
     writer.Close();
     if (model.HasRunToCompletionPump)
     {
-      // 060-007 review M4: an initial state refused by its invariant, with no handler that enters
-      // another state, leaves nothing entered. Start did not happen, so it can be called again.
       EmitAbortFinally(writer, model.HasInvariants ? "if (!HasEnteredState)" : null, hasStepFlag: !model.HasDoActivities);
     }
     else
@@ -104,7 +122,6 @@ internal static partial class MachineEmitter
     string history = hasHistory ? ", HistorySlots()" : string.Empty;
     if (hasSubmachines)
     {
-      // 060-009: the active submachines' configurations are part of this one (MachineSubmachineSlot).
       history += ", submachines: SubmachineSlots()";
     }
 
@@ -116,7 +133,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-005: the snapshot overload. Checks run before anything changes, and no behavior runs.
   private static void EmitRestoreSnapshot
   (
     Writer writer,
@@ -180,7 +196,6 @@ internal static partial class MachineEmitter
     EmitStateNames(writer, states, state, nameText);
   }
 
-  // StateNameOf and TryStateOf: state names by switch, so there is no Enum.Parse or ToString reflection.
   private static void EmitStateNames(Writer writer, StateModel[] states, string state, string nameText)
   {
     writer.Line($"private static string StateNameOf({state} state) => state switch");
@@ -230,8 +245,6 @@ internal static partial class MachineEmitter
     writer.Line("ThrowIfStarted();");
     writer.Line("switch (state)");
     writer.Open();
-    // 060-006: a composite state is active only with a substate, so the innermost state is restored.
-    // 060-009: a submachine state needs its submachine's configuration, so only Restore(snapshot) restores it.
     StateModel[] restorable = states.Where(static s => !s.IsComposite && !s.IsSubmachineState).ToArray();
     foreach (StateModel s in restorable)
     {
@@ -261,7 +274,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // The last statement of every Restore. 060-008: a restored state with a doActivity starts it again.
   private static void EmitRestoreTail(Writer writer, MachineModel model)
   {
     writer.Line("IsStarted = true;");

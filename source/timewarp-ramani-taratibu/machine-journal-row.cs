@@ -11,35 +11,21 @@
 //     in-memory journal keeps, or the JsonElement a durable journal loads back).
 // Every refusal is an InvalidOperationException naming the machine and the row. Definition-hash
 // checks are the caller's (MachineJournal checks every row, example.md case 3).
+//
+// NodeId:
+// Formats the node id of step step of machine machineName.
+//
+// Read:
+// Reads the step rows of machineName at nestPath, ordered by step.
 #endregion
 
 namespace TimeWarp.Ramani.Taratibu;
 
-/// <summary>
-/// One machine step row read back from a journal.
-/// </summary>
-/// <param name="Step">The step number n.</param>
-/// <param name="Entry">The journal entry.</param>
-/// <param name="Result">The step result.</param>
 public sealed record MachineJournalRow(int Step, JournalEntry Entry, MachineStepResult Result)
 {
-  /// <summary>
-  /// Formats the node id of step <paramref name="step"/> of machine <paramref name="machineName"/>.
-  /// </summary>
-  /// <param name="machineName">The machine name.</param>
-  /// <param name="step">The step number.</param>
-  /// <returns><c>machine:&lt;name&gt;:step:&lt;n&gt;</c>.</returns>
   public static string NodeId(string machineName, int step) =>
     Prefix(machineName) + step.ToString(CultureInfo.InvariantCulture);
 
-  /// <summary>
-  /// Reads the step rows of <paramref name="machineName"/> at <paramref name="nestPath"/>, ordered by step.
-  /// </summary>
-  /// <param name="journal">The journal.</param>
-  /// <param name="machineName">The machine name.</param>
-  /// <param name="nestPath">The nest path the rows were written on.</param>
-  /// <returns>The rows, steps 0..k; empty when the machine was never started.</returns>
-  /// <exception cref="InvalidOperationException">The rows are not a gap-free 0..k sequence of machine step results.</exception>
   public static IReadOnlyList<MachineJournalRow> Read(IJournal journal, string machineName, string nestPath = "")
   {
     ArgumentNullException.ThrowIfNull(journal);

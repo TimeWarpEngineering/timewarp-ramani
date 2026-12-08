@@ -5,14 +5,24 @@
 #region Design
 // The edge rules are listed in trace-coverage.explain.cs Design. Walk keeps simple paths (a vertex
 // once per path), so completion cycles end, and stops at MaxExplanations runs.
+//
+// Follow:
+// The runs from a firing: (the automatic transitions taken, the vertex the run stops in). With no end
+// predicate a run may stop in any state it reaches (a firing that another firing follows).
+//
+// RememberedBy:
+// The states a history pseudostate re-enters: its composite's history slot, or null when the slot is
+// empty and the default transition runs (UML 2.5.1 14.2.3.4.5).
+//
+// Advance:
+// The active configuration after a firing that ran from its source to `end`: the source's branch below
+// the lowest state containing both is left, and `end` and its containers are entered.
 #endregion
 
 namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
 {
-  // The runs from a firing: (the automatic transitions taken, the vertex the run stops in). With no end
-  // predicate a run may stop in any state it reaches (a firing that another firing follows).
   private List<(List<Transition> Path, Vertex End)> Follow(Transition firing, Func<Vertex, bool>? isEnd)
   {
     if (firing.Kind == TransitionKind.Internal && firing.Source is State source)
@@ -146,8 +156,6 @@ public sealed partial class TraceCoverage
   private IEnumerable<Transition> Completions(State state) =>
     Outgoing(state).Where(static transition => transition.Triggers.Count == 0 && transition.FaultType is null);
 
-  // The states a history pseudostate re-enters: its composite's history slot, or null when the slot is
-  // empty and the default transition runs (UML 2.5.1 14.2.3.4.5).
   private IReadOnlyList<string>? RememberedBy(Pseudostate history)
   {
     if (history.Container?.State is not State composite)
@@ -166,8 +174,6 @@ public sealed partial class TraceCoverage
     return null;
   }
 
-  // The active configuration after a firing that ran from its source to `end`: the source's branch below
-  // the lowest state containing both is left, and `end` and its containers are entered.
   private HashSet<string> Advance(HashSet<string> active, Transition firing, Vertex end)
   {
     HashSet<string> next = new(active, StringComparer.Ordinal);

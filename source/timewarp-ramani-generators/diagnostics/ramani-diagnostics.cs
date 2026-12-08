@@ -4,7 +4,7 @@
 // SM024, SM025, SM011, SM026, SM027, SM028, SM029, SM030).
 #endregion
 #region Design
-// Ids follow the parent draft's table (SM001-SM021). Phase 1 (060-002) implements:
+// Ids follow the parent draft's table (SM001-SM021). Phase 1 implements:
 //   SM001 Warning  unreachable state. The draft said Error; UML 2.5.1 has no reachability
 //                  constraint on a Region or State (14.2.3, 14.5), and the task-phase example has
 //                  states reached only by Restore (PrOpen, Merged: an external fact puts the task
@@ -41,11 +41,11 @@
 //                  did not write down). 060-004.
 //                  060-006: also a composite state whose region has no initial pseudostate ({1}
 //                  names the region), for the same reason as the top region.
-//   SM007 Error    (060-006) a history pseudostate outside a composite state: `.History(...)` on the
+//   SM007 Error a history pseudostate outside a composite state: `.History(...)` on the
 //                  machine builder (the call does not bind, like SM005, and the interpreter names the
 //                  rule) or on a state that has no substates. UML 2.5.1 14.2.3.7: "can only be defined
 //                  for composite States". Error, as in the draft: the model is ill formed.
-//   SM008 Warning  (060-006) a history pseudostate with no default (`@default:` omitted). Legal UML:
+//   SM008 Warning a history pseudostate with no default (`@default:` omitted). Legal UML:
 //                  on the first history entry, or when the remembered substate is a FinalState, the
 //                  region's default entry applies (14.2.3.4.5). A Warning, as in the draft, because the
 //                  author may not have meant "start over" there; the review loop example names its
@@ -57,11 +57,11 @@
 //                  Nuru), or an argument that is not a constant it can read (a state that is not an
 //                  enum member, a non-constant name, a behavior that is not a static method or a
 //                  non-capturing lambda).
-//   SM013 Error    a guard is not a static method or a non-capturing, non-async lambda (060-004).
+//   SM013 Error    a guard is not a static method or a non-capturing, non-async lambda.
 //                  Separate from SM012 because the reason is purity, not readability: a guard that
 //                  captures or reads an instance can see state outside (context, signal), so the
 //                  generator cannot treat it as the pure condition UML requires (14.2.3.8).
-// Phase 4 (060-007), ids from the draft's table:
+// Phase 4, ids from the draft's table:
 //   SM014 Error    a state defers a signal type that it also handles with a transition group that is
 //                  always enabled (an unguarded row, or an Else not into a junction), on that type or a
 //                  supertype. Dispatch fires an enabled transition of a state before it consults the
@@ -80,7 +80,7 @@
 //                  14.2.3.8.3 says such a state completes on entry, so it is not flagged (spec over
 //                  draft). 060-008: a simple state with a doActivity completes when the activity
 //                  completes, which it can, so it is not flagged either.
-// Phase 5 (060-009), cross-machine checks run by RamaniGenerator.Resolve once every chain of the
+// Phase 5, cross-machine checks run by RamaniGenerator.Resolve once every chain of the
 // compilation is read (a submachine is another machine's chain):
 //   SM017 Error    a `.ViaEntry(name)` or `.ViaExit(name, ...)` names an entry or exit point the
 //                  submachine does not declare, or the submachine type has no machine chain in this
@@ -118,7 +118,7 @@
 //   SM023 Error    the chain breaks a rule Build() enforces at run time (duplicate state id, second
 //                  Initial, undeclared target, missing or second GoTo, second Entry/Exit/Effect).
 //                  Generating code for it would not compile; the message names the UML rule.
-//   SM024 Warning  (060-008) a `.OnFault()` transition on a state where no doActivity can fault: neither
+//   SM024 Warning a `.OnFault()` transition on a state where no doActivity can fault: neither
 //                  the state nor any state inside it declares `.Do(...)`. The row can never fire.
 //                  Warning, like SM016: the machine still runs.
 // 060-010, orthogonal regions:
@@ -156,6 +156,15 @@
 //                  run. Reported at the hook (the code to delete) by the locator, which has the type symbol.
 // A machine with any Error is not emitted, so the author sees the diagnostic, not follow-on
 // compiler errors in generated code.
+//
+// UnknownConnectionPoint:
+// Submachines. SM017 and SM021 are errors (the generated code would call members the
+// submachine does not have, or nest without end); SM018 is a warning, as the draft planned: an unbound
+// exit point is legal until the submachine reaches it, and then the step throws. SM025 marks what
+// does not support inside a submachine or around a submachine state yet.
+//
+// CrossRegionTransition:
+// Orthogonal regions (see Design).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -360,10 +369,6 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  // 060-009: submachines. SM017 and SM021 are errors (the generated code would call members the
-  // submachine does not have, or nest without end); SM018 is a warning, as the draft planned: an unbound
-  // exit point is legal until the submachine reaches it, and then the step throws. SM025 marks what
-  // 060-009 does not support inside a submachine or around a submachine state yet.
   public static readonly DiagnosticDescriptor UnknownConnectionPoint = new
   (
     id: "SM017",
@@ -405,7 +410,6 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  // 060-010: orthogonal regions (see Design).
   public static readonly DiagnosticDescriptor CrossRegionTransition = new
   (
     id: "SM011",

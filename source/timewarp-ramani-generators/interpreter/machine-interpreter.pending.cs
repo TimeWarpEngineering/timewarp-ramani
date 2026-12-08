@@ -3,6 +3,11 @@
 // building.
 #endregion
 
+#region Design
+// PendingRegion:
+// One `.Region(name, r =>...)` while its lambda is read.
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
@@ -77,7 +82,6 @@ internal sealed partial class MachineInterpreter
     public static PendingState Unreadable(LocationInfo location) => new(null, null, location);
   }
 
-  // 060-010: one `.Region(name, r => ...)` while its lambda is read.
   private sealed class PendingRegion
   {
     public PendingRegion(string? name, int index, LocationInfo location)

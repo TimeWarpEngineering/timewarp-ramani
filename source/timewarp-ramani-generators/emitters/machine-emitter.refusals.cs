@@ -18,7 +18,7 @@
 // - after every level: DefaultRefusalOf(State, signal), the reason of the innermost active state that
 //   declares `.RefuseOthers(...)` (an instance method, the factory reads the context);
 // - only then the signal is Ignored: OnUnhandled, then SignalIgnored.
-// Orthogonal machines (060-010): Plan treats a level that refuses explicitly like a level that defers
+// Orthogonal machines: Plan treats a level that refuses explicitly like a level that defers
 // (the walk stops there, and a container transition that would exit it is dropped). With no transition
 // left: a deferral wins (the signal is kept), then the first explicit refusal, then DefaultRefusalOf
 // for each active leaf in configuration order, then Ignored.
@@ -32,13 +32,23 @@
 //
 // Refuse(signal, reason) commits the signal (ReleasedInFlight, 060-007 review M9), records the reason
 // for the step report (StepRefusal, read by NotifyStep into MachineStep.Reason), raises SignalRefused
-// and returns Refused. As a submachine (060-009) neither event is raised. Ignored answers NotHandled,
+// and returns Refused. As a submachine neither event is raised. Ignored answers NotHandled,
 // and the containing state's rows decide. Refused answers SubmachineResult.Refused with the reason in
 // SubmachineRefusal (review M3): the signal is consumed, the containing state's rows do not run, and
 // the containing machine calls its own Refuse, so its step reports Refused with the reason and it
 // raises SignalRefused once. HasRefuseStep (HasRefusals or a submachine state) emits StepRefusal and
 // Refuse for that. WouldDefer asks ExplicitRefusalOf before Defers at each level, as Dispatch does
 // (review M2), so a full deferred queue does not throw for a signal Dispatch would refuse.
+//
+// EmitRefusalSurface:
+// Declared on every machine so a host subscribes the same way; this one never raises it.
+//
+// RefusalArm:
+// A constant arm is a literal. A dynamic arm calls the factory with the context. Index is the
+// declaration index, so the generated method name stays stable when rank reorders the switch.
+//
+// MachineRefusal:
+// The machine-wide refusal, the last answer of Dispatch; leaf is the state the factory gets.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -61,7 +71,6 @@ internal static partial class MachineEmitter
     writer.Line("/// <summary>Raised when a dispatched signal is refused by a Refuse or RefuseOthers row; the payload carries the reason.</summary>");
     if (!model.HasRefuseStep)
     {
-      // Declared on every machine so a host subscribes the same way; this one never raises it.
       writer.Line("#pragma warning disable CS0067");
     }
 
@@ -239,8 +248,6 @@ internal static partial class MachineEmitter
   private static string ExplicitRefusalFactoryName(StateModel state, int index) =>
     $"{state.Name}ExplicitRefusal{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
-  // A constant arm is a literal. A dynamic arm calls the factory with the context. Index is the
-  // declaration index, so the generated method name stays stable when rank reorders the switch.
   private static string RefusalArm(StateModel state, RefusalModel refusal, int index) =>
     refusal.ReasonFactory is ActivityModel factory
       ? $"{refusal.SignalTypeName} => {CallTarget(factory, ExplicitRefusalFactoryName(state, index))}(MachineContext)"
@@ -248,7 +255,6 @@ internal static partial class MachineEmitter
 
   private const string MachineRefusalReasonName = "MachineRefusalReason";
 
-  // Task 012: the machine-wide refusal, the last answer of Dispatch; leaf is the state the factory gets.
   private static string MachineRefusal(ActivityModel machineWide, string leaf) =>
     $"return Refuse(signal, {CallTarget(machineWide, MachineRefusalReasonName)}(MachineContext, {leaf}, signal));";
 }

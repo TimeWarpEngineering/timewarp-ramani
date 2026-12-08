@@ -6,15 +6,48 @@
 // DefinitionValidator. Build copies every list. The definition does not share the builder's storage.
 // Occurrences and executions are derived from the messages. Collaborators are the interactions
 // declared with Also, which an InteractionUse may name.
+//
+// Name:
+// Gets the interaction name given to Interaction.Named.
+//
+// ClassModel:
+// Gets the class model bound with InteractionBuilder.BoundTo, or null.
+//
+// Lifelines:
+// Gets the lifelines, in declaration order.
+//
+// Messages:
+// Gets the messages, in declaration order.
+//
+// Occurrences:
+// Gets the send and receive events, in trace order.
+//
+// Executions:
+// Gets the activation bars derived from synchronous calls and their replies.
+//
+// Fragments:
+// Gets the combined fragments, in declaration order.
+//
+// Uses:
+// Gets the interaction uses, in declaration order.
+//
+// Invariants:
+// Gets the state invariants, in declaration order.
+//
+// Gates:
+// Gets the gates, in declaration order.
+//
+// Collaborators:
+// Gets the interactions declared with InteractionBuilder.Also.
+//
+// Diagnostics:
+// Gets the conformance findings. Errors never appear here: InteractionBuilder.Build throws first.
 #endregion
 
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// A built interaction (UML 2.5.1 Interaction).
-/// </summary>
 public sealed class InteractionDefinition
 {
   internal InteractionDefinition
@@ -47,39 +80,27 @@ public sealed class InteractionDefinition
     Diagnostics = diagnostics;
   }
 
-  /// <summary>Gets the interaction name given to <see cref="Interaction.Named"/>.</summary>
   public string Name { get; }
 
-  /// <summary>Gets the class model bound with <see cref="InteractionBuilder.BoundTo"/>, or null.</summary>
   public ClassModelDefinition? ClassModel { get; }
 
-  /// <summary>Gets the lifelines, in declaration order.</summary>
   public IReadOnlyList<Lifeline> Lifelines { get; }
 
-  /// <summary>Gets the messages, in declaration order.</summary>
   public IReadOnlyList<Message> Messages { get; }
 
-  /// <summary>Gets the send and receive events, in trace order.</summary>
   public IReadOnlyList<MessageOccurrence> Occurrences { get; }
 
-  /// <summary>Gets the activation bars derived from synchronous calls and their replies.</summary>
   public IReadOnlyList<ExecutionSpecification> Executions { get; }
 
-  /// <summary>Gets the combined fragments, in declaration order.</summary>
   public IReadOnlyList<CombinedFragment> Fragments { get; }
 
-  /// <summary>Gets the interaction uses, in declaration order.</summary>
   public IReadOnlyList<InteractionUse> Uses { get; }
 
-  /// <summary>Gets the state invariants, in declaration order.</summary>
   public IReadOnlyList<StateInvariant> Invariants { get; }
 
-  /// <summary>Gets the gates, in declaration order.</summary>
   public IReadOnlyList<Gate> Gates { get; }
 
-  /// <summary>Gets the interactions declared with <see cref="InteractionBuilder.Also"/>.</summary>
   public IReadOnlyList<InteractionDefinition> Collaborators { get; }
 
-  /// <summary>Gets the conformance findings. Errors never appear here: <see cref="InteractionBuilder.Build"/> throws first.</summary>
   public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
 }

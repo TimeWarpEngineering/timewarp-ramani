@@ -3,12 +3,20 @@
 // literal helper.
 #endregion
 
+#region Design
+// InLiteral:
+// Text to place inside a "..." literal. FormatLiteral with quote: false leaves '"' unescaped, which broke
+// the generated code for a machine, region or pseudostate name with a quote in it (found by 063-001).
+//
+// Block:
+// Copies a lambda's block body. Lines after the first are re-indented relative to the closing
+// brace, which carries the block's original indentation.
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Text to place inside a "..." literal. FormatLiteral with quote: false leaves '"' unescaped, which broke
-  // the generated code for a machine, region or pseudostate name with a quote in it (found by 063-001).
   private static string InLiteral(string text)
   {
     string quoted = SymbolDisplay.FormatLiteral(text, quote: true);
@@ -49,8 +57,6 @@ internal static partial class MachineEmitter
 
     public void Outdent() => Depth--;
 
-    // Copies a lambda's block body. Lines after the first are re-indented relative to the closing
-    // brace, which carries the block's original indentation.
     public void Block(string block)
     {
       string[] lines = block.Replace("\r\n", "\n").Split('\n');

@@ -1,13 +1,17 @@
 #region Purpose
-// Emits the tables of a machine with an orthogonal state (060-010): the parent table, the region
+// Emits the tables of a machine with an orthogonal state: the parent table, the region
 // tables and the configuration readers built on them.
+#endregion
+
+#region Design
+// EmitOrthogonalTables:
+// The parent table, the region tables and the configuration readers built on them.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // The parent table, the region tables and the configuration readers built on them.
   private static void EmitOrthogonalTables(Writer writer, MachineModel model, OrthogonalLayout layout, string state, string nameText)
   {
     StateModel[] states = model.States.ToArray();

@@ -1,8 +1,68 @@
 #region Purpose
-// UML 2.5.1 conformance for history pseudostates (060-006): shallow and deep history entry and their
+// UML 2.5.1 conformance for history pseudostates: shallow and deep history entry and their
 // default transitions (14.2.3.4.5, 14.2.3.7), where history is recorded, the Region and Pseudostate
 // constraints (14.5.8.6, 14.5.6.7), and history slots in a stored configuration (060-005 restore).
 // One test per normative rule, named after it.
+#endregion
+
+#region Design
+// Shallow_history_entry_Should_RestoreTheDirectSubstateByDefaultEntry:
+// UML 2.5.1 14.2.3.4.5 Shallow history entry: "the active substate becomes the substate that was
+// most recently active prior to this entry" and that substate is entered by default entry, so its
+// own substates are not restored (A2 was active under A; A is re-entered at A1).
+//
+// Shallow_history_first_entry_Should_TakeTheDefaultHistoryTransition:
+// UML 2.5.1 14.2.3.4.5: on "the first entry into this State", the default shallow history
+// Transition is taken (Outer's default is B).
+//
+// Shallow_history_after_a_FinalState_Should_TakeTheDefaultHistoryTransition:
+// UML 2.5.1 14.2.3.4.5: when "the most recently active substate is the FinalState", the default
+// history Transition is taken instead of restoring it.
+//
+// Deep_history_entry_Should_RestoreTheWholeConfiguration:
+// UML 2.5.1 14.2.3.4.5 Deep history entry: "the rule is applied recursively to all levels in the
+// active state configuration below this one": Deep, D1 and D1b are re-entered, outermost first.
+//
+// Deep_history_without_default_Should_UseDefaultEntryOnFirstEntry:
+// UML 2.5.1 14.2.3.4.5: with no default history Transition and nothing remembered, "default State
+// entry is applied" (Deep's initial D1, then D1's initial D1a).
+//
+// Deep_history_after_a_nested_FinalState_Should_GiveThatLevelDefaultEntry:
+// UML 2.5.1 14.2.3.4.5, the deep rule "applied recursively": the remembered leaf D1Done is a
+// FinalState of D1's region, so Deep and D1 are restored and D1 gets default entry.
+//
+// History_Should_BeRecordedWhenTheCompositeIsExited:
+// UML 2.5.1 14.2.3.7: history "represents the most recent active" configuration of its Region, so
+// it is recorded when the composite is exited (slot written on exit; a transition inside it does
+// not change the slot).
+//
+// History_slots_Should_RoundTripThroughASnapshot:
+// Journal requirement: the history slots are part of the stored configuration, and a
+// restored machine resumes from them (the review loop's resume after Stop).
+//
+// Restore_Should_RefuseConfigurationsAndSlotsThatDoNotFitTheHierarchy:
+// Restore refuses, before any change, a configuration that is not a chain of child states ending in
+// a simple or final state, and a history slot that does not fit the definition.
+//
+// History_only_in_a_composite_State_Should_BeRefusedOnASimpleState:
+// UML 2.5.1 14.2.3.7: "A shallowHistory [deepHistory] Pseudostate can only be defined for composite
+// States".
+//
+// Region_history_vertex_Should_RejectASecondHistory:
+// UML 2.5.1 14.5.8.6 deep_history_vertex / shallow_history_vertex: at most one history Vertex of a
+// kind per Region. Ramani allows one of either kind (StateBuilder Design).
+//
+// Pseudostate_history_vertices_Should_HaveOneDefaultTransitionIntoTheComposite:
+// UML 2.5.1 14.5.6.7 history_vertices: a history Vertex has at most one outgoing Transition, the
+// default history transition, and 14.2.3.7: it targets a state inside the composite.
+//
+// Transition_into_history_Should_RequireTheCompositeToDeclareOne:
+// UML 2.5.1 14.5.11.8 transition_vertices: a transition into a history targets a history
+// pseudostate of this machine, so the composite must declare one.
+//
+// Transition_into_history_Should_TargetTheHistoryPseudostateInTheModel:
+// The history entry runs the entry Behaviors "with all the semantics of entering a State"
+// (14.2.3.4.5): GoToHistory into the transition's own model is the history pseudostate.
 #endregion
 
 using RamaniExamples;
@@ -39,9 +99,6 @@ public class History_Given_
     log.Entries.ShouldBe(entries);
   }
 
-  // UML 2.5.1 14.2.3.4.5 Shallow history entry: "the active substate becomes the substate that was
-  // most recently active prior to this entry" and that substate is entered by default entry, so its
-  // own substates are not restored (A2 was active under A; A is re-entered at A1).
   public static async Task Shallow_history_entry_Should_RestoreTheDirectSubstateByDefaultEntry()
   {
     (NestLogMachine machine, NestLog log) = Started();
@@ -52,8 +109,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.5: on "the first entry into this State", the default shallow history
-  // Transition is taken (Outer's default is B).
   public static async Task Shallow_history_first_entry_Should_TakeTheDefaultHistoryTransition()
   {
     (NestLogMachine machine, NestLog log) = RestoredAtOut();
@@ -62,8 +117,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.5: when "the most recently active substate is the FinalState", the default
-  // history Transition is taken instead of restoring it.
   public static async Task Shallow_history_after_a_FinalState_Should_TakeTheDefaultHistoryTransition()
   {
     (NestLogMachine machine, NestLog log) = Started();
@@ -77,8 +130,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.5 Deep history entry: "the rule is applied recursively to all levels in the
-  // active state configuration below this one": Deep, D1 and D1b are re-entered, outermost first.
   public static async Task Deep_history_entry_Should_RestoreTheWholeConfiguration()
   {
     (NestLogMachine machine, NestLog log) = RestoredAtOut();
@@ -90,8 +141,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.5: with no default history Transition and nothing remembered, "default State
-  // entry is applied" (Deep's initial D1, then D1's initial D1a).
   public static async Task Deep_history_without_default_Should_UseDefaultEntryOnFirstEntry()
   {
     (NestLogMachine machine, NestLog log) = RestoredAtOut();
@@ -100,8 +149,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.5, the deep rule "applied recursively": the remembered leaf D1Done is a
-  // FinalState of D1's region, so Deep and D1 are restored and D1 gets default entry.
   public static async Task Deep_history_after_a_nested_FinalState_Should_GiveThatLevelDefaultEntry()
   {
     (NestLogMachine machine, NestLog log) = RestoredAtOut();
@@ -115,9 +162,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.7: history "represents the most recent active" configuration of its Region, so
-  // it is recorded when the composite is exited (slot written on exit; a transition inside it does
-  // not change the slot).
   public static async Task History_Should_BeRecordedWhenTheCompositeIsExited()
   {
     (NestLogMachine machine, _) = Started();
@@ -130,8 +174,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // 060-006 journal requirement: the history slots are part of the stored configuration, and a
-  // restored machine resumes from them (the review loop's resume after Stop).
   public static async Task History_slots_Should_RoundTripThroughASnapshot()
   {
     (NestLogMachine first, _) = RestoredAtOut();
@@ -150,8 +192,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // Restore refuses, before any change, a configuration that is not a chain of child states ending in
-  // a simple or final state, and a history slot that does not fit the definition.
   public static async Task Restore_Should_RefuseConfigurationsAndSlotsThatDoNotFitTheHierarchy()
   {
     string hash = NestLogMachine.DefinitionHash;
@@ -177,8 +217,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.7: "A shallowHistory [deepHistory] Pseudostate can only be defined for composite
-  // States".
   public static async Task History_only_in_a_composite_State_Should_BeRefusedOnASimpleState()
   {
     StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("simple-history")
@@ -189,8 +227,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.8.6 deep_history_vertex / shallow_history_vertex: at most one history Vertex of a
-  // kind per Region. Ramani allows one of either kind (StateBuilder Design).
   public static async Task Region_history_vertex_Should_RejectASecondHistory()
   {
     Should.Throw<InvalidOperationException>
@@ -200,8 +236,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.6.7 history_vertices: a history Vertex has at most one outgoing Transition, the
-  // default history transition, and 14.2.3.7: it targets a state inside the composite.
   public static async Task Pseudostate_history_vertices_Should_HaveOneDefaultTransitionIntoTheComposite()
   {
     Region top = NestLogMachine.Definition().Regions[0];
@@ -222,8 +256,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.11.8 transition_vertices: a transition into a history targets a history
-  // pseudostate of this machine, so the composite must declare one.
   public static async Task Transition_into_history_Should_RequireTheCompositeToDeclareOne()
   {
     StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("no-history")
@@ -235,8 +267,6 @@ public class History_Given_
     await Task.CompletedTask;
   }
 
-  // The history entry runs the entry Behaviors "with all the semantics of entering a State"
-  // (14.2.3.4.5): GoToHistory into the transition's own model is the history pseudostate.
   public static async Task Transition_into_history_Should_TargetTheHistoryPseudostateInTheModel()
   {
     Region top = NestLogMachine.Definition().Regions[0];

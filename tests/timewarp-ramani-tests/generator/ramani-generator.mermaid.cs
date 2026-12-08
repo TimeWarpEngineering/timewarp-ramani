@@ -1,5 +1,5 @@
 #region Purpose
-// Generator tests for the emitted Mermaid constant (063-001): committed snapshots of the example machines'
+// Generator tests for the emitted Mermaid constant: committed snapshots of the example machines'
 // diagrams, and the id and text escaping rules on machines with awkward names and guard text.
 #endregion
 #region Design
@@ -14,6 +14,17 @@
 // and exit points (task-work), submachine state (stacked-task-set), orthogonal regions (task-stores).
 // Escaping tests run the in-process driver and read the constant from the updated compilation; Odd and
 // Nest below are also parsed by Mermaid in ramani-generator.mermaid-parse.cs.
+//
+// OddSource:
+// Mermaid keywords, a Unicode name and Mermaid's `_start` id suffix as state names; quotes, `#`, `:`,
+// braces and the other escaped characters in the machine name, a junction name, guards and behaviors.
+//
+// NestSource:
+// A composite named with a Mermaid keyword, shallow history, a local transition and compartment lines on
+// a composite (a note) and on a simple state.
+//
+// ExampleConstant_Should_MatchTheDriverRun:
+// The generated constant equals what the driver's compilation holds, so the snapshot covers the generator.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -26,8 +37,6 @@ public class Mermaid_Given_
 
   private const string SnapshotDirectory = "tests/timewarp-ramani-tests/generator/snapshots";
 
-  // Mermaid keywords, a Unicode name and Mermaid's `_start` id suffix as state names; quotes, `#`, `:`,
-  // braces and the other escaped characters in the machine name, a junction name, guards and behaviors.
   internal const string OddSource = """
     using TimeWarp.Ramani;
 
@@ -67,8 +76,6 @@ public class Mermaid_Given_
     }
     """;
 
-  // A composite named with a Mermaid keyword, shallow history, a local transition and compartment lines on
-  // a composite (a note) and on a simple state.
   internal const string NestSource = """
     using TimeWarp.Ramani;
 
@@ -131,7 +138,6 @@ public class Mermaid_Given_
   public static async Task ClaimExample_Should_MatchVerifiedMermaid() =>
     await MatchSnapshot(RamaniExamples.Claims.ClaimMachine.Mermaid, "claim-machine");
 
-  // The generated constant equals what the driver's compilation holds, so the snapshot covers the generator.
   public static async Task ExampleConstant_Should_MatchTheDriverRun()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample();

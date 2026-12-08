@@ -5,6 +5,14 @@
 #region Design
 // Each input is a minimal machine with exactly one defect, wrapped by Machine(...) in a
 // `public sealed partial class M` so placement is valid. Errors suppress emission; warnings do not.
+//
+// IncomparableTriggersInOneState_Should_ReportSM003AndNotEmit:
+// UML 2.5.1 14.2.3.9.3/14.2.3.9.4: `Both` enables both transitions of A, and they have no
+// priority difference. Ramani fails fast instead of picking by arm order (review 060-002 M1).
+//
+// ComparableOrSeparateTriggers_Should_NotReportSM003:
+// A listed subtype and its listed supertype in one state are ordered: the most specific wins, so
+// no SM003. Two interfaces in different states never conflict.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -84,8 +92,6 @@ public class Diagnostics_Given_
     public sealed record Both : IFirst, ISecond;
     """;
 
-  // UML 2.5.1 14.2.3.9.3/14.2.3.9.4: `Both` enables both transitions of A, and they have no
-  // priority difference. Ramani fails fast instead of picking by arm order (review 060-002 M1).
   public static async Task IncomparableTriggersInOneState_Should_ReportSM003AndNotEmit()
   {
     string chain = Chain.Replace(".On<Go>().GoTo(S.B).Done()", ".On<IFirst>().GoTo(S.B).Done().On<ISecond>().GoTo(S.A).Done()", StringComparison.Ordinal);
@@ -99,8 +105,6 @@ public class Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A listed subtype and its listed supertype in one state are ordered: the most specific wins, so
-  // no SM003. Two interfaces in different states never conflict.
   public static async Task ComparableOrSeparateTriggers_Should_NotReportSM003()
   {
     string chain = Chain

@@ -1,5 +1,5 @@
 #region Purpose
-// Adapter snapshots for the 060 example machines (064-009): each machine -> Pele statements -> SVG, compared
+// Adapter snapshots for the 060 example machines: each machine -> Pele statements -> SVG, compared
 // with committed snapshots. One machine per Ramani feature, the same set as 063-001's Mermaid snapshots.
 #endregion
 #region Design

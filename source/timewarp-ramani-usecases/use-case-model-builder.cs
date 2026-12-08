@@ -14,13 +14,26 @@
 // so a test can build any ill-formed shape and read the rule that refuses it.
 // Build copies the lists. The definition does not share the builder's storage. Build runs
 // DefinitionValidator and throws on the first error. Warnings stay on the definition.
+//
+// Subject:
+// Declares a subject, drawn as a system boundary.
+//
+// UseCase:
+// Starts a use case. Call UseCaseBuilder.Done to add it to the model.
+//
+// Associate:
+// Associates an actor with a use case.
+//
+// Extend:
+// Declares that extension extends extendedCase at one extension point.
+// Declares that extension extends extendedCase at the given extension points.
+//
+// Build:
+// Builds the definition and checks it with DefinitionValidator.
 #endregion
 
 namespace TimeWarp.Ramani.UseCases;
 
-/// <summary>
-/// Builds a <see cref="UseCaseModelDefinition"/> from a fluent chain.
-/// </summary>
 public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
 {
   private readonly string Name;
@@ -49,14 +62,6 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     Name = name;
   }
 
-  /// <summary>
-  /// Declares an actor.
-  /// </summary>
-  /// <param name="name">The actor name, an identifier unique among the elements of the model.</param>
-  /// <param name="label">The display text, or null to show the name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty or not an identifier.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the name is already declared.</exception>
   public UseCaseModelBuilder Actor(string name, string? label = null)
   {
     ClaimName(name, "actor");
@@ -64,15 +69,6 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares a subject, drawn as a system boundary.
-  /// </summary>
-  /// <param name="name">The subject name, an identifier unique among the elements of the model.</param>
-  /// <param name="label">The display text, or null to show the name.</param>
-  /// <param name="classifier">The class or component that is the subject, or null.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty or not an identifier.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the name is already declared.</exception>
   public UseCaseModelBuilder Subject(string name, string? label = null, string? classifier = null)
   {
     if (classifier is not null)
@@ -85,27 +81,12 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Starts a use case. Call <see cref="UseCaseBuilder.Done"/> to add it to the model.
-  /// </summary>
-  /// <param name="name">The use case name, an identifier unique among the elements of the model.</param>
-  /// <param name="label">The display text, or null to show the name.</param>
-  /// <returns>The nested use case builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty or not an identifier.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the name is already declared.</exception>
   public UseCaseBuilder UseCase(string name, string? label = null)
   {
     ClaimName(name, "use case");
     return new UseCaseBuilder(this, name, label ?? name);
   }
 
-  /// <summary>
-  /// Associates an actor with a use case.
-  /// </summary>
-  /// <param name="actor">The actor name.</param>
-  /// <param name="useCase">The use case name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public UseCaseModelBuilder Associate(string actor, string useCase)
   {
     ArgumentException.ThrowIfNullOrEmpty(actor);
@@ -114,13 +95,6 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares that <paramref name="includingCase"/> includes <paramref name="addition"/>.
-  /// </summary>
-  /// <param name="includingCase">The use case that runs the addition.</param>
-  /// <param name="addition">The included use case.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public UseCaseModelBuilder Include(string includingCase, string addition)
   {
     ArgumentException.ThrowIfNullOrEmpty(includingCase);
@@ -129,31 +103,12 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares that <paramref name="extension"/> extends <paramref name="extendedCase"/> at one extension point.
-  /// </summary>
-  /// <param name="extension">The use case that adds behavior.</param>
-  /// <param name="extendedCase">The extended use case.</param>
-  /// <param name="extensionPoint">The extension point on the extended use case.</param>
-  /// <param name="condition">The condition text, or null when the extension always applies.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public UseCaseModelBuilder Extend(string extension, string extendedCase, string extensionPoint, string? condition = null)
   {
     ArgumentException.ThrowIfNullOrEmpty(extensionPoint);
     return Extend(extension, extendedCase, [extensionPoint], condition);
   }
 
-  /// <summary>
-  /// Declares that <paramref name="extension"/> extends <paramref name="extendedCase"/> at the given extension points.
-  /// </summary>
-  /// <param name="extension">The use case that adds behavior.</param>
-  /// <param name="extendedCase">The extended use case.</param>
-  /// <param name="extensionPoints">The extension points on the extended use case.</param>
-  /// <param name="condition">The condition text, or null when the extension always applies.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="extensionPoints"/> is null.</exception>
   public UseCaseModelBuilder Extend
   (
     string extension,
@@ -176,13 +131,6 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares that <paramref name="specific"/> specializes <paramref name="general"/>.
-  /// </summary>
-  /// <param name="specific">The more specific actor or use case.</param>
-  /// <param name="general">The more general actor or use case.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public UseCaseModelBuilder Generalize(string specific, string general)
   {
     ArgumentException.ThrowIfNullOrEmpty(specific);
@@ -191,11 +139,6 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Builds the definition and checks it with <see cref="DefinitionValidator"/>.
-  /// </summary>
-  /// <returns>The built definition. Its diagnostics hold warnings only.</returns>
-  /// <exception cref="InvalidOperationException">Thrown with the first error when the model breaks a rule.</exception>
   public UseCaseModelDefinition Build()
   {
     Actor[] actors = Actors.ToArray();

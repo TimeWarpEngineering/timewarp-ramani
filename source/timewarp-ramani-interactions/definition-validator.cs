@@ -15,22 +15,15 @@
 // IN008: an InteractionUse names an interaction in the catalog, and the use graph has no cycle.
 // IN009: a typed lifeline names a class on the bound class model.
 // The catalog is the interaction plus the collaborators declared with Also.
+//
+// Validate:
+// Checks definition. Errors reject the interaction.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Checks an <see cref="InteractionDefinition"/> against the interaction rules.
-/// </summary>
 public static partial class DefinitionValidator
 {
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Errors reject the interaction.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="catalog">The interaction and its collaborators, keyed by name. Null uses <paramref name="definition"/> alone.</param>
-  /// <returns>The findings, in rule order.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static IReadOnlyList<ConformanceDiagnostic> Validate
   (
     InteractionDefinition definition,

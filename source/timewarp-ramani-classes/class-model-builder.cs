@@ -12,13 +12,35 @@
 // Build runs DefinitionValidator. An error throws. A warning is stored on the definition.
 // The invariant predicate is a C# expression string. A lambda cannot name the generated record in the
 // compilation that declares the chain, because the generator emits that record from the chain.
+//
+// Class:
+// Starts a concrete class. Call ClassBuilder.Done to return here.
+// Declares a concrete class configured by configure.
+//
+// Abstract:
+// Starts an abstract class. Call ClassBuilder.Done to return here.
+// Declares an abstract class configured by configure.
+//
+// Enumeration:
+// Starts an enumeration. Call EnumerationBuilder.Done to return here.
+// Declares an enumeration configured by configure.
+//
+// Association:
+// Declares a plain association. Each triple is the owning type, the role on that type, and the
+// multiplicity.
+//
+// Aggregation:
+// Declares a shared aggregation. whole aggregates part.
+//
+// Composition:
+// Declares a composition. whole is the composite and part is the part.
+//
+// Build:
+// Builds the model. Throws when DefinitionValidator reports an error.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Builds a <see cref="ClassModelDefinition"/> from a fluent chain.
-/// </summary>
 public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
 {
   private readonly string Name;
@@ -32,55 +54,22 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     Name = name;
   }
 
-  /// <summary>
-  /// Starts a concrete class. Call <see cref="ClassBuilder.Done"/> to return here.
-  /// </summary>
-  /// <param name="name">The class name, unique among the model's classifiers.</param>
-  /// <returns>The nested class builder.</returns>
   public ClassBuilder Class(string name) => StartClass(name, isAbstract: false);
 
-  /// <summary>
-  /// Declares a concrete class configured by <paramref name="configure"/>.
-  /// </summary>
-  /// <param name="name">The class name.</param>
-  /// <param name="configure">Adds attributes and invariants. Do not call <see cref="ClassBuilder.Done"/> inside it.</param>
-  /// <returns>This builder.</returns>
   public ClassModelBuilder Class(string name, Action<ClassBuilder> configure) =>
     ConfigureClass(name, isAbstract: false, configure);
 
-  /// <summary>
-  /// Starts an abstract class. Call <see cref="ClassBuilder.Done"/> to return here.
-  /// </summary>
-  /// <param name="name">The class name.</param>
-  /// <returns>The nested class builder.</returns>
   public ClassBuilder Abstract(string name) => StartClass(name, isAbstract: true);
 
-  /// <summary>
-  /// Declares an abstract class configured by <paramref name="configure"/>.
-  /// </summary>
-  /// <param name="name">The class name.</param>
-  /// <param name="configure">Adds attributes and invariants.</param>
-  /// <returns>This builder.</returns>
   public ClassModelBuilder Abstract(string name, Action<ClassBuilder> configure) =>
     ConfigureClass(name, isAbstract: true, configure);
 
-  /// <summary>
-  /// Starts an enumeration. Call <see cref="EnumerationBuilder.Done"/> to return here.
-  /// </summary>
-  /// <param name="name">The enumeration name.</param>
-  /// <returns>The nested enumeration builder.</returns>
   public EnumerationBuilder Enumeration(string name)
   {
     RequireClassifier(name);
     return new EnumerationBuilder(this, name, configuredByLambda: false);
   }
 
-  /// <summary>
-  /// Declares an enumeration configured by <paramref name="configure"/>.
-  /// </summary>
-  /// <param name="name">The enumeration name.</param>
-  /// <param name="configure">Adds literals. Do not call <see cref="EnumerationBuilder.Done"/> inside it.</param>
-  /// <returns>This builder.</returns>
   public ClassModelBuilder Enumeration(string name, Action<EnumerationBuilder> configure)
   {
     ArgumentNullException.ThrowIfNull(configure);
@@ -91,16 +80,6 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares a plain association. Each triple is the owning type, the role on that type, and the multiplicity.
-  /// </summary>
-  /// <param name="type1">The type that owns <paramref name="role1"/>.</param>
-  /// <param name="role1">The navigation on <paramref name="type1"/>.</param>
-  /// <param name="multiplicity1">The multiplicity of <paramref name="role1"/>.</param>
-  /// <param name="type2">The type that owns <paramref name="role2"/>.</param>
-  /// <param name="role2">The navigation on <paramref name="type2"/>.</param>
-  /// <param name="multiplicity2">The multiplicity of <paramref name="role2"/>.</param>
-  /// <returns>This builder.</returns>
   public ClassModelBuilder Association
   (
     string type1,
@@ -111,16 +90,6 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string multiplicity2
   ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2);
 
-  /// <summary>
-  /// Declares a shared aggregation. <paramref name="whole"/> aggregates <paramref name="part"/>.
-  /// </summary>
-  /// <param name="whole">The whole. It owns <paramref name="wholeRole"/>.</param>
-  /// <param name="wholeRole">The navigation on the whole.</param>
-  /// <param name="wholeMultiplicity">The multiplicity of <paramref name="wholeRole"/>.</param>
-  /// <param name="part">The part. It owns <paramref name="partRole"/>.</param>
-  /// <param name="partRole">The navigation on the part.</param>
-  /// <param name="partMultiplicity">The multiplicity of <paramref name="partRole"/>.</param>
-  /// <returns>This builder.</returns>
   public ClassModelBuilder Aggregation
   (
     string whole,
@@ -131,16 +100,6 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string partMultiplicity
   ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity);
 
-  /// <summary>
-  /// Declares a composition. <paramref name="whole"/> is the composite and <paramref name="part"/> is the part.
-  /// </summary>
-  /// <param name="whole">The composite. It owns <paramref name="wholeRole"/>.</param>
-  /// <param name="wholeRole">The navigation on the composite.</param>
-  /// <param name="wholeMultiplicity">The multiplicity of <paramref name="wholeRole"/>.</param>
-  /// <param name="part">The part. A part type has at most one composition.</param>
-  /// <param name="partRole">The navigation on the part.</param>
-  /// <param name="partMultiplicity">The multiplicity of <paramref name="partRole"/>.</param>
-  /// <returns>This builder.</returns>
   public ClassModelBuilder Composition
   (
     string whole,
@@ -151,13 +110,6 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string partMultiplicity
   ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity);
 
-  /// <summary>
-  /// Declares that <paramref name="specific"/> specializes <paramref name="general"/>.
-  /// </summary>
-  /// <param name="specific">The subclass.</param>
-  /// <param name="general">The superclass.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when either name is empty.</exception>
   public ClassModelBuilder Generalization(string specific, string general)
   {
     ArgumentException.ThrowIfNullOrEmpty(specific);
@@ -166,11 +118,6 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Builds the model. Throws when <see cref="DefinitionValidator"/> reports an error.
-  /// </summary>
-  /// <returns>The immutable definition. Warnings are on <see cref="ClassModelDefinition.Diagnostics"/>.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the model breaks a conformance rule.</exception>
   public ClassModelDefinition Build()
   {
     IReadOnlyList<ModelClass> classes = Classes.ToArray();

@@ -1,9 +1,9 @@
 #region Purpose
-// Emits the choice and junction pseudostates (060-004): the Select methods over their branch
+// Emits the choice and junction pseudostates: the Select methods over their branch
 // guards and EnterTarget.
 #endregion
 #region Design
-// Guards, internal transitions, choice and junction (060-004), continued from
+// Guards, internal transitions, choice and junction, continued from
 // machine-emitter.dispatch.cs:
 // - junction (static, 14.2.3.7): `Select<Junction>(signal, out target)` evaluates the branch guards
 //   while the group's guards are evaluated, before Exit_<source>; the transition is enabled only
@@ -15,6 +15,9 @@
 //   literal-`true` branch beside another non-else branch, which would always throw when both hold).
 // - `EnterTarget(state)` enters a target chosen at run time; emitted only when the machine has a
 //   choice or junction.
+//
+// EmitPseudostates:
+// A choice or junction is a vertex of the top region: enter the target from there.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -118,7 +121,6 @@ internal static partial class MachineEmitter
       }
       else
       {
-        // A choice or junction is a vertex of the top region: enter the target from there.
         EmitEnterPath(writer, hierarchy, from: null, s.Name);
       }
 

@@ -2,6 +2,17 @@
 // TraceCoverage: crediting a step's explanations and refusal, and the text of listed steps.
 #endregion
 
+#region Design
+// CreditRefusal:
+// The runtime's refusal order (machine-emitter.orthogonal-dispatch.cs Design, refusals bullet; the
+// single-chain dispatch is the one-leaf case): walk the active leaves in configuration order, climbing
+// each to the root, and the first explicit refusal found answers; else the innermost RefuseOthers of
+// each leaf, in the same order; else the machine-wide RefuseOthers.
+//
+// LeafNames:
+// The active states with no active substate: the innermost state of each active region.
+#endregion
+
 namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
@@ -41,10 +52,6 @@ public sealed partial class TraceCoverage
     }
   }
 
-  // The runtime's refusal order (machine-emitter.orthogonal-dispatch.cs Design, refusals bullet; the
-  // single-chain dispatch is the one-leaf case): walk the active leaves in configuration order, climbing
-  // each to the root, and the first explicit refusal found answers; else the innermost RefuseOthers of
-  // each leaf, in the same order; else the machine-wide RefuseOthers.
   private void CreditRefusal(MachineConfiguration before, MachineStep step, HashSet<string> after)
   {
     Type signalType = step.Signal?.GetType() ?? typeof(ISignal);
@@ -125,7 +132,6 @@ public sealed partial class TraceCoverage
     return leaves.Count == 0 ? "(not started)" : string.Join(", ", leaves);
   }
 
-  // The active states with no active substate: the innermost state of each active region.
   private HashSet<string> LeafNames(IEnumerable<string> names)
   {
     List<string> active = [.. names];

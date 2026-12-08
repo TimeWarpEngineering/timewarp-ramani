@@ -11,6 +11,26 @@
 // the worktree is removed, so `collected` comes with the merge-proof inconsistency that ganda's separate
 // PullRequest fact would not raise. example.md predicts it and argues for four regions; the phase name
 // matches either way.
+//
+// Trace1_Should_MoveOneRegionPerSignalAndDeriveEachPhase:
+// Step 2: one region moves and the phase does not change (not read in this arm).
+// Step 7: the worktree still exists, so the phase stays done.
+// The three-region wrinkle (see Design): the merge proof left with the worktree-pr region's PR state.
+//
+// Trace3_Should_DeriveUnknownWhileTwoColumnPathsExist:
+// Step 3: other regions do not matter while the board has two paths.
+//
+// SamePathTwice_Should_CountOnce:
+// Trace 3 "Two details": the same path twice is one root, so the board stays on one column path.
+//
+// NoColumnPath_Should_DeriveUnknown:
+// Trace 3 note: zero paths gives NoPath, reason no-column.
+//
+// UnreadPullRequest_Should_DeriveUnknownInProgressOnly:
+// Trace 3 note: the second unknown source, a pull request that could not be read while in progress.
+//
+// DerivedPhaseTable_Should_MatchTheExample:
+// The derived-phase table rows the traces do not reach.
 #endregion
 
 using RamaniExamples.TaskStores;
@@ -57,18 +77,15 @@ public class TaskStoresTrace_Given_
     Step(machine, facts, new KanbanPathAdded(Folders.ToDo), ["Task", "OnePath", "ToDo", "Unclaimed", "NoWorktree"], "to-do");
 
     Step(machine, facts, new ClaimTaken(), ["Task", "OnePath", "ToDo", "Claimed", "NoWorktree"], "claimed");
-    // Step 2: one region moves and the phase does not change (not read in this arm).
     Step(machine, facts, new WorktreeCut(), ["Task", "OnePath", "ToDo", "Claimed", "WorktreeOnly"], "claimed");
     Step(machine, facts, new KanbanMoved(Folders.InProgress), ["Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly"], "in-progress");
     Step(machine, facts, new PrOpened(), ["Task", "OnePath", "InProgress", "Claimed", "PrOpen"], "pr-open");
     Step(machine, facts, new PrMerged("master", Proven: true), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedDefault"], "merged");
     Step(machine, facts, new KanbanMoved(Folders.Done), ["Task", "OnePath", "Done", "Claimed", "PrMergedDefault"], "done");
-    // Step 7: the worktree still exists, so the phase stays done.
     Step(machine, facts, new ClaimReleased(), ["Task", "OnePath", "Done", "Unclaimed", "PrMergedDefault"], "done");
     TaskPhases.Of(machine, facts).IsInconsistent.ShouldBeFalse();
     Step(machine, facts, new WorktreeRemoved(), ["Task", "OnePath", "Done", "Unclaimed", "NoWorktree"], "collected");
 
-    // The three-region wrinkle (see Design): the merge proof left with the worktree-pr region's PR state.
     TaskPhases.Of(machine, facts).IsInconsistent.ShouldBeTrue();
     machine.Discarded.ShouldBeEmpty();
     facts.ColumnFolders.ShouldBe([Folders.Done]);
@@ -98,7 +115,6 @@ public class TaskStoresTrace_Given_
 
     Step(machine, facts, new KanbanPathAdded(Folders.ToDo), ["Task", "MultiPath", "Claimed", "WorktreeOnly"], "unknown");
     TaskPhases.Of(machine, facts).Reason.ShouldBe(TaskPhases.DuplicateColumnReason);
-    // Step 3: other regions do not matter while the board has two paths.
     Step(machine, facts, new ClaimReleased(), ["Task", "MultiPath", "Unclaimed", "WorktreeOnly"], "unknown");
     Step(machine, facts, new KanbanPathRemoved(Folders.ToDo), ["Task", "OnePath", "InProgress", "Unclaimed", "WorktreeOnly"], "in-progress");
 
@@ -106,7 +122,6 @@ public class TaskStoresTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Trace 3 "Two details": the same path twice is one root, so the board stays on one column path.
   public static async Task SamePathTwice_Should_CountOnce()
   {
     TaskFacts facts = new();
@@ -119,7 +134,6 @@ public class TaskStoresTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Trace 3 note: zero paths gives NoPath, reason no-column.
   public static async Task NoColumnPath_Should_DeriveUnknown()
   {
     TaskFacts facts = new();
@@ -132,7 +146,6 @@ public class TaskStoresTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Trace 3 note: the second unknown source, a pull request that could not be read while in progress.
   public static async Task UnreadPullRequest_Should_DeriveUnknownInProgressOnly()
   {
     TaskFacts facts = new();
@@ -147,7 +160,6 @@ public class TaskStoresTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The derived-phase table rows the traces do not reach.
   public static async Task DerivedPhaseTable_Should_MatchTheExample()
   {
     Phase(Folders.Backlog, "Unclaimed", "NoWorktree").ShouldBe("backlog");

@@ -3,6 +3,11 @@
 // role name that a general declares.
 #endregion
 
+#region Design
+// RedeclaredAttribute:
+// One chain per type, so the generator does not report CM011 for the second fixture.
+#endregion
+
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Tests;
@@ -47,7 +52,6 @@ public class InheritedMembers_Given_
     await Task.CompletedTask;
   }
 
-  // One chain per type, so the generator does not report CM011 for the second fixture.
   private static class RedeclaredAttribute
   {
     public static ClassModelDefinition Define() =>

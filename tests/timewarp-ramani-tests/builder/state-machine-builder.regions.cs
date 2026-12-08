@@ -6,6 +6,38 @@
 #region Design
 // Same shape as state-machine-builder.submachine.cs: chains in a non-partial class, assigned to variables
 // before Build(), so no machine type is generated. Types are local to this file (Reg prefix).
+//
+// Build_Should_LowerNamedRegionsIntoTheUmlModel:
+// 14.2.3.4.1: a State with two or more Regions is orthogonal; 14.5.8.6 owned: each Region is owned by the
+// State; 14.2.3.3: each Vertex knows its containing Region, and a Transition is owned by its source's Region.
+//
+// Region_DeclaredTwice_Should_Throw:
+// 7.8.10 members_distinguishable: the regions of one State are named apart.
+//
+// Region_SecondInitial_Should_Throw:
+// 14.5.8.6 initial_vertex: a Region has at most one initial Vertex.
+//
+// Region_WithoutInitial_Should_ThrowAtBuild:
+// 14.2.3.2 / 14.2.3.4.5 default entry: Ramani deems a Region without an initial pseudostate ill defined.
+//
+// Region_InitialInAnotherRegion_Should_ThrowAtBuild:
+// 14.2.3.4.5 default entry: the initial transition targets a direct substate of its own Region, not a
+// state of a sibling Region.
+//
+// NamedRegions_BesideImplicitSubstates_Should_ThrowAtBuild:
+// A state declares named regions or its implicit region, not both.
+//
+// NamedRegions_WithHistory_Should_ThrowAtBuild:
+// 14.5.8.6: a history Pseudostate belongs to one Region; Ramani's.History(...) is for the implicit region.
+//
+// Transition_IntoASiblingRegion_Should_ThrowAtBuild:
+// 14.2.3.7 fork (SM011): a transition from one region of an orthogonal State into another needs a fork.
+//
+// Transition_OutOfAndIntoTheOrthogonalState_Should_Build:
+// A transition that leaves or re-enters the orthogonal state as a whole is not a cross-region transition.
+//
+// StateId_InTwoRegions_Should_ThrowAtBuild:
+// 7.8.10, widened by 060-006: a state id names one state in the whole machine, across regions too.
 #endregion
 
 namespace RamaniBuilderTests;
@@ -40,8 +72,6 @@ public class Regions_Given_
       })
       .State(RegState.Out, static _ => { });
 
-  // 14.2.3.4.1: a State with two or more Regions is orthogonal; 14.5.8.6 owned: each Region is owned by the
-  // State; 14.2.3.3: each Vertex knows its containing Region, and a Transition is owned by its source's Region.
   public static async Task Build_Should_LowerNamedRegionsIntoTheUmlModel()
   {
     StateMachineDefinition definition = Orthogonal().Build();
@@ -59,7 +89,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 7.8.10 members_distinguishable: the regions of one State are named apart.
   public static async Task Region_DeclaredTwice_Should_Throw()
   {
     Should.Throw<InvalidOperationException>
@@ -71,7 +100,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 14.5.8.6 initial_vertex: a Region has at most one initial Vertex.
   public static async Task Region_SecondInitial_Should_Throw()
   {
     Should.Throw<InvalidOperationException>
@@ -82,7 +110,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 14.2.3.2 / 14.2.3.4.5 default entry: Ramani deems a Region without an initial pseudostate ill defined.
   public static async Task Region_WithoutInitial_Should_ThrowAtBuild()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Machine.Named<RegState, RegCtx>("no-initial")
@@ -95,8 +122,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 14.2.3.4.5 default entry: the initial transition targets a direct substate of its own Region, not a
-  // state of a sibling Region.
   public static async Task Region_InitialInAnotherRegion_Should_ThrowAtBuild()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Machine.Named<RegState, RegCtx>("misplaced")
@@ -109,7 +134,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 060-010: a state declares named regions or its implicit region, not both.
   public static async Task NamedRegions_BesideImplicitSubstates_Should_ThrowAtBuild()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Orthogonal(static top => top.Initial(RegState.Sub).State(RegState.Sub, static _ => { }));
@@ -118,7 +142,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 14.5.8.6: a history Pseudostate belongs to one Region; Ramani's .History(...) is for the implicit region.
   public static async Task NamedRegions_WithHistory_Should_ThrowAtBuild()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Orthogonal(static top => top.History(HistoryKind.Shallow));
@@ -127,7 +150,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 14.2.3.7 fork (SM011): a transition from one region of an orthogonal State into another needs a fork.
   public static async Task Transition_IntoASiblingRegion_Should_ThrowAtBuild()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Machine.Named<RegState, RegCtx>("cross")
@@ -143,7 +165,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // A transition that leaves or re-enters the orthogonal state as a whole is not a cross-region transition.
   public static async Task Transition_OutOfAndIntoTheOrthogonalState_Should_Build()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Machine.Named<RegState, RegCtx>("out-and-in")
@@ -159,7 +180,6 @@ public class Regions_Given_
     await Task.CompletedTask;
   }
 
-  // 7.8.10, widened by 060-006: a state id names one state in the whole machine, across regions too.
   public static async Task StateId_InTwoRegions_Should_ThrowAtBuild()
   {
     StateMachineBuilder<RegState, RegCtx> builder = Machine.Named<RegState, RegCtx>("dupe")

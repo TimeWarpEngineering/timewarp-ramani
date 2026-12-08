@@ -10,15 +10,40 @@
 // on the root builder. A collaborator that calls Also throws.
 // A lifeline name is an identifier so Mermaid can use it as a participant id. Guards and note text
 // are free text and are escaped at export.
+//
+// BoundTo:
+// Binds a class model. A typed lifeline must name a class in this model.
+//
+// Lifeline:
+// Declares an untyped lifeline drawn as a participant.
+//
+// Actor:
+// Declares a lifeline drawn as an actor.
+//
+// Participant:
+// Declares a lifeline drawn as a participant.
+//
+// Note:
+// Declares a state invariant. Mermaid draws it as a note on the lifeline.
+//
+// Gate:
+// Declares a gate. A lost or found message with this message name uses the gate as its missing
+// end.
+//
+// Use:
+// Refers to another interaction. The target is this interaction or one declared with Also.
+//
+// Also:
+// Declares a collaborator interaction that an Use may name.
+//
+// Build:
+// Builds the interaction. Throws when DefinitionValidator reports an error.
 #endregion
 
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Builds an <see cref="InteractionDefinition"/> from a fluent chain.
-/// </summary>
 public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
 {
   private readonly string Name;
@@ -49,13 +74,6 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     Collaborator = collaborator;
   }
 
-  /// <summary>
-  /// Binds a class model. A typed lifeline must name a class in this model.
-  /// </summary>
-  /// <param name="classModel">The class model.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="classModel"/> is null.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when this builder is already complete.</exception>
   public InteractionBuilder BoundTo(ClassModelDefinition classModel)
   {
     ArgumentNullException.ThrowIfNull(classModel);
@@ -64,22 +82,8 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares an untyped lifeline drawn as a participant.
-  /// </summary>
-  /// <param name="name">The lifeline name.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Lifeline(string name) => Lifeline(name, className: null, actor: false);
 
-  /// <summary>
-  /// Declares a lifeline.
-  /// </summary>
-  /// <param name="name">The lifeline name, unique in this interaction.</param>
-  /// <param name="className">The class that types the lifeline, or null when it is untyped.</param>
-  /// <param name="actor">Whether Mermaid draws an actor.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty or not an identifier.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the lifeline is already declared, or this builder is complete.</exception>
   public InteractionBuilder Lifeline(string name, string? className, bool actor = false)
   {
     RequireIdentifier(name, "lifeline");
@@ -98,38 +102,13 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares a lifeline drawn as an actor.
-  /// </summary>
-  /// <param name="name">The lifeline name.</param>
-  /// <param name="className">The class that types the lifeline, or null.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Actor(string name, string? className = null) => Lifeline(name, className, actor: true);
 
-  /// <summary>
-  /// Declares a lifeline drawn as a participant.
-  /// </summary>
-  /// <param name="name">The lifeline name.</param>
-  /// <param name="className">The class that types the lifeline, or null.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Participant(string name, string? className = null) => Lifeline(name, className, actor: false);
 
-  /// <summary>
-  /// Declares a state invariant. Mermaid draws it as a note on the lifeline.
-  /// </summary>
-  /// <param name="name">The invariant name.</param>
-  /// <param name="lifeline">The lifeline the note sits on.</param>
-  /// <param name="constraint">The note text.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Note(string name, string lifeline, string constraint) =>
     AddNote(name, lifeline, constraint, enclosingOperand: null);
 
-  /// <summary>
-  /// Declares a gate. A lost or found message with this message name uses the gate as its missing end.
-  /// </summary>
-  /// <param name="name">The gate name.</param>
-  /// <param name="messageName">The message that passes the gate, or null.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Gate(string name, string? messageName = null)
   {
     RequireIdentifier(name, "gate");
@@ -148,23 +127,9 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Refers to another interaction. The target is this interaction or one declared with <see cref="Also"/>.
-  /// </summary>
-  /// <param name="name">The use name.</param>
-  /// <param name="refersTo">The interaction name.</param>
-  /// <param name="lifelines">The lifelines the use covers.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Use(string name, string refersTo, params string[] lifelines) =>
     AddUse(name, refersTo, lifelines, enclosingOperand: null);
 
-  /// <summary>
-  /// Declares a collaborator interaction that an <see cref="Use"/> may name.
-  /// </summary>
-  /// <param name="name">The collaborator name, unique among this model.</param>
-  /// <param name="configure">Builds the collaborator. Do not call <see cref="Build"/> inside it.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a collaborator calls Also, or the name is already used.</exception>
   public InteractionBuilder Also(string name, Action<InteractionBuilder> configure)
   {
     RequireIdentifier(name, "interaction");
@@ -187,11 +152,6 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Builds the interaction. Throws when <see cref="DefinitionValidator"/> reports an error.
-  /// </summary>
-  /// <returns>The immutable definition.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the interaction breaks a conformance rule.</exception>
   public InteractionDefinition Build()
   {
     RequireOpen();

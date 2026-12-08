@@ -13,6 +13,15 @@
 //   submachine: the signal must lead from the slot before the step to exit X, or to the slot after it.
 //   Without it every case that fits the host is a possible explanation, so the step is ambiguous.
 // Guards are not evaluated, in the host or the submachine.
+//
+// ReachesExit:
+// Whether `signal`, dispatched in `from`, leads to the exit point named `exitPoint`.
+//
+// ReachesConfiguration:
+// Whether `signal`, dispatched in `from`, leads to a leaf of `to`.
+//
+// Enters:
+// Whether entering this machine (its initial transition or an entry point) leads to a leaf of `to`.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -64,11 +73,9 @@ public sealed partial class TraceCoverage
 
   private bool AnySubmachine(HashSet<string> active) => active.Any(name => StateNamed(name) is { IsSubmachineState: true });
 
-  // Whether `signal`, dispatched in `from`, leads to the exit point named `exitPoint`.
   private bool ReachesExit(MachineConfiguration from, ISignal signal, string exitPoint) =>
     Reaches(from, signal, vertex => vertex is Pseudostate { Kind: PseudostateKind.ExitPoint } point && string.Equals(point.Name, exitPoint, StringComparison.Ordinal));
 
-  // Whether `signal`, dispatched in `from`, leads to a leaf of `to`.
   private bool ReachesConfiguration(MachineConfiguration from, ISignal signal, MachineConfiguration to)
   {
     HashSet<string> leaves = LeafNames(to.ActiveStates);
@@ -86,7 +93,6 @@ public sealed partial class TraceCoverage
     }
   }
 
-  // Whether entering this machine (its initial transition or an entry point) leads to a leaf of `to`.
   private bool Enters(MachineConfiguration to)
   {
     HashSet<string> leaves = LeafNames(to.ActiveStates);

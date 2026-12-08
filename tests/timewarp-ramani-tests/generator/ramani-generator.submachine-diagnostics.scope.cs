@@ -1,15 +1,43 @@
 #region Purpose
-// Submachine scope and containment diagnostics (060-009): SM025 out-of-scope features (deferral in a
+// Submachine scope and containment diagnostics: SM025 out-of-scope features (deferral in a
 // submachine, a doActivity beside a submachine state, deep history over a submachine state), shallow
 // history that generates, and SM022 on every machine that contains a submachine with an error.
 // Fixtures and helpers live in ramani-generator.submachine-diagnostics.cs.
+#endregion
+
+#region Design
+// DeferralInASubmachine_Should_ReportSM025:
+// SM025: deferral inside a machine used as a submachine is outside 060-009's scope.
+//
+// DoActivityBesideASubmachine_Should_ReportSM025:
+// SM025: a doActivity in a machine with a submachine state.
+//
+// SubmachineWithAnError_Should_NotGenerateTheContainingMachine:
+// Review round 1, M1: a submachine with an error is not generated, so its containing machine is not
+// emitted either. The containing machine gets SM022 naming the submachine, and the compilation has no
+// follow-on CS0426/CS1061 from generated code that calls the missing submachine protocol.
+//
+// SubmachineWithAnErrorTwoLevelsDown_Should_NotGenerateEitherContainingMachine:
+// Review round 1, M1: the failure climbs every level. Top holds Mid, Mid holds the failing C.
+//
+// RefusalsInAndAroundASubmachine_Should_GenerateAndCompile:
+// Refusals in a machine used as a submachine, and on a submachine state's container, generate
+// and compile. As a submachine a refusal raises no event and answers Refused with its reason; the
+// containing machine reports it (review M3, state-builder.refusals.cs).
+//
+// DeepHistoryOverASubmachineState_Should_ReportSM025:
+// Review round 1, M2 (UML 2.5.1 14.2.3.4.5 deep history, 14.2.3.4.7): deep history that can remember a
+// submachine state would enter the submachine again instead of restoring its configuration. SM025.
+//
+// ShallowHistoryOverASubmachineState_Should_GenerateAndCompile:
+// Shallow history over a submachine state matches the spec (the remembered substate gets default
+// entry, which enters the submachine), so it generates and compiles.
 #endregion
 
 namespace RamaniGeneratorTests;
 
 public partial class SubmachineDiagnostics_Given_
 {
-  // SM025: deferral inside a machine used as a submachine is outside 060-009's scope.
   public static async Task DeferralInASubmachine_Should_ReportSM025()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(ChildWith(".State(CS.Two, t => t", ".State(CS.Two, t => t.Defer<Alt>()"), Parent));
@@ -18,7 +46,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM025: a doActivity in a machine with a submachine state.
   public static async Task DoActivityBesideASubmachine_Should_ReportSM025()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, ParentWith(".State(S.Idle, i => i", ".State(S.Idle, i => i.Do(static (_, _) => System.Threading.Tasks.Task.CompletedTask)")));
@@ -27,9 +54,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Review round 1, M1: a submachine with an error is not generated, so its containing machine is not
-  // emitted either. The containing machine gets SM022 naming the submachine, and the compilation has no
-  // follow-on CS0426/CS1061 from generated code that calls the missing submachine protocol.
   public static async Task SubmachineWithAnError_Should_NotGenerateTheContainingMachine()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(ChildWith(".On<Alt>().ExitVia(\"alt\").Done())", ".On<Alt>().ExitVia(\"alt\").Done()\n          .On<Go>().GoTo(CS.End).Done())"), Parent));
@@ -43,7 +67,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Review round 1, M1: the failure climbs every level. Top holds Mid, Mid holds the failing C.
   public static async Task SubmachineWithAnErrorTwoLevelsDown_Should_NotGenerateEitherContainingMachine()
   {
     const string Levels = """
@@ -85,9 +108,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: refusals in a machine used as a submachine, and on a submachine state's container, generate
-  // and compile. As a submachine a refusal raises no event and answers Refused with its reason; the
-  // containing machine reports it (review M3, state-builder.refusals.cs).
   public static async Task RefusalsInAndAroundASubmachine_Should_GenerateAndCompile()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run
@@ -130,8 +150,6 @@ public partial class SubmachineDiagnostics_Given_
     }
     """;
 
-  // Review round 1, M2 (UML 2.5.1 14.2.3.4.5 deep history, 14.2.3.4.7): deep history that can remember a
-  // submachine state would enter the submachine again instead of restoring its configuration. SM025.
   public static async Task DeepHistoryOverASubmachineState_Should_ReportSM025()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, Parent, HistoryHolder));
@@ -145,8 +163,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Shallow history over a submachine state matches the spec (the remembered substate gets default
-  // entry, which enters the submachine), so it generates and compiles.
   public static async Task ShallowHistoryOverASubmachineState_Should_GenerateAndCompile()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, Parent, HistoryHolder.Replace("HistoryKind.Deep", "HistoryKind.Shallow", StringComparison.Ordinal)));

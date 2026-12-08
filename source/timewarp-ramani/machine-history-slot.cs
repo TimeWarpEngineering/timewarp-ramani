@@ -10,23 +10,24 @@
 // outermost first, by enum member name, like MachineConfiguration.ActiveStates:
 //   shallow  exactly one name, the direct substate that was active when the composite was exited;
 //   deep     the path from that direct substate down to the innermost active state.
-// A list rather than a single leaf name keeps one shape for orthogonal regions (060-010), where a
+// A list rather than a single leaf name keeps one shape for orthogonal regions, where a
 // deep history remembers several leaves. Value equality is element by element, as in
 // MachineConfiguration. 060-006.
+//
+// MachineHistorySlot constructor:
+// Initializes a new instance of the MachineHistorySlot class.
+//
+// State:
+// Gets the composite state's enum member name.
+//
+// Configuration:
+// Gets the remembered states below the composite, outermost first.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// The remembered configuration of one composite state's history pseudostate.
-/// </summary>
 public sealed record MachineHistorySlot
 {
-  /// <summary>
-  /// Initializes a new instance of the <see cref="MachineHistorySlot"/> class.
-  /// </summary>
-  /// <param name="state">The composite state's enum member name.</param>
-  /// <param name="configuration">The remembered states below the composite, outermost first.</param>
   public MachineHistorySlot(string state, IReadOnlyList<string> configuration)
   {
     ArgumentException.ThrowIfNullOrEmpty(state);
@@ -41,17 +42,10 @@ public sealed record MachineHistorySlot
     Configuration = copy;
   }
 
-  /// <summary>
-  /// Gets the composite state's enum member name.
-  /// </summary>
   public string State { get; }
 
-  /// <summary>
-  /// Gets the remembered states below the composite, outermost first.
-  /// </summary>
   public IReadOnlyList<string> Configuration { get; }
 
-  /// <inheritdoc/>
   public bool Equals(MachineHistorySlot? other)
   {
     if (other is null)
@@ -67,7 +61,6 @@ public sealed record MachineHistorySlot
     return string.Equals(State, other.State, StringComparison.Ordinal) && MachineConfiguration.SequenceEquals(Configuration, other.Configuration);
   }
 
-  /// <inheritdoc/>
   public override int GetHashCode()
   {
     HashCode hash = default;
@@ -80,6 +73,5 @@ public sealed record MachineHistorySlot
     return hash.ToHashCode();
   }
 
-  /// <inheritdoc/>
   public override string ToString() => State + ": [" + string.Join(", ", Configuration) + "]";
 }

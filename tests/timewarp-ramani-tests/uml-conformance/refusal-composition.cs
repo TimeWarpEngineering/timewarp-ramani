@@ -7,6 +7,32 @@
 // The machines are in refusal-composition-machines.cs. A full deferred queue makes Step ask WouldDefer
 // before it dispatches; WouldDefer must answer as Dispatch does, so a signal Dispatch refuses is
 // Refused, not a DeferredQueueFull throw.
+//
+// Substate_refusal_under_a_container_deferral_Should_BeRefusedWhenTheDeferredQueueIsFull:
+// UML 2.5.1 14.2.3.4.4 (deferrableTrigger) with 14.2.3.9.4 (a substate first): the substate's explicit
+// refusal decides before the container's deferral, so with the deferred queue full the signal is
+// Refused, as Dispatch would answer, and the queue is unchanged (review M2, inner/outer pair).
+//
+// Refused_subtype_of_a_deferred_type_Should_BeRefusedWhenTheDeferredQueueIsFull:
+// UML 2.5.1 14.2.3.9.2 (a subtype matches a supertype's trigger) with 14.2.3.4.4: a state that defers
+// RdBase and refuses RdDerived refuses an RdDerived before it would defer it, also with the deferred
+// queue full (review M2, derived/base pair). An RdBase still finds the queue full.
+//
+// Orthogonal_refusal_beside_a_deferral_Should_BeRefusedWhenTheDeferredQueueIsFull:
+// UML 2.5.1 14.2.3.9.4 (one transition per region) with 14.2.3.4.4: an orthogonal machine that both
+// defers and refuses compiles (review M1) and, with the deferred queue full, a signal one region
+// refuses and no region defers is Refused; one a region defers still finds the queue full.
+//
+// Submachine_refusal_Should_ShadowTheSubmachineStatesTransitionAndBeReportedOnce:
+// UML 2.5.1 14.2.3.4.7 (the submachine sees the signal first) with 14.2.3.9.4: a refusal inside the
+// submachine consumes the signal the way a substate's refusal does, so the submachine state's own
+// transition on that signal does not fire. The containing machine reports Refused with the
+// submachine's reason and raises SignalRefused once (review M3, parent transition).
+//
+// Submachine_refusal_Should_BeRefusedNotIgnoredWhenTheContainingStateHasNoRow:
+// Review M3, parent with no row: a refusal inside the submachine is Refused for the containing
+// machine, not Ignored, and carries the reason. A signal neither machine decides is still Ignored once
+// (UML 2.5.1 14.2.3.9.1).
 #endregion
 
 using RamaniExamples;
@@ -46,9 +72,6 @@ public class RefusalComposition_Given_
     return (machine, recorder);
   }
 
-  // UML 2.5.1 14.2.3.4.4 (deferrableTrigger) with 14.2.3.9.4 (a substate first): the substate's explicit
-  // refusal decides before the container's deferral, so with the deferred queue full the signal is
-  // Refused, as Dispatch would answer, and the queue is unchanged (review M2, inner/outer pair).
   public static async Task Substate_refusal_under_a_container_deferral_Should_BeRefusedWhenTheDeferredQueueIsFull()
   {
     (RefusalDeferMachine machine, Recorder recorder) = FullDeferQueue();
@@ -62,9 +85,6 @@ public class RefusalComposition_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.2 (a subtype matches a supertype's trigger) with 14.2.3.4.4: a state that defers
-  // RdBase and refuses RdDerived refuses an RdDerived before it would defer it, also with the deferred
-  // queue full (review M2, derived/base pair). An RdBase still finds the queue full.
   public static async Task Refused_subtype_of_a_deferred_type_Should_BeRefusedWhenTheDeferredQueueIsFull()
   {
     (RefusalDeferMachine machine, Recorder recorder) = FullDeferQueue();
@@ -78,9 +98,6 @@ public class RefusalComposition_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.4 (one transition per region) with 14.2.3.4.4: an orthogonal machine that both
-  // defers and refuses compiles (review M1) and, with the deferred queue full, a signal one region
-  // refuses and no region defers is Refused; one a region defers still finds the queue full.
   public static async Task Orthogonal_refusal_beside_a_deferral_Should_BeRefusedWhenTheDeferredQueueIsFull()
   {
     RefusalOrthoDeferMachine machine = new();
@@ -115,10 +132,6 @@ public class RefusalComposition_Given_
     return (machine, log, recorder);
   }
 
-  // UML 2.5.1 14.2.3.4.7 (the submachine sees the signal first) with 14.2.3.9.4: a refusal inside the
-  // submachine consumes the signal the way a substate's refusal does, so the submachine state's own
-  // transition on that signal does not fire. The containing machine reports Refused with the
-  // submachine's reason and raises SignalRefused once (review M3, parent transition).
   public static async Task Submachine_refusal_Should_ShadowTheSubmachineStatesTransitionAndBeReportedOnce()
   {
     (RsHostMachine machine, RefusalLog log, Recorder recorder) = Hosting();
@@ -133,9 +146,6 @@ public class RefusalComposition_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008 review M3, parent with no row: a refusal inside the submachine is Refused for the containing
-  // machine, not Ignored, and carries the reason. A signal neither machine decides is still Ignored once
-  // (UML 2.5.1 14.2.3.9.1).
   public static async Task Submachine_refusal_Should_BeRefusedNotIgnoredWhenTheContainingStateHasNoRow()
   {
     (RsHostMachine machine, _, Recorder recorder) = Hosting();

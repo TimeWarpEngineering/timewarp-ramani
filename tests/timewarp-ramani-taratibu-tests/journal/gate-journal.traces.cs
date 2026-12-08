@@ -10,6 +10,13 @@
 // accepted request silently is the failure the deferral exists to prevent. A handled violation is a
 // `violations` entry on its step's row. Rows without either serialize exactly as before (null members
 // are omitted), so earlier result hashes are unchanged.
+//
+// ReadSignal:
+// The host's reader: type name to its source-generated contract, no reflection.
+//
+// HandledViolation_Should_BeJournaledWithItsStep:
+// The worktree drifted while parked: the next step finds the violation before it dispatches
+// GateMerge, which then meets Refused and is discarded.
 #endregion
 
 using RamaniJournalExamples;
@@ -28,7 +35,6 @@ public class GateJournal_Given_
     SignalReader = ReadSignal,
   };
 
-  // The host's reader: type name to its source-generated contract, no reflection.
   private static ISignal? ReadSignal(SignalRecord record) => record.TypeName switch
   {
     "RamaniJournalExamples.GateMerge" when record.Payload is JsonElement payload => payload.Deserialize(JournalGateJsonContext.Default.GateMerge),
@@ -118,8 +124,6 @@ public class GateJournal_Given_
     await journaled.StartAsync(context);
     await journaled.SendAsync(new GateReached());
 
-    // The worktree drifted while parked: the next step finds the violation before it dispatches
-    // GateMerge, which then meets Refused and is discarded.
     context.WorktreeExists = false;
     await journaled.SendAsync(new GateMerge(7));
 

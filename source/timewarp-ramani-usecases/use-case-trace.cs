@@ -12,23 +12,18 @@
 // condition fires only when its extension use case is in conditionsHold.
 // Build refuses include and extend cycles (UC002), so the walk ends. The visiting set is a guard
 // for a definition that skipped Build.
+//
+// Available:
+// Lists the use cases an actor may start, including those of its general actors.
+//
+// Play:
+// Plays one run of a use case and lists every use case it reaches, in run order.
 #endregion
 
 namespace TimeWarp.Ramani.UseCases;
 
-/// <summary>
-/// Plays a <see cref="UseCaseModelDefinition"/> for trace tests.
-/// </summary>
 public static class UseCaseTrace
 {
-  /// <summary>
-  /// Lists the use cases an actor may start, including those of its general actors.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <param name="actor">The actor name.</param>
-  /// <returns>The use case names, in association order, without repeats.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="actor"/> is not a declared actor.</exception>
   public static IReadOnlyList<string> Available(UseCaseModelDefinition definition, string actor)
   {
     ArgumentNullException.ThrowIfNull(definition);
@@ -64,15 +59,6 @@ public static class UseCaseTrace
     return useCases;
   }
 
-  /// <summary>
-  /// Plays one run of a use case and lists every use case it reaches, in run order.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <param name="useCase">The use case to start.</param>
-  /// <param name="conditionsHold">The extension use cases whose extend condition holds in this run, or null for none.</param>
-  /// <returns>The use case names, starting with <paramref name="useCase"/>.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="useCase"/> is not a declared use case.</exception>
   public static IReadOnlyList<string> Play
   (
     UseCaseModelDefinition definition,

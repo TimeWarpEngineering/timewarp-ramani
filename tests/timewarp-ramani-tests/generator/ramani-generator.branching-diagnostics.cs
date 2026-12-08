@@ -7,6 +7,47 @@
 // Same shape as ramani-generator.diagnostics.cs: each input is a minimal machine with one defect in
 // `public sealed partial class M`. Errors suppress emission; the clean machine must emit code that
 // compiles with the author's code.
+//
+// UnguardedBesideGuarded_Should_ReportSM003AndNotEmit:
+// SM003, 14.2.3.9.3/14.2.3.9.4: an unguarded transition is always enabled, so beside a guarded
+// sibling on the same trigger they provably overlap.
+//
+// ConstantTrueGuardBesideAnother_Should_ReportSM003:
+// A literal `true` guard is as good as no guard: SM003 too.
+//
+// TwoDifferentGuards_Should_NotReportSM003:
+// Two guarded siblings the generator cannot compare are not SM003; the run-time check covers them.
+//
+// SameGuardTwice_Should_ReportSM002:
+// SM002 keys on (source, trigger, guard): the same guard twice, or two Else rows, are duplicates.
+//
+// GuardOrTriggerOnTheInitialTransition_Should_ReportSM005:
+// SM005, 14.5.6.7 outgoing_from_initial: a guard or trigger on the initial transition. The chain
+// does not compile (the builder has no such method); SM005 says why, and nothing else is reported.
+//
+// ChoiceOrJunctionWithoutElse_Should_ReportSM006AndNotEmit:
+// SM006, 14.2.3.7: a choice or junction with no Else whose guards are not provably exhaustive.
+//
+// ChoiceWithASoleConstantTrueBranch_Should_NotReportSM006:
+// A literal `true` branch that is the only non-else branch is provably exhaustive: no SM006, and
+// the emitted choice compiles.
+//
+// ConstantTrueBranchBesideAnother_Should_ReportSM003AndNotEmit:
+// SM003, 14.2.3.9.3/14.2.3.9.4 applied to branches (review 060-004 M1): a literal-`true` branch is
+// always enabled, so beside another non-else branch the two provably overlap and Select would
+// throw whenever the other guard holds. Two literal-`true` branches always throw. Not SM006 too.
+//
+// ImpureOrUnreadableGuards_Should_ReportSM013AndNotEmit:
+// SM013: a guard that captures, reads an instance member, is an instance method or a delegate
+// field, or is async.
+//
+// BuildRulesForBranching_Should_ReportSM023:
+// SM023: the Build() rules this child adds, mirrored at compile time.
+// A wrong target also leaves the real pseudostate without an incoming transition, so a chain
+// may report a second SM023; every diagnostic is SM023 and one names the broken rule.
+//
+// StateReachedOnlyThroughAPseudostate_Should_NotReportSM001:
+// SM001 reachability follows choice and junction branches: C is reached only through them.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -88,8 +129,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM003, 14.2.3.9.3/14.2.3.9.4: an unguarded transition is always enabled, so beside a guarded
-  // sibling on the same trigger they provably overlap.
   public static async Task UnguardedBesideGuarded_Should_ReportSM003AndNotEmit()
   {
     string chain = Clean.Replace(".On<Go>().Else().Internal().Done()", ".On<Go>().Internal().Done()", StringComparison.Ordinal);
@@ -105,7 +144,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A literal `true` guard is as good as no guard: SM003 too.
   public static async Task ConstantTrueGuardBesideAnother_Should_ReportSM003()
   {
     string chain = Clean.Replace(".On<Go>().Else().Internal().Done()", ".On<Go>().When(static (_, _) => true).Internal().Done()", StringComparison.Ordinal);
@@ -116,7 +154,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Two guarded siblings the generator cannot compare are not SM003; the run-time check covers them.
   public static async Task TwoDifferentGuards_Should_NotReportSM003()
   {
     string chain = Clean.Replace(".On<Go>().Else().Internal().Done()", ".On<Go>().When(static (ctx, _) => ctx.Flag).Internal().Done()", StringComparison.Ordinal);
@@ -129,7 +166,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM002 keys on (source, trigger, guard): the same guard twice, or two Else rows, are duplicates.
   public static async Task SameGuardTwice_Should_ReportSM002()
   {
     string sameGuard = Clean.Replace(".On<Go>().Else().Internal().Done()", ".On<Go>().When(static (_, go) => go.Ok).Internal().Done()", StringComparison.Ordinal);
@@ -143,8 +179,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM005, 14.5.6.7 outgoing_from_initial: a guard or trigger on the initial transition. The chain
-  // does not compile (the builder has no such method); SM005 says why, and nothing else is reported.
   public static async Task GuardOrTriggerOnTheInitialTransition_Should_ReportSM005()
   {
     string guarded = Clean.Replace(".Initial(S.A)", ".Initial(S.A).When(static (_, _) => true)", StringComparison.Ordinal);
@@ -163,7 +197,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM006, 14.2.3.7: a choice or junction with no Else whose guards are not provably exhaustive.
   public static async Task ChoiceOrJunctionWithoutElse_Should_ReportSM006AndNotEmit()
   {
     string choice = Clean.Replace(".Else(S.B)", string.Empty, StringComparison.Ordinal);
@@ -183,8 +216,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A literal `true` branch that is the only non-else branch is provably exhaustive: no SM006, and
-  // the emitted choice compiles.
   public static async Task ChoiceWithASoleConstantTrueBranch_Should_NotReportSM006()
   {
     string chain = Clean
@@ -199,9 +230,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM003, 14.2.3.9.3/14.2.3.9.4 applied to branches (review 060-004 M1): a literal-`true` branch is
-  // always enabled, so beside another non-else branch the two provably overlap and Select would
-  // throw whenever the other guard holds. Two literal-`true` branches always throw. Not SM006 too.
   public static async Task ConstantTrueBranchBesideAnother_Should_ReportSM003AndNotEmit()
   {
     string choice = Clean.Replace(".Else(S.B)", ".When(static (_, _) => true, S.B)", StringComparison.Ordinal);
@@ -226,8 +254,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM013: a guard that captures, reads an instance member, is an instance method or a delegate
-  // field, or is async.
   public static async Task ImpureOrUnreadableGuards_Should_ReportSM013AndNotEmit()
   {
     const string Fields = """
@@ -285,7 +311,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM023: the Build() rules this child adds, mirrored at compile time.
   public static async Task BuildRulesForBranching_Should_ReportSM023()
   {
     string[] chains =
@@ -311,8 +336,6 @@ public class BranchingDiagnostics_Given_
 
     for (int i = 0; i < chains.Length; i++)
     {
-      // A wrong target also leaves the real pseudostate without an incoming transition, so a chain
-      // may report a second SM023; every diagnostic is SM023 and one names the broken rule.
       RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chains[i]));
       run.GeneratorDiagnosticIds.ShouldAllBe(static id => id == "SM023", $"chain {i}");
       run.GeneratorDiagnostics.Select(Message).ShouldContain(message => message.Contains(expected[i], StringComparison.Ordinal), $"chain {i}");
@@ -322,7 +345,6 @@ public class BranchingDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM001 reachability follows choice and junction branches: C is reached only through them.
   public static async Task StateReachedOnlyThroughAPseudostate_Should_NotReportSM001()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));

@@ -39,11 +39,26 @@
 // exhaustive machine. Rejected: a refusal that throws (UML has no such outcome, and OnUnhandled already
 // lets a host throw).
 //
-// In a machine used as a submachine (060-009) a refusal consumes the signal like a substate's refusal
+// In a machine used as a submachine a refusal consumes the signal like a substate's refusal
 // does: the containing machine reports Refused with the submachine's reason, and the submachine
 // state's own rows do not run (task 008 review M3). An ignored signal still falls through to them.
 // The events are raised only by a machine that is not running as a submachine, so a refusal is
 // raised once, by the outermost machine.
+//
+// Refuse:
+// Refuses TSignal in this state with reason: a signal of that type (or a subtype) that enables no
+// transition of this state is refused, not ignored. The step reports MachineStepOutcome.Refused
+// with the reason, and the generated machine raises `SignalRefused`.
+// Refuses TSignal in this state with a reason the factory builds from the context. A signal of
+// that type (or a subtype) that enables no transition of this state is refused, not ignored. The
+// step reports MachineStepOutcome.Refused with the factory's text, and the generated machine
+// raises `SignalRefused`. The factory is a static method or a lambda that captures nothing.
+//
+// RefuseOthers:
+// Refuses every signal that nothing else in the active configuration decides: no transition, no
+// explicit refusal and no deferral of this state or of any state that contains it. The reason
+// factory builds the reason. This is a `default:` arm: it satisfies `.Exhaustive()` for this state
+// but hides a forgotten pair behind a generic reason.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -54,15 +69,6 @@ public sealed partial class StateBuilder<TState, TContext>
   private readonly List<StateRefusal> RefusalDeclarations = [];
   private Func<TContext, ISignal, string>? RefuseOthersReason;
 
-  /// <summary>
-  /// Refuses <typeparamref name="TSignal"/> in this state with <paramref name="reason"/>: a signal of that
-  /// type (or a subtype) that enables no transition of this state is refused, not ignored. The step reports
-  /// <see cref="MachineStepOutcome.Refused"/> with the reason, and the generated machine raises <c>SignalRefused</c>.
-  /// </summary>
-  /// <typeparam name="TSignal">The signal type to refuse.</typeparam>
-  /// <param name="reason">The reason. The generator reads it as a compile-time constant.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the type is already refused or deferred here.</exception>
   public StateBuilder<TState, TContext> Refuse<TSignal>(string reason)
     where TSignal : ISignal
   {
@@ -72,16 +78,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Refuses <typeparamref name="TSignal"/> in this state with a reason the factory builds from the context.
-  /// A signal of that type (or a subtype) that enables no transition of this state is refused, not ignored.
-  /// The step reports <see cref="MachineStepOutcome.Refused"/> with the factory's text, and the generated
-  /// machine raises <c>SignalRefused</c>. The factory is a static method or a lambda that captures nothing.
-  /// </summary>
-  /// <typeparam name="TSignal">The signal type to refuse.</typeparam>
-  /// <param name="reason">Builds the refusal reason from the context.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the type is already refused or deferred here.</exception>
   public StateBuilder<TState, TContext> Refuse<TSignal>(Func<TContext, string> reason)
     where TSignal : ISignal
   {
@@ -111,15 +107,6 @@ public sealed partial class StateBuilder<TState, TContext>
     }
   }
 
-  /// <summary>
-  /// Refuses every signal that nothing else in the active configuration decides: no transition, no
-  /// explicit refusal and no deferral of this state or of any state that contains it. The reason factory
-  /// builds the reason. This is a <c>default:</c> arm: it satisfies <c>.Exhaustive()</c> for this state
-  /// but hides a forgotten pair behind a generic reason.
-  /// </summary>
-  /// <param name="reason">Builds the refusal reason from the context and the refused signal.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the state already refuses others.</exception>
   public StateBuilder<TState, TContext> RefuseOthers(Func<TContext, ISignal, string> reason)
   {
     ArgumentNullException.ThrowIfNull(reason);

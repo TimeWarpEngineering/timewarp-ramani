@@ -1,9 +1,9 @@
 #region Purpose
-// Reads doActivities (060-008): Do, Do<TResult>, the OnFault rows, and the end-of-chain fault
+// Reads doActivities: Do, Do<TResult>, the OnFault rows, and the end-of-chain fault
 // checks.
 #endregion
 #region Design
-// Phase 4 (060-008): `.Do(activity)` and `.Do<TResult>(activity, result)` (a second one in a state is
+// Phase 4: `.Do(activity)` and `.Do<TResult>(activity, result)` (a second one in a state is
 // SM023). The activity is read like a behavior, except that a lambda may be async (the only async
 // behavior, StateBuilder Design); an async entry, exit, effect, guard or invariant stays an error.
 // TResult comes from the bound method's type argument. `.OnFault<TException>()` and `.OnFault()` are
@@ -12,14 +12,26 @@
 // `.On<DoActivityCompleted>()`, which would take the pump's own records as ordinary signals. SM024 (a
 // fault row on a state where neither it nor a state inside it has a doActivity) is reported at the
 // end of the chain, when every state is known.
+//
+// DispatchOnFault:
+// `.OnFault<TException>()` / `.OnFault()` is a transition on DoActivityFaulted, raised by the
+// pump, with the exception type as a filter in front of the guard.
+//
+// DispatchDo:
+// `.Do(activity)` or `.Do<TResult>(activity, result)`. A second one in a state is SM023.
+//
+// ReportUnraisedFaults:
+// SM024: a fault row on a state where no doActivity can fault: neither the state nor any
+// state inside it has `.Do(...)`.
+//
+// FaultDepthOf:
+// Inheritance distance from System.Exception: the deeper of two matching fault types is more specific.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // 060-008: `.OnFault<TException>()` / `.OnFault()` is a transition on DoActivityFaulted, raised by the
-  // pump, with the exception type as a filter in front of the guard.
   private void DispatchOnFault(IMethodSymbol method, LocationInfo location)
   {
     ReportOpenTransition();
@@ -49,7 +61,6 @@ internal sealed partial class MachineInterpreter
     };
   }
 
-  // 060-008: `.Do(activity)` or `.Do<TResult>(activity, result)`. A second one in a state is SM023.
   private void DispatchDo(InvocationExpressionSyntax call, IMethodSymbol method, LocationInfo location)
   {
     PendingState state = CurrentState ?? PendingState.Unreadable(location);
@@ -89,8 +100,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // SM024 (060-008): a fault row on a state where no doActivity can fault: neither the state nor any
-  // state inside it has `.Do(...)`.
   private void ReportUnraisedFaults(Dictionary<string, StateModel> byName, List<TransitionModel> transitions)
   {
     HashSet<string> reported = new(StringComparer.Ordinal);
@@ -107,7 +116,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // Inheritance distance from System.Exception: the deeper of two matching fault types is more specific.
   private static int FaultDepthOf(ITypeSymbol type)
   {
     int depth = 0;

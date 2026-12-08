@@ -14,21 +14,15 @@
 // cycle that contains one cannot be kept. A cycle whose every edge is a marked Depends is kept.
 // A self-relationship is PK004 and is left out of this graph.
 // Rules after PK001 skip ends that do not resolve, so one bad name is reported once.
+//
+// Validate:
+// Checks definition. Errors reject the model.
 #endregion
 
 namespace TimeWarp.Ramani.Packages;
 
-/// <summary>
-/// Checks a <see cref="PackageModelDefinition"/> against the package rules.
-/// </summary>
 public static class DefinitionValidator
 {
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Errors reject the model.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <returns>The findings, in rule order.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static IReadOnlyList<ConformanceDiagnostic> Validate(PackageModelDefinition definition)
   {
     ArgumentNullException.ThrowIfNull(definition);

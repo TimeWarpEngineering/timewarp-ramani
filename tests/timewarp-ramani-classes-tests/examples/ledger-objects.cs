@@ -10,33 +10,27 @@
 // reads. ClosedPeriod is the balanced entry in a closed period, so Post() fails PeriodOpen.
 // Each link is written once, on the End1 side as the class model declares it. The opposite end
 // (JournalLine.Entry, Account.Chart, Account.Postings) is implied.
+//
+// Balanced:
+// A balanced opening entry. Conforms to the ledger model.
+//
+// Unbalanced:
+// An unbalanced opening entry. Its only finding is the `DebitsEqualCredits` violation.
+//
+// ClosedPeriod:
+// A balanced opening entry in a closed period. Conforms to the ledger model, and cannot be posted.
 #endregion
 
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Examples;
 
-/// <summary>
-/// Sample journal entries written as object models of <see cref="LedgerModel"/>.
-/// </summary>
 public static class LedgerObjects
 {
-  /// <summary>
-  /// A balanced opening entry. Conforms to the ledger model.
-  /// </summary>
-  /// <returns>The built object model.</returns>
   public static ObjectModelDefinition Balanced() => OpeningEntry("je-1", creditUsd: 50m);
 
-  /// <summary>
-  /// An unbalanced opening entry. Its only finding is the <c>DebitsEqualCredits</c> violation.
-  /// </summary>
-  /// <returns>The built object model.</returns>
   public static ObjectModelDefinition Unbalanced() => OpeningEntry("je-2", creditUsd: 40m);
 
-  /// <summary>
-  /// A balanced opening entry in a closed period. Conforms to the ledger model, and cannot be posted.
-  /// </summary>
-  /// <returns>The built object model.</returns>
   public static ObjectModelDefinition ClosedPeriod() => OpeningEntry("je-3", creditUsd: 50m, periodOpen: false);
 
   private static ObjectModelDefinition OpeningEntry(string entry, decimal creditUsd, bool periodOpen = true) =>

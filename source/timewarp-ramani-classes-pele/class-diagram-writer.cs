@@ -21,6 +21,14 @@
 //   multiplicity that navigate to it: End2's role sits at End1's type and End1's role at End2's type. A
 //   composition or aggregation puts the filled or hollow diamond at End1, the whole. A generalization is a
 //   relation from the specific class with the hollow triangle at the general class.
+//
+// Signature:
+// The operations compartment line: `Post(period: AccountingPeriod [1]): JournalEntry [1] {pre,
+// post}`. The braces are the constrained-operation marker. They list the kinds of condition and
+// whether the generated method guards them.
+//
+// Line:
+// A compartment line drawn exactly as text reads.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
@@ -157,11 +165,6 @@ internal sealed class ClassDiagramWriter
     return db;
   }
 
-  /// <summary>
-  /// The operations compartment line: <c>Post(period : AccountingPeriod [1]) : JournalEntry [1] {pre, post}</c>.
-  /// The braces are the constrained-operation marker. They list the kinds of condition and whether the
-  /// generated method guards them.
-  /// </summary>
   internal static string Signature(ModelOperation operation)
   {
     StringBuilder text = new();
@@ -204,6 +207,5 @@ internal sealed class ClassDiagramWriter
     return db.Classes[name];
   }
 
-  /// <summary>A compartment line drawn exactly as <paramref name="text"/> reads.</summary>
   private static ClassMember Line(string text) => new("", "attribute") { Id = text };
 }

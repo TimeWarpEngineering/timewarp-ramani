@@ -2,25 +2,34 @@
 // How a message is sent: call, signal, reply, create, or delete.
 #endregion
 
+#region Design
+// SynchronousCall:
+// A synchronous call. The sender waits for a reply.
+//
+// AsynchronousSignal:
+// An asynchronous signal. The sender does not wait.
+//
+// Reply:
+// A reply to an earlier synchronous call.
+//
+// Create:
+// A message that creates the receiver's lifeline.
+//
+// Delete:
+// A message that destroys the receiver's lifeline.
+#endregion
+
 namespace TimeWarp.Ramani.Interactions.Uml;
 
-/// <summary>
-/// The sort of a <see cref="Message"/> (UML 2.5.1 MessageSort).
-/// </summary>
 public enum MessageSort
 {
-  /// <summary>A synchronous call. The sender waits for a reply.</summary>
   SynchronousCall,
 
-  /// <summary>An asynchronous signal. The sender does not wait.</summary>
   AsynchronousSignal,
 
-  /// <summary>A reply to an earlier synchronous call.</summary>
   Reply,
 
-  /// <summary>A message that creates the receiver's lifeline.</summary>
   Create,
 
-  /// <summary>A message that destroys the receiver's lifeline.</summary>
   Delete,
 }

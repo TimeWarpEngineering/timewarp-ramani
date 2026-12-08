@@ -2,6 +2,11 @@
 // Failing input for acyclic generalization (CM003).
 #endregion
 
+#region Design
+// TwoGenerals:
+// One chain per type, so the generator does not report CM011 for the second fixture.
+#endregion
+
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Tests;
@@ -37,7 +42,6 @@ public class Generalization_Given_
     await Task.CompletedTask;
   }
 
-  // One chain per type, so the generator does not report CM011 for the second fixture.
   private static class TwoGenerals
   {
     public static ClassModelDefinition Define() =>

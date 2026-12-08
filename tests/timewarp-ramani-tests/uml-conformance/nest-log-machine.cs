@@ -16,6 +16,8 @@
 // Outer handles NestLeave and NestPing itself while A1 also handles NestPing (priority test);
 // NestReset is an external transition from Outer into its own substate A2, NestJump the local one;
 // NestTick is internal to Outer; NestSelf is Outer's external self-transition.
+//
+// Deep has no default history transition on purpose (history.cs).
 #endregion
 
 namespace RamaniExamples;
@@ -69,7 +71,7 @@ public sealed class NestLog
 
 public sealed partial class NestLogMachine
 {
-#pragma warning disable SM008 // Deep has no default history transition on purpose (history.cs).
+#pragma warning disable SM008
   public static StateMachineDefinition Definition() =>
     Machine.Named<Nest, NestLog>("nest-log")
       .Initial(Nest.Outer)

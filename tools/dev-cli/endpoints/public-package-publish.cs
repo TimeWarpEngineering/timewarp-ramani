@@ -16,6 +16,22 @@
 // cannot ride the public key.
 // The nuget.org push runs first. A version on either declared feed counts as published,
 // so a GitHub-first push that then failed would look fully published and would not resume.
+//
+// AssertGitHubPackagesArgument:
+// Refuses a nuget.org URL on the GitHub Packages push. Public packages use AssertNuGetOrgPush
+// instead.
+//
+// AssertNuGetOrgPush:
+// Refuses a nuget.org push of any package outside NuGetOrgPackageIds and any source other than
+// NuGetOrgSource.
+//
+// AssertPublicNupkg:
+// Checks a packed public nupkg: generator under analyzers/dotnet/cs when the package ships one,
+// readme, Unlicense, repository URL, release-notes link, and package dependencies limited to
+// TimeWarp.Builder.
+//
+// AnalyzerEntryName:
+// The generator DLL packed for packageId, or null when that package has no generator.
 #endregion
 
 namespace DevCli.Commands;
@@ -67,10 +83,6 @@ internal static class PublicPackagePublish
     return selected;
   }
 
-  /// <summary>
-  /// Refuses a nuget.org URL on the GitHub Packages push. Public packages use
-  /// <see cref="AssertNuGetOrgPush"/> instead.
-  /// </summary>
   internal static void AssertGitHubPackagesArgument(string sourceOrArg)
   {
     ArgumentNullException.ThrowIfNull(sourceOrArg);
@@ -83,10 +95,6 @@ internal static class PublicPackagePublish
     }
   }
 
-  /// <summary>
-  /// Refuses a nuget.org push of any package outside <see cref="NuGetOrgPackageIds"/>
-  /// and any source other than <see cref="NuGetOrgSource"/>.
-  /// </summary>
   internal static void AssertNuGetOrgPush(string packageId, string source)
   {
     ArgumentNullException.ThrowIfNull(packageId);
@@ -106,10 +114,6 @@ internal static class PublicPackagePublish
     }
   }
 
-  /// <summary>
-  /// Checks a packed public nupkg: generator under analyzers/dotnet/cs when the package ships one,
-  /// readme, Unlicense, repository URL, release-notes link, and package dependencies limited to TimeWarp.Builder.
-  /// </summary>
   internal static void AssertPublicNupkg(string nupkgPath, string packageId)
   {
     ArgumentException.ThrowIfNullOrEmpty(nupkgPath);
@@ -191,9 +195,6 @@ internal static class PublicPackagePublish
     }
   }
 
-  /// <summary>
-  /// The generator DLL packed for <paramref name="packageId"/>, or null when that package has no generator.
-  /// </summary>
   private static string? AnalyzerEntryName(string packageId) => packageId switch
   {
     "TimeWarp.Ramani" => "analyzers/dotnet/cs/TimeWarp.Ramani.Generators.dll",

@@ -18,22 +18,19 @@
 // CompletionStepLimit bounds the completion transitions one dispatched signal may fire. A cycle of
 // completion transitions with no external event (A completes to B, B completes to A) never reaches
 // a stable configuration (14.2.3.9.1); the step throws instead of hanging the host.
+//
+// DeferredQueueCapacity:
+// The most signals a machine holds deferred at once. Deferring one more throws.
+//
+// CompletionStepLimit:
+// The most completion transitions one dispatched signal may fire before the step throws.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Limits shared by every generated machine.
-/// </summary>
 public static class MachineLimits
 {
-  /// <summary>
-  /// The most signals a machine holds deferred at once. Deferring one more throws.
-  /// </summary>
   public const int DeferredQueueCapacity = 64;
 
-  /// <summary>
-  /// The most completion transitions one dispatched signal may fire before the step throws.
-  /// </summary>
   public const int CompletionStepLimit = 1000;
 }

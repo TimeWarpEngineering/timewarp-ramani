@@ -3,6 +3,15 @@
 // of the chain.
 #endregion
 
+#region Design
+// DispatchPseudostateDone:
+// Already reported (SM012/SM013); transitions into it are not reported again.
+//
+// CheckPseudostates:
+// 14.5.6.7 choice_vertex / junction_vertex: at least one incoming and one outgoing Transition.
+// 7.8.10: a pseudostate name is distinct from every state name. 14.5.11.8: branch targets exist.
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
@@ -123,7 +132,6 @@ internal sealed partial class MachineInterpreter
 
     if (!pseudostate.IsReadable)
     {
-      // Already reported (SM012/SM013); transitions into it are not reported again.
       UnreadablePseudostates.Add(pseudostate.Name);
       return;
     }
@@ -163,8 +171,6 @@ internal sealed partial class MachineInterpreter
     );
   }
 
-  // 14.5.6.7 choice_vertex / junction_vertex: at least one incoming and one outgoing Transition.
-  // 7.8.10: a pseudostate name is distinct from every state name. 14.5.11.8: branch targets exist.
   private void CheckPseudostates(HashSet<string> declaredStates, HashSet<string> entered)
   {
     foreach (PseudostateModel pseudostate in Pseudostates)

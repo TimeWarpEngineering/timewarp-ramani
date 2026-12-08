@@ -4,7 +4,7 @@
 // non-submachine verbs apart.
 #endregion
 #region Design
-// Phase 5 (060-009): submachine states with entry and exit points. Decisions with their sub-clauses;
+// Phase 5: submachine states with entry and exit points. Decisions with their sub-clauses;
 // the task's Results repeat them.
 //
 // Instances (decision; parent Decision map "shared definition or class per use"). A submachine is its
@@ -55,7 +55,7 @@
 // final state of its top region, like a composite whose regions are final; its `.OnCompletion()` rows
 // then fire. It does not complete on entry (it is not a simple state, 14.2.3.4.1).
 //
-// Configuration and journal (14.2.3.1, 060-005). The containing machine's Configuration carries one
+// Configuration and journal (14.2.3.1). The containing machine's Configuration carries one
 // MachineSubmachineSlot per active submachine state with the submachine's configuration, and
 // Restore(snapshot) rebuilds the submachine from it without running a behavior. The containing machine's
 // definition hash covers the submachine's. Restore(state, context) refuses a submachine state.
@@ -74,6 +74,28 @@
 // history slot stores the containing machine's leaf only, so restoring it would enter the submachine
 // again instead of restoring its configuration (14.2.3.4.5, 14.2.3.4.7); shallow history is allowed.
 // A region on a submachine state is UML-ill-formed (14.5.9.8 submachine_or_regions).
+//
+// Submachine:
+// Declares a submachine state inside this state's region (UML 2.5.1 14.2.3.4.7). Its
+// behavior is TMachine, a generated Ramani machine that shares this machine's context type.
+// configure declares its entry and exit behaviors, its own transitions, and its connection point
+// references (ViaEntry(string), ViaExit).
+//
+// ViaEntry:
+// Enters the submachine through its entry point entryPoint when no guarded entry reference is
+// enabled (UML 2.5.1 14.2.3.5 ConnectionPointReference). Without any entry reference the
+// submachine is entered by its default entry (its initial pseudostate).
+// Enters the submachine through its entry point entryPoint when when holds as the submachine state
+// is entered. The guards of a state's entry references must be mutually exclusive; an unguarded
+// entry reference is the fallback (060-009, StateBuilder Design).
+//
+// ViaExit:
+// Binds the transition taken when the submachine leaves through its exit point exitPoint (UML
+// 2.5.1 14.2.3.5, 14.2.3.7 exitPoint). Declare one binding per target, with mutually exclusive
+// guards and an `.Else()` for the fallback.
+//
+// ThrowIfSubmachineScope:
+// Scope: a submachine state's own deferral, invariants and doActivity are not supported yet.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -81,17 +103,6 @@ namespace TimeWarp.Ramani;
 public sealed partial class StateBuilder<TState, TContext>
   where TState : struct, Enum
 {
-  /// <summary>
-  /// Declares a submachine state inside this state's region (UML 2.5.1 14.2.3.4.7, 060-009). Its
-  /// behavior is <typeparamref name="TMachine"/>, a generated Ramani machine that shares this machine's
-  /// context type. <paramref name="configure"/> declares its entry and exit behaviors, its own
-  /// transitions, and its connection point references (<see cref="ViaEntry(string)"/>, <see cref="ViaExit"/>).
-  /// </summary>
-  /// <typeparam name="TMachine">The generated machine class used as the submachine.</typeparam>
-  /// <param name="id">The submachine state id, unique in the machine.</param>
-  /// <param name="configure">Configures the submachine state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the id is already a substate here, or a transition in the lambda is not completed.</exception>
   public StateBuilder<TState, TContext> Submachine<TMachine>(TState id, Action<StateBuilder<TState, TContext>> configure)
     where TMachine : class
   {
@@ -103,29 +114,12 @@ public sealed partial class StateBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Enters the submachine through its entry point <paramref name="entryPoint"/> when no guarded entry
-  /// reference is enabled (UML 2.5.1 14.2.3.5 ConnectionPointReference). Without any entry reference the
-  /// submachine is entered by its default entry (its initial pseudostate).
-  /// </summary>
-  /// <param name="entryPoint">The name of an entry point declared by the submachine.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the state is not a submachine state, the entry point is referenced twice, or a second unguarded entry reference is declared.</exception>
   public StateBuilder<TState, TContext> ViaEntry(string entryPoint)
   {
     AddEntryReference(entryPoint, guard: null);
     return this;
   }
 
-  /// <summary>
-  /// Enters the submachine through its entry point <paramref name="entryPoint"/> when <paramref name="when"/>
-  /// holds as the submachine state is entered. The guards of a state's entry references must be mutually
-  /// exclusive; an unguarded entry reference is the fallback (060-009, StateBuilder Design).
-  /// </summary>
-  /// <param name="entryPoint">The name of an entry point declared by the submachine.</param>
-  /// <param name="when">The guard. It reads the context only.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the state is not a submachine state or the entry point is referenced twice.</exception>
   public StateBuilder<TState, TContext> ViaEntry(string entryPoint, Func<TContext, bool> when)
   {
     ArgumentNullException.ThrowIfNull(when);
@@ -133,15 +127,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Binds the transition taken when the submachine leaves through its exit point <paramref name="exitPoint"/>
-  /// (UML 2.5.1 14.2.3.5, 14.2.3.7 exitPoint). Declare one binding per target, with mutually exclusive
-  /// guards and an <c>.Else()</c> for the fallback.
-  /// </summary>
-  /// <param name="exitPoint">The name of an exit point declared by the submachine.</param>
-  /// <param name="bind">Configures the transition: target, guard and effect. It is complete when the lambda returns.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the state is not a submachine state, or the binding has no target.</exception>
   public StateBuilder<TState, TContext> ViaExit(string exitPoint, Action<ExitTransitionBuilder<TState, TContext>> bind)
   {
     ArgumentException.ThrowIfNullOrEmpty(exitPoint);
@@ -205,7 +190,6 @@ public sealed partial class StateBuilder<TState, TContext>
     }
   }
 
-  // 060-009 scope: a submachine state's own deferral, invariants and doActivity are not supported yet.
   private void ThrowIfSubmachineScope(string what)
   {
     if (SubmachineType is not null)

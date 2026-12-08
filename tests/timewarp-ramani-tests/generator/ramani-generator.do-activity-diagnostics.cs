@@ -11,6 +11,33 @@
 // still generated and must compile. Clean has a Do with a result behavior, an async Do on a second
 // state, a fault row on a specific type beside an unguarded OnFault() (legal: not SM003), and
 // completion transitions.
+//
+// MachineWithoutDo_Should_NotEmitThePump:
+// A machine without a doActivity keeps its synchronous surface: no pump, no SendAsync.
+//
+// SecondDo_Should_ReportSM023:
+// Figure 14.1 doActivity 0..1: a second Do is SM023 (Build throws).
+//
+// ElseOnAFaultRow_Should_ReportSM023:
+// Ramani: the fallback of a fault row is a less specific type, so Else on one is SM023 (Build throws).
+//
+// OnDoActivityFaulted_Should_ReportSM023:
+// Ramani: the pump's own records are not signals a transition takes (Build throws).
+//
+// AsyncEntryBehavior_Should_ReportSM012:
+// Decision: only the doActivity may be async (14.2.3.9.1 runs entry inside the step).
+//
+// CapturingDoLambda_Should_ReportSM012:
+// A Do lambda is copied into a static method, so it may not capture (the behavior rule).
+//
+// FaultRowWithoutADoActivity_Should_ReportSM024AndStillCompile:
+// SM024: a fault row where no doActivity can fault. A Warning: the machine is still generated.
+//
+// TwoUnguardedFaultRowsOnOneType_Should_ReportSM002:
+// SM002: two unguarded fault rows of one state on one exception type.
+//
+// DefinitionHash_Should_CoverTheDoActivityAndTheFaultType:
+// The definition hash covers the doActivity and the fault type.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -95,7 +122,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A machine without a doActivity keeps its synchronous surface: no pump, no SendAsync.
   public static async Task MachineWithoutDo_Should_NotEmitThePump()
   {
     string chain = """
@@ -115,7 +141,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Figure 14.1 doActivity 0..1: a second Do is SM023 (Build throws).
   public static async Task SecondDo_Should_ReportSM023()
   {
     string chain = With(".Do(static async (_, ct) => await Task.Delay(10, ct))", ".Do(static async (_, ct) => await Task.Delay(10, ct))\n.Do(static (_, _) => Task.CompletedTask)");
@@ -128,7 +153,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: the fallback of a fault row is a less specific type, so Else on one is SM023 (Build throws).
   public static async Task ElseOnAFaultRow_Should_ReportSM023()
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".OnFault().Else().GoTo(S.Failed).Done()");
@@ -141,7 +165,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: the pump's own records are not signals a transition takes (Build throws).
   public static async Task OnDoActivityFaulted_Should_ReportSM023()
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".On<DoActivityFaulted>().GoTo(S.Failed).Done()");
@@ -154,7 +177,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // 060-008 decision: only the doActivity may be async (14.2.3.9.1 runs entry inside the step).
   public static async Task AsyncEntryBehavior_Should_ReportSM012()
   {
     string chain = With(".On<Go>().GoTo(S.Busy).Done())", ".Entry(static async ctx => await Task.Yield())\n.On<Go>().GoTo(S.Busy).Done())");
@@ -167,7 +189,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A Do lambda is copied into a static method, so it may not capture (the behavior rule).
   public static async Task CapturingDoLambda_Should_ReportSM012()
   {
     string source = Machine(With(".Do(static async (_, ct) => await Task.Delay(10, ct))", ".Do(async (_, ct) => await Task.Delay(Pause, ct))"))
@@ -181,7 +202,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM024: a fault row where no doActivity can fault. A Warning: the machine is still generated.
   public static async Task FaultRowWithoutADoActivity_Should_ReportSM024AndStillCompile()
   {
     string chain = With(".On<Go>().GoTo(S.Busy).Done())", ".OnFault().GoTo(S.Failed).Done()\n.On<Go>().GoTo(S.Busy).Done())");
@@ -196,7 +216,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM002: two unguarded fault rows of one state on one exception type.
   public static async Task TwoUnguardedFaultRowsOnOneType_Should_ReportSM002()
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".OnFault().GoTo(S.Failed).Done()\n.OnFault<Exception>().GoTo(S.Idle).Done()");
@@ -208,7 +227,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // The definition hash covers the doActivity and the fault type.
   public static async Task DefinitionHash_Should_CoverTheDoActivityAndTheFaultType()
   {
     string clean = HashOf(Clean);

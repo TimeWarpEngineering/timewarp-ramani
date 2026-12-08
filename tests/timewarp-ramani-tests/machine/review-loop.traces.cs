@@ -10,10 +10,46 @@
 // table lists declared behaviors, and the "Action" column order is the same.
 //
 // Signal mapping (see the example file's Design): "Launch completes X" is ReviewReturned(X), a
-// "guard N" step is Evaluate (Classify's completion event, 060-007), "FixLaunch Done/Blocked" is
+// "guard N" step is Evaluate (Classify's completion event), "FixLaunch Done/Blocked" is
 // FixReturned, "Land completes" is Landed. "Walk exits 2" and "new walk" are a snapshot of the
 // machine's configuration taken, a new machine restored from it with a context the host rebuilt
 // from its own stores (Round, Offset, Stop marker; the new Budget), and Resume sent.
+//
+// Step:
+// Sends one signal; checks the configuration after it and the actions the step logged.
+//
+// ThroughSecondReviewLaunch:
+// T1 steps 1-5 (shared by T2): round 1 asks for a fix, the fix lands, review-2 starts.
+//
+// ExhaustedAtRoundTwo:
+// T2 steps 1-7: budget 1, review-2 still finds M1, guard 3 parks the loop.
+// The transition from a deep substate out of the composite: exits innermost first up to the
+// root (the LCA), history recorded on leaving Reviewing, then the effect, then the entry.
+//
+// NewWalk:
+// The walk exits; a new walk restores the journaled configuration (history included) under a
+// context rebuilt from the host's stores.
+//
+// Definition_Should_BuildTheExampleHierarchy:
+// The same chain builds at run time into the hierarchy of example.md's Machine table.
+//
+// T2_Budget1_Should_ParkExhaustedThenResumeInClassifyWithoutRelaunchingTheReview:
+// T2: exhaustion, then a new walk with --review-rounds 3. Deep history lands in Classify (not
+// Launch: the review is not relaunched), and guard 2 now holds.
+//
+// T2_UnchangedBudget_Should_ReturnToParkedExhaustedWithoutAnOracle:
+// T2, resume with the budget unchanged: Classify again, guard 3 again, back to ParkedExhausted.
+// No oracle runs and the Stop marker is not rewritten.
+//
+// T3_TerminalPhrase_Should_ParkTerminalThenRelaunchTheReviewPastTheClosedDirectory:
+// T3: round 2 is Blocked on a terminal phrase with no open id: guard 4 parks; Resume relaunches
+// the review (explicit target, not history) in the next free directory, Round unchanged.
+//
+// T4_FixBlocked_Should_ParkThenRelaunchTheFixPass:
+// T4: the fix pass returns Blocked: nothing journaled; Resume re-enters FixPass.FixLaunch.
+//
+// T5_Budget0_Should_ParkTerminalWithoutAStopMarker:
+// T5: budget 0. Guard 2 (1-1 < 0) and guard 3 (Budget > 0) are false: ParkedTerminal, no Stop.
 #endregion
 
 using RamaniExamples;
@@ -35,7 +71,6 @@ public class ReviewLoopTrace_Given_
     return (machine, context);
   }
 
-  // Sends one signal; checks the configuration after it and the actions the step logged.
   private static void Step(ReviewLoopMachine machine, ReviewCtx context, ISignal signal, string[] configuration, string[] actions)
   {
     context.Log.Clear();
@@ -44,7 +79,6 @@ public class ReviewLoopTrace_Given_
     context.Log.ShouldBe(actions);
   }
 
-  // T1 steps 1-5 (shared by T2): round 1 asks for a fix, the fix lands, review-2 starts.
   private static (ReviewLoopMachine Machine, ReviewCtx Context) ThroughSecondReviewLaunch(int budget)
   {
     (ReviewLoopMachine machine, ReviewCtx context) = Started(budget);
@@ -77,14 +111,11 @@ public class ReviewLoopTrace_Given_
     return (machine, context);
   }
 
-  // T2 steps 1-7: budget 1, review-2 still finds M1, guard 3 parks the loop.
   private static (ReviewLoopMachine Machine, ReviewCtx Context) ExhaustedAtRoundTwo()
   {
     (ReviewLoopMachine machine, ReviewCtx context) = ThroughSecondReviewLaunch(budget: 1);
     Step(machine, context, new ReviewReturned(Done: false, "M1 open"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
 
-    // The transition from a deep substate out of the composite: exits innermost first up to the
-    // root (the LCA), history recorded on leaving Reviewing, then the effect, then the entry.
     Step
     (
       machine,
@@ -101,8 +132,6 @@ public class ReviewLoopTrace_Given_
     return (machine, context);
   }
 
-  // The walk exits; a new walk restores the journaled configuration (history included) under a
-  // context rebuilt from the host's stores.
   private static (ReviewLoopMachine Machine, ReviewCtx Context) NewWalk(ReviewLoopMachine previous, ReviewCtx stored, int budget)
   {
     MachineSnapshot snapshot = new(ReviewLoopMachine.DefinitionHash, previous.Configuration);
@@ -126,7 +155,6 @@ public class ReviewLoopTrace_Given_
     return (machine, context);
   }
 
-  // The same chain builds at run time into the hierarchy of example.md's Machine table.
   public static async Task Definition_Should_BuildTheExampleHierarchy()
   {
     StateMachineDefinition definition = ReviewLoopMachine.Definition();
@@ -162,8 +190,6 @@ public class ReviewLoopTrace_Given_
     await Task.CompletedTask;
   }
 
-  // T2: exhaustion, then a new walk with --review-rounds 3. Deep history lands in Classify (not
-  // Launch: the review is not relaunched), and guard 2 now holds.
   public static async Task T2_Budget1_Should_ParkExhaustedThenResumeInClassifyWithoutRelaunchingTheReview()
   {
     (ReviewLoopMachine parked, ReviewCtx stored) = ExhaustedAtRoundTwo();
@@ -187,8 +213,6 @@ public class ReviewLoopTrace_Given_
     await Task.CompletedTask;
   }
 
-  // T2, resume with the budget unchanged: Classify again, guard 3 again, back to ParkedExhausted.
-  // No oracle runs and the Stop marker is not rewritten.
   public static async Task T2_UnchangedBudget_Should_ReturnToParkedExhaustedWithoutAnOracle()
   {
     (ReviewLoopMachine parked, ReviewCtx stored) = ExhaustedAtRoundTwo();
@@ -209,8 +233,6 @@ public class ReviewLoopTrace_Given_
     await Task.CompletedTask;
   }
 
-  // T3: round 2 is Blocked on a terminal phrase with no open id: guard 4 parks; Resume relaunches
-  // the review (explicit target, not history) in the next free directory, Round unchanged.
   public static async Task T3_TerminalPhrase_Should_ParkTerminalThenRelaunchTheReviewPastTheClosedDirectory()
   {
     (ReviewLoopMachine machine, ReviewCtx context) = ThroughSecondReviewLaunch(budget: 2);
@@ -242,7 +264,6 @@ public class ReviewLoopTrace_Given_
     await Task.CompletedTask;
   }
 
-  // T4: the fix pass returns Blocked: nothing journaled; Resume re-enters FixPass.FixLaunch.
   public static async Task T4_FixBlocked_Should_ParkThenRelaunchTheFixPass()
   {
     (ReviewLoopMachine machine, ReviewCtx context) = Started(budget: 2);
@@ -269,7 +290,6 @@ public class ReviewLoopTrace_Given_
     await Task.CompletedTask;
   }
 
-  // T5: budget 0. Guard 2 (1-1 < 0) and guard 3 (Budget > 0) are false: ParkedTerminal, no Stop.
   public static async Task T5_Budget0_Should_ParkTerminalWithoutAStopMarker()
   {
     (ReviewLoopMachine machine, ReviewCtx context) = Started(budget: 0);

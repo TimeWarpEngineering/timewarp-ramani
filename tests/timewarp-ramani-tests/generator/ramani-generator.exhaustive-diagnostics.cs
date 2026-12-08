@@ -13,6 +13,62 @@
 // and explicit refusals, Busy with a row and RefuseOthers, inside composite Group whose row on Ping
 // decides Ping for its substate Inner. Runs keep SM028 (keepUndecidedPairs), which the driver drops by
 // default.
+//
+// ExhaustiveMachine_WhenEveryPairIsDecided_Should_GenerateAndCompile:
+// Every pair of the universe is decided, by the state or by a container (Group decides Ping
+// for Inner), so the exhaustive machine generates and compiles. The only diagnostic is the SM029 note.
+//
+// ExhaustiveMachine_WhenAPairIsUndecided_Should_ReportSM027:
+// , `.Exhaustive()`: a state with no row, deferral or refusal for a universe type (on itself or
+// a container) is SM027, an Error, so the machine is not emitted. One diagnostic per state, naming the type.
+//
+// NonExhaustiveMachine_WhenAPairIsUndecided_Should_WarnSM028AndGenerate:
+// Without `.Exhaustive()` the same pair is legal UML (the signal is ignored, 14.2.3.9.1), so it
+// is SM028, a Warning, and the machine is still generated.
+//
+// ExplicitSignalUniverse_Should_CatchASignalNoStateMentions:
+// , signal universe: by default it is inferred from On, Defer and Refuse, so Knock (named by no
+// state) is not checked. `.Signals<...>()` declares it, and every state that does not decide it is
+// reported; Busy's RefuseOthers decides it there.
+//
+// RefuseOthers_Should_SatisfyTheCheckAndNoteThatItWeakensTheProof:
+// RefuseOthers is a default arm. It satisfies the check for its state (Busy names no row for Go
+// or Ping and is not reported), and in an exhaustive machine SM029 notes that it weakens the proof.
+//
+// GuardedRowsWithoutElse_Should_NotDecideAPair:
+// A guarded transition with no Else may not be enabled, so it does not decide the pair; an
+// Else (or a refusal for the fallback) does.
+//
+// RefusalBehindAnUnguardedTransition_Should_WarnSM030:
+// Dispatch tries a state's transitions before its refusals, so a refusal behind an unguarded
+// transition on the same type never takes effect: SM030, a Warning.
+//
+// IllFormedRefusals_Should_ReportSM023AndSM012:
+// What Build() throws on is SM023 here (a type refused twice, refused and deferred, RefuseOthers
+// twice), and a reason that is not a compile-time constant is SM012.
+//
+// DefinitionHash_Should_CoverRefusalsButNotTheExhaustivenessOptIn:
+// Refusals change dispatch, so the definition hash covers them; `.Exhaustive()` and
+// `.Signals<...>()` are compile-time checks only and leave the hash as it was.
+//
+// MachineWide:
+// Clean with no per-state refusal at all, decided only by a machine-wide RefuseOthers.
+//
+// MachineWideRefuseOthers_Should_DecideEveryPairAndNoteSM029Once:
+// A machine-wide RefuseOthers decides every pair of every state, so an exhaustive machine with
+// no per-state refusal compiles (no SM027) and the same machine without `.Exhaustive()` has no SM028.
+// SM029 notes it once, and says the proof is the fallback, not per-state decisions.
+//
+// MachineWideRefuseOthers_Twice_Should_ReportSM023:
+// A second machine-wide RefuseOthers throws at run time, so the generator reports SM023.
+//
+// MachineWideRefuseOthers_BesideOnUnhandled_Should_WarnSM031:
+// With a machine-wide RefuseOthers no signal is ignored, so an implemented OnUnhandled is dead.
+// SM031 (a Warning) names both, at the hook; the machine still generates. Without the hook, no SM031.
+//
+// DefinitionHash_Should_CoverTheMachineWideRefuseOthersOnlyWhenPresent:
+// The machine-wide factory changes dispatch, so the hash covers it (its body too); a machine
+// without it writes nothing for it, so its hash is the one it had before (the snapshot tests pin those).
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -73,8 +129,6 @@ public class ExhaustiveDiagnostics_Given_
 
   private static RamaniGeneratorRun Run(string chain) => RamaniGeneratorDriver.Run(Machine(chain), keepUndecidedPairs: true);
 
-  // Task 008: every pair of the universe is decided, by the state or by a container (Group decides Ping
-  // for Inner), so the exhaustive machine generates and compiles. The only diagnostic is the SM029 note.
   public static async Task ExhaustiveMachine_WhenEveryPairIsDecided_Should_GenerateAndCompile()
   {
     RamaniGeneratorRun run = Run(Clean);
@@ -86,8 +140,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008, `.Exhaustive()`: a state with no row, deferral or refusal for a universe type (on itself or
-  // a container) is SM027, an Error, so the machine is not emitted. One diagnostic per state, naming the type.
   public static async Task ExhaustiveMachine_WhenAPairIsUndecided_Should_ReportSM027()
   {
     RamaniGeneratorRun run = Run(With(".Refuse<Stop>(\"not running\")", string.Empty));
@@ -99,8 +151,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: without `.Exhaustive()` the same pair is legal UML (the signal is ignored, 14.2.3.9.1), so it
-  // is SM028, a Warning, and the machine is still generated.
   public static async Task NonExhaustiveMachine_WhenAPairIsUndecided_Should_WarnSM028AndGenerate()
   {
     RamaniGeneratorRun run = Run(With(".Exhaustive()", string.Empty).Replace(".Refuse<Stop>(\"not running\")", string.Empty, StringComparison.Ordinal));
@@ -114,9 +164,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008, signal universe: by default it is inferred from On, Defer and Refuse, so Knock (named by no
-  // state) is not checked. `.Signals<...>()` declares it, and every state that does not decide it is
-  // reported; Busy's RefuseOthers decides it there.
   public static async Task ExplicitSignalUniverse_Should_CatchASignalNoStateMentions()
   {
     RamaniGeneratorRun inferred = Run(Clean);
@@ -133,8 +180,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: RefuseOthers is a default arm. It satisfies the check for its state (Busy names no row for Go
-  // or Ping and is not reported), and in an exhaustive machine SM029 notes that it weakens the proof.
   public static async Task RefuseOthers_Should_SatisfyTheCheckAndNoteThatItWeakensTheProof()
   {
     RamaniGeneratorRun run = Run(Clean);
@@ -149,8 +194,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: a guarded transition with no Else may not be enabled, so it does not decide the pair; an
-  // Else (or a refusal for the fallback) does.
   public static async Task GuardedRowsWithoutElse_Should_NotDecideAPair()
   {
     string guarded = With(".On<Go>().GoTo(S.Busy).Done()", ".On<Go>().When(static (ctx, _) => ctx.IsOpen).GoTo(S.Busy).Done()");
@@ -161,8 +204,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: dispatch tries a state's transitions before its refusals, so a refusal behind an unguarded
-  // transition on the same type never takes effect: SM030, a Warning.
   public static async Task RefusalBehindAnUnguardedTransition_Should_WarnSM030()
   {
     RamaniGeneratorRun run = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(\"dead\")"));
@@ -173,8 +214,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: what Build() throws on is SM023 here (a type refused twice, refused and deferred, RefuseOthers
-  // twice), and a reason that is not a compile-time constant is SM012.
   public static async Task IllFormedRefusals_Should_ReportSM023AndSM012()
   {
     string[] sm023 =
@@ -196,8 +235,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: refusals change dispatch, so the definition hash covers them; `.Exhaustive()` and
-  // `.Signals<...>()` are compile-time checks only and leave the hash as it was.
   public static async Task DefinitionHash_Should_CoverRefusalsButNotTheExhaustivenessOptIn()
   {
     string clean = HashOf(Clean);
@@ -209,7 +246,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: Clean with no per-state refusal at all, decided only by a machine-wide RefuseOthers.
   private const string MachineWide = """
     Machine.Named<S, Ctx>("m")
           .Exhaustive()
@@ -228,9 +264,6 @@ public class ExhaustiveDiagnostics_Given_
           .Build();
     """;
 
-  // Task 012: a machine-wide RefuseOthers decides every pair of every state, so an exhaustive machine with
-  // no per-state refusal compiles (no SM027) and the same machine without `.Exhaustive()` has no SM028.
-  // SM029 notes it once, and says the proof is the fallback, not per-state decisions.
   public static async Task MachineWideRefuseOthers_Should_DecideEveryPairAndNoteSM029Once()
   {
     RamaniGeneratorRun run = Run(MachineWide);
@@ -255,7 +288,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: a second machine-wide RefuseOthers throws at run time, so the generator reports SM023.
   public static async Task MachineWideRefuseOthers_Twice_Should_ReportSM023()
   {
     RamaniGeneratorRun run = Run(MachineWide.Replace(".Exhaustive()", ".Exhaustive().RefuseOthers(static (_, _, _) => \"again\")", StringComparison.Ordinal));
@@ -265,8 +297,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: with a machine-wide RefuseOthers no signal is ignored, so an implemented OnUnhandled is dead.
-  // SM031 (a Warning) names both, at the hook; the machine still generates. Without the hook, no SM031.
   public static async Task MachineWideRefuseOthers_BesideOnUnhandled_Should_WarnSM031()
   {
     string source = Machine(MachineWide).Replace
@@ -289,8 +319,6 @@ public class ExhaustiveDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: the machine-wide factory changes dispatch, so the hash covers it (its body too); a machine
-  // without it writes nothing for it, so its hash is the one it had before (the snapshot tests pin those).
   public static async Task DefinitionHash_Should_CoverTheMachineWideRefuseOthersOnlyWhenPresent()
   {
     string machineWide = HashOf(MachineWide);

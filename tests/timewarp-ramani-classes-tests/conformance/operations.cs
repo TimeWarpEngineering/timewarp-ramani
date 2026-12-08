@@ -9,6 +9,11 @@
 // is the test. The builder misuse checks (a record of another class, a name that is not an identifier,
 // a second return type, Done inside a lambda, a call after Done) throw before Build, so those chains
 // have no Build call and the generator never reads them.
+//
+// KnownTypes:
+// Valid, so the generator would emit Widget and Gadget and clash with the records below. The Build
+// call is in a lambda the locator does not read as a chain: the chain is not one expression from
+// Named to Build.
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -306,9 +311,6 @@ public class Operations_Given_
         .Build();
   }
 
-  // Valid, so the generator would emit Widget and Gadget and clash with the records below. The Build
-  // call is in a lambda the locator does not read as a chain: the chain is not one expression from
-  // Named to Build.
   private static class KnownTypes
   {
     public static ClassModelDefinition Define()

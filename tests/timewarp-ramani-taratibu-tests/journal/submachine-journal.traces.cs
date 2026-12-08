@@ -7,7 +7,10 @@
 // Rows carry MachineConfiguration, so the submachine slot is in every row written while Walking is
 // active, in the JSON contract as `submachines: [{ state, configuration: { activeStates, history } }]`.
 // A configuration with no active submachine has no `submachines` member, so rows of machines without
-// submachines serialize, and hash, exactly as before 060-009.
+// submachines serialize, and hash, exactly as before then.
+//
+// ConfigurationWithoutASubmachine_Should_SerializeWithoutTheMember:
+// A configuration without an active submachine has no `submachines` member, as before then.
 #endregion
 
 using RamaniJournalExamples;
@@ -85,7 +88,6 @@ public class SubmachineJournal_Given_
     }
   }
 
-  // A configuration without an active submachine has no `submachines` member, as before 060-009.
   public static async Task ConfigurationWithoutASubmachine_Should_SerializeWithoutTheMember()
   {
     MachineStepResult result = new("abc", Signal: null, new MachineConfiguration(["Summarizing"]), MachineStepOutcome.Started);

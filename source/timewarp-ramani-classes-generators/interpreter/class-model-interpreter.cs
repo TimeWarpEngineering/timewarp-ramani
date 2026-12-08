@@ -14,6 +14,10 @@
 // outside lowercase letters and digits. An underscore is written as two underscores. Distinct keys
 // stay distinct under that comparison: a dotted key and an underscored key cannot share a hint,
 // and neither can two keys that differ only by letter case.
+//
+// Hint:
+// Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
+// Uppercase letters share this form so a case-only pair cannot collide.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -458,12 +462,10 @@ internal static class ClassModelInterpreter
       }
       else if (character == '_')
       {
-        // Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
         hint.Append("__");
       }
       else
       {
-        // Uppercase letters share this form so a case-only pair cannot collide.
         hint.Append('_');
         hint.Append(((ushort)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
       }

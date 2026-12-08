@@ -53,6 +53,9 @@
 // (conservative; a reorder refuses a restore instead of silently accepting a changed table).
 // Rejected: sorting rows, which would need a semantic order for guarded groups that UML does not
 // give (14.2.3.9.4 leaves it unspecified).
+//
+// Json:
+// Minimal canonical JSON writer: the caller writes members in ordinal key order.
 #endregion
 
 using System.Security.Cryptography;
@@ -354,7 +357,6 @@ internal static class MachineDefinitionHash
     return string.Join(" ", node.DescendantTokens().Select(static token => token.Text));
   }
 
-  // Minimal canonical JSON writer: the caller writes members in ordinal key order.
   private sealed class Json
   {
     private readonly StringBuilder Text = new();

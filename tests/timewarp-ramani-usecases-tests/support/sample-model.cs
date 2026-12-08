@@ -2,13 +2,17 @@
 // A small valid model the conformance fixtures start from.
 #endregion
 
+#region Design
+// Start:
+// An actor `user`, a subject `app`, and use cases `a` and `b` in it, with `user` on both.
+#endregion
+
 using TimeWarp.Ramani.UseCases;
 
 namespace TimeWarp.Ramani.UseCases.Tests;
 
 internal static class SampleModel
 {
-  /// <summary>An actor `user`, a subject `app`, and use cases `a` and `b` in it, with `user` on both.</summary>
   internal static UseCaseModelBuilder Start(string name = "sample") =>
     UseCaseModel.Named(name)
       .Actor("user")

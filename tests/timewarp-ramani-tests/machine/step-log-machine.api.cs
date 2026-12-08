@@ -3,6 +3,15 @@
 // context, and what a throwing behavior leaves behind.
 #endregion
 
+#region Design
+// ThrowingEffect_Should_PropagateAfterExitAndLeaveTheMachineUsable:
+// B's exit ran; the effect threw before C was entered, so B is still the active state.
+//
+// GeneratedMachineName_Should_MatchTheChain:
+// This project loads TimeWarp.Ramani.Generators as an analyzer, so the real compiler emitted these
+// members from the chains in examples/ and uml-conformance/.
+#endregion
+
 using RamaniExamples;
 
 namespace RamaniMachineTests;
@@ -69,7 +78,6 @@ public class MachineApi_Given_
 
     Should.Throw<InvalidOperationException>(() => machine.Send(new Fail())).Message.ShouldBe("effect failed");
 
-    // B's exit ran; the effect threw before C was entered, so B is still the active state.
     log.Entries.ShouldBe(["exit B in B"]);
     machine.State.ShouldBe(Step.B);
     machine.Send(new Go());
@@ -79,8 +87,6 @@ public class MachineApi_Given_
 
   public static async Task GeneratedMachineName_Should_MatchTheChain()
   {
-    // This project loads TimeWarp.Ramani.Generators as an analyzer, so the real compiler emitted these
-    // members from the chains in examples/ and uml-conformance/.
     TaskPhaseMachine.MachineName.ShouldBe("task-phase");
     TaskPhaseMachine.Definition().Name.ShouldBe(TaskPhaseMachine.MachineName);
     PowerMachine.MachineName.ShouldBe("power");

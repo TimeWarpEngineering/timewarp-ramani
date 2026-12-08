@@ -8,13 +8,16 @@
 // when a second event kind (time, change) needs it. Name is the signal type name. 060-007: a
 // completion event needs no Trigger: a completion transition has none (14.2.3.8.3, Transition
 // IsCompletion), and a deferrable trigger (14.5.9) is a Trigger on the deferred signal type.
+//
+// SignalType:
+// Gets the signal type whose occurrence enables the trigger.
+//
+// Name:
+// Gets the trigger name, which is the signal type name.
 #endregion
 
 namespace TimeWarp.Ramani.Uml;
 
-/// <summary>
-/// The signal event that can fire a <see cref="Transition"/> (UML 2.5.1 Trigger, 14.2.3.8).
-/// </summary>
 public sealed class Trigger
 {
   internal Trigger(Type signalType)
@@ -22,13 +25,7 @@ public sealed class Trigger
     SignalType = signalType;
   }
 
-  /// <summary>
-  /// Gets the signal type whose occurrence enables the trigger.
-  /// </summary>
   public Type SignalType { get; }
 
-  /// <summary>
-  /// Gets the trigger name, which is the signal type name.
-  /// </summary>
   public string Name => SignalType.Name;
 }

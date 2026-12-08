@@ -13,7 +13,7 @@
 // - Completion guards read ctx.Outcome, `(ctx) => ctx.Outcome is OracleDone`, not `(c, o) => o is
 //   Done`: the result behavior puts the result in the context before the completion event is
 //   dispatched, and a completion transition has no trigger (14.2.3.8.3, SM015).
-// - The last completion row is `.Else()` (SM003, 060-004), not unguarded.
+// - The last completion row is `.Else()` (SM003), not unguarded.
 // - The exit behavior cannot see which transition leaves the state (14.2.3.9.6 runs exit before the
 //   effect), so WriteEndLine writes "end" and the outcome word ("ok", "stopped", "max turns",
 //   "failed") is written by the transition's effect ("blocked" by ParkedBlocked's entry), because the
@@ -24,6 +24,43 @@
 // - ParkedBlocked has a StopRequested transition to Stopped. Without it ParkedBlocked is a dead end
 //   (SM010); in ganda the walk ends there and a new walk starts a new run.
 // - Liveness and heartbeat are signals the test sends (a host timer would), not separate activities.
+//
+// StopRequested:
+// The user stopped the walk.
+//
+// LivenessReport:
+// A liveness probe result (advisory; never forces a transition).
+//
+// Heartbeat:
+// The five-minute heartbeat.
+//
+// OracleDone:
+// ORACLE_RESULT: Done. Turns and HeadMoved decide whether it is hollow.
+//
+// OracleBlocked:
+// ORACLE_RESULT: Blocked, a value, not an exception.
+//
+// OracleLaunch:
+// One oracle launch, controlled by the test.
+//
+// ScriptedLauncher:
+// The launcher fake: RunAsync starts a launch and waits for the test to end it.
+//
+// RunAsync:
+// The doActivity: the pane runs until the agent prints its result; a cancel sends ctrl+c (abort).
+//
+// Log:
+// The progress log: written only by behaviors, so only on the pump.
+//
+// InBehavior:
+// Stress probe: behaviors count themselves in and out; a second one inside means two steps overlap.
+//
+// IsHollow:
+// Oracle-hollow-result.cs 6-15: Done in one turn with HEAD unmoved, or Blocked with a placeholder detail.
+//
+// ImplementingActivationId:
+// Test seams over generated members (same partial class): the current activation id of
+// Implementing, and a way to post an activity end the way a late duplicate would arrive (T4).
 #endregion
 
 namespace RamaniExamples;
@@ -44,26 +81,20 @@ public enum Liveness
   Unknown,
 }
 
-/// <summary>The user stopped the walk.</summary>
 public sealed record StopRequested : ISignal;
 
-/// <summary>A liveness probe result (advisory; never forces a transition).</summary>
 public sealed record LivenessReport(Liveness Value) : ISignal;
 
-/// <summary>The five-minute heartbeat.</summary>
 public sealed record Heartbeat(int Minutes) : ISignal;
 
 public abstract record OracleOutcome;
 
-/// <summary>ORACLE_RESULT: Done. Turns and HeadMoved decide whether it is hollow.</summary>
 public sealed record OracleDone(int Turns, bool HeadMoved) : OracleOutcome;
 
-/// <summary>ORACLE_RESULT: Blocked, a value, not an exception.</summary>
 public sealed record OracleBlocked(string Detail) : OracleOutcome;
 
 public sealed class OracleMaxTurnsException(string message) : Exception(message);
 
-/// <summary>One oracle launch, controlled by the test.</summary>
 public sealed class OracleLaunch(string logId, CancellationToken token)
 {
   public string LogId { get; } = logId;
@@ -83,7 +114,6 @@ public sealed class OracleLaunch(string logId, CancellationToken token)
   public void Fail(Exception exception) => Result.TrySetException(exception);
 }
 
-/// <summary>The launcher fake: RunAsync starts a launch and waits for the test to end it.</summary>
 public sealed class ScriptedLauncher
 {
   private readonly object Gate = new();
@@ -110,7 +140,6 @@ public sealed class ScriptedLauncher
     }
   }
 
-  // The doActivity: the pane runs until the agent prints its result; a cancel sends ctrl+c (abort).
   public async Task<OracleOutcome> RunAsync(string logId, CancellationToken cancellationToken)
   {
     OracleLaunch launch = new(logId, cancellationToken) { IgnoresCancellation = IgnoreCancellation };
@@ -163,12 +192,10 @@ public sealed class RunCtx
 
   public string? BlockedSection { get; set; }
 
-  // The progress log: written only by behaviors, so only on the pump.
   public List<string> Log { get; } = [];
 
   public string LogId => Retried ? Request + "-retry" : Request;
 
-  // Stress probe: behaviors count themselves in and out; a second one inside means two steps overlap.
   public int InBehavior;
 
   public int Overlaps;
@@ -186,7 +213,6 @@ public sealed class RunCtx
 
 public static class OracleRules
 {
-  // oracle-hollow-result.cs 6-15: Done in one turn with HEAD unmoved, or Blocked with a placeholder detail.
   public static bool IsHollow(OracleOutcome? outcome) => outcome switch
   {
     OracleDone done => done.Turns <= 1 && !done.HeadMoved,
@@ -271,8 +297,6 @@ public sealed partial class OracleRunMachine
       .Final(OracleState.Stopped)
       .Build();
 
-  // Test seams over generated members (same partial class): the current activation id of
-  // Implementing, and a way to post an activity end the way a late duplicate would arrive (T4).
   internal long ImplementingActivationId => ImplementingActivation;
 
   internal void PostActivityEnd(ISignal end) => PumpMailbox.PostActivityEnd(end);

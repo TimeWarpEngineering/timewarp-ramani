@@ -10,6 +10,10 @@
 // Step returns Counter with multiplicity 1..1, so its postcondition sees the returned record, not this.
 // CM012 is generator only. Each failing input reads a member the model does not declare, one of them
 // past the 1..1 role Maker.
+//
+// Model:
+// A Widget with an attribute, an invariant and a role to a Gadget, and one operation Spin whose body
+// is completed by the calls in operationCalls.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Tests;
@@ -299,8 +303,6 @@ public class ClassModelGeneratorOperations_Given_
     await Task.CompletedTask;
   }
 
-  // A Widget with an attribute, an invariant and a role to a Gadget, and one operation Spin whose body
-  // is completed by the calls in operationCalls.
   private static string Model(string operationCalls) =>
     """
     namespace Probe;

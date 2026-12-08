@@ -6,6 +6,39 @@
 #region Design
 // The machines are in machine-refusal-log-machines.cs. Each test records the steps and both events, as
 // refusal.cs does, so it asserts the outcome, the reason and the event count together.
+//
+// Machine_wide_RefuseOthers_Should_RefuseAFullMissWithTheInnermostState:
+// A signal no state of the active chain decides is refused by the machine-wide RefuseOthers, not
+// ignored. The factory gets the innermost active state, so the reason is per state. OnUnhandled does not run.
+//
+// State_level_RefuseOthers_Should_TakePrecedenceOverTheMachineWideOne:
+// A state-level RefuseOthers still takes precedence (the innermost declarer answers); the
+// machine-wide one is consulted only after it.
+//
+// Machine_wide_RefuseOthers_Should_YieldToTransitionsAndDeferrals:
+// Transitions of the chain (a container's included, 14.2.3.9.4) and deferrals (14.2.3.4.4) are
+// tried before the machine-wide refusal, so it never swallows a signal the chain decides.
+// The deferred BayHold is released on leaving Loading; Away does not decide it, so it is refused there.
+//
+// Signal_outside_the_universe_Should_BeRefusedByTheMachineWideRefuseOthers:
+// A signal outside the machine's signal universe (no state names its type) is refused too,
+// matching state-level RefuseOthers.
+//
+// Exhaustive_machine_Should_BeDecidedByTheMachineWideFallback:
+// An exhaustive machine whose states decide only their own rows compiles because the
+// machine-wide RefuseOthers decides every other pair (SM027 satisfied); a method group is a valid factory.
+//
+// Orthogonal_machine_Should_PassTheFirstActiveLeafToTheMachineWideFactory:
+// , orthogonal Plan: explicit refusals of the regions answer first; with none, the machine-wide
+// RefuseOthers answers with the first active leaf in configuration order as its state.
+//
+// Machine_level_surface_Should_ShowTheMachineWideRefusalOnce:
+// (task 008 kept refusals visible apart from absent pairs): the per-state queries never synthesize
+// a machine-wide row; MachineRefusesOthers answers for the machine, and the diagram draws one note.
+//
+// Builder_Should_KeepTheFactoryAndRejectASecondCall:
+// Build lowers the machine-wide factory into StateMachineDefinition.RefuseOthers, and a second
+// call throws, as a second state-level RefuseOthers does.
 #endregion
 
 using RamaniExamples;
@@ -40,8 +73,6 @@ public class MachineRefusal_Given_
     return (machine, recorder);
   }
 
-  // Task 012: a signal no state of the active chain decides is refused by the machine-wide RefuseOthers, not
-  // ignored. The factory gets the innermost active state, so the reason is per state. OnUnhandled does not run.
   public static async Task Machine_wide_RefuseOthers_Should_RefuseAFullMissWithTheInnermostState()
   {
     (BayMachine machine, Recorder recorder) = Bay();
@@ -56,8 +87,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: a state-level RefuseOthers still takes precedence (the innermost declarer answers); the
-  // machine-wide one is consulted only after it.
   public static async Task State_level_RefuseOthers_Should_TakePrecedenceOverTheMachineWideOne()
   {
     (BayMachine machine, Recorder recorder) = Bay();
@@ -71,8 +100,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: transitions of the chain (a container's included, 14.2.3.9.4) and deferrals (14.2.3.4.4) are
-  // tried before the machine-wide refusal, so it never swallows a signal the chain decides.
   public static async Task Machine_wide_RefuseOthers_Should_YieldToTransitionsAndDeferrals()
   {
     (BayMachine machine, Recorder recorder) = Bay();
@@ -84,7 +111,6 @@ public class MachineRefusal_Given_
     recorder.Steps.ShouldContain(static step => step.Outcome == MachineStepOutcome.Taken);
     machine.State.ShouldBe(RamaniExamples.Bay.Away);
 
-    // The deferred BayHold is released on leaving Loading; Away does not decide it, so it is refused there.
     recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
     recorder.Last.Reason.ShouldBe("BayHold is not legal in Away");
     machine.Unhandled.ShouldBeEmpty();
@@ -92,8 +118,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: a signal outside the machine's signal universe (no state names its type) is refused too,
-  // matching state-level RefuseOthers.
   public static async Task Signal_outside_the_universe_Should_BeRefusedByTheMachineWideRefuseOthers()
   {
     (BayMachine machine, Recorder recorder) = Bay();
@@ -108,8 +132,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: an exhaustive machine whose states decide only their own rows compiles because the
-  // machine-wide RefuseOthers decides every other pair (SM027 satisfied); a method group is a valid factory.
   public static async Task Exhaustive_machine_Should_BeDecidedByTheMachineWideFallback()
   {
     KioskMachine machine = new();
@@ -128,8 +150,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012, orthogonal Plan: explicit refusals of the regions answer first; with none, the machine-wide
-  // RefuseOthers answers with the first active leaf in configuration order as its state.
   public static async Task Orthogonal_machine_Should_PassTheFirstActiveLeafToTheMachineWideFactory()
   {
     SplitBayMachine machine = new();
@@ -146,8 +166,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012 (task 008 kept refusals visible apart from absent pairs): the per-state queries never synthesize
-  // a machine-wide row; MachineRefusesOthers answers for the machine, and the diagram draws one note.
   public static async Task Machine_level_surface_Should_ShowTheMachineWideRefusalOnce()
   {
     BayMachine.MachineRefusesOthers.ShouldBeTrue();
@@ -164,8 +182,6 @@ public class MachineRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: Build lowers the machine-wide factory into StateMachineDefinition.RefuseOthers, and a second
-  // call throws, as a second state-level RefuseOthers does.
   public static async Task Builder_Should_KeepTheFactoryAndRejectASecondCall()
   {
     BayMachine.Definition().RefuseOthers.ShouldNotBeNull();

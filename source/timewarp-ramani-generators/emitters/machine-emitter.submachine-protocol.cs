@@ -4,7 +4,7 @@
 // ExitAsSubmachine, RestoreAsSubmachine).
 #endregion
 #region Design
-// Submachines (060-009), emitted only for a machine with connection points or used as a submachine
+// Submachines, emitted only for a machine with connection points or used as a submachine
 // (HasSubmachineProtocol) and for a machine with a submachine state (HasSubmachineStates); any other
 // machine keeps the code above. Decisions are in StateBuilder Design; the mechanics:
 // - Submachine side (EmitSubmachineProtocol): a nested `SubmachineResult` enum (NotHandled, Refused,
@@ -15,17 +15,20 @@
 //   exit point checks ThrowIfNotSubmachine before any exit, exits up to the top region, runs its effect,
 //   and ReachExitPoint records the result and clears the completion pool (nothing is active). As a
 //   submachine, Send throws and an unhandled signal does not call OnUnhandled (it falls through).
+//
+// EmitSubmachineProtocol:
+// The submachine side: what a containing machine's generated code calls. A machine runs as a
+// submachine between EnterVia_<point> (or EnterDefault, or RestoreAsSubmachine) and the step that
+// leaves through an exit point, or ExitAsSubmachine. Each call is one part of the containing machine's
+// run-to-completion step: it dispatches, then runs the completion events it generated (14.2.3.8.3),
+// and answers what happened. The submachine has no event pool of its own while it runs as one.
+// A refusal is reported to the containing machine with its reason, not as NotHandled.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // The submachine side: what a containing machine's generated code calls. A machine runs as a
-  // submachine between EnterVia_<point> (or EnterDefault, or RestoreAsSubmachine) and the step that
-  // leaves through an exit point, or ExitAsSubmachine. Each call is one part of the containing machine's
-  // run-to-completion step: it dispatches, then runs the completion events it generated (14.2.3.8.3),
-  // and answers what happened. The submachine has no event pool of its own while it runs as one.
   private static void EmitSubmachineProtocol(Writer writer, MachineModel model, string state, string context, string nameText, MachineHierarchy? hierarchy)
   {
     ConnectionPointModel[] entries = model.ConnectionPoints.Where(static point => point.IsEntry).ToArray();
@@ -136,7 +139,6 @@ internal static partial class MachineEmitter
 
     if (model.HasRefuseStep)
     {
-      // Task 008 review M3: a refusal is reported to the containing machine with its reason, not as NotHandled.
       writer.Line($"{OutcomeType} outcome = Dispatch(signal);");
       writer.Line($"SubmachineResult result = EndSubmachineStep(outcome == {OutcomeType}.Taken, wasCompleted);");
       writer.Line($"if (outcome == {OutcomeType}.Refused)");

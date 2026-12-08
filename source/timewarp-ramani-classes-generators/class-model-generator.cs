@@ -8,20 +8,19 @@
 // diagnostic rather than follow-on compiler errors. CM004 (abstract leaf) does not suppress them.
 // The conformance fixtures set those error ids to severity none so the runtime throw can be the
 // test. A compilation without that override, including the in-process driver, still sees the errors.
+//
+// ClassModelGenerator:
+// Generates records and enumerations for each `ClassModel.Named(...).Build()` chain.
+//
+// Initialize:
+// Registers the locate, interpret, validate and emit pipeline.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
-/// <summary>
-/// Generates records and enumerations for each <c>ClassModel.Named(...).Build()</c> chain.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ClassModelGenerator : IIncrementalGenerator
 {
-  /// <summary>
-  /// Registers the locate, interpret, validate and emit pipeline.
-  /// </summary>
-  /// <param name="context">The generator initialization context.</param>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValuesProvider<ClassModelExtraction> models = context.SyntaxProvider

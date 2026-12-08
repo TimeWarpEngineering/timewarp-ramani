@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the run-to-completion pump of a machine with an orthogonal state (060-010): Send, the
+// Emits the run-to-completion pump of a machine with an orthogonal state: Send, the
 // step, completion events over every region, and deferral.
 #endregion
 #region Design
@@ -7,13 +7,19 @@
 // event after its entry behavior. Entering a FinalState queues the parent's completion event only when
 // every region of the parent then holds a FinalState (the parent "completes when all its orthogonal
 // Regions have reached a FinalState"). Completion events run before the step is reported, as in 060-007.
+//
+// EmitOrthogonalPump:
+// Send, the step and the pump: deferral, completion events and invariants, each emitted only when used.
+//
+// EmitOrthogonalDeferral:
+// Plan takes the refusal out parameter when a state refuses explicitly. Dispatch
+// defers before it refuses, so a holder still means the signal would be deferred.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Send, the step and the pump: deferral, completion events and invariants, each emitted only when used.
   private static void EmitOrthogonalPump(Writer writer, MachineModel model, string state, string nameText)
   {
     writer.Line("/// <summary>");
@@ -350,8 +356,6 @@ internal static partial class MachineEmitter
     writer.Line($"private bool WouldDefer({SignalType} signal, out {state} deferring)");
     writer.Open();
     writer.Line($"{state}[] leaves = ActiveLeaves();");
-    // Task 008 review M1: Plan takes the refusal out parameter when a state refuses explicitly. Dispatch
-    // defers before it refuses, so a holder still means the signal would be deferred.
     string refusalOut = HasExplicitRefusals(model) ? ", out _" : string.Empty;
     writer.Line($"int count = Plan(signal, leaves, new {state}[leaves.Length], new int[leaves.Length], out {state}? holder{refusalOut});");
     writer.Line("deferring = holder ?? default;");

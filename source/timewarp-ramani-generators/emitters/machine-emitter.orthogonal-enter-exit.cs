@@ -1,5 +1,5 @@
 #region Purpose
-// Emits entry and exit for a machine with an orthogonal state (060-010): Enter_X, EnterInitial_X
+// Emits entry and exit for a machine with an orthogonal state: Enter_X, EnterInitial_X
 // over every region, Exit_X and the precomputed entry paths.
 #endregion
 #region Design
@@ -12,15 +12,28 @@
 // then runs its exit behavior. Each transition exits one state, the outermost state it leaves (its
 // exit root: the source's ancestor in the least common ancestor region), so every active state below
 // it, in every region, is exited by the same call.
+//
+// EmitOrthogonalEnterPath:
+// Enter_ for each state of the path, outermost first. At an orthogonal state the path continues in its
+// region and every other region is entered by default, in declaration order (UML 2.5.1 14.2.3.4.5). The
+// target, when composite, gets default entry.
+//
+// EmitOrthogonalEnter:
+// Enter_X: refused entry (060-007 invariants), the region slot, the entry behavior, then the completion
+// event of a simple state, or of the parent once every one of its regions holds a FinalState.
+//
+// EmitOrthogonalExit:
+// Exit_X: its regions first, in reverse declaration order, then its exit behavior, then its slot.
+//
+// EmitOrthogonalEntries:
+// ExitRegion (the region's active state and everything below it) and EnterInitial_<C> (default entry of
+// every region of a composite, in declaration order).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Enter_ for each state of the path, outermost first. At an orthogonal state the path continues in its
-  // region and every other region is entered by default, in declaration order (UML 2.5.1 14.2.3.4.5). The
-  // target, when composite, gets default entry.
   private static void EmitOrthogonalEnterPath(Writer writer, OrthogonalLayout layout, List<string> path, int index)
   {
     StateModel current = layout[path[index]];
@@ -59,8 +72,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  // Enter_X: refused entry (060-007 invariants), the region slot, the entry behavior, then the completion
-  // event of a simple state, or of the parent once every one of its regions holds a FinalState.
   private static void EmitOrthogonalEnter(Writer writer, MachineModel model, OrthogonalLayout layout, StateModel s, string state)
   {
     writer.Line($"private void Enter_{s.Name}()");
@@ -137,7 +148,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // Exit_X: its regions first, in reverse declaration order, then its exit behavior, then its slot.
   private static void EmitOrthogonalExit(Writer writer, OrthogonalLayout layout, StateModel s)
   {
     writer.Line($"private void Exit_{s.Name}()");
@@ -158,8 +168,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // ExitRegion (the region's active state and everything below it) and EnterInitial_<C> (default entry of
-  // every region of a composite, in declaration order).
   private static void EmitOrthogonalEntries(Writer writer, OrthogonalLayout layout, StateModel[] states, string state, string nameText)
   {
     writer.Line("// Exits the region's active state, and every active state below it (UML 2.5.1 14.2.3.4.6).");

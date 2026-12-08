@@ -7,17 +7,30 @@
 // Enter_X sets State first, then runs the entry behavior. External self-transitions exit and
 // re-enter (14.2.3.8.1 kind = external). FinalStates get Enter_X only: no exit, no behaviors and no
 // outgoing rows (14.5.2.5). A signal dispatched in a FinalState finds no row and is discarded.
+//
+// EmitEnter:
+// With invariants, Enter_ does nothing once a violation is pending (the rest of the
+// compound transition is not entered), and a state with invariants checks them before it becomes
+// active and before its entry behavior. A simple state with completion transitions queues its
+// completion event after the entry behavior (no doActivity yet, 14.2.3.8.3); a final state queues
+// the completion event of its composite parent when that parent has completion transitions (14.2.3.6).
+// The doActivity starts after the entry behavior (14.2.3.4.3).
+// The submachine is entered after the submachine state's entry behavior (14.2.3.4.7);
+// a submachine state completes when its submachine does, not on entry.
+// A composite with a doActivity completes once its region is final and the activity is done.
+//
+// EmitExit:
+// An ongoing doActivity is aborted before the exit behavior (14.2.3.4.6).
+// The submachine's active states are exited first, innermost first (14.2.3.4.6); after
+// an exit point they are already exited and this does nothing.
+// After a violation on entry, leaf can be a composite whose region was never
+// entered; deep history keeps its last complete configuration then.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-007: with invariants, Enter_ does nothing once a violation is pending (the rest of the
-  // compound transition is not entered), and a state with invariants checks them before it becomes
-  // active and before its entry behavior. A simple state with completion transitions queues its
-  // completion event after the entry behavior (no doActivity yet, 14.2.3.8.3); a final state queues
-  // the completion event of its composite parent when that parent has completion transitions (14.2.3.6).
   private static void EmitEnter(Writer writer, MachineModel model, StateModel s, string state)
   {
     writer.Line($"private void Enter_{s.Name}()");
@@ -56,14 +69,11 @@ internal static partial class MachineEmitter
 
     if (s.DoActivity is not null)
     {
-      // 060-008: the doActivity starts after the entry behavior (14.2.3.4.3).
       writer.Line($"Start{s.Name}Activity();");
     }
 
     if (s.IsSubmachineState)
     {
-      // 060-009: the submachine is entered after the submachine state's entry behavior (14.2.3.4.7);
-      // a submachine state completes when its submachine does, not on entry.
       writer.Line($"EnterSubmachine_{s.Name}();");
     }
 
@@ -77,7 +87,6 @@ internal static partial class MachineEmitter
     {
       if (model.States.First(other => other.Name == parent).DoActivity is not null)
       {
-        // 060-008: a composite with a doActivity completes once its region is final and the activity is done.
         writer.Line($"if ({parent}IsDoDone)");
         writer.Open();
         writer.Line($"CompletionPool.Enqueue({state}.{parent});");
@@ -99,14 +108,11 @@ internal static partial class MachineEmitter
     writer.Open();
     if (s.DoActivity is not null)
     {
-      // 060-008: an ongoing doActivity is aborted before the exit behavior (14.2.3.4.6).
       writer.Line($"Abort{s.Name}Activity();");
     }
 
     if (s.IsSubmachineState)
     {
-      // 060-009: the submachine's active states are exited first, innermost first (14.2.3.4.6); after
-      // an exit point they are already exited and this does nothing.
       writer.Line($"{s.Name}Submachine.ExitAsSubmachine();");
       writer.Line($"{s.Name}SubmachineResult = default;");
     }
@@ -120,8 +126,6 @@ internal static partial class MachineEmitter
     {
       if (history.IsDeep && model.HasInvariants)
       {
-        // 060-007: after a violation on entry, leaf can be a composite whose region was never
-        // entered; deep history keeps its last complete configuration then.
         writer.Line("if (!IsComposite(leaf))");
         writer.Open();
         writer.Line($"{s.Name}History = leaf;");

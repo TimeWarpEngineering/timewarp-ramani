@@ -1,5 +1,5 @@
 #region Purpose
-// Mapping tests for the adapter (064-009): ids, text escaping, the UML rows the examples do not reach, and the
+// Mapping tests for the adapter: ids, text escaping, the UML rows the examples do not reach, and the
 // options (labels, title, direction, font).
 #endregion
 #region Design
@@ -7,6 +7,10 @@
 // has the same id in the Mermaid text and in Pele's drawing. Escaping is checked end to end: the statements
 // carry entities, and the SVG shows the original text (XML-escaped by Pele). The RenderOptions copy test sets
 // every property, so a property added to RenderOptions fails it until PinFont copies it too.
+//
+// MachineWideRefuseOthers_Should_BeOneMachineLevelNote:
+// A machine-wide RefuseOthers is one machine-level note left of the initial state; the state-level
+// one stays a line of its state, and no other state gets a synthesized line.
 #endregion
 
 using System.Reflection;
@@ -64,8 +68,6 @@ public class StatementWriter_Given_
     await Task.CompletedTask;
   }
 
-  // Task 012: a machine-wide RefuseOthers is one machine-level note left of the initial state; the state-level
-  // one stays a line of its state, and no other state gets a synthesized line.
   public static async Task MachineWideRefuseOthers_Should_BeOneMachineLevelNote()
   {
     List<Stmt> statements = Statements(WideMachine.Definition());

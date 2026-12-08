@@ -1,9 +1,9 @@
 #region Purpose
-// Emits the phase-4 run-to-completion pump (060-007): its fields, Send, Step, DispatchEventPool,
+// Emits the phase-4 run-to-completion pump: its fields, Send, Step, DispatchEventPool,
 // NotifyStep, AbortStep and the shared catch/finally blocks of a step.
 #endregion
 #region Design
-// Phase 4 pump (060-007), emitted only for a machine that defers, has invariants or has completion
+// Phase 4 pump, emitted only for a machine that defers, has invariants or has completion
 // transitions (MachineModel.HasRunToCompletionPump); any other machine keeps the code above. Decisions
 // are in StateBuilder Design (TimeWarp.Ramani); the mechanics:
 // - Step(signal): when the deferred queue is full and the current configuration would defer the
@@ -15,13 +15,27 @@
 //   configuration changed, the deferred signals are released. One reported step per dispatched
 //   signal; completions never surface alone. Start uses SettleStepEnd for the initial transition, and
 //   clears IsStarted again when it fails with no state entered (HasEnteredState).
+//
+// EmitPumpFields:
+// The phase-4 pump's state, emitted only for the features the machine uses.
+//
+// EmitPumpSend:
+// Send, ThrowIfStarted, DispatchEventPool, Step, NotifyStep and AbortStep of the phase-4
+// pump. The pool is a deque when the machine defers: released signals go back to its front.
+//
+// EmitEnqueuePooled:
+// One pool entry: the signal, the SendAsync waiter (null for a synchronous send), and whether Send
+// or the mailbox must return this entry's step. A struct, so the queue node is the only allocation.
+//
+// EmitFaultPooled:
+// Faults every waiter still queued, then drops the entries. A throw already faulted the signal that
+// was in flight; these are signals a behavior queued from the aborted step.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-007: the phase-4 pump's state, emitted only for the features the machine uses.
   private static void EmitPumpFields(Writer writer, MachineModel model, string state)
   {
     if (model.HasDeferrals)
@@ -89,8 +103,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  // 060-007: Send, ThrowIfStarted, DispatchEventPool, Step, NotifyStep and AbortStep of the phase-4
-  // pump. The pool is a deque when the machine defers: released signals go back to its front.
   private static void EmitPumpSend(Writer writer, MachineModel model, string state, string nameText)
   {
     if (model.HasDoActivities)
@@ -327,8 +339,6 @@ internal static partial class MachineEmitter
     writer.Close();
   }
 
-  // One pool entry: the signal, the SendAsync waiter (null for a synchronous send), and whether Send
-  // or the mailbox must return this entry's step. A struct, so the queue node is the only allocation.
   private static void EmitEnqueuePooled(Writer writer, bool linked, string signal, string waiter, string returnsStep)
   {
     string entry = $"new PooledSignal({signal}, {waiter}, {returnsStep})";
@@ -352,8 +362,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // Faults every waiter still queued, then drops the entries. A throw already faulted the signal that
-  // was in flight; these are signals a behavior queued from the aborted step.
   private static void EmitFaultPooled(Writer writer, bool linked)
   {
     writer.Line(linked ? "while (EventPool.First is not null)" : "while (EventPool.Count > 0)");

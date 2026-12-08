@@ -18,13 +18,13 @@
 // the owner count is reported once.
 // OM009: each class invariant, inherited ones included, holds for the instance. Invariants run on the
 // materialized records, so they run only when OM001 to OM008 found nothing.
+//
+// Validate:
+// Checks definition. Every finding is an error.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Checks an <see cref="ObjectModelDefinition"/> against its class model.
-/// </summary>
 public static class ObjectModelValidator
 {
   internal const string InvariantId = "OM009";
@@ -49,12 +49,6 @@ public static class ObjectModelValidator
     ["string"] = "String",
   };
 
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Every finding is an error.
-  /// </summary>
-  /// <param name="definition">The object model.</param>
-  /// <returns>The findings, in rule order. <c>OM009</c> appears only when the structural rules pass.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static IReadOnlyList<ConformanceDiagnostic> Validate(ObjectModelDefinition definition)
   {
     ArgumentNullException.ThrowIfNull(definition);

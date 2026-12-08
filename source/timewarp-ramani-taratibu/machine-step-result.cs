@@ -19,17 +19,16 @@
 // "Discarded" it had before the rename (MachineStepOutcome Design), so older rows read back.
 // Serialized only through MachineJournalJsonContext (source-generated, AOT-safe). ResultHash is
 // ProvenanceHash.Sha256Hex over that contract.
+//
+// MachineStepResult:
+// The journaled result of one run-to-completion step.
+//
+// ViolationRecord:
+// One invariant violation a journaled step handled.
 #endregion
 
 namespace TimeWarp.Ramani.Taratibu;
 
-/// <summary>
-/// The journaled result of one run-to-completion step.
-/// </summary>
-/// <param name="DefinitionHash">The machine definition hash the step ran under.</param>
-/// <param name="Signal">The dispatched signal; null for the Started step.</param>
-/// <param name="ActiveConfiguration">The active configuration after the step.</param>
-/// <param name="Outcome">What the step did.</param>
 public sealed record MachineStepResult(
   string DefinitionHash,
   SignalRecord? Signal,
@@ -39,9 +38,4 @@ public sealed record MachineStepResult(
   IReadOnlyList<ViolationRecord>? Violations = null,
   string? Reason = null);
 
-/// <summary>
-/// One invariant violation a journaled step handled (060-007).
-/// </summary>
-/// <param name="State">The name of the state whose invariant failed.</param>
-/// <param name="Invariant">The declared name of the invariant.</param>
 public sealed record ViolationRecord(string State, string Invariant);

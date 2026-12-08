@@ -12,15 +12,8 @@ using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Examples.Roster;
 
-/// <summary>
-/// The roster class model.
-/// </summary>
 public static class RosterModel
 {
-  /// <summary>
-  /// The roster class model.
-  /// </summary>
-  /// <returns>The built definition.</returns>
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("roster")
       .Enumeration("Position", static position => position

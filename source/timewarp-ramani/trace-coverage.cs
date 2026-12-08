@@ -29,14 +29,40 @@
 // from its pump.
 //
 // AOT: no reflection; Type.IsAssignableFrom on the declared trigger types only.
+//
+// TraceCoverage:
+// Collects observed steps of one machine and reports which declared transitions and refusals they
+// exercised (task 027).
+//
+// TraceCoverage constructor:
+// Creates a collector for a built machine definition.
+// One level: a submachine's own submachine states keep every exit as a possible explanation.
+//
+// Definition:
+// Gets the definition this collector reports on.
+//
+// DeclaredTransitions:
+// Gets the declared transitions this collector counts: every transition except a region's initial
+// transition, in declaration order.
+//
+// DeclaredRefusals:
+// Gets the declared refusals this collector counts, in declaration order.
+//
+// Observe:
+// Attaches the collector to a machine, in front of the observer it already has. Attach before
+// `Start`, or after `Restore`: the machine's configuration now is the configuration before its
+// next step.
+//
+// Report:
+// Returns what the observed steps left unexercised and which of them no declaration explains.
+//
+// Describe:
+// Describes a declared transition as one line: `Claimed --MoveInProgress--> InProgress`, with
+// `[guard]` or `[else]` after a guarded trigger and `#2` after a repeated line.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Collects observed steps of one machine and reports which declared transitions and refusals they
-/// exercised (task 027).
-/// </summary>
 public sealed partial class TraceCoverage
 {
   private readonly Lock Gate = new();
@@ -53,23 +79,12 @@ public sealed partial class TraceCoverage
   private readonly List<TraceCoverageStep> Ambiguous = [];
   private int StepCount;
 
-  /// <summary>
-  /// Creates a collector for a built machine definition.
-  /// </summary>
-  /// <param name="definition">The machine's definition, from its <c>Definition()</c> chain.</param>
-  /// <param name="submachines">
-  /// The definitions of the machines its submachine states refer to, by generated machine type. Optional: with
-  /// them, a step a submachine takes credits the one via-exit transition it left by; without them such a step
-  /// is ambiguous whenever more than one exit fits.
-  /// </param>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public TraceCoverage(StateMachineDefinition definition, IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null)
   {
     ArgumentNullException.ThrowIfNull(definition);
     Definition = definition;
     foreach (KeyValuePair<Type, StateMachineDefinition> submachine in submachines ?? new Dictionary<Type, StateMachineDefinition>())
     {
-      // One level: a submachine's own submachine states keep every exit as a possible explanation.
       Children.Add(submachine.Key, new TraceCoverage(submachine.Value));
     }
 
@@ -93,32 +108,12 @@ public sealed partial class TraceCoverage
     }
   }
 
-  /// <summary>
-  /// Gets the definition this collector reports on.
-  /// </summary>
   public StateMachineDefinition Definition { get; }
 
-  /// <summary>
-  /// Gets the declared transitions this collector counts: every transition except a region's initial
-  /// transition, in declaration order.
-  /// </summary>
   public IReadOnlyList<Transition> DeclaredTransitions => Items;
 
-  /// <summary>
-  /// Gets the declared refusals this collector counts, in declaration order.
-  /// </summary>
   public IReadOnlyList<DeclaredRefusal> DeclaredRefusals => RefusalItems;
 
-  /// <summary>
-  /// Attaches the collector to a machine, in front of the observer it already has. Attach before
-  /// <c>Start</c>, or after <c>Restore</c>: the machine's configuration now is the configuration before
-  /// its next step.
-  /// </summary>
-  /// <typeparam name="TContext">The machine's context type.</typeparam>
-  /// <param name="machine">A generated machine of this definition.</param>
-  /// <returns>The observer now set on the machine.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="machine"/> is null.</exception>
-  /// <exception cref="ArgumentException">Thrown when the machine is not a machine of this definition.</exception>
   public IMachineStepObserver Observe<TContext>(IRestorableMachine<TContext> machine)
   {
     ArgumentNullException.ThrowIfNull(machine);
@@ -132,12 +127,6 @@ public sealed partial class TraceCoverage
     return tracker;
   }
 
-  /// <summary>
-  /// Records one observed step.
-  /// </summary>
-  /// <param name="before">The active configuration before the step (<see cref="MachineConfiguration.Empty"/> for Start).</param>
-  /// <param name="step">The step.</param>
-  /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
   public void Record(MachineConfiguration before, MachineStep step)
   {
     ArgumentNullException.ThrowIfNull(before);
@@ -149,10 +138,6 @@ public sealed partial class TraceCoverage
     }
   }
 
-  /// <summary>
-  /// Returns what the observed steps left unexercised and which of them no declaration explains.
-  /// </summary>
-  /// <returns>The report.</returns>
   public TraceCoverageReport Report()
   {
     lock (Gate)
@@ -180,13 +165,6 @@ public sealed partial class TraceCoverage
     }
   }
 
-  /// <summary>
-  /// Describes a declared transition as one line: <c>Claimed --MoveInProgress--> InProgress</c>, with
-  /// <c>[guard]</c> or <c>[else]</c> after a guarded trigger and <c>#2</c> after a repeated line.
-  /// </summary>
-  /// <param name="transition">A transition of this definition.</param>
-  /// <returns>The description.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="transition"/> is null.</exception>
   public string Describe(Transition transition)
   {
     ArgumentNullException.ThrowIfNull(transition);

@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the invariant checks of a machine with an orthogonal state (060-010), over the whole
+// Emits the invariant checks of a machine with an orthogonal state, over the whole
 // configuration, and the queued refused entries.
 #endregion
 #region Design

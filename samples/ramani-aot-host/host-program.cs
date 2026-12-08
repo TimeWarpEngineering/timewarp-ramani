@@ -10,7 +10,7 @@
 // The checks here repeat tests/timewarp-ramani-tests/machine/task-phase.traces.cs without a test
 // framework (Jaribu and Shouldly are not trimmed or AOT-published). Each trace lists its steps
 // (signal, expected state) and the expected entry-action log, discard records and completion.
-// After the traces the machine is drawn as SVG (064-009), so the adapter and the Pele renderer are
+// After the traces the machine is drawn as SVG, so the adapter and the Pele renderer are
 // trimmed and AOT-compiled here as well.
 // Task 008: then the exhaustive DoorMachine (door-machine.cs) runs one trace that prints each step's
 // outcome: Taken, Refused with the reason from MachineStep.Reason and the SignalRefused event, and
@@ -23,6 +23,19 @@
 // The project sets TreatWarningsAsErrors, so a trim (IL2xxx) or AOT (IL3xxx) warning fails publish.
 // Nothing here suppresses one. The OnUnhandled hook in the machine reads Type.Name, which NativeAOT
 // keeps for the signal records the dispatch references.
+//
+// DrawDiagram:
+// The machine drawn as a state diagram through TimeWarp.Ramani.Pele and the C# Pele port, so the
+// trimmed NativeAOT publish (warnings as errors) covers the adapter and the renderer too.
+//
+// RunDoor:
+// Taken, Refused (with its reason) and Ignored, each told apart by the step outcome.
+//
+// Out:
+// Smoke host has no composition root, so no ITerminal to inject. Stdout and stderr are the CI signal.
+//
+// Doorbell:
+// A signal outside the door's declared universe: UML discards it, so it is Ignored.
 #endregion
 
 namespace RamaniAotHost;
@@ -132,8 +145,6 @@ public static class HostProgram
     return DrawDiagram() && RunDoor() ? 0 : 1;
   }
 
-  // 064-009: the machine drawn as a state diagram through TimeWarp.Ramani.Pele and the C# Pele port, so the
-  // trimmed NativeAOT publish (warnings as errors) covers the adapter and the renderer too.
   private static bool DrawDiagram()
   {
     string svg = TimeWarp.Ramani.Pele.RamaniStateDiagram.Render(TaskPhaseMachine.Definition()).Svg;
@@ -147,7 +158,6 @@ public static class HostProgram
     return true;
   }
 
-  // Task 008: Taken, Refused (with its reason) and Ignored, each told apart by the step outcome.
   private static bool RunDoor()
   {
     DoorMachine machine = new();
@@ -249,7 +259,6 @@ public static class HostProgram
     return false;
   }
 
-  // Smoke host has no composition root, so no ITerminal to inject. Stdout and stderr are the CI signal.
 #pragma warning disable RS0030
   private static void Out(string line) => Console.WriteLine(line);
 
@@ -258,7 +267,6 @@ public static class HostProgram
 
   private sealed record TraceStep(ISignal Signal, TaskPhase Expected);
 
-  // A signal outside the door's declared universe: UML discards it, so it is Ignored.
   private sealed record Doorbell : ISignal;
 
   private sealed class StepRecorder : IMachineStepObserver

@@ -3,6 +3,22 @@
 // unexplained steps, a journal-style Record, and Observe's attach rules.
 #endregion
 
+#region Design
+// GuardedSubstateRow_Should_NotHideItsContainersRow:
+// Review round 1, M1: Inner's GfGo row is guarded with no Else, so a failed guard hands GfGo to Outer.
+// Both rows reach Away; the step proves neither, and Outer's row is not reported as simply unexercised.
+//
+// OrthogonalRefusal_Should_CreditTheRefusalInConfigurationOrder:
+// Review round 1, M2: both regions refuse SrPing; the runtime answers with region a's (configuration
+// order), so that refusal is the exercised one even though region b's is deeper.
+//
+// Record_Should_ExplainJournaledSteps:
+// A host that holds the configurations already (a journal) records steps without a machine.
+//
+// Observe_AfterRestore_Should_StartFromTheRestoredConfiguration:
+// Restore reports no step, so attaching after it takes the restored configuration as "before".
+#endregion
+
 using RamaniExamples;
 
 namespace RamaniMachineTests;
@@ -85,8 +101,6 @@ public class TraceCoverage_Given_
     await Task.CompletedTask;
   }
 
-  // Review round 1, M1: Inner's GfGo row is guarded with no Else, so a failed guard hands GfGo to Outer.
-  // Both rows reach Away; the step proves neither, and Outer's row is not reported as simply unexercised.
   public static async Task GuardedSubstateRow_Should_NotHideItsContainersRow()
   {
     TraceCoverage coverage = new(GuardFallMachine.Definition());
@@ -104,8 +118,6 @@ public class TraceCoverage_Given_
     await Task.CompletedTask;
   }
 
-  // Review round 1, M2: both regions refuse SrPing; the runtime answers with region a's (configuration
-  // order), so that refusal is the exercised one even though region b's is deeper.
   public static async Task OrthogonalRefusal_Should_CreditTheRefusalInConfigurationOrder()
   {
     TraceCoverage coverage = new(SplitRefusalMachine.Definition());
@@ -133,7 +145,6 @@ public class TraceCoverage_Given_
     }
   }
 
-  // A host that holds the configurations already (a journal) records steps without a machine.
   public static async Task Record_Should_ExplainJournaledSteps()
   {
     TraceCoverage coverage = new(TaskPhaseMachine.Definition());
@@ -168,7 +179,6 @@ public class TraceCoverage_Given_
     await Task.CompletedTask;
   }
 
-  // Restore reports no step, so attaching after it takes the restored configuration as "before".
   public static async Task Observe_AfterRestore_Should_StartFromTheRestoredConfiguration()
   {
     TraceCoverage coverage = new(TaskPhaseMachine.Definition());

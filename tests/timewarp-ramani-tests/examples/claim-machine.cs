@@ -29,6 +29,27 @@
 // parent records that as a possible ganda defect; the machine copies it as specified.
 // AllocateAndClaim and Reserve allocate a new id in ganda (they create the instance); here they are
 // transitions out of Free on that new instance, guarded by "no kitchen exists for the id".
+//
+// IsHeldBy:
+// Claim-record.cs IsHeldBy: holder and machine equal.
+//
+// IsHeldBySession:
+// Claim-record.cs IsHeldBySession: IsHeldBy and session equal.
+//
+// IsPidOnThisMachine:
+// Claim-session-pid.cs: the session is a positive pid on this machine. A named session is neither.
+//
+// IsDeadPidOnThisMachine:
+// Claim-session-pid.cs IsDeadPidOnThisMachine, with the process table read by the host.
+//
+// MayResume:
+// Claim-session-pid.cs MayResume.
+//
+// LiveStealRefusal:
+// Claim-session-pid.cs LiveStealRefusal: null when the steal may go ahead.
+//
+// ClaimRefusal:
+// Claim-session-pid.cs ClaimRefusal.
 #endregion
 
 using System.Globalization;
@@ -89,15 +110,12 @@ public sealed class ClaimContext
 
 public static class ClaimGuards
 {
-  // claim-record.cs IsHeldBy: holder and machine equal.
   public static bool IsHeldBy(ClaimRecord? record, ClaimIdentity caller) =>
     record is not null && record.Identity.Holder == caller.Holder && record.Identity.Machine == caller.Machine;
 
-  // claim-record.cs IsHeldBySession: IsHeldBy and session equal.
   public static bool IsHeldBySession(ClaimRecord? record, ClaimIdentity caller) =>
     IsHeldBy(record, caller) && record!.Identity.Session == caller.Session;
 
-  // claim-session-pid.cs: the session is a positive pid on this machine. A named session is neither.
   public static bool IsPidOnThisMachine(ClaimRecord record, HostFacts host, out int pid)
   {
     pid = 0;
@@ -106,15 +124,12 @@ public static class ClaimGuards
       && pid > 0;
   }
 
-  // claim-session-pid.cs IsDeadPidOnThisMachine, with the process table read by the host.
   public static bool IsDeadPidOnThisMachine(ClaimRecord record, HostFacts host) =>
     IsPidOnThisMachine(record, host, out int pid) && !host.LivePids.Contains(pid);
 
-  // claim-session-pid.cs MayResume.
   public static bool MayResume(ClaimRecord? record, ClaimIdentity caller, HostFacts host) =>
     IsHeldBySession(record, caller) || (IsHeldBy(record, caller) && IsDeadPidOnThisMachine(record!, host));
 
-  // claim-session-pid.cs LiveStealRefusal: null when the steal may go ahead.
   public static string? LiveStealRefusal(ClaimContext context, Steal steal)
   {
     ClaimRecord? existing = context.Record;
@@ -132,7 +147,6 @@ public static class ClaimGuards
       $"Override only with: ganda kanban steal {context.TaskId} --force";
   }
 
-  // claim-session-pid.cs ClaimRefusal.
   public static string ClaimRefusal(ClaimContext context, ClaimIdentity caller, HostFacts host)
   {
     ClaimIdentity holder = context.Record!.Identity;

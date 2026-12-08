@@ -12,6 +12,15 @@
 // does not end in `_start` or `_end` (Pele's ids for `[*]`); any other name, and every pseudostate,
 // history vertex and connection point, gets a fresh id (a pseudostate's from its generated C# identifier,
 // "pr-phase" -> "PrPhase"). Ids never reach the drawing as text.
+//
+// IdentifierOf:
+// The generator's C# identifier for a pseudostate name ("pr-phase" -> "PrPhase"), the root of its id.
+//
+// Declared:
+// `state "Name" as Id`: the name is the state's label.
+//
+// Line:
+// `Id: line`: one more line in the state's compartment (already Pele text).
 #endregion
 
 using System.Text.RegularExpressions;
@@ -20,7 +29,6 @@ namespace TimeWarp.Ramani.Pele;
 
 internal sealed partial class StatementWriter
 {
-  // The generator's C# identifier for a pseudostate name ("pr-phase" -> "PrPhase"), the root of its id.
   private static string IdentifierOf(string name)
   {
     StringBuilder identifier = new();
@@ -46,10 +54,8 @@ internal sealed partial class StatementWriter
     _ => Ids[vertex],
   };
 
-  // `state "Name" as Id`: the name is the state's label.
   private static StateStmt Declared(string id, string name) => new(id) { Type = "default", Description = Text(name) };
 
-  // `Id : line`: one more line in the state's compartment (already Pele text).
   private static StateStmt Line(string id, string line) => new(id) { Type = "default", Description = line };
 
   private static RelationStmt Relation(string from, string to, string? label) =>

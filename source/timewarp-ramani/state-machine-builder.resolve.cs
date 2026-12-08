@@ -4,6 +4,22 @@
 // rule each failure names.
 #endregion
 
+#region Design
+// ThrowIfCrossRegion:
+// , SM011: a transition whose source and target lie in two regions of one orthogonal state
+// needs a fork (14.2.3.7), which Ramani does not support yet.
+//
+// ChainOf:
+// The state and its ancestors, outermost first.
+//
+// CheckRegion:
+// The region a state declares, checked once every state is known. 060-010: each named
+// region too, and a state declares either named regions or its implicit region.
+//
+// IsInside:
+// True when state is a proper descendant of ancestor.
+#endregion
+
 namespace TimeWarp.Ramani;
 
 public sealed partial class StateMachineBuilder<TState, TContext>
@@ -23,8 +39,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     );
   }
 
-  // 060-010, SM011: a transition whose source and target lie in two regions of one orthogonal state
-  // needs a fork (14.2.3.7), which Ramani does not support yet.
   private void ThrowIfCrossRegion(Dictionary<TState, TState?> parents, Dictionary<TState, int> regionIndexes, TState source, TState target, string from)
   {
     if (!parents.ContainsKey(target))
@@ -53,7 +67,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     );
   }
 
-  // The state and its ancestors, outermost first.
   private static List<TState> ChainOf(Dictionary<TState, TState?> parents, TState state)
   {
     List<TState> chain = [];
@@ -66,8 +79,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return chain;
   }
 
-  // 060-006: the region a state declares, checked once every state is known. 060-010: each named
-  // region too, and a state declares either named regions or its implicit region.
   private void CheckRegion(StateDeclaration<TState, TContext> declaration, Dictionary<TState, TState?> parents, Dictionary<TState, int> regionIndexes)
   {
     if (declaration.Regions.Count > 0)
@@ -149,7 +160,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     }
   }
 
-  // True when state is a proper descendant of ancestor.
   private static bool IsInside(Dictionary<TState, TState?> parents, TState state, TState ancestor)
   {
     TState? current = parents.TryGetValue(state, out TState? parent) ? parent : null;

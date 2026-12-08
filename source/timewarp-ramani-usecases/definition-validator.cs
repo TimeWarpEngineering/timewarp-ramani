@@ -17,21 +17,15 @@
 // is reached when it is the addition of an include, the extension of an extend, or specializes a
 // use case that passes.
 // Rules after UC001 skip ends that do not resolve, so one bad name is reported once.
+//
+// Validate:
+// Checks definition. Errors reject the model.
 #endregion
 
 namespace TimeWarp.Ramani.UseCases;
 
-/// <summary>
-/// Checks a <see cref="UseCaseModelDefinition"/> against the use case rules.
-/// </summary>
 public static partial class DefinitionValidator
 {
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Errors reject the model.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <returns>The findings, in rule order.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static IReadOnlyList<ConformanceDiagnostic> Validate(UseCaseModelDefinition definition)
   {
     ArgumentNullException.ThrowIfNull(definition);

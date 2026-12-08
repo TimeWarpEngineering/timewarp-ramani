@@ -10,13 +10,16 @@
 // and a break inside the body does not cancel later iterations. Par concatenates its operands: one
 // legal interleaving, not every interleaving. An InteractionUse inlines the referred interaction.
 // The diagram keeps that use as a frame; the trace is the flattened occurrence sequence.
+//
+// InteractionTrace:
+// Plays an InteractionDefinition against a TraceScenario.
+//
+// Play:
+// Plays definition and returns the message names on the chosen path.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Plays an <see cref="InteractionDefinition"/> against a <see cref="TraceScenario"/>.
-/// </summary>
 public static class InteractionTrace
 {
   private enum StepKind
@@ -30,14 +33,6 @@ public static class InteractionTrace
 
   private readonly record struct Played(List<string> Messages, bool Broke);
 
-  /// <summary>
-  /// Plays <paramref name="definition"/> and returns the message names on the chosen path.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="scenario">Guard values and loop counts.</param>
-  /// <returns>The message names, in occurrence order along the path.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when either argument is null.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or a loop count is missing or out of bounds.</exception>
   public static IReadOnlyList<string> Play(InteractionDefinition definition, TraceScenario scenario)
   {
     ArgumentNullException.ThrowIfNull(definition);

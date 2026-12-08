@@ -7,6 +7,55 @@
 // "The traces are the tests." A restart is a new machine and a new context over the same journal
 // (an InMemoryJournal instance kept across the "restart", or a MachineFileJournal reopened from its
 // file). Each test checks the rows the journal holds and the behaviors the context logged.
+//
+// Trace_Should_AppendOneRowPerStepAsInTheExample:
+// Example.md "Trace and journal rows": steps 0-6, one row per step, with the actions of each step.
+//
+// ResumeAfterStep3_Should_RestoreInProgressWithoutRunningAnyAction:
+// Example.md "Resume after step 3": restore [InProgress] from the last row, run no action, and
+// append the next signal as step 4.
+//
+// FileJournal_Should_RoundTripTheConfigurationAcrossARestart:
+// A durable journal: the restart reopens the file in a new journal instance.
+//
+// Rows_Should_BeUniquePerStep:
+// Rows are unique per step: InMemoryJournal refuses a second row for the same step.
+//
+// ChangedDefinition_Should_RefuseBeforeAnyActionOrAppend:
+// Example.md "Changed definition" case 1: the running build's hash differs from the rows'.
+//
+// HandEditedConfiguration_Should_BeRefusedAsNotValid:
+// Example.md case 2: the hash matches but the stored configuration names a state the definition lacks.
+//
+// MixedHashes_Should_BeRefusedAtTheFirstDifferentRow:
+// Example.md case 3: rows with mixed hashes are refused, even when the last row matches.
+//
+// Gap_Should_BeRefused:
+// The example's restore steps 2-3: rows are ordered by n, with no gap and no duplicate.
+//
+// EmptyJournal_Should_StartThenRestoreOnTheNextProcess:
+// "Never started" (no rows) differs from "started and waiting": StartOrRestore starts once.
+//
+// FailedStep_Should_NotBeJournaled:
+// A step that throws is not journaled; the steps before it are.
+//
+// CrashBeforeAppend_Should_RestoreThePreviousStepAndRunTheActionAgain:
+// Example.md "Crash window", first row: a crash after the step's actions and before its append
+// restores the previous configuration, and the resent signal runs the action again.
+//
+// DerivedStateAhead_Should_ReconcileWithAJournaledSignal:
+// Decision: restore trusts the journal; a host that derives the same fact elsewhere
+// reconciles by sending a signal with the derived facts, which is journaled like any step.
+//
+// FailedAppend_Should_KeepTheStepForTheNextFlush:
+// An append that throws after the step ran keeps the step pending under the
+// same number; the next send writes it first, once, and restore sees no gap.
+//
+// CancelledAppend_Should_BeRetriedByFlushAsync:
+// A cancelled append keeps the step too; FlushAsync retries it without a new signal.
+//
+// FailedStartedRow_Should_BeWrittenByTheNextFlush:
+// A failed Started row (step 0) is kept as well and written by the next flush.
 #endregion
 
 using RamaniJournalExamples;
@@ -44,7 +93,6 @@ public class TaskPhaseJournal_Given_
 
   private static MachineStepResult ResultOf(JournalEntry entry) => entry.Result.ShouldBeOfType<MachineStepResult>();
 
-  // example.md "Trace and journal rows": steps 0-6, one row per step, with the actions of each step.
   public static async Task Trace_Should_AppendOneRowPerStepAsInTheExample()
   {
     InMemoryJournal journal = new();
@@ -100,8 +148,6 @@ public class TaskPhaseJournal_Given_
     journaled.NextStep.ShouldBe(7);
   }
 
-  // example.md "Resume after step 3": restore [InProgress] from the last row, run no action, and
-  // append the next signal as step 4.
   public static async Task ResumeAfterStep3_Should_RestoreInProgressWithoutRunningAnyAction()
   {
     InMemoryJournal journal = new();
@@ -129,7 +175,6 @@ public class TaskPhaseJournal_Given_
     ]);
   }
 
-  // A durable journal: the restart reopens the file in a new journal instance.
   public static async Task FileJournal_Should_RoundTripTheConfigurationAcrossARestart()
   {
     string directory = Path.Combine(Path.GetTempPath(), "ramani-journal-" + Guid.NewGuid().ToString("N"));
@@ -157,7 +202,6 @@ public class TaskPhaseJournal_Given_
     }
   }
 
-  // Rows are unique per step: InMemoryJournal refuses a second row for the same step.
   public static async Task Rows_Should_BeUniquePerStep()
   {
     InMemoryJournal journal = new();
@@ -172,7 +216,6 @@ public class TaskPhaseJournal_Given_
     }));
   }
 
-  // example.md "Changed definition" case 1: the running build's hash differs from the rows'.
   public static async Task ChangedDefinition_Should_RefuseBeforeAnyActionOrAppend()
   {
     InMemoryJournal journal = new();
@@ -195,7 +238,6 @@ public class TaskPhaseJournal_Given_
     journal.Entries.Count.ShouldBe(4);
   }
 
-  // example.md case 2: the hash matches but the stored configuration names a state the definition lacks.
   public static async Task HandEditedConfiguration_Should_BeRefusedAsNotValid()
   {
     InMemoryJournal journal = new();
@@ -215,7 +257,6 @@ public class TaskPhaseJournal_Given_
     context.Log.ShouldBeEmpty();
   }
 
-  // example.md case 3: rows with mixed hashes are refused, even when the last row matches.
   public static async Task MixedHashes_Should_BeRefusedAtTheFirstDifferentRow()
   {
     InMemoryJournal journal = new();
@@ -241,7 +282,6 @@ public class TaskPhaseJournal_Given_
     machine.IsStarted.ShouldBeFalse();
   }
 
-  // The example's restore steps 2-3: rows are ordered by n, with no gap and no duplicate.
   public static async Task Gap_Should_BeRefused()
   {
     InMemoryJournal journal = new();
@@ -276,7 +316,6 @@ public class TaskPhaseJournal_Given_
     journaled.NextStep.ShouldBe(4);
   }
 
-  // "Never started" (no rows) differs from "started and waiting": StartOrRestore starts once.
   public static async Task EmptyJournal_Should_StartThenRestoreOnTheNextProcess()
   {
     InMemoryJournal journal = new();
@@ -294,7 +333,6 @@ public class TaskPhaseJournal_Given_
     thirdContext.Log.ShouldBeEmpty();
   }
 
-  // A step that throws is not journaled; the steps before it are.
   public static async Task FailedStep_Should_NotBeJournaled()
   {
     InMemoryJournal journal = new();
@@ -309,8 +347,6 @@ public class TaskPhaseJournal_Given_
     journaled.NextStep.ShouldBe(4);
   }
 
-  // example.md "Crash window", first row: a crash after the step's actions and before its append
-  // restores the previous configuration, and the resent signal runs the action again.
   public static async Task CrashBeforeAppend_Should_RestoreThePreviousStepAndRunTheActionAgain()
   {
     InMemoryJournal journal = new();
@@ -332,8 +368,6 @@ public class TaskPhaseJournal_Given_
     journal.Entries[^1].NodeId.ShouldBe("machine:task-phase:step:3");
   }
 
-  // 060-005 decision: restore trusts the journal; a host that derives the same fact elsewhere
-  // reconciles by sending a signal with the derived facts, which is journaled like any step.
   public static async Task DerivedStateAhead_Should_ReconcileWithAJournaledSignal()
   {
     InMemoryJournal journal = new();
@@ -353,8 +387,6 @@ public class TaskPhaseJournal_Given_
     journal.Entries[^1].NodeId.ShouldBe("machine:task-phase:step:4");
   }
 
-  // 060-005 review M1: an append that throws after the step ran keeps the step pending under the
-  // same number; the next send writes it first, once, and restore sees no gap.
   public static async Task FailedAppend_Should_KeepTheStepForTheNextFlush()
   {
     FailingJournal journal = new();
@@ -384,7 +416,6 @@ public class TaskPhaseJournal_Given_
     resumed.NextStep.ShouldBe(3);
   }
 
-  // A cancelled append keeps the step too; FlushAsync retries it without a new signal.
   public static async Task CancelledAppend_Should_BeRetriedByFlushAsync()
   {
     InMemoryJournal journal = new();
@@ -407,7 +438,6 @@ public class TaskPhaseJournal_Given_
     MachineJournalRow.Read(journal, "task-phase").Count.ShouldBe(2);
   }
 
-  // A failed Started row (step 0) is kept as well and written by the next flush.
   public static async Task FailedStartedRow_Should_BeWrittenByTheNextFlush()
   {
     FailingJournal journal = new() { FailNext = 1 };

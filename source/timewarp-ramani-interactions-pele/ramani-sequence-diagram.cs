@@ -8,26 +8,20 @@
 // Mermaid text is not an intermediate.
 // RenderOptions has init-only properties and no copy method, so PinFont copies them one by one; a property
 // added to RenderOptions must be added there.
+//
+// FontFamily:
+// The font family the diagram is drawn in. The widths match Pele's default text measurer.
+//
+// ToSequenceDb:
+// Maps definition to a new Pele SequenceDb.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions.Pele;
 
-/// <summary>
-/// Draws a Ramani <see cref="InteractionDefinition"/> as a UML sequence diagram with Pele.
-/// </summary>
 public static class RamaniSequenceDiagram
 {
-  /// <summary>
-  /// The font family the diagram is drawn in. The widths match Pele's default text measurer.
-  /// </summary>
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  /// <summary>
-  /// Maps <paramref name="definition"/> to a new Pele <see cref="SequenceDb"/>.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="options">Title.</param>
-  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderSequence"/>.</returns>
   public static SequenceDb ToSequenceDb(InteractionDefinition definition, SequenceDiagramOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(definition);
@@ -35,14 +29,6 @@ public static class RamaniSequenceDiagram
     return new SequenceDiagramWriter(definition).Write(options);
   }
 
-  /// <summary>
-  /// Draws <paramref name="definition"/> as SVG.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="options">Title.</param>
-  /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
-  /// <returns>The SVG, its size and its links.</returns>
-  /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
   public static RenderResult Render
   (
     InteractionDefinition definition,

@@ -3,14 +3,14 @@
 // hands readable chains to MachineInterpreter. Returns one MachineExtraction per chain.
 #endregion
 #region Design
-// Pattern copied from Nuru's BuildLocator (decision (c), 060-001): a cheap syntax predicate on any
+// Pattern copied from Nuru's BuildLocator (decision (c)): a cheap syntax predicate on any
 // zero-argument `.Build()` member call, then a semantic transform that confirms the call binds to
 // TimeWarp.Ramani.StateMachineBuilder<TState, TContext>.Build. The transform walks the receiver
 // chain inward (each `x.M(...)` step) to the `Machine.Named<,>(name)` call. Unrelated `.Build()`
 // calls (StringBuilder-like APIs, other builders) fail the symbol check and produce nothing.
 // A `.Build()` that does not bind at all, because an earlier call in the chain does not exist (a
 // guard on the initial transition, SM005; a misspelled call, SM012), is still read when the walk
-// reaches a Ramani `Machine.Named`, so the interpreter can name the root cause (060-004). TState and
+// reaches a Ramani `Machine.Named`, so the interpreter can name the root cause. TState and
 // TContext then come from Named's type arguments.
 //
 // A Build() whose receiver is not a Machine.Named chain in the same expression (for example
@@ -18,7 +18,7 @@
 // the builders that way. The generator ignores it without a diagnostic. Only a single fluent
 // expression from Named to Build defines a generated machine.
 //
-// Placement (decision (b), 060-001): the chain maps to the type that lexically contains it. Phase 1
+// Placement (decision (b)): the chain maps to the type that lexically contains it. Phase 1
 // emits instance state (the active configuration, the event pool, the bound context), so the
 // machine type must be a non-static partial class (or record class); every containing type must
 // be partial. Otherwise SM022 (Warning: Build() still works at run time, only generation is
@@ -32,6 +32,17 @@
 //
 // The author file's non-global using directives (compilation unit and enclosing namespaces) go into
 // the model, so lambda bodies copied by the emitter bind the same way as in the author's file.
+//
+// Extract:
+// A Build that does not bind sits on a chain broken by an earlier call (SM005 or SM012); the
+// type arguments then come from Named, which still binds.
+// , SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
+// implemented can never run. The generator's own defining declaration is not in this compilation, so
+// every OnUnhandled member found here is the author's.
+//
+// ReceiverOf:
+// The receiver of a member call (`x` in `x.M(...)`), with parentheses and null-forgiving `!`
+// removed; null when the call is not a member access.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -119,8 +130,6 @@ internal static class MachineChainLocator
       );
     }
 
-    // A Build that does not bind sits on a chain broken by an earlier call (SM005 or SM012); the
-    // type arguments then come from Named, which still binds.
     ImmutableArray<ITypeSymbol> typeArguments = buildInfo.Symbol is IMethodSymbol bound ? bound.ContainingType.TypeArguments : namedMethod.TypeArguments;
     if (typeArguments[0] is not INamedTypeSymbol { TypeKind: TypeKind.Enum } stateType)
     {
@@ -166,9 +175,6 @@ internal static class MachineChainLocator
       MachineRefuseOthers = interpreted.MachineRefuseOthers,
     };
 
-    // Task 012, SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
-    // implemented can never run. The generator's own defining declaration is not in this compilation, so
-    // every OnUnhandled member found here is the author's.
     if (interpreted.MachineRefuseOthersLocation is not null)
     {
       foreach (IMethodSymbol hook in machineSymbol.GetMembers("OnUnhandled").OfType<IMethodSymbol>())
@@ -264,10 +270,6 @@ internal static class MachineChainLocator
     return null;
   }
 
-  /// <summary>
-  /// The receiver of a member call (`x` in `x.M(...)`), with parentheses and null-forgiving `!`
-  /// removed; null when the call is not a member access.
-  /// </summary>
   internal static ExpressionSyntax? ReceiverOf(InvocationExpressionSyntax call)
   {
     ExpressionSyntax? receiver = (call.Expression as MemberAccessExpressionSyntax)?.Expression;

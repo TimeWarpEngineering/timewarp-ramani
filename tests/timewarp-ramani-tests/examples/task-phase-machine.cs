@@ -12,13 +12,15 @@
 // text needs (example.md, "Difference: discard versus refuse").
 //
 // PrOpen, Merged, Done and Collected are reached only by Restore in phase 1: an external fact (a pull
-// request opening or merging) or a guarded `move:done` row (060-004) puts the task there. So the
+// request opening or merging) or a guarded `move:done` row puts the task there. So the
 // generator reports SM001 for those four and SM010 for Merged (no unguarded exit). That is the
 // example's intent, so the chain suppresses SM001 and SM010 with #pragma; the generator tests assert
 // the five warnings on this exact source. See ramani-diagnostics.cs for why SM001 is a Warning, not
 // the draft's Error.
 //
 // The emitted code for this file is pinned by generator/snapshots/task-phase-machine.verified.txt.
+//
+// Restore-only states (see Design); discards are the 060-002 example (task 008).
 #endregion
 
 namespace RamaniExamples;
@@ -61,7 +63,7 @@ public sealed partial class TaskPhaseMachine
 {
   public List<string> Discarded { get; } = [];
 
-#pragma warning disable SM001, SM010, SM028 // Restore-only states (see Design); discards are the 060-002 example (task 008).
+#pragma warning disable SM001, SM010, SM028
   public static StateMachineDefinition Definition() =>
     Machine.Named<TaskPhase, TaskContext>("task-phase")
       .Initial(TaskPhase.Backlog)

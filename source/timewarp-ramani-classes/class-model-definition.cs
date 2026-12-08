@@ -6,13 +6,28 @@
 // generalization cycle) can still be handed to DefinitionValidator. Build throws on errors and returns
 // the definition, warnings included, when the model is usable.
 // Build copies every list. The definition does not share the builder's storage.
+//
+// Name:
+// Gets the model name given to ClassModel.Named.
+//
+// Classes:
+// Gets the classes, in declaration order.
+//
+// Enumerations:
+// Gets the enumerations, in declaration order.
+//
+// Associations:
+// Gets the associations, aggregations and compositions, in declaration order.
+//
+// Generalizations:
+// Gets the generalizations, in declaration order.
+//
+// Diagnostics:
+// Gets the conformance findings. Errors never appear here: ClassModelBuilder.Build throws first.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// A built class model (UML 2.5.1 classes, associations and generalizations).
-/// </summary>
 public sealed class ClassModelDefinition
 {
   internal ClassModelDefinition
@@ -33,21 +48,15 @@ public sealed class ClassModelDefinition
     Diagnostics = diagnostics;
   }
 
-  /// <summary>Gets the model name given to <see cref="ClassModel.Named"/>.</summary>
   public string Name { get; }
 
-  /// <summary>Gets the classes, in declaration order.</summary>
   public IReadOnlyList<ModelClass> Classes { get; }
 
-  /// <summary>Gets the enumerations, in declaration order.</summary>
   public IReadOnlyList<ModelEnumeration> Enumerations { get; }
 
-  /// <summary>Gets the associations, aggregations and compositions, in declaration order.</summary>
   public IReadOnlyList<Association> Associations { get; }
 
-  /// <summary>Gets the generalizations, in declaration order.</summary>
   public IReadOnlyList<Generalization> Generalizations { get; }
 
-  /// <summary>Gets the conformance findings. Errors never appear here: <see cref="ClassModelBuilder.Build"/> throws first.</summary>
   public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
 }

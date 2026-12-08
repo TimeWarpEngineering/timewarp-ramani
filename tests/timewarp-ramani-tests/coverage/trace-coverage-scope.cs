@@ -8,6 +8,9 @@
 // collector is ambient (AsyncLocal), so coverage runs of different machines can run in parallel.
 // RunAsync calls the trace class's public static Task methods with no parameters, the same set the
 // Jaribu runner registers, in declaration order. Reflection is test-only; the library has none.
+//
+// Track:
+// Attaches the coverage being collected to a machine of its definition. Call before Start or after Restore.
 #endregion
 
 using System.Reflection;
@@ -18,7 +21,6 @@ internal static class TraceCoverageScope
 {
   private static readonly AsyncLocal<TraceCoverage?> Current = new();
 
-  // Attaches the coverage being collected to a machine of its definition. Call before Start or after Restore.
   public static void Track<TContext>(IRestorableMachine<TContext> machine)
   {
     if (Current.Value is TraceCoverage coverage && string.Equals(coverage.Definition.Name, machine.Name, StringComparison.Ordinal))

@@ -1,9 +1,9 @@
 #region Purpose
-// Emits the composite-state (060-006) support of a hierarchical machine: the parent and history
+// Emits the composite-state support of a hierarchical machine: the parent and history
 // tables, Restore's hierarchy checks, and the precomputed entry and exit paths.
 #endregion
 #region Design
-// Composite states (060-006), emitted only when the model is hierarchical (some state has a parent);
+// Composite states, emitted only when the model is hierarchical (some state has a parent);
 // a flat machine's code is unchanged apart from Restore refusing history slots. See
 // machine-hierarchy.cs for the LCA rules.
 // - State is the innermost active state. The active configuration is State and its ancestors,
@@ -28,16 +28,31 @@
 //   history transition, else default entry. A deep value whose leaf is a FinalState below a nested
 //   composite P enters down to P and gives P default entry (the rule applied at that level).
 // - Choice and junction targets are entered from the top region (EnterTarget).
+//
+// EmitRestoreHierarchy:
+// The configuration is a chain from a top-level state down to a simple or final state,
+// each the child of the one before (14.2.3.4.4: one active substate per active composite's
+// region), and each history slot names a composite with a history pseudostate and a remembered
+// path below it. Every check runs before anything changes.
+// A shallow slot is one direct substate; a deep slot is a chain down to a simple or final state.
+//
+// EmitHierarchyTables:
+// The parent table and the configuration readers built on it.
+//
+// EmitHierarchyEntries:
+// ExitBelow/ExitState (run-time exit of the active states below a composite source),
+// EnterInitial_<C> (default entry) and EnterHistory_<C> (history entry).
+// Deep: a FinalState below a nested composite P; P gets default entry.
+//
+// EmitEnterPath:
+// Enter_ for each state from below `from` down to target, outermost first, then the target's
+// default entry when it is composite. `from` null means the top region.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-006: the configuration is a chain from a top-level state down to a simple or final state,
-  // each the child of the one before (14.2.3.4.4: one active substate per active composite's
-  // region), and each history slot names a composite with a history pseudostate and a remembered
-  // path below it. Every check runs before anything changes.
   private static void EmitRestoreHierarchy(Writer writer, MachineModel model, string state, string nameText, StateModel[] histories)
   {
     const string NotValid = "global::TimeWarp.Ramani.MachineConfigurationNotValidException";
@@ -110,7 +125,6 @@ internal static partial class MachineEmitter
       return;
     }
 
-    // A shallow slot is one direct substate; a deep slot is a chain down to a simple or final state.
     writer.Line($"private static {state} RememberedOf({state} composite, global::TimeWarp.Ramani.MachineHistorySlot slot, bool isDeep, global::TimeWarp.Ramani.MachineConfiguration configuration)");
     writer.Open();
     writer.Line("if (slot.Configuration.Count == 0 || !isDeep && slot.Configuration.Count != 1)");
@@ -139,7 +153,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-006: the parent table and the configuration readers built on it.
   private static void EmitHierarchyTables(Writer writer, MachineHierarchy hierarchy, StateModel[] histories, string state)
   {
     writer.Line("// Parent table: the composite state whose region owns each state; null in the top region.");
@@ -209,8 +222,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-006: ExitBelow/ExitState (run-time exit of the active states below a composite source),
-  // EnterInitial_<C> (default entry) and EnterHistory_<C> (history entry).
   private static void EmitHierarchyEntries(Writer writer, MachineHierarchy hierarchy, TransitionModel[] transitions, string state, string nameText)
   {
     StateModel[] nested = hierarchy.States.Where(static s => s.Parent is not null).ToArray();
@@ -284,7 +295,6 @@ internal static partial class MachineEmitter
         writer.Indent();
         if (s.IsFinal)
         {
-          // Deep: a FinalState below a nested composite P; P gets default entry.
           EmitEnterPath(writer, hierarchy, composite.Name, s.Parent!);
         }
         else
@@ -315,8 +325,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  // Enter_ for each state from below `from` down to target, outermost first, then the target's
-  // default entry when it is composite. `from` null means the top region.
   private static void EmitEnterPath(Writer writer, MachineHierarchy hierarchy, string? from, string target)
   {
     foreach (string level in hierarchy.EntryPath(from, target))

@@ -6,6 +6,71 @@
 #region Design
 // The machines are in refusal-log-machines.cs. Each test records the steps (IMachineStepObserver)
 // and the two events, so it asserts the outcome, the reason and the event count together.
+//
+// Event_discarded_Should_BeIgnoredAndRaiseOneSignalIgnored:
+// UML 2.5.1 14.2.3.9.1: "If no Transition is enabled and the corresponding Event type is not in any of
+// the deferrableTriggers lists of the active state configuration, the dispatched Event occurrence is
+// discarded". With no refusal either, the step is Ignored, OnUnhandled runs, and SignalIgnored carries
+// the signal, the configuration and the context.
+//
+// Explicit_refusal_Should_BeRefusedWithItsReasonNotIgnored:
+// (no UML counterpart: UML has no refusal). An explicit `.Refuse<T>(reason)` row consumes the
+// signal without a transition, like a discard, but the step is Refused with the reason, OnUnhandled does
+// not run, and SignalRefused is raised instead of SignalIgnored.
+//
+// Guarded_transition_beside_refusal_Should_FallBackToTheRefusalWhenTheGuardIsFalse:
+// UML 2.5.1 14.2.3.9.4: the transitions of a state are tried first; a refusal of the same state answers
+// only when no transition is enabled. With the guard true the internal transition fires (Taken); with it
+// false the refusal is the fallback (Refused), not a discard.
+//
+// RefuseOthers_Should_RefuseEverySignalTheStateDoesNotDecide:
+// `.RefuseOthers(reason)` is a default arm. It refuses whatever the state does not decide,
+// with the reason its factory builds from the signal, and leaves the state's own transitions alone.
+//
+// Composite_bubble_up_Should_LetTheContainerTakeASubstateMissWithoutAnIgnored:
+// UML 2.5.1 14.2.3.9.4 and 14.2.3.4.5: a signal with no transition in the active substate is offered to
+// each enclosing state in turn. A substate miss that the composite handles is Taken, and nothing is
+// reported as ignored on the way up.
+//
+// Composite_miss_all_the_way_up_Should_BeIgnoredExactlyOnce:
+// UML 2.5.1 14.2.3.9.1 after 14.2.3.9.4: only when no state of the active chain (substate, then each
+// container) has an enabled transition is the signal discarded. It is Ignored once for the whole chain,
+// not once per level: one step, one OnUnhandled call, one SignalIgnored.
+//
+// Substate_refusal_Should_ShadowTheContainersTransition:
+// UML 2.5.1 14.2.3.9.4 priority: "a Transition originating from a substate has higher priority than a
+// conflicting Transition originating from any of its containing States". An explicit refusal is a row of
+// its state, so a substate's refusal shadows the composite's transition on that signal.
+//
+// Substate_RefuseOthers_Should_YieldToTheContainerAndAnswerAFullMiss:
+// RefuseOthers is consulted only after the whole chain, so a substate's RefuseOthers does not
+// swallow a signal its container handles (14.2.3.9.4 still lets the container take it), and it answers
+// a signal nothing in the chain decides.
+//
+// Released_deferred_signal_Should_BeRefusedByTheNewConfiguration:
+// UML 2.5.1 14.2.3.4.4: a deferred signal is dispatched again once the configuration changes. If the
+// new configuration refuses it, the released signal is a Refused step with the reason; it is not kept.
+//
+// Orthogonal_regions_Should_TakeRefuseAndRefuseOthersInThatOrder:
+// UML 2.5.1 14.2.3.9.4 (orthogonal regions): each region contributes at most one transition. A region
+// that takes the signal makes the step Taken even when another region has no row for it; an explicit
+// refusal in a region answers when no region takes it, and RefuseOthers after that.
+//
+// Refusal_queries_Should_KeepRefusalsApartFromTransitionsAndAbsentPairs:
+// SignalsHandledIn stays transitions only; refusals are reported by SignalsRefusedIn and
+// RefusesOthers, so a transition, a refusal and an absent pair are three different answers.
+//
+// Mermaid_Should_DrawRefusalsAsStateLines:
+// Mermaid draws a refusal as a state line (`T / refuse`, `others / refuse`), never an arrow.
+//
+// Exhaustive_machine_Should_RunAndStillIgnoreASignalOutsideItsUniverse:
+// An `.Exhaustive()` machine compiles only when every pair of its universe is decided; it runs
+// like any other machine. A signal outside the declared universe is refused by a RefuseOthers (Broken)
+// and otherwise still Ignored (14.2.3.9.1).
+//
+// Definition_Should_RecordRefusalsAndRejectConflictingOnes:
+// The run-time definition keeps refusals beside the UML model (State.Refusals and
+// State.RefuseOthers), and Build enforces what the generator reports as SM023.
 #endregion
 
 using RamaniExamples;
@@ -52,10 +117,6 @@ public class Refusal_Given_
     return (machine, recorder);
   }
 
-  // UML 2.5.1 14.2.3.9.1: "If no Transition is enabled and the corresponding Event type is not in any of
-  // the deferrableTriggers lists of the active state configuration, the dispatched Event occurrence is
-  // discarded". With no refusal either, the step is Ignored, OnUnhandled runs, and SignalIgnored carries
-  // the signal, the configuration and the context.
   public static async Task Event_discarded_Should_BeIgnoredAndRaiseOneSignalIgnored()
   {
     GateLogMachine machine = new();
@@ -79,9 +140,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008 (no UML counterpart: UML has no refusal). An explicit `.Refuse<T>(reason)` row consumes the
-  // signal without a transition, like a discard, but the step is Refused with the reason, OnUnhandled does
-  // not run, and SignalRefused is raised instead of SignalIgnored.
   public static async Task Explicit_refusal_Should_BeRefusedWithItsReasonNotIgnored()
   {
     (GateLogMachine machine, _, Recorder recorder) = Gate();
@@ -96,9 +154,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.4: the transitions of a state are tried first; a refusal of the same state answers
-  // only when no transition is enabled. With the guard true the internal transition fires (Taken); with it
-  // false the refusal is the fallback (Refused), not a discard.
   public static async Task Guarded_transition_beside_refusal_Should_FallBackToTheRefusalWhenTheGuardIsFalse()
   {
     (GateLogMachine machine, RefusalLog log, Recorder recorder) = Gate();
@@ -115,8 +170,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: `.RefuseOthers(reason)` is a default arm. It refuses whatever the state does not decide,
-  // with the reason its factory builds from the signal, and leaves the state's own transitions alone.
   public static async Task RefuseOthers_Should_RefuseEverySignalTheStateDoesNotDecide()
   {
     (GateLogMachine machine, _, Recorder recorder) = Gate();
@@ -136,9 +189,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.4 and 14.2.3.4.5: a signal with no transition in the active substate is offered to
-  // each enclosing state in turn. A substate miss that the composite handles is Taken, and nothing is
-  // reported as ignored on the way up.
   public static async Task Composite_bubble_up_Should_LetTheContainerTakeASubstateMissWithoutAnIgnored()
   {
     (RefusalNestMachine machine, Recorder recorder) = Nest();
@@ -152,9 +202,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.1 after 14.2.3.9.4: only when no state of the active chain (substate, then each
-  // container) has an enabled transition is the signal discarded. It is Ignored once for the whole chain,
-  // not once per level: one step, one OnUnhandled call, one SignalIgnored.
   public static async Task Composite_miss_all_the_way_up_Should_BeIgnoredExactlyOnce()
   {
     (RefusalNestMachine machine, Recorder recorder) = Nest();
@@ -168,9 +215,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.4 priority: "a Transition originating from a substate has higher priority than a
-  // conflicting Transition originating from any of its containing States". An explicit refusal is a row of
-  // its state, so a substate's refusal shadows the composite's transition on that signal.
   public static async Task Substate_refusal_Should_ShadowTheContainersTransition()
   {
     (RefusalNestMachine machine, Recorder recorder) = Nest();
@@ -184,9 +228,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: RefuseOthers is consulted only after the whole chain, so a substate's RefuseOthers does not
-  // swallow a signal its container handles (14.2.3.9.4 still lets the container take it), and it answers
-  // a signal nothing in the chain decides.
   public static async Task Substate_RefuseOthers_Should_YieldToTheContainerAndAnswerAFullMiss()
   {
     (RefusalNestMachine machine, Recorder recorder) = Nest();
@@ -203,8 +244,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.4: a deferred signal is dispatched again once the configuration changes. If the
-  // new configuration refuses it, the released signal is a Refused step with the reason; it is not kept.
   public static async Task Released_deferred_signal_Should_BeRefusedByTheNewConfiguration()
   {
     (RefusalNestMachine machine, Recorder recorder) = Nest();
@@ -220,9 +259,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.4 (orthogonal regions): each region contributes at most one transition. A region
-  // that takes the signal makes the step Taken even when another region has no row for it; an explicit
-  // refusal in a region answers when no region takes it, and RefuseOthers after that.
   public static async Task Orthogonal_regions_Should_TakeRefuseAndRefuseOthersInThatOrder()
   {
     RefusalOrthoMachine machine = new();
@@ -247,8 +283,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: SignalsHandledIn stays transitions only; refusals are reported by SignalsRefusedIn and
-  // RefusesOthers, so a transition, a refusal and an absent pair are three different answers.
   public static async Task Refusal_queries_Should_KeepRefusalsApartFromTransitionsAndAbsentPairs()
   {
     GateLogMachine.SignalsHandledIn(GateState.Idle).ShouldBe([typeof(GateGo), typeof(GatePoke)]);
@@ -261,7 +295,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: Mermaid draws a refusal as a state line (`T / refuse`, `others / refuse`), never an arrow.
   public static async Task Mermaid_Should_DrawRefusalsAsStateLines()
   {
     GateLogMachine.Mermaid.ShouldContain("GateStop / refuse");
@@ -271,9 +304,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: an `.Exhaustive()` machine compiles only when every pair of its universe is decided; it runs
-  // like any other machine. A signal outside the declared universe is refused by a RefuseOthers (Broken)
-  // and otherwise still Ignored (14.2.3.9.1).
   public static async Task Exhaustive_machine_Should_RunAndStillIgnoreASignalOutsideItsUniverse()
   {
     LampMachine machine = new();
@@ -296,8 +326,6 @@ public class Refusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 008: the run-time definition keeps refusals beside the UML model (State.Refusals and
-  // State.RefuseOthers), and Build enforces what the generator reports as SM023.
   public static async Task Definition_Should_RecordRefusalsAndRejectConflictingOnes()
   {
     StateMachineDefinition definition = GateLogMachine.Definition();

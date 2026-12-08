@@ -7,6 +7,12 @@
 // Rows carry MachineConfiguration, so the history slot is in every row written after Reviewing was
 // exited, in the JSON contract as `history: [{ state, configuration }]`. A row written before
 // 060-006 has no `history` member and reads back with an empty History.
+//
+// ParkAfterStop:
+// Start, the review asks for a fix but no pass is left: ParkedExhausted (example.md T2 step 7).
+//
+// RowWithoutHistory_Should_ReadBackWithEmptyHistory:
+// A row written before then (no `history` member) still reads, with an empty History.
 #endregion
 
 using RamaniJournalExamples;
@@ -27,7 +33,6 @@ public class ReviewLoopJournal_Given_
     return (new MachineJournal<JournalReviewContext>(machine, journal), machine, new JournalReviewContext());
   }
 
-  // Start, the review asks for a fix but no pass is left: ParkedExhausted (example.md T2 step 7).
   private static async Task ParkAfterStop(IJournal journal)
   {
     (MachineJournal<JournalReviewContext> journaled, JournalReviewLoopMachine machine, _) = Attach(journal);
@@ -84,7 +89,6 @@ public class ReviewLoopJournal_Given_
     }
   }
 
-  // A row written before 060-006 (no `history` member) still reads, with an empty History.
   public static async Task RowWithoutHistory_Should_ReadBackWithEmptyHistory()
   {
     const string Row = """{"definitionHash":"abc","activeConfiguration":{"activeStates":["A"]},"outcome":"Taken"}""";

@@ -11,6 +11,45 @@
 // the submachine's entry, its completion steps, the exit point binding's effect and the next entry.
 // Trace step numbers follow example.md; "child completes gc" is the oracle answers and the merge
 // approval the host sends (Answer(Done) twice, MergeApproved).
+//
+// ChildCompletes:
+// Answer(Done) from the implementer and the reviewer, then the merge approval: the child walk reaches gc.
+//
+// TraceOne:
+// 1: start, child 10 enters via claim; Claiming completes at once (land-claim) into Implementing.
+// 2-3: child 10 exits through done; the parent merges it and re-enters Walking for child 11 via claim.
+// 4-5: the implementer answers Blocked; child 11 exits through blocked, the parent parks it and continues.
+// 6-8: child 12 lands; no next child, so Summarizing; something landed, so the master PR opens.
+//
+// TraceTwo_Should_ResumeElevenThroughTheResumeEntryPoint:
+// Trace 2: the operator fixes the block and reruns with --resume. The host rebuilds the ledger; 10
+// and 12 are skipped (ShouldRewalk false), 11 has a journal, so it enters through resume and the
+// claim is not run again.
+//
+// MergeWithheld_Should_ParkTheOnlyChildAndStop:
+// The non-stacked human-merge park: the only child leaves through parked, nothing landed, so the
+// walk stops (compute.cs:781-798, WalkParkedException).
+//
+// NodeFailedWithFailFast_Should_Stop:
+// Failed from any node of the child (the composite Running's transition): with FailFast the set stops.
+//
+// NodeFailedWithoutFailFast_Should_ParkAndContinue:
+// Without FailFast the failed child is parked and the next one walks.
+//
+// UnhandledSignal_Should_BeDiscardedWithoutAStateChange:
+// A signal neither machine handles: the submachine answers NotHandled, the parent has no row, and the
+// signal is discarded; nothing changes.
+//
+// Snapshot_Should_RestoreTheChildConfigurationAndContinue:
+// The journal stores the step's configuration, which holds the submachine's. A new walk
+// restores both from the snapshot, runs no behavior, and continues where the child was.
+//
+// DefinitionHash_Should_DifferBetweenParentAndChild:
+// The parent's definition hash covers the child's: they differ, and both are pinned by the generator.
+//
+// Definition_Should_BuildTheConnectionPointsAndReferences:
+// The same chains build at run time into the UML model: connection points on the child, a submachine
+// state with connection point references on the parent, and the ViaExit transitions leaving them.
 #endregion
 
 using RamaniExamples;
@@ -52,7 +91,6 @@ public class StackedTaskSetTrace_Given_
     context.Log.ShouldBe(actions);
   }
 
-  // Answer(Done) from the implementer and the reviewer, then the merge approval: the child walk reaches gc.
   private static void ChildCompletes(StackedTaskSetMachine machine, StackCtx context, int id, MachineConfiguration after, string[] afterMerge)
   {
     Step(machine, context, new Answer(Continue.Done), WalkingIn("Running", "Reviewing"), [$"review {id}"]);
@@ -69,7 +107,6 @@ public class StackedTaskSetTrace_Given_
 
   private static (StackedTaskSetMachine Machine, StackCtx Context) TraceOne()
   {
-    // 1: start, child 10 enters via claim; Claiming completes at once (land-claim) into Implementing.
     (StackedTaskSetMachine machine, StackCtx context) = Started
     (
       new StackCtx { Ids = [10, 11, 12] },
@@ -77,10 +114,8 @@ public class StackedTaskSetTrace_Given_
     );
     machine.Configuration.ShouldBe(WalkingIn("Running", "Implementing"));
 
-    // 2-3: child 10 exits through done; the parent merges it and re-enters Walking for child 11 via claim.
     ChildCompletes(machine, context, 10, WalkingIn("Running", "Implementing"), ["landed 10 on feature/x", "walk 11", "claim 11", "land-claim 11", "implement 11"]);
 
-    // 4-5: the implementer answers Blocked; child 11 exits through blocked, the parent parks it and continues.
     Step
     (
       machine,
@@ -91,7 +126,6 @@ public class StackedTaskSetTrace_Given_
     );
     context.Parked.ShouldBe([(11, true)]);
 
-    // 6-8: child 12 lands; no next child, so Summarizing; something landed, so the master PR opens.
     ChildCompletes
     (
       machine,
@@ -113,9 +147,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Trace 2: the operator fixes the block and reruns with --resume. The host rebuilds the ledger; 10
-  // and 12 are skipped (ShouldRewalk false), 11 has a journal, so it enters through resume and the
-  // claim is not run again.
   public static async Task TraceTwo_Should_ResumeElevenThroughTheResumeEntryPoint()
   {
     (_, StackCtx first) = TraceOne();
@@ -147,8 +178,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The non-stacked human-merge park: the only child leaves through parked, nothing landed, so the
-  // walk stops (compute.cs:781-798, WalkParkedException).
   public static async Task MergeWithheld_Should_ParkTheOnlyChildAndStop()
   {
     (StackedTaskSetMachine machine, StackCtx context) = Started(new StackCtx { Ids = [10] }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
@@ -166,7 +195,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // failed from any node of the child (the composite Running's transition): with FailFast the set stops.
   public static async Task NodeFailedWithFailFast_Should_Stop()
   {
     (StackedTaskSetMachine machine, StackCtx context) = Started(new StackCtx { Ids = [10, 11], FailFast = true }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
@@ -176,7 +204,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Without FailFast the failed child is parked and the next one walks.
   public static async Task NodeFailedWithoutFailFast_Should_ParkAndContinue()
   {
     (StackedTaskSetMachine machine, StackCtx context) = Started(new StackCtx { Ids = [10, 11] }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
@@ -191,8 +218,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A signal neither machine handles: the submachine answers NotHandled, the parent has no row, and the
-  // signal is discarded; nothing changes.
   public static async Task UnhandledSignal_Should_BeDiscardedWithoutAStateChange()
   {
     (StackedTaskSetMachine machine, StackCtx context) = Started(new StackCtx { Ids = [10] }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
@@ -204,8 +229,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The journal (060-005) stores the step's configuration, which holds the submachine's. A new walk
-  // restores both from the snapshot, runs no behavior, and continues where the child was.
   public static async Task Snapshot_Should_RestoreTheChildConfigurationAndContinue()
   {
     (StackedTaskSetMachine first, StackCtx context) = Started(new StackCtx { Ids = [10, 11] }, ["walk 10", "claim 10", "land-claim 10", "implement 10"]);
@@ -264,7 +287,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The parent's definition hash covers the child's: they differ, and both are pinned by the generator.
   public static async Task DefinitionHash_Should_DifferBetweenParentAndChild()
   {
     StackedTaskSetMachine.DefinitionHash.ShouldNotBe(TaskWorkMachine.DefinitionHash);
@@ -272,8 +294,6 @@ public class StackedTaskSetTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The same chains build at run time into the UML model: connection points on the child, a submachine
-  // state with connection point references on the parent, and the ViaExit transitions leaving them.
   public static async Task Definition_Should_BuildTheConnectionPointsAndReferences()
   {
     StateMachineDefinition child = TaskWorkMachine.Definition();

@@ -2,6 +2,17 @@
 // Equatable model of one ClassModel.Named(...).Build() chain.
 #endregion
 
+#region Design
+// ClassModelMemberPath:
+// One `param.A.B` chain read in a condition lambda. CM012 checks it against the model.
+//
+// ClassModelCondition:
+// A Pre or Post call. `Lambda` is the lambda text the guard pastes.
+//
+// ClassModelOperation:
+// An operation. A null `ReturnType` is void.
+#endregion
+
 namespace TimeWarp.Ramani.Classes.Generators;
 
 internal sealed record ClassModelAttribute(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelAttribute>;
@@ -10,10 +21,8 @@ internal sealed record ClassModelInvariant(string Name, string Predicate) : IEqu
 
 internal sealed record ClassModelParameter(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelParameter>;
 
-/// <summary>One <c>param.A.B</c> chain read in a condition lambda. CM012 checks it against the model.</summary>
 internal sealed record ClassModelMemberPath(string Parameter, EquatableArray<string> Members, LocationInfo Location) : IEquatable<ClassModelMemberPath>;
 
-/// <summary>A Pre or Post call. <c>Lambda</c> is the lambda text the guard pastes.</summary>
 internal sealed record ClassModelCondition
 (
   string Kind,
@@ -22,7 +31,6 @@ internal sealed record ClassModelCondition
   EquatableArray<ClassModelMemberPath> References
 ) : IEquatable<ClassModelCondition>;
 
-/// <summary>An operation. A null <c>ReturnType</c> is void.</summary>
 internal sealed record ClassModelOperation
 (
   string Name,

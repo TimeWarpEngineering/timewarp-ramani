@@ -10,7 +10,7 @@
 // 501-518) is checked on it after each step.
 //
 // Differences from the sketch, each because Ramani or UML 2.5.1 decides it:
-// - Working's second WalkReachedGate row is `.Else()`, not unguarded (SM003, 060-004).
+// - Working's second WalkReachedGate row is `.Else()`, not unguarded (SM003).
 // - B4's invariant: ClaimWorktreeExists on AwaitingHumanMerge with guarded violation transitions,
 //   "-> MergedElsewhereTail when the PR is merged, else -> Refused" (the sketch's data-dependent
 //   handler). Ramani checks invariants at the start of each step, so the worktree removed while the
@@ -23,6 +23,15 @@
 // - B2 differs from current ganda on purpose: ganda runs a mechanical merge when MergeVerb arrives
 //   before the walk journals human-merge; the sketch defers it until the gate parks, which closes the
 //   gap example.md names.
+//
+// WalkReachedGate:
+// The walk reached the human-merge node.
+//
+// MergeVerb:
+// `ganda pr merge`: the human's merge signal, a later process.
+//
+// RootAwaitsHumanMerge:
+// Human-merge-resume.cs 501-518: a root `human-merge` entry and no root `gc` entry.
 #endregion
 
 namespace RamaniExamples;
@@ -40,10 +49,8 @@ public enum MergeState
   MergedElsewhereTail,
 }
 
-/// <summary>The walk reached the human-merge node.</summary>
 public sealed record WalkReachedGate : ISignal;
 
-/// <summary>`ganda pr merge`: the human's merge signal, a later process.</summary>
 public sealed record MergeVerb : ISignal;
 
 public sealed class MergeCtx
@@ -58,7 +65,6 @@ public sealed class MergeCtx
 
   public List<string> Log { get; } = [];
 
-  // human-merge-resume.cs 501-518: a root `human-merge` entry and no root `gc` entry.
   public bool RootAwaitsHumanMerge => Journal.Contains("human-merge") && !Journal.Contains("gc");
 }
 

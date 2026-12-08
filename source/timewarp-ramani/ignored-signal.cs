@@ -13,12 +13,4 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// A signal a machine ignored: no transition was enabled in the active configuration, no active state
-/// defers it and none refuses it, so it was discarded (UML 2.5.1 14.2.3.9.1).
-/// </summary>
-/// <typeparam name="TContext">The machine's context type.</typeparam>
-/// <param name="Signal">The ignored signal.</param>
-/// <param name="Configuration">The active configuration the signal was ignored in.</param>
-/// <param name="Context">The machine's context object.</param>
 public sealed record IgnoredSignal<TContext>(ISignal Signal, MachineConfiguration Configuration, TContext Context);

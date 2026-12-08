@@ -7,7 +7,7 @@
 // The result keeps the generator run result (generated sources, generator diagnostics, exceptions)
 // and the compiler diagnostics of the updated compilation, so a test can assert that the generated
 // code compiles together with the author's code. OutputCompilation is the updated compilation, so a
-// test can read a generated constant (Constant, 063-001).
+// test can read a generated constant (Constant).
 // Task 008: SM028 (an undecided pair, ignored by UML discard) is the generator's default warning on
 // almost every test chain, which relies on discard on purpose. Run drops it from GeneratorDiagnostics
 // unless keepUndecidedPairs is set, the way the test projects' NoWarn drops it from their own build;
@@ -16,6 +16,12 @@
 // default, examples/task-transition-machine.cs for 060-004, examples/review-loop-machine.cs for
 // 060-006, or examples/worktree-gc-machine.cs and examples/human-merge-machine.cs for 060-007), the same source the test project
 // compiles, so the snapshot and the trace tests cover one machine.
+//
+// Constant:
+// A generated string constant, read from the updated compilation (for example a machine's Mermaid).
+//
+// RunExample:
+// The example compiles in this project, which supplies implicit and project-wide global usings.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -36,7 +42,6 @@ internal sealed record RamaniGeneratorRun
 
   public string[] GeneratorDiagnosticIds => GeneratorDiagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
 
-  // 063-001: a generated string constant, read from the updated compilation (for example a machine's Mermaid).
   public string Constant(string metadataName, string member)
   {
     INamedTypeSymbol type = OutputCompilation.GetTypeByMetadataName(metadataName).ShouldNotBeNull();
@@ -72,7 +77,6 @@ internal static class RamaniGeneratorDriver
 
   public static RamaniGeneratorRun RunExample(string relativePath = ExampleRelativePath)
   {
-    // The example compiles in this project, which supplies implicit and project-wide global usings.
     const string ProjectGlobalUsings = """
       global using System;
       global using System.Collections.Generic;

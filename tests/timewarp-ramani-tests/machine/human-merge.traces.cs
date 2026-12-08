@@ -8,6 +8,32 @@
 // machine with a context rebuilt from the host's stores. The resume rule (RootAwaitsHumanMerge) is
 // checked on the journal at each prefix, as example B1 asks. The merge tail (Merging -> KanbanDone
 // -> LandDone -> Gc -> Finished) is completion transitions, so it runs inside the MergeVerb step.
+//
+// B1_Normal_Should_ParkThenMergeThroughTheTail:
+// B1: the walk reaches the gate (branch pushed), parks; a later MergeVerb runs the whole tail.
+//
+// B2_EarlySignal_Should_BeDeferredUntilTheGateParks:
+// B2: MergeVerb arrives while the walk is still working. It is deferred, not merged mechanically,
+// and recalled when the gate parks (after branch-pushed was checked).
+//
+// B2_EarlySignal_Should_SurviveAProcessExit:
+// B2 across processes: the early MergeVerb is in the snapshot, so a later process that reaches the
+// gate still merges.
+//
+// B2_EarlySignalWithUnpushedBranch_Should_NotMerge:
+// B2 when branch-pushed fails: the gate refuses, and the early MergeVerb stays unprocessed by the
+// merge tail (Refused does not defer it, so it is discarded).
+//
+// B3_DuplicateSignal_Should_BeDiscardedInFinished:
+// B3: a duplicate MergeVerb after Finished: the final state has no transitions; it is reported, not merged again.
+//
+// B4_WorktreeMissing_Should_RefuseBeforeMerging:
+// B4: the claim worktree was removed while the gate was parked, PR not merged. The invariant is
+// checked at the start of the MergeVerb step, so Merging's entry never runs: the walk is refused.
+//
+// B4_WorktreeMissingButMerged_Should_RunTheTailWithoutReclaiming:
+// B4 with the PR already merged elsewhere: the guarded violation handler takes the merged tail
+// without re-claiming (human-merge-resume.cs 17-20).
 #endregion
 
 using RamaniExamples;
@@ -29,7 +55,6 @@ public class HumanMergeTrace_Given_
     return machine;
   }
 
-  // B1: the walk reaches the gate (branch pushed), parks; a later MergeVerb runs the whole tail.
   public static async Task B1_Normal_Should_ParkThenMergeThroughTheTail()
   {
     MergeCtx context = new();
@@ -56,8 +81,6 @@ public class HumanMergeTrace_Given_
     await Task.CompletedTask;
   }
 
-  // B2: MergeVerb arrives while the walk is still working. It is deferred, not merged mechanically,
-  // and recalled when the gate parks (after branch-pushed was checked).
   public static async Task B2_EarlySignal_Should_BeDeferredUntilTheGateParks()
   {
     MergeCtx context = new();
@@ -79,8 +102,6 @@ public class HumanMergeTrace_Given_
     await Task.CompletedTask;
   }
 
-  // B2 across processes: the early MergeVerb is in the snapshot, so a later process that reaches the
-  // gate still merges.
   public static async Task B2_EarlySignal_Should_SurviveAProcessExit()
   {
     MergeCtx context = new();
@@ -97,8 +118,6 @@ public class HumanMergeTrace_Given_
     await Task.CompletedTask;
   }
 
-  // B2 when branch-pushed fails: the gate refuses, and the early MergeVerb stays unprocessed by the
-  // merge tail (Refused does not defer it, so it is discarded).
   public static async Task B2_EarlySignalWithUnpushedBranch_Should_NotMerge()
   {
     MergeCtx context = new() { BranchPushed = false };
@@ -115,7 +134,6 @@ public class HumanMergeTrace_Given_
     await Task.CompletedTask;
   }
 
-  // B3: a duplicate MergeVerb after Finished: the final state has no transitions; it is reported, not merged again.
   public static async Task B3_DuplicateSignal_Should_BeDiscardedInFinished()
   {
     MergeCtx context = new();
@@ -134,8 +152,6 @@ public class HumanMergeTrace_Given_
     await Task.CompletedTask;
   }
 
-  // B4: the claim worktree was removed while the gate was parked, PR not merged. The invariant is
-  // checked at the start of the MergeVerb step, so Merging's entry never runs: the walk is refused.
   public static async Task B4_WorktreeMissing_Should_RefuseBeforeMerging()
   {
     MergeCtx context = new();
@@ -158,8 +174,6 @@ public class HumanMergeTrace_Given_
     await Task.CompletedTask;
   }
 
-  // B4 with the PR already merged elsewhere: the guarded violation handler takes the merged tail
-  // without re-claiming (human-merge-resume.cs 17-20).
   public static async Task B4_WorktreeMissingButMerged_Should_RunTheTailWithoutReclaiming()
   {
     MergeCtx context = new();

@@ -14,18 +14,24 @@
 // lowers to the negation of the sibling guards (060-004 Design, task Results).
 // 060-007: the same metaclass in its state invariant role (14.5.9 stateInvariant). Specification is
 // the author's Func<TContext, bool> and Name the invariant's declared name; a guard has no Name.
+//
+// ElseName:
+// The name UML gives the predefined else guard (14.2.3.7).
+//
+// Specification:
+// Gets the guard delegate, or null for the else guard.
+//
+// IsElse:
+// Gets a value indicating whether this is the predefined else guard.
+//
+// Name:
+// Gets the declared name of a state invariant; null for a guard.
 #endregion
 
 namespace TimeWarp.Ramani.Uml;
 
-/// <summary>
-/// A guard on a transition (UML 2.5.1 Constraint, 14.2.3.8).
-/// </summary>
 public sealed class Constraint
 {
-  /// <summary>
-  /// The name UML gives the predefined else guard (14.2.3.7).
-  /// </summary>
   public const string ElseName = "else";
 
   internal Constraint(Delegate? specification, bool isElse, string? name = null)
@@ -35,18 +41,9 @@ public sealed class Constraint
     IsElse = isElse;
   }
 
-  /// <summary>
-  /// Gets the guard delegate, or null for the else guard.
-  /// </summary>
   public Delegate? Specification { get; }
 
-  /// <summary>
-  /// Gets a value indicating whether this is the predefined else guard.
-  /// </summary>
   public bool IsElse { get; }
 
-  /// <summary>
-  /// Gets the declared name of a state invariant; null for a guard.
-  /// </summary>
   public string? Name { get; }
 }

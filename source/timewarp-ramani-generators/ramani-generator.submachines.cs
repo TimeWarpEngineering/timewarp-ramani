@@ -1,9 +1,9 @@
 #region Purpose
-// Resolves submachines across the compilation's chains (060-009): the cross-machine checks and
+// Resolves submachines across the compilation's chains: the cross-machine checks and
 // the submachine data each containing machine needs.
 #endregion
 #region Design
-// Submachines (060-009). A submachine is another chain of the same compilation, found by its type key
+// Submachines. A submachine is another chain of the same compilation, found by its type key
 // (the class that holds it, fully qualified). Steps 1-3 run per chain; then ResolveSubmachines runs
 // over all of them, because the checks and the emitted code of a containing machine depend on its
 // submachines: SM017 (unknown entry or exit point, or no chain for the type), SM018 (unbound exit
@@ -24,16 +24,37 @@
 // its configuration (14.2.3.4.5 deep history, 14.2.3.4.7). Shallow history is fine: the remembered
 // direct substate gets default entry, which for a submachine state is entering the submachine.
 //
-// Orthogonal regions (060-010). A machine with an orthogonal state that is used as a submachine is SM026
+// Orthogonal regions. A machine with an orthogonal state that is used as a submachine is SM026
 // here (the validator reports the single-machine SM026 cases): the submachine protocol assumes one active
 // leaf per machine.
+//
+// ResolveSubmachines:
+// Cross-machine checks and the submachine data each containing machine needs.
+// A chain whose read failed has no model; a reference to it is reported by ReportFailedSubmachines.
+// SM026, a machine with orthogonal regions cannot be a submachine yet.
+// Submachines first: a containing machine copies its submachine's points and definition hash.
+//
+// ReportDeepHistory:
+// SM025: deep history of a composite that can remember a submachine state (review round 1, M2).
+//
+// ReportFailedSubmachines:
+// SM022 on a containing machine whose submachine, directly or through others, has an error or could
+// not be read (review round 1, M1). Its generated code would call submachine members that were not
+// generated, so it is not emitted. Repeated until nothing changes, so the failure climbs every level.
+// A model-less entry is in `unread` only when no other chain generates its type (a second chain
+// of one type, SM022, leaves the first one standing).
+//
+// ReportRecursion:
+// SM021: a cycle in the "has a submachine state of type" graph. Reported once per submachine state on a cycle.
+//
+// PathBack:
+// The machine types from `from` back to `start` through submachine states, or null when there is no path.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 public sealed partial class RamaniGenerator
 {
-  // 060-009: cross-machine checks and the submachine data each containing machine needs.
   private static void ResolveSubmachines(List<Resolved> resolved)
   {
     Dictionary<string, Resolved> byType = new(StringComparer.Ordinal);
@@ -45,7 +66,6 @@ public sealed partial class RamaniGenerator
       }
     }
 
-    // A chain whose read failed has no model; a reference to it is reported by ReportFailedSubmachines.
     HashSet<string> unread = new(resolved.Where(entry => entry.TypeKey is not null && !byType.ContainsKey(entry.TypeKey)).Select(static entry => entry.TypeKey!), StringComparer.Ordinal);
 
     HashSet<string> used = new(StringComparer.Ordinal);
@@ -169,7 +189,6 @@ public sealed partial class RamaniGenerator
 
       if (model.IsSubmachine && model.HasOrthogonalStates)
       {
-        // 060-010: SM026, a machine with orthogonal regions cannot be a submachine yet.
         entry.Diagnostics.Add
         (
           DiagnosticInfo.Create
@@ -192,7 +211,6 @@ public sealed partial class RamaniGenerator
 
     ReportFailedSubmachines(resolved, unread);
 
-    // Submachines first: a containing machine copies its submachine's points and definition hash.
     HashSet<Resolved> done = [];
     foreach (Resolved entry in resolved)
     {
@@ -208,7 +226,6 @@ public sealed partial class RamaniGenerator
     }
   }
 
-  // SM025: deep history of a composite that can remember a submachine state (review round 1, M2).
   private static void ReportDeepHistory(Resolved entry, MachineModel model)
   {
     Dictionary<string, StateModel> byName = new(StringComparer.Ordinal);
@@ -265,16 +282,11 @@ public sealed partial class RamaniGenerator
     return false;
   }
 
-  // SM022 on a containing machine whose submachine, directly or through others, has an error or could
-  // not be read (review round 1, M1). Its generated code would call submachine members that were not
-  // generated, so it is not emitted. Repeated until nothing changes, so the failure climbs every level.
   private static void ReportFailedSubmachines(List<Resolved> resolved, HashSet<string> unread)
   {
     HashSet<string> failed = new(unread, StringComparer.Ordinal);
     foreach (Resolved entry in resolved)
     {
-      // A model-less entry is in `unread` only when no other chain generates its type (a second chain
-      // of one type, SM022, leaves the first one standing).
       if (entry.TypeKey is string typeKey && entry.Model is not null && HasError(entry.Diagnostics))
       {
         failed.Add(typeKey);
@@ -320,7 +332,6 @@ public sealed partial class RamaniGenerator
     }
   }
 
-  // SM021: a cycle in the "has a submachine state of type" graph. Reported once per submachine state on a cycle.
   private static void ReportRecursion(List<Resolved> resolved, Dictionary<string, Resolved> byType)
   {
     foreach (Resolved entry in resolved)
@@ -341,7 +352,6 @@ public sealed partial class RamaniGenerator
     }
   }
 
-  // The machine types from `from` back to `start` through submachine states, or null when there is no path.
   private static List<string>? PathBack(string from, string start, Dictionary<string, Resolved> byType, List<string> path)
   {
     if (from == start)

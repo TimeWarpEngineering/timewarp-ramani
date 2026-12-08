@@ -1,13 +1,31 @@
 #region Purpose
-// Emits the Select methods and fire rows of a machine with an orthogonal state (060-010).
+// Emits the Select methods and fire rows of a machine with an orthogonal state.
+#endregion
+
+#region Design
+// EmitOrthogonalSelects:
+// Select: for (source, signal id) the row the enabled transition is, evaluating guards only; -1 when
+// none is enabled. SelectCompletion and SelectViolation do the same for completion and violation rows.
+//
+// IsSelectInline:
+// One unguarded row that is the whole group is selected without a method.
+//
+// EmitOrthogonalFireRows:
+// FireRow: exit, effect, enter for one row (by its index). FireRowOnEntry: the same for a violation row of
+// a state that was refused on entry, which is not exited because it was never entered.
+// A machine with no rows (one that only refuses) gets an empty body, not an empty switch (CS1522).
+//
+// EmitOrthogonalRowBody:
+// A local transition (14.2.3.8.1) exits only the region of its source that holds the target. The
+// entry path starts below the source, so it re-enters that region alone and never default-enters the
+// source's other regions, which stay as they are (conformance test
+// Local_transition_into_a_nested_composite_Should_LeaveTheOtherRegionsAlone).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Select: for (source, signal id) the row the enabled transition is, evaluating guards only; -1 when
-  // none is enabled. SelectCompletion and SelectViolation do the same for completion and violation rows.
   private static void EmitOrthogonalSelects(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, string nameText)
   {
     Dictionary<TransitionModel, int> indexes = new();
@@ -126,11 +144,8 @@ internal static partial class MachineEmitter
     }
   }
 
-  // One unguarded row that is the whole group is selected without a method.
   private static bool IsSelectInline(TransitionModel[] rows) => rows.Length == 1 && rows[0] is { Guard: null, IsElse: false };
 
-  // FireRow: exit, effect, enter for one row (by its index). FireRowOnEntry: the same for a violation row of
-  // a state that was refused on entry, which is not exited because it was never entered.
   private static void EmitOrthogonalFireRows(Writer writer, MachineModel model, OrthogonalLayout layout, TransitionModel[] transitions, TriggerModel[] triggers, string state)
   {
     Dictionary<TransitionModel, (TransitionModel[] Rows, int Index)> groupOf = new();
@@ -147,7 +162,6 @@ internal static partial class MachineEmitter
     writer.Open();
     if (transitions.Length > 0)
     {
-      // Task 012: a machine with no rows (one that only refuses) gets an empty body, not an empty switch (CS1522).
       writer.Line("switch (row)");
       writer.Open();
       for (int i = 0; i < transitions.Length; i++)
@@ -219,10 +233,6 @@ internal static partial class MachineEmitter
     List<string> path;
     if (row.IsLocal)
     {
-      // A local transition (14.2.3.8.1) exits only the region of its source that holds the target. The
-      // entry path starts below the source, so it re-enters that region alone and never default-enters the
-      // source's other regions, which stay as they are (conformance test
-      // Local_transition_into_a_nested_composite_Should_LeaveTheOtherRegionsAlone).
       writer.Line($"ExitRegion({layout.LocalRegionId(row).ToString(System.Globalization.CultureInfo.InvariantCulture)});");
       path = layout.Hierarchy.EntryPath(row.Source, row.Target);
     }

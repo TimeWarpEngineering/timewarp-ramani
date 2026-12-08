@@ -3,7 +3,7 @@
 // state.
 #endregion
 #region Design
-// Phase 5 (060-009): `.EntryPoint(name, to)` and `.ExitPoint(name)` on the machine builder (constant
+// Phase 5: `.EntryPoint(name, to)` and `.ExitPoint(name)` on the machine builder (constant
 // names, letters, digits and underscores, distinct, else SM023; an entry target must be a declared state);
 // `.Submachine<TMachine>(id, s => ...)` on the machine or a state builder, read like `.State(id, s => ...)`
 // with the machine type (a concrete class, else SM012); on a submachine state `.ViaEntry(name)` /
@@ -17,14 +17,26 @@
 // SM018) and recursion (SM021) need the other machine's chain: RamaniGenerator.Resolve checks them.
 // A named argument inside a lambda (`ParkChild(ctx, blocked: true)`) is not a capture: it names the
 // callee's parameter (fixed in 060-009; it was reported as SM012).
+//
+// RejectedOnSubmachine:
+// Region verbs on a submachine state break 14.5.9.8 submachine_or_regions; deferral,
+// invariants and a doActivity on one are outside 060-009's scope. Build throws for each (SM023).
+//
+// DispatchConnectionPoint:
+// `.EntryPoint(name, to)` and `.ExitPoint(name)` on the machine builder.
+//
+// DispatchViaEntry:
+// `.ViaEntry(name)` or `.ViaEntry(name, when)` on a submachine state.
+//
+// DispatchViaExit:
+// `.ViaExit(name, x => x.When(..).GoTo(..).Effect(..))` on a submachine state. The lambda's
+// chain is one transition (ExitTransitionBuilder), completed when the lambda returns.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // 060-009: region verbs on a submachine state break 14.5.9.8 submachine_or_regions; deferral,
-  // invariants and a doActivity on one are outside 060-009's scope. Build throws for each (SM023).
   private static string? RejectedOnSubmachine(string method) => method switch
   {
     "State" or "Submachine" => "a substate (UML 2.5.1 14.5.9.8 submachine_or_regions)",
@@ -40,7 +52,6 @@ internal sealed partial class MachineInterpreter
     _ => null,
   };
 
-  // 060-009: `.EntryPoint(name, to)` and `.ExitPoint(name)` on the machine builder.
   private void DispatchConnectionPoint(InvocationExpressionSyntax call, LocationInfo location, bool isEntry)
   {
     SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
@@ -85,7 +96,6 @@ internal sealed partial class MachineInterpreter
   private static bool IsConnectionPointName(string name) =>
     name.Length > 0 && char.IsLetter(name[0]) && name.All(static c => char.IsLetterOrDigit(c) || c == '_');
 
-  // 060-009: `.ViaEntry(name)` or `.ViaEntry(name, when)` on a submachine state.
   private void DispatchViaEntry(InvocationExpressionSyntax call, LocationInfo location)
   {
     PendingState state = CurrentState ?? PendingState.Unreadable(location);
@@ -134,8 +144,6 @@ internal sealed partial class MachineInterpreter
     state.Entries.Add(new EntryReferenceModel(name, guard, location));
   }
 
-  // 060-009: `.ViaExit(name, x => x.When(..).GoTo(..).Effect(..))` on a submachine state. The lambda's
-  // chain is one transition (ExitTransitionBuilder), completed when the lambda returns.
   private void DispatchViaExit(InvocationExpressionSyntax call, LocationInfo location)
   {
     ReportOpenTransition();

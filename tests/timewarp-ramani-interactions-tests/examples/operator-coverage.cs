@@ -4,6 +4,10 @@
 #region Design
 // The mermaid fixture and the Pele snapshot both call Definition, so the page cannot drift from
 // either check. The body is the operator example that used to live inline in the mermaid test.
+//
+// Definition:
+// The coverage interaction: create, callbacks, combined fragments, ends, a gate, delete, and a
+// ref.
 #endregion
 
 using TimeWarp.Ramani.Interactions;
@@ -11,15 +15,8 @@ using TimeWarp.Ramani.Interactions.Uml;
 
 namespace TimeWarp.Ramani.Interactions.Examples;
 
-/// <summary>
-/// The operator-coverage interaction used to prove sequence drawing.
-/// </summary>
 public static class OperatorCoverage
 {
-  /// <summary>
-  /// The coverage interaction: create, callbacks, combined fragments, ends, a gate, delete, and a ref.
-  /// </summary>
-  /// <returns>The built definition.</returns>
   public static InteractionDefinition Definition() =>
     Interaction.Named("Coverage")
       .Actor("user")

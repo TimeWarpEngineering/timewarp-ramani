@@ -10,11 +10,4 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// An observed step that a <see cref="TraceCoverageReport"/> lists.
-/// </summary>
-/// <param name="Description">The step and why it is listed, for example <c>Backlog + MoveInProgress: ignored</c>.</param>
-/// <param name="Before">The active configuration before the first occurrence.</param>
-/// <param name="Step">The first occurrence.</param>
-/// <param name="Count">How many observed steps had this description.</param>
 public sealed record TraceCoverageStep(string Description, MachineConfiguration Before, MachineStep Step, int Count);

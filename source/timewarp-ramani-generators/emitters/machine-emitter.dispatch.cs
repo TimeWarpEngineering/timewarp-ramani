@@ -3,7 +3,7 @@
 // helpers the dispatch and fire code share (transition groups, Fire and member names, effect calls).
 #endregion
 #region Design
-// Guards, internal transitions, choice and junction (060-004). The transitions of one state on one
+// Guards, internal transitions, choice and junction. The transitions of one state on one
 // signal type form a group, one `case` of the dispatch switch:
 // - a group of one unguarded transition that is not into a junction is emitted inline; for an
 //   external transition to a state that is the phase-1 code, so a phase-1 machine emits the same code;
@@ -19,6 +19,42 @@
 //   once per signal, never once per level (machine-emitter.refusals.cs). Task 012: a machine-wide
 //   `.RefuseOthers(...)` answers after DefaultRefusalOf, and the Ignored path is then not emitted.
 // - internal transition: only the effect runs; no Exit_ or Enter_ call (14.2.3.8.1).
+//
+// EmitSignalsEffectiveIn:
+// The signals a state or a composite that contains it handles. A flat machine delegates to
+// SignalsHandledIn and emits no extra arrays. A hierarchical or orthogonal machine precomputes one
+// array per state that has any, innermost first, declaration order within each level, duplicates dropped.
+//
+// EmitDispatch:
+// The dispatch switch holds signal rows only (completion and violation transitions are
+// fired by the pump). With the phase-4 pump, Dispatch returns the step outcome, and a level with no
+// enabled transition defers the signal when that level defers it, before any container is tried
+// (StateBuilder Design: transition before deferral, innermost first).
+// 14.2.3.9.4: the innermost active state's transitions first, then each container's.
+// An active submachine sees the signal before its state's own rows (14.2.3.4.7).
+// a submachine's refusal is this machine's step outcome, with its reason;
+// the containing state's rows do not run (the submachine consumed the signal).
+// A state's explicit refusals come after its transitions and before its deferral.
+// RefuseOthers is the default arm, consulted after the whole active chain.
+// The machine-wide RefuseOthers answers last, so no signal is Ignored.
+// A discarded signal is committed before the hook runs; a throwing hook does
+// not park it for a second delivery.
+// As a submachine, an unhandled signal falls through to the containing state's rows.
+//
+// IsInline:
+// One unguarded transition that always fires is emitted inline in the dispatch switch; an external
+// one to a state is the phase-1 shape, unchanged from then. A junction can be not enabled, so
+// it always goes through a Fire method.
+//
+// EffectCall:
+// The effect call of one row, or null when it has none. A completion effect takes the context only.
+//
+// CompletionMemberName:
+// `<Source>Completion<Role>`, with the row index when the state has several completion
+// transitions. No "On", so it cannot clash with the members of a signal type named Completion.
+//
+// CompletionFireName:
+// A `.ViaExit` group fires through Fire<Source>ExitVia_<point>, a completion group through Fire<Source>Completion.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -45,9 +81,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // Task 034: the signals a state or a composite that contains it handles. A flat machine delegates to
-  // SignalsHandledIn and emits no extra arrays. A hierarchical or orthogonal machine precomputes one
-  // array per state that has any, innermost first, declaration order within each level, duplicates dropped.
   private static void EmitSignalsEffectiveIn(Writer writer, StateModel[] states, TransitionModel[] transitions, TriggerModel[] triggers, string state)
   {
     if (!states.Any(static s => s.Parent is not null))
@@ -128,10 +161,6 @@ internal static partial class MachineEmitter
       .Select(transition => triggers[transition.TriggerId].SignalTypeName)
       .Distinct();
 
-  // 060-007: the dispatch switch holds signal rows only (completion and violation transitions are
-  // fired by the pump). With the phase-4 pump, Dispatch returns the step outcome, and a level with no
-  // enabled transition defers the signal when that level defers it, before any container is tried
-  // (StateBuilder Design: transition before deferral, innermost first).
   private static void EmitDispatch(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? hierarchy)
   {
     TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
@@ -144,16 +173,12 @@ internal static partial class MachineEmitter
     {
       if (hierarchy is not null)
       {
-        // 14.2.3.9.4: the innermost active state's transitions first, then each container's.
         writer.Line($"for ({state}? level = State; level is {state} source; level = ParentOf(source))");
         writer.Open();
       }
 
       if (model.HasSubmachineStates)
       {
-        // 060-009: an active submachine sees the signal before its state's own rows (14.2.3.4.7).
-        // Task 008 review M3: a submachine's refusal is this machine's step outcome, with its reason;
-        // the containing state's rows do not run (the submachine consumed the signal).
         writer.Line($"if (DispatchSubmachine({(hierarchy is null ? "State" : "source")}, signal, out string? submachineRefusal))");
         writer.Open();
         writer.Line($"return submachineRefusal is string submachineReason ? Refuse(signal, submachineReason) : {OutcomeType}.Taken;");
@@ -200,7 +225,6 @@ internal static partial class MachineEmitter
 
       if (hasExplicitRefusals)
       {
-        // Task 008: a state's explicit refusals come after its transitions and before its deferral.
         if (signalRows.Length > 0 || model.HasSubmachineStates)
         {
           writer.Blank();
@@ -237,7 +261,6 @@ internal static partial class MachineEmitter
 
     if (model.HasRefuseOthers)
     {
-      // Task 008: RefuseOthers is the default arm, consulted after the whole active chain.
       writer.Line("if (DefaultRefusalOf(State, signal) is string otherwise)");
       writer.Open();
       writer.Line("return Refuse(signal, otherwise);");
@@ -247,7 +270,6 @@ internal static partial class MachineEmitter
 
     if (model.MachineRefuseOthers is ActivityModel machineWide)
     {
-      // Task 012: the machine-wide RefuseOthers answers last, so no signal is Ignored.
       writer.Line(MachineRefusal(machineWide, "State"));
       writer.Close();
       writer.Blank();
@@ -256,14 +278,11 @@ internal static partial class MachineEmitter
 
     if (model.HasDeferrals)
     {
-      // 060-007 review M9: a discarded signal is committed before the hook runs; a throwing hook does
-      // not park it for a second delivery.
       writer.Line("ReleasedInFlight = null;");
     }
 
     if (model.HasSubmachineProtocol)
     {
-      // 060-009: as a submachine, an unhandled signal falls through to the containing state's rows.
       writer.Line("if (!IsSubmachine)");
       writer.Open();
       writer.Line("OnUnhandled(signal, State);");
@@ -290,9 +309,6 @@ internal static partial class MachineEmitter
   private static IEnumerable<IGrouping<(string Source, int TriggerId), TransitionModel>> Groups(TransitionModel[] transitions) =>
     transitions.GroupBy(static transition => (transition.Source, transition.TriggerId));
 
-  // One unguarded transition that always fires is emitted inline in the dispatch switch; an external
-  // one to a state is the phase-1 shape, unchanged from 060-002. A junction can be not enabled, so
-  // it always goes through a Fire method.
   private static bool IsInline(TransitionModel[] rows) =>
     rows.Length == 1
     && rows[0].IsSignalRow
@@ -306,7 +322,6 @@ internal static partial class MachineEmitter
   private static string MemberName(TransitionModel[] rows, int index, TriggerModel trigger, string role) =>
     $"{rows[index].Source}On{SignalStem(trigger)}{role}{(rows.Length > 1 ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}";
 
-  // The effect call of one row, or null when it has none. A completion effect takes the context only.
   private static string? EffectCall(TransitionModel[] rows, int i, TriggerModel? trigger, string signal) => rows[i].Effect switch
   {
     ActivityModel effect when trigger is null => $"{CallTarget(effect, CompletionMemberName(rows, i, "Effect"))}(MachineContext);",
@@ -314,13 +329,10 @@ internal static partial class MachineEmitter
     _ => null,
   };
 
-  // 060-007: `<Source>Completion<Role>`, with the row index when the state has several completion
-  // transitions. No "On", so it cannot clash with the members of a signal type named Completion.
   private static string CompletionMemberName(TransitionModel[] rows, int index, string role) =>
     $"{rows[index].Source}{(rows[index].ViaExitPoint is string exitPoint ? "ExitVia_" + exitPoint : "Completion")}{role}" +
     $"{(rows.Length > 1 ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}";
 
-  // 060-009: a `.ViaExit` group fires through Fire<Source>ExitVia_<point>, a completion group through Fire<Source>Completion.
   private static string CompletionFireName(TransitionModel row) =>
     row.ViaExitPoint is string exitPoint ? $"Fire{row.Source}ExitVia_{exitPoint}" : $"Fire{row.Source}Completion";
 }

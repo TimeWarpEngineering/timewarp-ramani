@@ -1,9 +1,9 @@
 #region Purpose
-// Emits deferral (060-007): the deferred queue's release and restore checks, and WouldDefer, the
+// Emits deferral: the deferred queue's release and restore checks, and WouldDefer, the
 // guard-only walk Step asks before a full deferred queue would refuse a signal.
 #endregion
 #region Design
-// Phase 4 pump (060-007), continued from machine-emitter.pump.cs:
+// Phase 4 pump, continued from machine-emitter.pump.cs:
 // - Deferral: EventPool is a deque (LinkedList). Dispatch checks Defers(level, signal) at each level
 //   after that level's rows, innermost first. ReleaseDeferred moves the whole deferred queue to the
 //   front of the pool in order and counts them (ReleasedCount); a released signal deferred again
@@ -12,13 +12,23 @@
 //   (review M9): Defer has queued it, a signal row is about to exit or run its effect, or OnUnhandled is
 //   about to run. A throw before that (start-of-step check, guard or junction conflict, a full deferred
 //   queue) parks it; a throw after it does not, so no behavior runs twice. Restore refuses deferred signals the machine cannot defer (IsDeferrable).
+//
+// EmitRestoreDeferredChecks:
+// A snapshot's deferred queue is checked with the rest, before anything changes.
+//
+// EmitWouldDefer:
+// Whether Dispatch would defer the signal in the current configuration. The same
+// walk as Dispatch (innermost first, each state's rows before its deferral), evaluating guards and
+// junction selections only, which run no behavior. Step asks it only when the deferred queue is full,
+// so a refused deferral fails the step before any behavior runs.
+// Dispatch tries a level's explicit refusals before its deferral; a refused
+// signal is not deferred, so a full deferred queue does not throw for it.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-007: a snapshot's deferred queue is checked with the rest, before anything changes.
   private static void EmitRestoreDeferredChecks(Writer writer, MachineModel model, string nameText)
   {
     const string NotValid = "global::TimeWarp.Ramani.MachineConfigurationNotValidException";
@@ -142,10 +152,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-007 review M3: whether Dispatch would defer the signal in the current configuration. The same
-  // walk as Dispatch (innermost first, each state's rows before its deferral), evaluating guards and
-  // junction selections only, which run no behavior. Step asks it only when the deferred queue is full,
-  // so a refused deferral fails the step before any behavior runs.
   private static void EmitWouldDefer(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? hierarchy)
   {
     TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
@@ -217,8 +223,6 @@ internal static partial class MachineEmitter
 
     if (HasExplicitRefusals(model))
     {
-      // Task 008 review M2: Dispatch tries a level's explicit refusals before its deferral; a refused
-      // signal is not deferred, so a full deferred queue does not throw for it.
       writer.Line("if (ExplicitRefusalOf(source, signal) is not null)");
       writer.Open();
       writer.Line("deferring = default;");

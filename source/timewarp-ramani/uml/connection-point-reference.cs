@@ -11,15 +11,22 @@
 // An exit reference is the source of the transitions bound by `.ViaExit(name, ...)`: "the exit point
 // ConnectionPointReference ... is the source of the Transition taken when the submachine leaves through
 // that exit point" (14.2.3.5). An entry reference is entered when the submachine state is entered and
-// its Guard (Ramani's `.ViaEntry(name, when)`) holds; see StateBuilder Design (060-009) for why Ramani
+// its Guard (Ramani's `.ViaEntry(name, when)`) holds; see StateBuilder Design for why Ramani
 // selects the entry reference with a guard instead of a transition targeting it.
+//
+// Kind:
+// Gets the kind of the referenced point: PseudostateKind.EntryPoint or PseudostateKind.ExitPoint.
+//
+// Owner:
+// Gets the submachine state that owns this reference.
+//
+// Guard:
+// Gets the guard that selects an entry reference when the submachine state is entered, or null for
+// an unguarded entry reference and for every exit reference.
 #endregion
 
 namespace TimeWarp.Ramani.Uml;
 
-/// <summary>
-/// A submachine state's reference to an entry or exit point of its submachine (UML 2.5.1 14.2.3.5).
-/// </summary>
 public sealed class ConnectionPointReference : Vertex
 {
   internal ConnectionPointReference(string name, PseudostateKind kind, State owner, Delegate? guard = null)
@@ -30,19 +37,9 @@ public sealed class ConnectionPointReference : Vertex
     Guard = guard;
   }
 
-  /// <summary>
-  /// Gets the kind of the referenced point: <see cref="PseudostateKind.EntryPoint"/> or <see cref="PseudostateKind.ExitPoint"/>.
-  /// </summary>
   public PseudostateKind Kind { get; }
 
-  /// <summary>
-  /// Gets the submachine state that owns this reference.
-  /// </summary>
   public State Owner { get; }
 
-  /// <summary>
-  /// Gets the guard that selects an entry reference when the submachine state is entered, or null for
-  /// an unguarded entry reference and for every exit reference.
-  /// </summary>
   public Delegate? Guard { get; }
 }

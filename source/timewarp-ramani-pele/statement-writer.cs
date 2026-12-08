@@ -3,7 +3,7 @@
 // Mermaid mapping, written as the statements the Mermaid parser would give Pele for that text.
 #endregion
 #region Design
-// Same mapping and order as the generator's MermaidEmitter (063-001), so the drawing reads like the
+// Same mapping and order as the generator's MermaidEmitter, so the drawing reads like the
 // committed .mmd snapshots:
 //   1. the top region's `[*] --> initial`;
 //   2. every top-level state in declaration order. A simple state is `state "Name" as Id` plus one
@@ -42,6 +42,20 @@
 // output has them only as comments); a branch with an effect still shows only its guard, as 063-001 does.
 // Statement shapes and ids are in statement-writer.ids.cs Design; label text in statement-writer.text.cs.
 // Identity: vertices are compared by reference (the model's own rule: Region.Outgoing uses ReferenceEquals).
+//
+// StatementWriter constructor:
+// State names first, so a fresh id never takes a state's own name.
+//
+// Collect:
+// Post-order: the generator adds a composite after its substates, so its transitions follow theirs.
+//
+// FindDuplicateSignalNames:
+// A trigger keeps its namespace only when two signal types share a simple name.
+//
+// Ordered:
+// External and local transitions out of states (and out of a submachine state's exit references), in the
+// generator's order: by source state, a composite after its substates (post-order), and each state's own
+// transitions in declaration order (the index breaks ties).
 #endregion
 
 using UmlState = TimeWarp.Ramani.Uml.State;
@@ -86,7 +100,6 @@ internal sealed partial class StatementWriter
 
     FindDuplicateSignalNames();
 
-    // State names first, so a fresh id never takes a state's own name.
     foreach (UmlState state in States)
     {
       string name = state.Name!;
@@ -241,7 +254,6 @@ internal sealed partial class StatementWriter
             Collect(owned);
           }
 
-          // Post-order: the generator adds a composite after its substates, so its transitions follow theirs.
           Order[state] = Order.Count;
           break;
         case Pseudostate { Kind: PseudostateKind.Choice or PseudostateKind.Junction } pseudostate:
@@ -251,7 +263,6 @@ internal sealed partial class StatementWriter
     }
   }
 
-  // A trigger keeps its namespace only when two signal types share a simple name (063-001).
   private void FindDuplicateSignalNames()
   {
     Dictionary<string, Type> seen = new(StringComparer.Ordinal);
@@ -351,9 +362,6 @@ internal sealed partial class StatementWriter
     }
   }
 
-  // External and local transitions out of states (and out of a submachine state's exit references), in the
-  // generator's order: by source state, a composite after its substates (post-order), and each state's own
-  // transitions in declaration order (the index breaks ties).
   private List<Transition> Ordered()
   {
     List<(int Order, int Index, Transition Transition)> found = [];

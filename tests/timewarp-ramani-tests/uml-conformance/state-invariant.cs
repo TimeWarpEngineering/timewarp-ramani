@@ -9,6 +9,50 @@
 // State", 14.5.9) but not when it is checked or what a violation does; those are Ramani decisions,
 // each with a test marked "Ramani": checked before entry, at the start and at the end of each step;
 // a violation raises InvariantViolated for `.OnViolation()`; unhandled, a typed exception.
+//
+// Invariant_Should_BeCheckedBeforeTheEntryBehavior:
+// 14.5.9 stateInvariant: "conditions that are always true when this State is the current State".
+// Ramani: checked before the state is entered, so a state whose invariant fails is never current:
+// neither its entry behavior nor its exit behavior runs.
+//
+// SeveralInvariants_Should_BeCheckedInDeclarationOrder:
+// Ramani: several invariants per state (UML's one Constraint as a named conjunction), checked in
+// declaration order; the violation names the first that fails.
+//
+// Invariant_Should_BeCheckedAtTheEndOfAStep:
+// Ramani: invariants of every active state are checked at the end of each step. An effect breaks
+// Inner's invariant; Inner has no handler, so its container's handler takes it, exiting both.
+//
+// Invariant_Should_BeCheckedBeforeTheSignalIsDispatched:
+// Ramani: invariants are checked at the start of each step, before the signal is dispatched: a
+// fact that drifted between steps is handled first, and the signal then meets the new state.
+//
+// ContainerViolation_Should_BeHandledBeforeItsSubstates:
+// Ramani: outermost first. When a composite and its substate both fail, the composite's violation
+// is handled (it exits the substate anyway).
+//
+// UnhandledViolationOnEntry_Should_ThrowATypedException:
+// Ramani: an unhandled violation on entry throws a typed exception naming the state and invariant;
+// nothing is rolled back, and the state was not entered.
+//
+// UnhandledViolationWhileActive_Should_ThrowATypedException:
+// Ramani: an unhandled violation of an active state throws at the next step, before dispatch.
+//
+// ViolationOnEntry_Should_UseOnlyTheStatesOwnHandlers:
+// Ramani: on entry only the violated state's own handlers apply. Inner fails on entry; Guarded's
+// handlers do not take it, because Inner was never entered.
+//
+// InitialStateViolation_Should_LeaveTheMachineNotStarted:
+// Ramani (review M4): an initial state refused by its invariant, with no handler, leaves nothing
+// entered, so Start did not happen: the machine is not started and Start can be called again.
+//
+// EntryThatBreaksAContainerInvariant_Should_StillComplete:
+// Ramani (review M5): at the end of a step the violation found on entry is handled first, then the
+// completion events, then every active state's invariants after each completion. An entry that
+// breaks its container's invariant does not lose its own completion event.
+//
+// State_stateInvariant_Should_ListTheNamedConditions:
+// 14.5.9 stateInvariant: Build lowers `.Invariant(condition, name)` into the State's invariants.
 #endregion
 
 using RamaniExamples;
@@ -38,9 +82,6 @@ public class StateInvariant_Given_
     return (machine, context, steps);
   }
 
-  // 14.5.9 stateInvariant: "conditions that are always true when this State is the current State".
-  // Ramani: checked before the state is entered, so a state whose invariant fails is never current:
-  // neither its entry behavior nor its exit behavior runs.
   public static async Task Invariant_Should_BeCheckedBeforeTheEntryBehavior()
   {
     (InvariantLogMachine machine, InvariantCtx context, StepRecorder steps) = Started(new InvariantCtx { Allowed = false });
@@ -53,8 +94,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: several invariants per state (UML's one Constraint as a named conjunction), checked in
-  // declaration order; the violation names the first that fails.
   public static async Task SeveralInvariants_Should_BeCheckedInDeclarationOrder()
   {
     (InvariantLogMachine machine, InvariantCtx context, _) = Started(new InvariantCtx { Second = false });
@@ -66,8 +105,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: invariants of every active state are checked at the end of each step. An effect breaks
-  // Inner's invariant; Inner has no handler, so its container's handler takes it, exiting both.
   public static async Task Invariant_Should_BeCheckedAtTheEndOfAStep()
   {
     (InvariantLogMachine machine, InvariantCtx context, StepRecorder steps) = Started();
@@ -83,8 +120,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: invariants are checked at the start of each step, before the signal is dispatched: a
-  // fact that drifted between steps is handled first, and the signal then meets the new state.
   public static async Task Invariant_Should_BeCheckedBeforeTheSignalIsDispatched()
   {
     (InvariantLogMachine machine, InvariantCtx context, _) = Started();
@@ -99,8 +134,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: outermost first. When a composite and its substate both fail, the composite's violation
-  // is handled (it exits the substate anyway).
   public static async Task ContainerViolation_Should_BeHandledBeforeItsSubstates()
   {
     (InvariantLogMachine machine, InvariantCtx context, StepRecorder steps) = Started();
@@ -115,8 +148,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: an unhandled violation on entry throws a typed exception naming the state and invariant;
-  // nothing is rolled back, and the state was not entered.
   public static async Task UnhandledViolationOnEntry_Should_ThrowATypedException()
   {
     (InvariantLogMachine machine, InvariantCtx context, _) = Started(new InvariantCtx { Allowed = false });
@@ -131,7 +162,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: an unhandled violation of an active state throws at the next step, before dispatch.
   public static async Task UnhandledViolationWhileActive_Should_ThrowATypedException()
   {
     (InvariantLogMachine machine, InvariantCtx context, _) = Started();
@@ -146,8 +176,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: on entry only the violated state's own handlers apply. Inner fails on entry; Guarded's
-  // handlers do not take it, because Inner was never entered.
   public static async Task ViolationOnEntry_Should_UseOnlyTheStatesOwnHandlers()
   {
     (InvariantLogMachine machine, InvariantCtx context, _) = Started(new InvariantCtx { Healthy = false });
@@ -160,8 +188,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani (review M4): an initial state refused by its invariant, with no handler, leaves nothing
-  // entered, so Start did not happen: the machine is not started and Start can be called again.
   public static async Task InitialStateViolation_Should_LeaveTheMachineNotStarted()
   {
     GuardedDeferMachine machine = new();
@@ -178,9 +204,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani (review M5): at the end of a step the violation found on entry is handled first, then the
-  // completion events, then every active state's invariants after each completion. An entry that
-  // breaks its container's invariant does not lose its own completion event.
   public static async Task EntryThatBreaksAContainerInvariant_Should_StillComplete()
   {
     EntryBreakMachine machine = new();
@@ -197,7 +220,6 @@ public class StateInvariant_Given_
     await Task.CompletedTask;
   }
 
-  // 14.5.9 stateInvariant: Build lowers `.Invariant(condition, name)` into the State's invariants.
   public static async Task State_stateInvariant_Should_ListTheNamedConditions()
   {
     Region top = InvariantLogMachine.Definition().Regions[0];

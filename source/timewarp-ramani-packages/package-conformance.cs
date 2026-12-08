@@ -18,23 +18,15 @@
 // A name no package declares is unclaimed. An edge with an unclaimed end has no package pair, so
 // it is listed there and not as a violation.
 // PK010: the allow-list omits the edge. PK011: a SourcePackage edge has no merge. PK012: isolation.
+//
+// Check:
+// Checks observed against the dependencies definition allows.
 #endregion
 
 namespace TimeWarp.Ramani.Packages;
 
-/// <summary>
-/// Judges observed dependencies against a <see cref="PackageModelDefinition"/>.
-/// </summary>
 public static class PackageConformance
 {
-  /// <summary>
-  /// Checks <paramref name="observed"/> against the dependencies <paramref name="definition"/> allows.
-  /// </summary>
-  /// <param name="definition">The built package model.</param>
-  /// <param name="observed">The observed edges, each a pair of bound names.</param>
-  /// <returns>The refused edges and the bound names no package claims.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> or <paramref name="observed"/> is null.</exception>
-  /// <exception cref="ArgumentException">Thrown when an observed bound name is null or empty.</exception>
   public static PackageConformanceResult Check(PackageModelDefinition definition, IReadOnlyList<ObservedDependency> observed)
   {
     ArgumentNullException.ThrowIfNull(definition);

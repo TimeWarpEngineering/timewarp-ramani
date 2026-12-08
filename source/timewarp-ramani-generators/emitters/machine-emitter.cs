@@ -5,7 +5,7 @@
 #endregion
 #region Design
 // Emitted surface (one machine instance = one execution of the StateMachine, UML 2.5.1 14.2.3.1):
-//   MachineName           const, the Machine.Named string (kept from 060-001).
+//   MachineName           const, the Machine.Named string (kept from then).
 //   Mermaid               const, the machine as a Mermaid stateDiagram-v2 (063-001, MermaidEmitter).
 //   State                 the active state (phase 1: one top region, so one state).
 //   IsStarted/IsCompleted IsCompleted is true once a FinalState of the top region is active
@@ -55,7 +55,7 @@
 // NextSignalIdOf is `=> -1` and the loop runs once. No reflection: type patterns, typeof and switch
 // only (no Activator, MethodInfo, Enum.Parse).
 //
-// Orthogonal states (060-010): a machine with a state of two or more regions is emitted by
+// Orthogonal states: a machine with a state of two or more regions is emitted by
 // machine-emitter.orthogonal.cs instead (one slot per region, per-region dispatch in one step); its
 // Design holds the decisions. Every other machine keeps the code above, byte for byte.
 // Naming follows tw-csharp in emitted code: PascalCase members, no underscore prefixes. Enter_X and
@@ -69,6 +69,15 @@
 // holds that concern's Design: lifecycle (Start, Restore, Send), enter-exit, behaviors, dispatch, fire,
 // pseudostates, hierarchy, pump, settle, deferral, invariants, activity, submachine-protocol,
 // submachine-states, refusals (task 008) and writer. "The code above" in this Design means the non-orthogonal path.
+//
+// Emit:
+// The machine type (the innermost header) implements IRestorableMachine.
+//
+// EmitBody:
+// A machine with a doActivity knows a step runs from its pump (MachineMailbox) instead.
+//
+// EmitConstants:
+// MachineName, DefinitionHash, the dense signal ids and the per-state handled-signal arrays.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -128,7 +137,6 @@ internal static partial class MachineEmitter
     string[] headers = model.TypeHeaders.ToArray();
     for (int i = 0; i < headers.Length; i++)
     {
-      // The machine type (the innermost header) implements IRestorableMachine (060-005).
       writer.Line(i == headers.Length - 1 ? $"{headers[i]} : {RestorableType}<{model.ContextTypeName}>" : headers[i]);
       writer.Open();
     }
@@ -169,7 +177,6 @@ internal static partial class MachineEmitter
     writer.Line($"private {context} MachineContext = default!;");
     if (!model.HasDoActivities)
     {
-      // 060-008: a machine with a doActivity knows a step runs from its pump (MachineMailbox) instead.
       writer.Line("private bool IsInStep;");
     }
 
@@ -262,7 +269,6 @@ internal static partial class MachineEmitter
     EmitBehaviorMethods(writer, model, states, transitions, triggers, context);
   }
 
-  // MachineName, DefinitionHash, the dense signal ids and the per-state handled-signal arrays.
   private static void EmitConstants(Writer writer, MachineModel model, StateModel[] states, TriggerModel[] triggers, TransitionModel[] transitions)
   {
     string name = SymbolDisplay.FormatLiteral(model.MachineName, quote: true);

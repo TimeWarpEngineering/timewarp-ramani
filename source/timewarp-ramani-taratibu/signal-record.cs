@@ -15,9 +15,4 @@
 
 namespace TimeWarp.Ramani.Taratibu;
 
-/// <summary>
-/// The journaled form of a signal.
-/// </summary>
-/// <param name="TypeName">The signal's CLR full type name.</param>
-/// <param name="Payload">The signal serialized with the host's contract, or null when none was supplied.</param>
 public sealed record SignalRecord(string TypeName, JsonElement? Payload);

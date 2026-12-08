@@ -1,5 +1,5 @@
 #region Purpose
-// Committed snapshots for the adapter tests (064-009): the SVG Pele draws for a machine, and the statements it
+// Committed snapshots for the adapter tests: the SVG Pele draws for a machine, and the statements it
 // was given, written as text so a reviewer can read the mapping.
 #endregion
 #region Design

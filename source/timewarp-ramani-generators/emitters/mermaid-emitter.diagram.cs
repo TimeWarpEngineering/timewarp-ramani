@@ -53,6 +53,14 @@
 //   doActivity result behavior               omitted (not a UML element)
 //   machine-wide RefuseOthers (task 012)     one `note left of <initial state>` with `«machine» others /
 //                                            refuse`, after the top-level states; no per-state line
+//
+// Diagram constructor:
+// State names first, so a fresh id never takes a state's own name.
+//
+// Compartment:
+// The internal behavior compartment (14.2.4.4), already escaped.
+// A refusal is a state line, like a deferral, so it reads apart from an arrow
+// (a transition) and from nothing at all (an ignored pair).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -81,7 +89,6 @@ internal static partial class MermaidEmitter
         StringComparer.Ordinal
       );
 
-      // State names first, so a fresh id never takes a state's own name.
       foreach (StateModel state in model.States)
       {
         if (IsSafe(state.Name) && Used.Add(state.Name))
@@ -279,7 +286,6 @@ internal static partial class MermaidEmitter
       }
     }
 
-    // The internal behavior compartment (14.2.4.4), already escaped.
     private List<string> Compartment(StateModel state)
     {
       List<string> lines = [];
@@ -313,8 +319,6 @@ internal static partial class MermaidEmitter
         lines.Add(Escape($"{ShortType(deferred)} / defer"));
       }
 
-      // Task 008: a refusal is a state line, like a deferral, so it reads apart from an arrow
-      // (a transition) and from nothing at all (an ignored pair).
       foreach (RefusalModel refusal in state.Refusals)
       {
         lines.Add(Escape($"{refusal.SimpleName} / refuse"));

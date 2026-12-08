@@ -14,6 +14,15 @@
 //   Caught, ArgumentCaught (final).
 // The log is locked: the probe reads it from the activity's thread, behaviors write it on the pump.
 // Signal names carry a prefix: the example machines share the RamaniExamples namespace.
+//
+// SyncLog:
+// A thread-safe log.
+//
+// ProbeRun:
+// One run of a probed doActivity, controlled by the test.
+//
+// ActivityProbe:
+// A doActivity whose runs the test ends: complete, fail, or cancel through the token.
 #endregion
 
 namespace RamaniExamples;
@@ -39,7 +48,6 @@ public sealed record DoBoom : ISignal;
 
 public sealed record DoMiss : ISignal;
 
-/// <summary>A thread-safe log.</summary>
 public sealed class SyncLog
 {
   private readonly List<string> Lines = [];
@@ -61,7 +69,6 @@ public sealed class SyncLog
   }
 }
 
-/// <summary>One run of a probed doActivity, controlled by the test.</summary>
 public sealed class ProbeRun(CancellationToken token, string[] logAtStart)
 {
   public CancellationToken Token { get; } = token;
@@ -73,7 +80,6 @@ public sealed class ProbeRun(CancellationToken token, string[] logAtStart)
   public TaskCompletionSource Unwound { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
-/// <summary>A doActivity whose runs the test ends: complete, fail, or cancel through the token.</summary>
 public sealed class ActivityProbe
 {
   private readonly object Gate = new();

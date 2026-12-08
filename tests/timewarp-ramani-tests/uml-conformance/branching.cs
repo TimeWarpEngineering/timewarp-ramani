@@ -7,6 +7,71 @@
 // Run-time rules use the generated BranchLogMachine (branch-log-machine.cs); model and builder rules
 // use the run-time StateMachineDefinition. The builder chains that must throw are built on a
 // variable, so the generator ignores them (as in transition.cs).
+//
+// Transition_guard_Should_EnableTheTransitionOnlyWhenItHolds:
+// UML 2.5.1 14.2.3.9.2 Enabled Transitions: a Transition is enabled when its source State is
+// active, the event matches a Trigger, and "the guard Constraint... evaluates to true". With a
+// false guard no Transition is enabled and the event is discarded (14.2.3.9.1).
+//
+// Transition_guard_evaluation_Should_PrecedeTheExitOfTheSource:
+// UML 2.5.1 14.2.3.9.2: the guards of the candidate Transitions are evaluated to find the enabled
+// set before a Transition is selected and fired, so a guard runs before any exit Behavior.
+//
+// Transition_kind_internal_Should_RunOnlyTheEffect:
+// UML 2.5.1 14.2.3.8.1 kind = internal: "the Transition is executed without exiting or re-entering
+// the State in which it is defined"; only its effect Behavior runs.
+//
+// Transition_state_is_internal_Should_HaveTheStateAsSourceAndTarget:
+// UML 2.5.1 14.5.11.8 Transition constraint state_is_internal: a Transition with kind internal has
+// a State as its source, and its source and target are equal.
+//
+// Transition_guard_Should_BeAConstraintOnTheTransition:
+// UML 2.5.1 14.2.2 Figure 14.1: Transition guard 0..1, a Constraint. Ramani stores the author's
+// guard delegate as the Constraint's specification, and `.Else()` as the predefined else guard.
+//
+// Transition_guard_multiplicity_Should_RejectASecondGuard:
+// UML 2.5.1 Figure 14.1 guard 0..1: a second guard (or a guard and else) is rejected.
+//
+// Transition_single_target_Should_RejectInternalWithAnotherTarget:
+// UML 2.5.1 14.2.3.8: a Transition has a single target Vertex; internal, GoTo and a pseudostate
+// target are alternatives.
+//
+// Pseudostate_choice_Should_EvaluateGuardsAfterTheExitAndTheEffect:
+// UML 2.5.1 14.2.3.7 choice: "the guards... are evaluated dynamically, when the compound
+// transition traversal reaches this Pseudostate": after the exit of the source and the effect of
+// the incoming Transition, so the guard sees the effect's change.
+//
+// Pseudostate_junction_Should_EvaluateGuardsBeforeTheExit:
+// UML 2.5.1 14.2.3.7 junction: a static conditional branch; the guards of the segments after the
+// junction are evaluated before the compound transition executes, so before the exit and the
+// effect, and they see the context as it was.
+//
+// Pseudostate_else_Should_BeTakenWhenNoOtherGuardHolds:
+// UML 2.5.1 14.2.3.7: "a predefined guard denoted 'else'... is enabled if all the guards
+// labeling the other Transitions are false". Shown on the junction (Level 1, so else -> Right) and
+// on Ramani's state-level Else (Pick).
+//
+// Pseudostate_else_at_most_one_Should_RejectASecondElse:
+// UML 2.5.1 14.2.3.7: the else guard "may be defined for at most one outgoing Transition".
+//
+// Pseudostate_choice_vertex_and_junction_vertex_Should_NeedIncomingAndOutgoing:
+// UML 2.5.1 14.5.6.7 Pseudostate constraints choice_vertex and junction_vertex: "In a complete
+// StateMachine, a choice/junction Vertex must have at least one incoming and one outgoing Transition."
+//
+// Pseudostate_names_Should_ResolveAndBeDistinct:
+// UML 2.5.1 14.5.11.8 transition_vertices for pseudostates: a GoToChoice/GoToJunction name must be
+// a declared pseudostate of that kind; 7.8.10 members_distinguishable: a pseudostate name is not
+// also a state name.
+//
+// Pseudostate_outgoing_from_initial_Should_HaveNoGuardOrTrigger:
+// UML 2.5.1 14.5.6.7 Pseudostate constraint outgoing_from_initial: the outgoing Transition of an
+// initial Vertex has no guard or trigger. The builder cannot declare one (SM005 at compile time).
+//
+// Transition_conflicting_same_priority_Should_FailFastBeforeAnyExit:
+// UML 2.5.1 14.2.3.9.3 Conflicting Transitions and 14.2.3.9.4 Firing priorities: two enabled
+// Transitions leaving the same State conflict and have the same priority, and UML selects one
+// arbitrarily. Ramani fails fast instead: the step throws before any exit Behavior, so the state
+// is unchanged (deliberate deviation, see StateMachineBuilder Design).
 #endregion
 
 using RamaniExamples;
@@ -28,9 +93,6 @@ public class Branching_Given_
     return (machine, log);
   }
 
-  // UML 2.5.1 14.2.3.9.2 Enabled Transitions: a Transition is enabled when its source State is
-  // active, the event matches a Trigger, and "the guard Constraint ... evaluates to true". With a
-  // false guard no Transition is enabled and the event is discarded (14.2.3.9.1).
   public static async Task Transition_guard_Should_EnableTheTransitionOnlyWhenItHolds()
   {
     (BranchLogMachine machine, BranchLog log) = Started();
@@ -45,8 +107,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.2: the guards of the candidate Transitions are evaluated to find the enabled
-  // set before a Transition is selected and fired, so a guard runs before any exit Behavior.
   public static async Task Transition_guard_evaluation_Should_PrecedeTheExitOfTheSource()
   {
     (BranchLogMachine machine, BranchLog log) = Started();
@@ -58,8 +118,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.8.1 kind = internal: "the Transition is executed without exiting or re-entering
-  // the State in which it is defined"; only its effect Behavior runs.
   public static async Task Transition_kind_internal_Should_RunOnlyTheEffect()
   {
     (BranchLogMachine machine, BranchLog log) = Started();
@@ -71,8 +129,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.11.8 Transition constraint state_is_internal: a Transition with kind internal has
-  // a State as its source, and its source and target are equal.
   public static async Task Transition_state_is_internal_Should_HaveTheStateAsSourceAndTarget()
   {
     Region region = BranchLogMachine.Definition().Regions[0];
@@ -83,8 +139,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.2 Figure 14.1: Transition guard 0..1, a Constraint. Ramani stores the author's
-  // guard delegate as the Constraint's specification, and `.Else()` as the predefined else guard.
   public static async Task Transition_guard_Should_BeAConstraintOnTheTransition()
   {
     Region region = BranchLogMachine.Definition().Regions[0];
@@ -100,7 +154,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 Figure 14.1 guard 0..1: a second guard (or a guard and else) is rejected.
   public static async Task Transition_guard_multiplicity_Should_RejectASecondGuard()
   {
     TransitionBuilder<Branch, BranchLog, Gate> guarded = Machine.Named<Branch, BranchLog>("m").State(Branch.Home).On<Gate>().When(static (_, _) => true);
@@ -112,8 +165,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.8: a Transition has a single target Vertex; internal, GoTo and a pseudostate
-  // target are alternatives.
   public static async Task Transition_single_target_Should_RejectInternalWithAnotherTarget()
   {
     StateBuilder<Branch, BranchLog> state = Machine.Named<Branch, BranchLog>("m").State(Branch.Home);
@@ -124,9 +175,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.7 choice: "the guards ... are evaluated dynamically, when the compound
-  // transition traversal reaches this Pseudostate": after the exit of the source and the effect of
-  // the incoming Transition, so the guard sees the effect's change.
   public static async Task Pseudostate_choice_Should_EvaluateGuardsAfterTheExitAndTheEffect()
   {
     (BranchLogMachine machine, BranchLog log) = Started();
@@ -138,9 +186,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.7 junction: a static conditional branch; the guards of the segments after the
-  // junction are evaluated before the compound transition executes, so before the exit and the
-  // effect, and they see the context as it was.
   public static async Task Pseudostate_junction_Should_EvaluateGuardsBeforeTheExit()
   {
     (BranchLogMachine machine, BranchLog log) = Started();
@@ -152,9 +197,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.7: "a predefined guard denoted 'else' ... is enabled if all the guards
-  // labeling the other Transitions are false". Shown on the junction (Level 1, so else -> Right) and
-  // on Ramani's state-level Else (Pick).
   public static async Task Pseudostate_else_Should_BeTakenWhenNoOtherGuardHolds()
   {
     (BranchLogMachine junction, _) = Started();
@@ -171,7 +213,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.7: the else guard "may be defined for at most one outgoing Transition".
   public static async Task Pseudostate_else_at_most_one_Should_RejectASecondElse()
   {
     PseudostateBuilder<Branch, BranchLog> choice = Machine.Named<Branch, BranchLog>("m").Choice("c").Else(Branch.Left);
@@ -180,8 +221,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.6.7 Pseudostate constraints choice_vertex and junction_vertex: "In a complete
-  // StateMachine, a choice/junction Vertex must have at least one incoming and one outgoing Transition."
   public static async Task Pseudostate_choice_vertex_and_junction_vertex_Should_NeedIncomingAndOutgoing()
   {
     StateMachineBuilder<Branch, BranchLog> noIncoming = Machine.Named<Branch, BranchLog>("m")
@@ -199,9 +238,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.11.8 transition_vertices for pseudostates: a GoToChoice/GoToJunction name must be
-  // a declared pseudostate of that kind; 7.8.10 members_distinguishable: a pseudostate name is not
-  // also a state name.
   public static async Task Pseudostate_names_Should_ResolveAndBeDistinct()
   {
     StateMachineBuilder<Branch, BranchLog> wrongKind = Machine.Named<Branch, BranchLog>("m")
@@ -216,8 +252,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.5.6.7 Pseudostate constraint outgoing_from_initial: the outgoing Transition of an
-  // initial Vertex has no guard or trigger. The builder cannot declare one (SM005 at compile time).
   public static async Task Pseudostate_outgoing_from_initial_Should_HaveNoGuardOrTrigger()
   {
     Region region = BranchLogMachine.Definition().Regions[0];
@@ -228,10 +262,6 @@ public class Branching_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.3 Conflicting Transitions and 14.2.3.9.4 Firing priorities: two enabled
-  // Transitions leaving the same State conflict and have the same priority, and UML selects one
-  // arbitrarily. Ramani fails fast instead: the step throws before any exit Behavior, so the state
-  // is unchanged (deliberate deviation, see StateMachineBuilder Design).
   public static async Task Transition_conflicting_same_priority_Should_FailFastBeforeAnyExit()
   {
     (BranchLogMachine machine, BranchLog log) = Started();

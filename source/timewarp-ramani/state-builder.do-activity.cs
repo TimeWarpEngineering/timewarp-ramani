@@ -3,7 +3,7 @@
 // and `.OnFault()`.
 #endregion
 #region Design
-// Phase 4 (060-008): the doActivity and the event pump. Decisions with their sub-clauses; the task's
+// Phase 4: the doActivity and the event pump. Decisions with their sub-clauses; the task's
 // Results repeat them.
 //
 // Which behaviors may be async (decision): only the doActivity. Entry, exit and effect behaviors,
@@ -54,6 +54,21 @@
 // wrapper bug). Rejected: fail the machine on any throw (no recovery path such as "max turns ->
 // Failed"), swallow the exception (silent), and a completion with the exception as its result (a
 // completion transition could fire on a failed activity).
+//
+// Do:
+// Sets the doActivity: work that starts after the entry behavior, runs concurrently with the state
+// on the thread pool, and is cancelled before the exit behavior (UML 2.5.1 14.2.3.4.3). When it
+// completes, the state's completion event is generated; when it throws, OnFault{TException} rows
+// handle it.
+// Sets a doActivity that returns a result. On completion result applies the result to the context,
+// on the machine's pump, before the state's completion event is dispatched.
+//
+// OnFault:
+// Starts declaring a transition taken when this state's doActivity (or, for a composite, a
+// doActivity of a state inside it) throws TException. Of one state's fault rows the most specific
+// matching type is tried first.
+// Starts declaring a transition taken when a doActivity throws any exception:
+// `OnFault<Exception>()`.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -61,14 +76,6 @@ namespace TimeWarp.Ramani;
 public sealed partial class StateBuilder<TState, TContext>
   where TState : struct, Enum
 {
-  /// <summary>
-  /// Sets the doActivity: work that starts after the entry behavior, runs concurrently with the state on
-  /// the thread pool, and is cancelled before the exit behavior (UML 2.5.1 14.2.3.4.3). When it completes,
-  /// the state's completion event is generated; when it throws, <see cref="OnFault{TException}"/> rows handle it.
-  /// </summary>
-  /// <param name="activity">The activity. It may read the context but must not write it.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a doActivity is already set.</exception>
   public StateBuilder<TState, TContext> Do(Func<TContext, CancellationToken, Task> activity)
   {
     ArgumentNullException.ThrowIfNull(activity);
@@ -77,15 +84,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Sets a doActivity that returns a result. On completion <paramref name="result"/> applies the result
-  /// to the context, on the machine's pump, before the state's completion event is dispatched.
-  /// </summary>
-  /// <typeparam name="TResult">The activity's result type.</typeparam>
-  /// <param name="activity">The activity. It may read the context but must not write it.</param>
-  /// <param name="result">Applies the result to the context; completion guards then read it from there.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a doActivity is already set.</exception>
   public StateBuilder<TState, TContext> Do<TResult>(Func<TContext, CancellationToken, Task<TResult>> activity, Action<TContext, TResult> result)
   {
     ArgumentNullException.ThrowIfNull(activity);
@@ -95,13 +93,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Starts declaring a transition taken when this state's doActivity (or, for a composite, a doActivity
-  /// of a state inside it) throws <typeparamref name="TException"/>. Of one state's fault rows the most
-  /// specific matching type is tried first.
-  /// </summary>
-  /// <typeparam name="TException">The exception type handled.</typeparam>
-  /// <returns>The nested transition builder; its guard and effect read the <see cref="DoActivityFaulted"/> event.</returns>
   public TransitionBuilder<TState, TContext, DoActivityFaulted> OnFault<TException>()
     where TException : Exception
   {
@@ -110,10 +101,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return new(this, typeof(TException));
   }
 
-  /// <summary>
-  /// Starts declaring a transition taken when a doActivity throws any exception: <c>OnFault&lt;Exception&gt;()</c>.
-  /// </summary>
-  /// <returns>The nested transition builder.</returns>
   public TransitionBuilder<TState, TContext, DoActivityFaulted> OnFault() => OnFault<Exception>();
 
   private void SetDoActivity(DoActivityDeclaration declaration)

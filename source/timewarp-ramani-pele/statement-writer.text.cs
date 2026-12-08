@@ -7,6 +7,17 @@
 // TeX, `fa:fa-` icons, HTML entities) and AddDescription drops a leading colon. Text writes those
 // characters as numeric entities, which Pele decodes back, so a label shows exactly the name or text it
 // was given. Control characters become spaces, as in 063-001.
+//
+// Text:
+// Text as Pele label text: control characters as spaces, trimmed, and every character Pele reads
+// as markup written as a numeric entity, which Pele decodes back.
+//
+// Compartment:
+// The internal behavior compartment (UML 2.5.1 14.2.4.4), as Pele text.
+// Refusals as state lines, the generator's Mermaid mapping.
+//
+// ShortType:
+// A type name without its namespace, also inside type arguments: List`1[Foo.Bar] -> List<Bar>.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -16,10 +27,6 @@ namespace TimeWarp.Ramani.Pele;
 
 internal sealed partial class StatementWriter
 {
-  /// <summary>
-  /// <paramref name="text"/> as Pele label text: control characters as spaces, trimmed, and every character
-  /// Pele reads as markup written as a numeric entity, which Pele decodes back.
-  /// </summary>
   public static string Text(string text)
   {
     StringBuilder escaped = new(text.Length);
@@ -47,7 +54,6 @@ internal sealed partial class StatementWriter
     return escaped.ToString().Trim();
   }
 
-  // The internal behavior compartment (UML 2.5.1 14.2.4.4), as Pele text.
   private List<string> Compartment(UmlState state)
   {
     List<string> lines = [];
@@ -84,7 +90,6 @@ internal sealed partial class StatementWriter
       lines.Add(Text($"{SignalName(deferred.SignalType)} / defer"));
     }
 
-    // Task 008: refusals as state lines, the generator's Mermaid mapping.
     foreach (StateRefusal refusal in state.Refusals)
     {
       lines.Add(Text($"{SignalName(refusal.Trigger.SignalType)} / refuse"));
@@ -174,7 +179,6 @@ internal sealed partial class StatementWriter
 
   private string SignalName(Type type) => DuplicateSignalNames.Contains(ShortType(type)) ? QualifiedType(type) : ShortType(type);
 
-  // A type name without its namespace, also inside type arguments: List`1[Foo.Bar] -> List<Bar>.
   private static string ShortType(Type type)
   {
     string name = type.Name;

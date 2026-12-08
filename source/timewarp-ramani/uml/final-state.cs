@@ -10,9 +10,6 @@
 
 namespace TimeWarp.Ramani.Uml;
 
-/// <summary>
-/// A state whose entry completes the enclosing region (UML 2.5.1 FinalState, 14.2.3.6).
-/// </summary>
 public sealed class FinalState : State
 {
   internal FinalState(Enum id)

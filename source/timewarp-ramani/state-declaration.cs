@@ -20,6 +20,9 @@
 // RegionDeclaration with its own initial target and states. A state with named regions has no Substates
 // or Initial of its own (Build refuses the mix); RegionsOf gives both forms as one list of regions, the
 // implicit region named after its state.
+//
+// RegionsOf:
+// The state's regions: its named regions, or its implicit region when it has substates.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -58,7 +61,6 @@ internal sealed record StateDeclaration<TState, TContext>
 
   public IReadOnlyList<RegionDeclaration<TState, TContext>> Regions { get; init; } = [];
 
-  // The state's regions: its named regions, or its implicit region (060-006) when it has substates.
   public IReadOnlyList<RegionDeclaration<TState, TContext>> RegionsOf() =>
     Regions.Count > 0 ? Regions : Substates.Count > 0 ? [new RegionDeclaration<TState, TContext>(Id.ToString(), Initial, Substates)] : [];
 }

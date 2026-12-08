@@ -7,6 +7,9 @@
 // A "(no row ..., discarded)" step must leave the state unchanged and reach the OnUnhandled hook,
 // which records the state and the signals legal there. Traces that start elsewhere than Backlog
 // ("Done", "Archived", "PrOpen (restored)") use Restore, as the example says.
+//
+// Trace5_Should_CollectThenDiscardMoveInProgressThenArchive:
+// Ganda: `Collected + move:in-progress` refuses with "Legal command: ganda kanban archive <id>."
 #endregion
 
 using RamaniExamples;
@@ -110,7 +113,6 @@ public class TaskPhaseTrace_Given_
     Step(machine, new MoveInProgress(), TaskPhase.Collected);
     Step(machine, new Archive(), TaskPhase.Archived);
 
-    // ganda: `Collected + move:in-progress` refuses with "Legal command: ganda kanban archive <id>."
     machine.Discarded.ShouldBe(["Collected + MoveInProgress (legal: Archive)"]);
     machine.IsCompleted.ShouldBeTrue();
     await Task.CompletedTask;

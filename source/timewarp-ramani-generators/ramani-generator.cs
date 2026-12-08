@@ -9,7 +9,7 @@
 //   3. Validate the model (MachineValidator: SM001, SM002, SM004, SM010).
 //   4. Emit one partial half per machine type (MachineEmitter), only when steps 2-3 found no error,
 //      so the author sees the Ramani diagnostic rather than follow-on compiler errors. The emitted half
-//      includes the machine's Mermaid stateDiagram-v2 constant (MermaidEmitter, 063-001).
+//      includes the machine's Mermaid stateDiagram-v2 constant (MermaidEmitter).
 //
 // Decision (c), 060-001: Ramani has its own generator and copies Nuru's patterns (syntax-provider
 // locator, equatable models, emitter classes, in-process driver tests) rather than sharing a
@@ -21,20 +21,23 @@
 // in a type generates and every later chain in the same type gets SM022.
 //
 // Partial files (task 005): submachine resolution, with its Design, is in ramani-generator.submachines.cs.
+//
+// RamaniGenerator:
+// Generates the partial machine type for each `Machine.Named<TState, TContext>(...)...Build()`
+// chain.
+//
+// Initialize:
+// Registers the locate, interpret, validate and emit pipeline.
+// Diagnostics are reported against the real syntax trees, so #pragma warning and.editorconfig
+// severity apply to them. Only this output depends on the compilation; the source output above
+// stays cached on the equatable results.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
-/// <summary>
-/// Generates the partial machine type for each <c>Machine.Named&lt;TState, TContext&gt;(...)...Build()</c> chain.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed partial class RamaniGenerator : IIncrementalGenerator
 {
-  /// <summary>
-  /// Registers the locate, interpret, validate and emit pipeline.
-  /// </summary>
-  /// <param name="context">The generator initialization context.</param>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValuesProvider<MachineExtraction> machines = context.SyntaxProvider
@@ -59,9 +62,6 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
       }
     });
 
-    // Diagnostics are reported against the real syntax trees, so #pragma warning and .editorconfig
-    // severity apply to them. Only this output depends on the compilation; the source output above
-    // stays cached on the equatable results.
     context.RegisterSourceOutput(results.Combine(context.CompilationProvider), static (productionContext, input) =>
     {
       (ImmutableArray<MachineResult> machineResults, Compilation compilation) = input;

@@ -3,12 +3,19 @@
 // completes each transition when the next call starts another.
 #endregion
 
+#region Design
+// ReportOpenTransition:
+// SM023 for a transition still open when the lambda's chain ends, or when a later `.On` in the same
+// configure block starts another: Build throws, because the open one was never added.
+//
+// DispatchOnCompletion:
+// `.OnCompletion()` starts a completion transition: no trigger (TriggerId -1).
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // SM023 for a transition still open when the lambda's chain ends, or when a later `.On` in the same
-  // configure block starts another: Build throws, because the open one was never added.
   private void ReportOpenTransition()
   {
     if (CurrentTransition is not PendingTransition open)
@@ -62,7 +69,6 @@ internal sealed partial class MachineInterpreter
     };
   }
 
-  // 060-007: `.OnCompletion()` starts a completion transition: no trigger (TriggerId -1).
   private void DispatchOnCompletion(LocationInfo location)
   {
     ReportOpenTransition();

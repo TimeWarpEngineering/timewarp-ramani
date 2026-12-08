@@ -1,5 +1,5 @@
 #region Purpose
-// Smoke tests for the Blazor component (064-009): it renders a Ramani machine's SVG as markup, pins the font,
+// Smoke tests for the Blazor component: it renders a Ramani machine's SVG as markup, pins the font,
 // and shows Pele's limit error instead of failing.
 #endregion
 #region Design

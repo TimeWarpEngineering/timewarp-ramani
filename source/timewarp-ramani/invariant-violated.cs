@@ -16,10 +16,4 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Raised by a generated machine when an invariant of an active (or entering) state does not hold.
-/// A state handles it with <see cref="StateBuilder{TState, TContext}.OnViolation"/>.
-/// </summary>
-/// <param name="State">The name of the state whose invariant failed.</param>
-/// <param name="Invariant">The declared name of the failed invariant.</param>
 public sealed record InvariantViolated(string State, string Invariant) : ISignal;

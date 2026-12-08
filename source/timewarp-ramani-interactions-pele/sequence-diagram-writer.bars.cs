@@ -5,15 +5,15 @@
 // Open always adds one bar. Close writes ActiveEnd only while that lifeline still has a bar, so Pele's
 // own counter stays above zero. Alt, opt, break, and critical call Restore at each later operand.
 // Restore closes bars the operand did not inherit and reopens bars the previous operand closed.
+//
+// Bars:
+// Per-lifeline activation counts.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions.Pele;
 
 internal sealed partial class SequenceDiagramWriter
 {
-  /// <summary>
-  /// Per-lifeline activation counts.
-  /// </summary>
   private sealed class Bars
   {
     private readonly SequenceDb Db;

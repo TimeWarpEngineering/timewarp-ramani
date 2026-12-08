@@ -7,7 +7,7 @@
 // duplicate state instead of emitting duplicate case labels. A FinalState never has Entry or Exit
 // (14.5.2.5 no_entry_behavior, no_exit_behavior; the builder surface cannot declare them).
 //
-// Hierarchy (060-006), init-only so a flat machine's model reads as before:
+// Hierarchy, init-only so a flat machine's model reads as before:
 //   Parent           the composite state whose region owns this state; null in the top region.
 //   IsComposite      the state's region has at least one substate (14.2.3.4.1).
 //   InitialSubstate  the target of that region's initial pseudostate; null when the region has none
@@ -31,6 +31,10 @@
 // Task 008, init-only and empty or null by default so earlier models read as before:
 //   Refusals      the `.Refuse<T>(reason)` rows, constant or context factory, in declaration order.
 //   RefuseOthers  the `.RefuseOthers(reason)` reason factory, or null.
+//
+// RegionInitials:
+// The initial target of each region, in region order: the named regions' initials, or the implicit
+// region's InitialSubstate.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -75,8 +79,6 @@ internal sealed record StateModel
 
   public bool IsOrthogonal => Regions.Length > 1;
 
-  // The initial target of each region, in region order: the named regions' initials, or the implicit
-  // region's InitialSubstate.
   public string?[] RegionInitials() =>
     Regions.Length > 0 ? Regions.Select(static region => region.Initial).ToArray() : IsComposite ? [InitialSubstate] : [];
 

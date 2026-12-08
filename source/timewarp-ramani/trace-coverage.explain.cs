@@ -32,6 +32,17 @@
 // the leaves of the configuration after the step, so entering a composite does not stop the run early.
 // Orthogonal regions are searched one firing at a time, so a signal two regions take at once is
 // reported as ambiguous. The search keeps simple paths and stops at MaxExplanations.
+//
+// StepHistory:
+// The history slots of the configuration the current step started in (set by Explain under Gate).
+//
+// ConsumesSignal:
+// True when a level that matched the firing cannot have passed it to its container: a candidate is
+// unguarded or an Else (the group always fires), or a candidate's source refuses or defers the signal
+// (the walk stops there when every guard fails).
+//
+// Firing:
+// One firing of a step: an invariant violation of a state, or the step's signal.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -40,7 +51,6 @@ public sealed partial class TraceCoverage
 {
   private const int MaxExplanations = 512;
 
-  // The history slots of the configuration the current step started in (set by Explain under Gate).
   private IReadOnlyList<MachineHistorySlot> StepHistory = [];
 
   private void Explain(MachineConfiguration before, MachineStep step)
@@ -162,9 +172,6 @@ public sealed partial class TraceCoverage
     }
   }
 
-  // True when a level that matched the firing cannot have passed it to its container: a candidate is
-  // unguarded or an Else (the group always fires), or a candidate's source refuses or defers the signal
-  // (the walk stops there when every guard fails).
   private static bool ConsumesSignal(List<Transition> level, ISignal? signal)
   {
     Type? signalType = signal?.GetType();
@@ -276,7 +283,6 @@ public sealed partial class TraceCoverage
     ];
   }
 
-  // One firing of a step: an invariant violation of a state, or the step's signal.
   private sealed record Firing(string? ViolationState, ISignal? Signal);
 
   private sealed record Explanation(List<Transition> Triggered, List<Transition> All);

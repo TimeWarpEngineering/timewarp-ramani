@@ -11,6 +11,57 @@
 // priority, UML 2.5.1 14.2.3.8.3).
 // The invariant traces (A3, A5, unknown proof) assert the central requirement: the violation is found
 // before ReleaseClaim runs, so the claim and the branch are untouched.
+//
+// A1_Normal_Should_ReleaseRemoveDeleteAndCollect:
+// A1: Merged, path present, clean, proof ok. One step runs the whole collection, in the code's
+// order: release claim, remove worktree, delete branch (worktree-gc-service.cs 217-232).
+//
+// A2_Deferral_Should_RecallTheRequestAfterMergeAndCheckInvariantsThen:
+// A2: a GcRequest while the PR is open is deferred; PrMerged recalls it and it runs as A1. The
+// invariants run at recall time: the proof is re-read (Unknown at request time, Proven at merge).
+//
+// A2_ClosedUnmerged_Should_KeepTheRequestUntilAbandonReplacesIt:
+// A2, closed unmerged: the queued request is not recalled by PrClosedUnmerged (Abandonable still
+// defers it); a fresh Abandon archives the task, and the request is then discarded.
+//
+// A3_PathMissingWithoutProof_Should_RefuseBeforeReleasingTheClaim:
+// A3: worktree directory gone, claim present, branch known, proof fails. The invariant is checked
+// before Collecting is entered, so ReleaseClaim never runs; the declared violation transition goes
+// to GcRefused, which reports and completes back to Merged.
+//
+// A4_PathMissingWithProof_Should_ReleaseAndDeleteWithoutRemove:
+// A4: path missing with proof: release the claim, skip remove and the dirty check, delete the branch.
+// Dirty is set so the test locks the skip: CleanTree holds because the path is missing (review M7).
+//
+// A5_Dirty_Should_RefuseBeforeReleasingTheClaim:
+// A5: dirty tree. CleanTree is declared on Collecting, the first state whose substate has an
+// irreversible entry, so the refusal comes before ReleaseClaim, as in the code (gc-service 194-201).
+//
+// UnknownProof_Should_RefuseLikeAFailedProof:
+// Unknown never passes: an unknown merge proof refuses like a failed one (node-contract 236-237).
+//
+// SkipProofWithUnknownRead_Should_RefuseOnProofIsNotUnknown:
+// SkipMergeProof (publish and delete): the proof is not required, but an unknown read still refuses.
+//
+// RefusedThenFixed_Should_CollectOnTheNextRequest:
+// A refusal returns to Merged, so a later GcRequest with the facts fixed is accepted.
+//
+// A6_ForeignClaim_Should_SkipWithoutSideEffects:
+// A6: foreign claim: internal Skip, no state change, no side effects (SkipForeignClaim).
+//
+// A7_WriteAfterCollected_Should_BeDroppedAndReported:
+// A7: a progress write after Collected is an outside event: the host raises it and Collected drops
+// and reports it (ganda 444: retarget, never recreate the directory). A second gc reports "already gone".
+//
+// FullLifecycle_Should_HoldTheEarlyRequestUntilMerged:
+// The whole lifecycle from Start: a request while in progress survives InProgress -> PrOpen ->
+// Merged and is replayed once the PR merges.
+//
+// AbandonWhileMerged_Should_BeRefusedByState:
+// Abandon outside Abandonable is refused by state (task-finish-service.cs 1720).
+//
+// DeferredRequest_Should_SurviveRestore:
+// A deferred request survives a restore: the snapshot carries it, and the next step recalls it.
 #endregion
 
 using RamaniExamples;
@@ -40,8 +91,6 @@ public class WorktreeGcTrace_Given_
     return (machine, steps);
   }
 
-  // A1: Merged, path present, clean, proof ok. One step runs the whole collection, in the code's
-  // order: release claim, remove worktree, delete branch (worktree-gc-service.cs 217-232).
   public static async Task A1_Normal_Should_ReleaseRemoveDeleteAndCollect()
   {
     GcCtx context = new();
@@ -61,8 +110,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A2: a GcRequest while the PR is open is deferred; PrMerged recalls it and it runs as A1. The
-  // invariants run at recall time: the proof is re-read (Unknown at request time, Proven at merge).
   public static async Task A2_Deferral_Should_RecallTheRequestAfterMergeAndCheckInvariantsThen()
   {
     GcCtx context = new() { Proof = ProofRead.Unknown };
@@ -91,8 +138,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A2, closed unmerged: the queued request is not recalled by PrClosedUnmerged (Abandonable still
-  // defers it); a fresh Abandon archives the task, and the request is then discarded.
   public static async Task A2_ClosedUnmerged_Should_KeepTheRequestUntilAbandonReplacesIt()
   {
     GcCtx context = new();
@@ -115,9 +160,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A3: worktree directory gone, claim present, branch known, proof fails. The invariant is checked
-  // before Collecting is entered, so ReleaseClaim never runs; the declared violation transition goes
-  // to GcRefused, which reports and completes back to Merged.
   public static async Task A3_PathMissingWithoutProof_Should_RefuseBeforeReleasingTheClaim()
   {
     GcCtx context = new() { PathPresent = false, Proof = ProofRead.Failed };
@@ -138,8 +180,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A4: path missing with proof: release the claim, skip remove and the dirty check, delete the branch.
-  // Dirty is set so the test locks the skip: CleanTree holds because the path is missing (review M7).
   public static async Task A4_PathMissingWithProof_Should_ReleaseAndDeleteWithoutRemove()
   {
     GcCtx context = new() { PathPresent = false, Dirty = true };
@@ -152,8 +192,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A5: dirty tree. CleanTree is declared on Collecting, the first state whose substate has an
-  // irreversible entry, so the refusal comes before ReleaseClaim, as in the code (gc-service 194-201).
   public static async Task A5_Dirty_Should_RefuseBeforeReleasingTheClaim()
   {
     GcCtx context = new() { Dirty = true };
@@ -168,7 +206,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Unknown never passes: an unknown merge proof refuses like a failed one (node-contract 236-237).
   public static async Task UnknownProof_Should_RefuseLikeAFailedProof()
   {
     GcCtx context = new() { Proof = ProofRead.Unknown };
@@ -182,7 +219,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // skipMergeProof (publish and delete): the proof is not required, but an unknown read still refuses.
   public static async Task SkipProofWithUnknownRead_Should_RefuseOnProofIsNotUnknown()
   {
     GcCtx context = new() { Proof = ProofRead.Unknown, SkipProof = true };
@@ -195,7 +231,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A refusal returns to Merged, so a later GcRequest with the facts fixed is accepted.
   public static async Task RefusedThenFixed_Should_CollectOnTheNextRequest()
   {
     GcCtx context = new() { Dirty = true };
@@ -211,7 +246,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A6: foreign claim: internal Skip, no state change, no side effects (SkipForeignClaim).
   public static async Task A6_ForeignClaim_Should_SkipWithoutSideEffects()
   {
     GcCtx context = new() { Foreign = true };
@@ -225,8 +259,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A7: a progress write after Collected is an outside event: the host raises it and Collected drops
-  // and reports it (ganda 444: retarget, never recreate the directory). A second gc reports "already gone".
   public static async Task A7_WriteAfterCollected_Should_BeDroppedAndReported()
   {
     GcCtx context = new() { PathPresent = false, ClaimHeld = false };
@@ -240,8 +272,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The whole lifecycle from Start: a request while in progress survives InProgress -> PrOpen ->
-  // Merged and is replayed once the PR merges.
   public static async Task FullLifecycle_Should_HoldTheEarlyRequestUntilMerged()
   {
     GcCtx context = new();
@@ -259,7 +289,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Abandon outside Abandonable is refused by state (task-finish-service.cs 1720).
   public static async Task AbandonWhileMerged_Should_BeRefusedByState()
   {
     GcCtx context = new();
@@ -272,7 +301,6 @@ public class WorktreeGcTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A deferred request survives a restore: the snapshot carries it, and the next step recalls it.
   public static async Task DeferredRequest_Should_SurviveRestore()
   {
     GcCtx context = new();

@@ -52,7 +52,7 @@
 // derive function); refusing on mismatch (a failed push leaves the journal ahead of the board, and
 // refusing would block the one move that repairs it).
 //
-// Deferred queue (060-007): each row stores the deferred queue after its step, in full, as
+// Deferred queue: each row stores the deferred queue after its step, in full, as
 // SignalRecords written with the host's payload contract. Restore rebuilds each one with
 // MachineJournalOptions.SignalReader and passes them in the snapshot; the machine holds them deferred
 // and releases them at its next Send, because the row is written before the step's release. A row
@@ -63,14 +63,41 @@
 // Not here (Taratibu follow-ups, 060-005 Results): a dedicated step NodeKind, a stream or run id on
 // JournalEntry, a durable file journal in Taratibu. Do not run JournalConformance on a machine
 // journal: these rows are not routine IR nodes.
+//
+// MachineJournal:
+// Journals the steps of one machine instance through an IJournal and restores it.
+//
+// MachineJournal constructor:
+// Attaches a journal to machine. The machine's step observer is set to this journal.
+//
+// NextStep:
+// Gets the step number the next appended row will have.
+//
+// PendingStepCount:
+// Gets the number of completed steps that have no row yet (a failed append, or a direct Send).
+//
+// StartAsync:
+// Starts the machine and appends the Started row (step 0) and any steps run during Start.
+//
+// RestoreAsync:
+// Restores the machine from the last journaled step without running any behavior.
+//
+// StartOrRestoreAsync:
+// Restores the machine when the journal has rows for it; otherwise starts it.
+//
+// SendAsync:
+// Sends a signal and appends a row for every step it completed, including signals sent by
+// behaviors.
+//
+// FlushAsync:
+// Appends every completed step that has no row yet: a step whose append failed or was cancelled,
+// or a signal sent with the machine's Send directly. Steps keep their numbers and are written in
+// order.
+// Remove the step only after the append returns: a failed append keeps it for the next flush.
 #endregion
 
 namespace TimeWarp.Ramani.Taratibu;
 
-/// <summary>
-/// Journals the steps of one machine instance through an <see cref="IJournal"/> and restores it.
-/// </summary>
-/// <typeparam name="TContext">The machine's context type.</typeparam>
 public sealed class MachineJournal<TContext>
 {
   private readonly IRestorableMachine<TContext> Machine;
@@ -78,13 +105,6 @@ public sealed class MachineJournal<TContext>
   private readonly MachineJournalOptions Options;
   private readonly StepBuffer Buffer = new();
 
-  /// <summary>
-  /// Attaches a journal to <paramref name="machine"/>. The machine's step observer is set to this journal.
-  /// </summary>
-  /// <param name="machine">The machine. It must not be started and must have no step observer.</param>
-  /// <param name="journal">The journal rows are appended to.</param>
-  /// <param name="options">Nest path, clock and signal payload contract; defaults when null.</param>
-  /// <exception cref="InvalidOperationException">The machine is started or already has a step observer.</exception>
   public MachineJournal(IRestorableMachine<TContext> machine, IJournal journal, MachineJournalOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(machine);
@@ -105,23 +125,10 @@ public sealed class MachineJournal<TContext>
     machine.StepObserver = Buffer;
   }
 
-  /// <summary>
-  /// Gets the step number the next appended row will have.
-  /// </summary>
   public int NextStep { get; private set; }
 
-  /// <summary>
-  /// Gets the number of completed steps that have no row yet (a failed append, or a direct Send).
-  /// </summary>
   public int PendingStepCount => Buffer.Steps.Count;
 
-  /// <summary>
-  /// Starts the machine and appends the Started row (step 0) and any steps run during Start.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <param name="cancellationToken">Token used to cancel the append.</param>
-  /// <returns>A task that completes when the rows are appended.</returns>
-  /// <exception cref="InvalidOperationException">The journal already has rows for this machine; restore it instead.</exception>
   public async Task StartAsync(TContext context, CancellationToken cancellationToken = default)
   {
     if (MachineJournalRow.Read(Journal, Machine.Name, Options.NestPath).Count > 0)
@@ -139,15 +146,6 @@ public sealed class MachineJournal<TContext>
     }
   }
 
-  /// <summary>
-  /// Restores the machine from the last journaled step without running any behavior.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <param name="cancellationToken">Token used to cancel the operation.</param>
-  /// <returns>True when the machine was restored; false when the journal has no rows for it (start it instead).</returns>
-  /// <exception cref="MachineDefinitionChangedException">A row was written under another definition.</exception>
-  /// <exception cref="MachineConfigurationNotValidException">The last row's configuration is not valid for this definition.</exception>
-  /// <exception cref="InvalidOperationException">The rows are not a gap-free sequence of machine steps.</exception>
   public Task<bool> RestoreAsync(TContext context, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -175,12 +173,6 @@ public sealed class MachineJournal<TContext>
     return Task.FromResult(true);
   }
 
-  /// <summary>
-  /// Restores the machine when the journal has rows for it; otherwise starts it.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <param name="cancellationToken">Token used to cancel the operation.</param>
-  /// <returns>True when restored; false when started.</returns>
   public async Task<bool> StartOrRestoreAsync(TContext context, CancellationToken cancellationToken = default)
   {
     if (await RestoreAsync(context, cancellationToken).ConfigureAwait(false))
@@ -192,12 +184,6 @@ public sealed class MachineJournal<TContext>
     return false;
   }
 
-  /// <summary>
-  /// Sends a signal and appends a row for every step it completed, including signals sent by behaviors.
-  /// </summary>
-  /// <param name="signal">The signal.</param>
-  /// <param name="cancellationToken">Token used to cancel the append.</param>
-  /// <returns>A task that completes when the rows are appended.</returns>
   public async Task SendAsync(ISignal signal, CancellationToken cancellationToken = default)
   {
     try
@@ -210,12 +196,6 @@ public sealed class MachineJournal<TContext>
     }
   }
 
-  /// <summary>
-  /// Appends every completed step that has no row yet: a step whose append failed or was cancelled, or
-  /// a signal sent with the machine's Send directly. Steps keep their numbers and are written in order.
-  /// </summary>
-  /// <param name="cancellationToken">Token used to cancel the append.</param>
-  /// <returns>A task that completes when every pending step is appended.</returns>
   public async Task FlushAsync(CancellationToken cancellationToken = default)
   {
     while (Buffer.Steps.Count > 0)
@@ -246,7 +226,6 @@ public sealed class MachineJournal<TContext>
         PreviousEntryHash = previous is null ? null : ProvenanceHash.EntrySha256Hex(previous),
       };
 
-      // Remove the step only after the append returns: a failed append keeps it for the next flush.
       await Journal.AppendAsync(entry, cancellationToken).ConfigureAwait(false);
       Buffer.Steps.RemoveAt(0);
       NextStep++;

@@ -2,6 +2,18 @@
 // In-process driver: runs ClassModelGenerator over a source string and returns what it produced.
 #endregion
 
+#region Design
+// ExamplePartialRelativePath:
+// The hand-written PostCore body of the ledger's Post() operation (task 004).
+//
+// LoadedAssemblies:
+// The default context refuses a second LoadFromStream of the same assembly name.
+//
+// Run:
+// Runs the generator over source and any hand-written partials, such as an operation's NameCore
+// body.
+#endregion
+
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.Loader;
@@ -32,10 +44,8 @@ internal static class ClassModelGeneratorDriver
 {
   public const string ExampleRelativePath = "tests/timewarp-ramani-classes-tests/examples/ledger-model.cs";
 
-  // The hand-written PostCore body of the ledger's Post() operation (task 004).
   public const string ExamplePartialRelativePath = "tests/timewarp-ramani-classes-tests/examples/journal-entry.cs";
 
-  // The default context refuses a second LoadFromStream of the same assembly name.
   private static readonly Dictionary<Compilation, Assembly> LoadedAssemblies = [];
 
   public static ClassModelGeneratorRun RunExample()
@@ -46,10 +56,6 @@ internal static class ClassModelGeneratorDriver
     return Run(File.ReadAllText(path), path, File.ReadAllText(partialPath));
   }
 
-  /// <summary>
-  /// Runs the generator over <paramref name="source"/> and any hand-written <paramref name="partials"/>,
-  /// such as an operation's NameCore body.
-  /// </summary>
   public static ClassModelGeneratorRun Run(string source, string filePath = "", params string[] partials)
   {
     const string GlobalUsings = """

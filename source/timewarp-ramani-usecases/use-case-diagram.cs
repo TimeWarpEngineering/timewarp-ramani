@@ -17,19 +17,10 @@
 
 namespace TimeWarp.Ramani.UseCases;
 
-/// <summary>
-/// Writes a <see cref="UseCaseModelDefinition"/> as a Pele use case diagram.
-/// </summary>
 public static class UseCaseDiagram
 {
   private const string Indent = "  ";
 
-  /// <summary>
-  /// Writes <paramref name="definition"/> as <c>usecase-beta</c> text.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <returns>The diagram text, ending in a newline.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static string Emit(UseCaseModelDefinition definition)
   {
     ArgumentNullException.ThrowIfNull(definition);

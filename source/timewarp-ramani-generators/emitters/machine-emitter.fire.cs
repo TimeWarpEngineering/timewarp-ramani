@@ -6,6 +6,34 @@
 // Guard and effect methods are `<Source>On<Signal>Guard`/`Effect`, with the transition's index in
 // its group appended when the group has more than one; branch guards are
 // `<Pseudostate>Branch<i>Guard`.
+//
+// EmitFireMethod:
+// One Fire method for a group of rows of one source on one trigger (or the completion rows of one
+// source, trigger null): evaluate every guard, fail fast when two hold, fire the enabled row, else
+// the Else row, else return false. onEntry: the violated state was never entered, so the
+// rows skip its exit (see EmitFireRow).
+// One unguarded row (a completion or violation transition; a signal row is inline): it fires.
+// The exception type filters the row before its guard runs.
+// The most specific matching exception type wins. Types that match one exception are on
+// one inheritance chain, so a row is enabled only when no deeper (more specific) row is.
+//
+// EmitFireRow:
+// Exit, effect, enter for one enabled row. Internal: effect only. Junction: the target was selected
+// with the guards. Choice: the target is selected after exit and effect.
+// The signal is committed once its row is about to exit or run its effect.
+// A throw from here on does not park a released signal for a second run (nothing rolls back).
+// Checked before anything is exited (see EmitSubmachineProtocol).
+//
+// EmitHierarchicalFireRow:
+// Exits below the source (run time), the precomputed exit path up to the LCA, the effect,
+// then the precomputed entry path and the target's default or history entry. See
+// machine-hierarchy.cs. `leaf` is the innermost active state before the first exit; Exit_<C> of a
+// composite with history remembers it. Unless the caller's block already scopes it (isScoped), a
+// block keeps `leaf` local to this row: switch sections share one scope, and a Fire method's else
+// row would clash with the `leaf` of its guarded rows.
+// The violated source was never entered; State is its parent (or the state the
+// compound transition left), so only the source's ancestors below the LCA are exited.
+// Checked before anything is exited (see EmitSubmachineProtocol).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -44,10 +72,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  // One Fire method for a group of rows of one source on one trigger (or the completion rows of one
-  // source, trigger null): evaluate every guard, fail fast when two hold, fire the enabled row, else
-  // the Else row, else return false. onEntry (060-007): the violated state was never entered, so the
-  // rows skip its exit (see EmitFireRow).
   private static void EmitFireMethod
   (
     Writer writer,
@@ -67,7 +91,6 @@ internal static partial class MachineEmitter
     writer.Open();
     if (rows.Length == 1 && rows[0] is { Guard: null, IsElse: false, IsFault: false } && rows[0].TargetKind != TransitionTargetKind.Junction)
     {
-      // One unguarded row (a completion or violation transition; a signal row is inline): it fires.
       EmitFireRow(writer, model, rows, 0, trigger, targetVariable: null, hierarchy, isScoped: true, onEntry: onEntry);
       writer.Line("return true;");
       writer.Close();
@@ -94,7 +117,6 @@ internal static partial class MachineEmitter
         : "true";
       if (row.FaultType is string faultType)
       {
-        // 060-008: the exception type filters the row before its guard runs.
         guard = guard == "true" ? $"signal.Exception is {faultType}" : $"signal.Exception is {faultType} && {guard}";
       }
 
@@ -112,8 +134,6 @@ internal static partial class MachineEmitter
 
     if (rows[0].IsFault)
     {
-      // 060-008: the most specific matching exception type wins. Types that match one exception are on
-      // one inheritance chain, so a row is enabled only when no deeper (more specific) row is.
       foreach (int i in guarded.OrderBy(i => rows[i].FaultDepth))
       {
         int[] deeper = guarded.Where(j => rows[j].FaultDepth > rows[i].FaultDepth).ToArray();
@@ -175,8 +195,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // Exit, effect, enter for one enabled row. Internal: effect only. Junction: the target was selected
-  // with the guards. Choice: the target is selected after exit and effect.
   private static void EmitFireRow
   (
     Writer writer,
@@ -194,8 +212,6 @@ internal static partial class MachineEmitter
     TransitionModel row = rows[i];
     if (row.IsSignalRow && model.HasDeferrals)
     {
-      // 060-007 review M9: the signal is committed once its row is about to exit or run its effect.
-      // A throw from here on does not park a released signal for a second run (nothing rolls back).
       writer.Line("ReleasedInFlight = null;");
     }
 
@@ -207,7 +223,6 @@ internal static partial class MachineEmitter
 
     if (row.TargetKind == TransitionTargetKind.ExitPoint)
     {
-      // 060-009: checked before anything is exited (see EmitSubmachineProtocol).
       writer.Line($"ThrowIfNotSubmachine(\"{row.Target}\");");
     }
 
@@ -244,12 +259,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  // 060-006: exits below the source (run time), the precomputed exit path up to the LCA, the effect,
-  // then the precomputed entry path and the target's default or history entry. See
-  // machine-hierarchy.cs. `leaf` is the innermost active state before the first exit; Exit_<C> of a
-  // composite with history remembers it. Unless the caller's block already scopes it (isScoped), a
-  // block keeps `leaf` local to this row: switch sections share one scope, and a Fire method's else
-  // row would clash with the `leaf` of its guarded rows.
   private static void EmitHierarchicalFireRow
   (
     Writer writer,
@@ -281,8 +290,6 @@ internal static partial class MachineEmitter
     bool exitsBelow = hierarchy[row.Source].IsComposite;
     if (onEntry)
     {
-      // 060-007: the violated source was never entered; State is its parent (or the state the
-      // compound transition left), so only the source's ancestors below the LCA are exited.
       exitPath.RemoveAt(0);
       exitsBelow = false;
     }
@@ -295,7 +302,6 @@ internal static partial class MachineEmitter
 
     if (row.TargetKind == TransitionTargetKind.ExitPoint)
     {
-      // 060-009: checked before anything is exited (see EmitSubmachineProtocol).
       writer.Line($"ThrowIfNotSubmachine(\"{row.Target}\");");
     }
 

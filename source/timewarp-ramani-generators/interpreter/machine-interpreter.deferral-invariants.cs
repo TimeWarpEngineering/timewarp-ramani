@@ -1,9 +1,9 @@
 #region Purpose
-// Reads the deferrals, invariants and violation rows of a state (060-007), and the end-of-chain
+// Reads the deferrals, invariants and violation rows of a state, and the end-of-chain
 // dead-deferral check.
 #endregion
 #region Design
-// Phase 4 (060-007): `.Defer<T>()` (a concrete signal type per state; a second one of a type is
+// Phase 4: `.Defer<T>()` (a concrete signal type per state; a second one of a type is
 // SM023), `.Invariant(condition, name)` (the condition read like a guard but reported as SM020; the
 // name a constant, unique in the state, else SM023), `.OnViolation()` (a transition on
 // InvariantViolated, IsViolation; an internal, local, choice or junction target is SM023) and
@@ -13,13 +13,35 @@
 // machine-level Initial or Final or on a choice or junction builder is SM019. SM014 (a deferral that
 // an always-enabled transition group of the same state on that type or a supertype makes dead) needs
 // signal-type conversions, so it is reported here at the end of the chain.
+//
+// DispatchOnViolation:
+// `.OnViolation()` is a transition on InvariantViolated, raised by the machine itself.
+//
+// DispatchDefer:
+// `.Defer<TSignal>()`. A second deferral of one type in a state is SM023 (Build throws).
+//
+// DispatchInvariant:
+// `.Invariant(condition, name)`. The condition is read like a guard (SM020 otherwise) and
+// the name is a compile-time constant; a second invariant with one name in a state is SM023.
+//
+// InvariantHostOf:
+// SM019: `.Invariant` after a machine-level Initial or Final, or on a choice or junction builder,
+// does not bind. Returns what the invariant was attached to, or null for any other unbound call.
+//
+// ReportDeadDeferrals:
+// SM014: a deferral that can never take effect. Dispatch fires an enabled transition of a
+// state before it consults the state's deferral (StateBuilder Design), so a state that defers D and
+// has a transition group on D, or on a type D converts to, that is always enabled (an unguarded row
+// or an Else row) never defers D. An Else into a junction counts too: a junction is emitted only when
+// it is exhaustive (an else branch or a constant-true branch, else SM006), so its Select always
+// succeeds. Guarded rows only: the deferral is the fallback when every guard is false, which is legal
+// (14.2.3.4.4 override option).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // 060-007: `.OnViolation()` is a transition on InvariantViolated, raised by the machine itself.
   private void DispatchOnViolation(IMethodSymbol method, LocationInfo location)
   {
     ReportOpenTransition();
@@ -39,7 +61,6 @@ internal sealed partial class MachineInterpreter
     };
   }
 
-  // 060-007: `.Defer<TSignal>()`. A second deferral of one type in a state is SM023 (Build throws).
   private void DispatchDefer(IMethodSymbol method, LocationInfo location)
   {
     PendingState state = CurrentState ?? PendingState.Unreadable(location);
@@ -65,8 +86,6 @@ internal sealed partial class MachineInterpreter
     state.Deferred.Add((signalType, location));
   }
 
-  // 060-007: `.Invariant(condition, name)`. The condition is read like a guard (SM020 otherwise) and
-  // the name is a compile-time constant; a second invariant with one name in a state is SM023.
   private void DispatchInvariant(InvocationExpressionSyntax call, LocationInfo location)
   {
     PendingState state = CurrentState ?? PendingState.Unreadable(location);
@@ -99,8 +118,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // SM019: `.Invariant` after a machine-level Initial or Final, or on a choice or junction builder,
-  // does not bind. Returns what the invariant was attached to, or null for any other unbound call.
   private string? InvariantHostOf(InvocationExpressionSyntax call, string? previousCall)
   {
     if (ReceiverIsBuilder(call, PseudostateBuilderName))
@@ -116,13 +133,6 @@ internal sealed partial class MachineInterpreter
     };
   }
 
-  // SM014 (060-007): a deferral that can never take effect. Dispatch fires an enabled transition of a
-  // state before it consults the state's deferral (StateBuilder Design), so a state that defers D and
-  // has a transition group on D, or on a type D converts to, that is always enabled (an unguarded row
-  // or an Else row) never defers D. An Else into a junction counts too: a junction is emitted only when
-  // it is exhaustive (an else branch or a constant-true branch, else SM006), so its Select always
-  // succeeds. Guarded rows only: the deferral is the fallback when every guard is false, which is legal
-  // (14.2.3.4.4 override option).
   private void ReportDeadDeferrals(List<TransitionModel> transitions)
   {
     Compilation compilation = SemanticModel.Compilation;

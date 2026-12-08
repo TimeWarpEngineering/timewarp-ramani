@@ -3,6 +3,11 @@
 // model-building step, and reports the calls that are ill formed where they stand.
 #endregion
 
+#region Design
+// Dispatch:
+// SM015 and SM019 name the UML rule for calls that do not bind, like SM005.
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
@@ -30,7 +35,6 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    // 060-007: SM015 and SM019 name the UML rule for calls that do not bind, like SM005.
     if (resolved is null && PlainMethodName(call) == "On" && ReceiverIsBuilder(call, CompletionTransitionBuilderName))
     {
       Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionWithTrigger, location, MachineName, name));

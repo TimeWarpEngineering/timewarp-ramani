@@ -1,9 +1,9 @@
 #region Purpose
-// Emits a Mermaid stateDiagram-v2 text for one machine from its MachineModel (063-001), so the diagram
+// Emits a Mermaid stateDiagram-v2 text for one machine from its MachineModel, so the diagram
 // is built from the same compile-time model as the dispatch code and cannot drift from the chain.
 #endregion
 #region Design
-// Shape (063-001): `public const string Mermaid` on the generated partial class, next to MachineName and
+// Shape: `public const string Mermaid` on the generated partial class, next to MachineName and
 // DefinitionHash, written as a verbatim literal so the generated file shows the diagram as text. It is
 // emitted from the model records only, never at runtime, and only for a machine that generates (no
 // Ramani error), so a diagram always matches compiled dispatch code. Rejected: a separate generated file
@@ -45,6 +45,21 @@
 //
 // Partial files (task 005): the Diagram writer, with the layout and the UML mapping, is in
 // mermaid-emitter.diagram.cs; the labels and escaping helpers are here.
+//
+// Literal:
+// The C# verbatim literal of the machine's Mermaid text.
+//
+// Behavior:
+// A method group as `Type.Method` (with shortened type arguments), a lambda as its collapsed body.
+//
+// ShortType:
+// A type name without global:: and namespaces, also inside type arguments.
+//
+// Quoted:
+// Text in a `state "..." as Id` label: a quote would end the label.
+//
+// Comment:
+// A `%%` comment runs to the end of the line, so only line breaks need replacing.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -68,7 +83,6 @@ internal static partial class MermaidEmitter
 
   private static readonly Regex Whitespace = new(@"\s+", RegexOptions.CultureInvariant);
 
-  /// <summary>The C# verbatim literal of the machine's Mermaid text.</summary>
   public static string Literal(MachineModel model) => "@\"" + Emit(model).Replace("\"", "\"\"") + "\"";
 
   public static string Emit(MachineModel model)
@@ -94,7 +108,6 @@ internal static partial class MermaidEmitter
     _ => "fill:white,stroke-dasharray:2 2",
   };
 
-  // A method group as `Type.Method` (with shortened type arguments), a lambda as its collapsed body.
   private static string Behavior(ActivityModel activity)
   {
     string text;
@@ -115,12 +128,10 @@ internal static partial class MermaidEmitter
     return text.Length > MaxBehaviorLength ? text.Substring(0, MaxBehaviorLength - 1).TrimEnd() + "…" : text;
   }
 
-  // A type name without global:: and namespaces, also inside type arguments.
   private static string ShortType(string typeName) => Qualifier.Replace(typeName.Replace("global::", string.Empty), string.Empty);
 
   private static string ShortQualified(string typeName) => typeName.Replace("global::", string.Empty);
 
-  // Text in a `state "..." as Id` label: a quote would end the label.
   private static string Quoted(string text) => Escape(text).Replace("\"", "#quot;");
 
   private static string Escape(string text)
@@ -152,7 +163,6 @@ internal static partial class MermaidEmitter
     return escaped.ToString().Trim();
   }
 
-  // A `%%` comment runs to the end of the line, so only line breaks need replacing.
   private static string Comment(string text) => Whitespace.Replace(text, " ").Trim();
 
   private static string Yaml(string text)

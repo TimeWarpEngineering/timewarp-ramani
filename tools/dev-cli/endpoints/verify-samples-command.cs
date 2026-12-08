@@ -3,6 +3,9 @@
 #endregion
 #region Design
 // Stub command for sample verification
+//
+// Handle:
+// TODO: Implement sample verification logic specific to this repo
 #endregion
 
 namespace DevCli.Commands;
@@ -22,7 +25,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
     public ValueTask<Unit> Handle(VerifySamplesCommand command, CancellationToken ct)
     {
       Terminal.WriteLine("Verifying samples...");
-      // TODO: Implement sample verification logic specific to this repo
       Terminal.WriteLine("Samples verified successfully!");
       return Unit.ValueTask;
     }

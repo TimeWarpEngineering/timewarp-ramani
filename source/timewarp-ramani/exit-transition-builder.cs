@@ -13,15 +13,24 @@
 // The lambda completes the transition when it returns, like `.State(id, s => ...)`, so there is no
 // Done. Targets: a state (GoTo) or a composite's history (GoToHistory). Rejected: the sketch's
 // `.GoTo(a).When(g).Else(b)` (two targets on one transition; write two ViaExit bindings instead).
+//
+// GoToHistory:
+// Targets the history pseudostate of a composite state (UML 2.5.1 14.2.3.7).
+//
+// When:
+// Sets the guard. Of the bindings of one exit point, exactly one must be enabled when the
+// submachine leaves through it.
+//
+// Else:
+// Sets the else guard: enabled only when no other binding of this exit point is enabled.
+//
+// Effect:
+// Sets the effect behavior, which runs after the submachine and the submachine state are exited
+// and before the target is entered (UML 2.5.1 14.2.3.9.6).
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Declares one transition leaving a submachine state through an exit point of its submachine.
-/// </summary>
-/// <typeparam name="TState">The enum whose members are the state ids.</typeparam>
-/// <typeparam name="TContext">The type passed to the machine's behaviors.</typeparam>
 public sealed class ExitTransitionBuilder<TState, TContext>
   where TState : struct, Enum
 {
@@ -37,12 +46,6 @@ public sealed class ExitTransitionBuilder<TState, TContext>
     ExitPoint = exitPoint;
   }
 
-  /// <summary>
-  /// Sets the target state.
-  /// </summary>
-  /// <param name="target">The target state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public ExitTransitionBuilder<TState, TContext> GoTo(TState target)
   {
     ThrowIfTargetSet();
@@ -50,12 +53,6 @@ public sealed class ExitTransitionBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Targets the history pseudostate of a composite state (UML 2.5.1 14.2.3.7).
-  /// </summary>
-  /// <param name="composite">The composite state whose region declares <c>.History(...)</c>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public ExitTransitionBuilder<TState, TContext> GoToHistory(TState composite)
   {
     ThrowIfTargetSet();
@@ -64,13 +61,6 @@ public sealed class ExitTransitionBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Sets the guard. Of the bindings of one exit point, exactly one must be enabled when the submachine
-  /// leaves through it.
-  /// </summary>
-  /// <param name="guard">The guard. It receives the context; leaving through an exit point carries no data.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or else is already set.</exception>
   public ExitTransitionBuilder<TState, TContext> When(Func<TContext, bool> guard)
   {
     ArgumentNullException.ThrowIfNull(guard);
@@ -79,11 +69,6 @@ public sealed class ExitTransitionBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Sets the else guard: enabled only when no other binding of this exit point is enabled.
-  /// </summary>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or else is already set.</exception>
   public ExitTransitionBuilder<TState, TContext> Else()
   {
     ThrowIfGuardSet();
@@ -91,13 +76,6 @@ public sealed class ExitTransitionBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Sets the effect behavior, which runs after the submachine and the submachine state are exited and
-  /// before the target is entered (UML 2.5.1 14.2.3.9.6).
-  /// </summary>
-  /// <param name="behavior">The effect behavior. It receives the context.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when an effect is already set.</exception>
   public ExitTransitionBuilder<TState, TContext> Effect(Action<TContext> behavior)
   {
     ArgumentNullException.ThrowIfNull(behavior);

@@ -1,9 +1,9 @@
 #region Purpose
-// Emits the doActivity support and event pump (060-008): Send and SendAsync through the
+// Emits the doActivity support and event pump: Send and SendAsync through the
 // MachineMailbox, the activity start, run and abort plumbing, and the activity-end steps.
 #endregion
 #region Design
-// doActivity and event pump (060-008), emitted only for a machine with a `.Do(...)`
+// doActivity and event pump, emitted only for a machine with a `.Do(...)`
 // (MachineModel.HasDoActivities); any other machine keeps the code above. Decisions are in StateBuilder
 // Design and MachineMailbox Design (TimeWarp.Ramani); the mechanics are at EmitActivityPump:
 // - Start and Restore run as the pump's consumer (MachineMailbox.RunExclusive). Send posts to the
@@ -20,17 +20,38 @@
 // - Fault rows (`.OnFault<T>()`) are never inline: Fire<s>OnDoActivityFaulted tests the exception type
 //   before the guard, and a row is enabled only when no row with a deeper (more specific) exception
 //   type is. They are kept out of the signal switch, SignalsHandledIn and the HandledSignals arrays.
+//
+// EmitActivitySend:
+// Send and SendAsync of a machine with a doActivity. Every host signal goes through the pump
+// (MachineMailbox): Send posts and returns, SendAsync returns the signal's MachineStep. A signal sent
+// by a behavior during a step (the calling thread is the consumer) stays in the run-to-completion pool
+// and runs after the current step, before the next posted item (14.2.3.9.1). SendAsync from that
+// thread returns a task completed with the step when the pool reaches it.
+//
+// EmitActivityPump:
+// The doActivity plumbing and the pump's public surface. Decisions in StateBuilder Design
+// (TimeWarp.Ramani) and MachineMailbox Design; the mechanics:
+// - Start<X>Activity (from Enter_X, after the entry behavior): a new activation id, a token source
+//   linked to HostCancellation, and Run<X>Activity on the thread pool.
+// - Run<X>Activity awaits the activity and posts DoActivityCompleted or DoActivityFaulted to the
+//   pump's activity lane. An OperationCanceledException while its own token is cancelled (exit or
+//   host) posts nothing. It never touches the machine's state.
+// - Abort<X>Activity (from Exit_X, before the exit behavior): clears the activation id (a later end
+//   is stale), cancels the token without running its callbacks on the pump (CancelAsync; the source is
+//   disposed once they ran) and hands the task to WhenIdleAsync.
+// - ProcessPumpItem is the mailbox's step: a host signal joins the run-to-completion pool, an
+//   activity end is StepActivityEnd; then the pool drains (behavior-sent and released signals).
+// - StepActivityEnd drops a stale end (DroppedActivityEnds) before anything runs; otherwise it is a
+//   step like Step: invariants, DispatchActivityEnd, completions, report, deferred release.
+// - DispatchActivityEnd: a completion clears the activation, runs the result behavior and queues the
+//   state's completion event (a composite's only when its region is final); a fault clears it and
+//   goes to DispatchFault (the state's fault rows, then its containers'), else a typed exception.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-008: Send and SendAsync of a machine with a doActivity. Every host signal goes through the pump
-  // (MachineMailbox): Send posts and returns, SendAsync returns the signal's MachineStep. A signal sent
-  // by a behavior during a step (the calling thread is the consumer) stays in the run-to-completion pool
-  // and runs after the current step, before the next posted item (14.2.3.9.1). SendAsync from that
-  // thread returns a task completed with the step when the pool reaches it.
   private static void EmitActivitySend(Writer writer, MachineModel model, string nameText)
   {
     bool linked = model.HasDeferrals;
@@ -88,23 +109,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-008: the doActivity plumbing and the pump's public surface. Decisions in StateBuilder Design
-  // (TimeWarp.Ramani) and MachineMailbox Design; the mechanics:
-  // - Start<X>Activity (from Enter_X, after the entry behavior): a new activation id, a token source
-  //   linked to HostCancellation, and Run<X>Activity on the thread pool.
-  // - Run<X>Activity awaits the activity and posts DoActivityCompleted or DoActivityFaulted to the
-  //   pump's activity lane. An OperationCanceledException while its own token is cancelled (exit or
-  //   host) posts nothing. It never touches the machine's state.
-  // - Abort<X>Activity (from Exit_X, before the exit behavior): clears the activation id (a later end
-  //   is stale), cancels the token without running its callbacks on the pump (CancelAsync; the source is
-  //   disposed once they ran) and hands the task to WhenIdleAsync.
-  // - ProcessPumpItem is the mailbox's step: a host signal joins the run-to-completion pool, an
-  //   activity end is StepActivityEnd; then the pool drains (behavior-sent and released signals).
-  // - StepActivityEnd drops a stale end (DroppedActivityEnds) before anything runs; otherwise it is a
-  //   step like Step: invariants, DispatchActivityEnd, completions, report, deferred release.
-  // - DispatchActivityEnd: a completion clears the activation, runs the result behavior and queues the
-  //   state's completion event (a composite's only when its region is final); a fault clears it and
-  //   goes to DispatchFault (the state's fault rows, then its containers'), else a typed exception.
   private static void EmitActivityPump
   (
     Writer writer,

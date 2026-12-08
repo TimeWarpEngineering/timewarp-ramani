@@ -9,6 +9,25 @@
 // context log does not grow) and the context records the reason and the legal command. A guard that
 // is false with no Else row is a discard: the state is unchanged and OnUnhandled records it.
 // Traces that start elsewhere than Backlog use Restore, as in 060-002.
+//
+// Trace3_Should_RerunMoveDoneInDoneAsAnInternalTransition:
+// Guard false: Done has no Else row for MoveDone, so the signal is discarded.
+//
+// Trace7_Should_MovePrOpenToMergedOnMerge:
+// Merged + Merge is a re-run: internal, no change.
+//
+// MergedMoveDone_Should_NeedMergeProof:
+// Merged + MoveDone, the second MergeProof row, both ways.
+//
+// ObservePr_Should_DeriveThePhaseThroughTheChoice:
+// The phase-derivation choice: the transition guard picks "the pull request moved", its effect
+// records the state, and the choice reads the recorded state after the effect.
+//
+// RemainingRows_Should_MatchTheTable:
+// The rest of the internal and refusal rows of Part A, one step each.
+//
+// UnlistedPair_Should_BeDiscardedWithTheLegalSignals:
+// A pair with no row is discarded and reported with the signals legal in that state.
 #endregion
 
 using RamaniExamples;
@@ -68,7 +87,6 @@ public class TaskTransitionTrace_Given_
     context.Log.ShouldBeEmpty();
     machine.Discarded.ShouldBeEmpty();
 
-    // Guard false: Done has no Else row for MoveDone, so the signal is discarded.
     Step(machine, new MoveDone(MergedToDefault: false), TaskPhase.Done);
     machine.Discarded.ShouldBe(["Done + MoveDone (legal: MoveDone, MoveInProgress, Collect, Archive, Claim)"]);
     await Task.CompletedTask;
@@ -111,7 +129,6 @@ public class TaskTransitionTrace_Given_
 
     Step(machine, new Merge(), TaskPhase.Merged);
 
-    // Merged + Merge is a re-run: internal, no change.
     Step(machine, new Merge(), TaskPhase.Merged);
     machine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
@@ -163,7 +180,6 @@ public class TaskTransitionTrace_Given_
     await Task.CompletedTask;
   }
 
-  // Merged + MoveDone, the second MergeProof row, both ways.
   public static async Task MergedMoveDone_Should_NeedMergeProof()
   {
     (TaskTransitionMachine machine, _) = Restored(TaskPhase.Merged);
@@ -174,8 +190,6 @@ public class TaskTransitionTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The phase-derivation choice: the transition guard picks "the pull request moved", its effect
-  // records the state, and the choice reads the recorded state after the effect.
   public static async Task ObservePr_Should_DeriveThePhaseThroughTheChoice()
   {
     (TaskTransitionMachine toPrOpen, TaskTransitionContext openContext) = Restored(TaskPhase.InProgress);
@@ -193,7 +207,6 @@ public class TaskTransitionTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The rest of the internal and refusal rows of Part A, one step each.
   public static async Task RemainingRows_Should_MatchTheTable()
   {
     (TaskTransitionMachine claimed, TaskTransitionContext claimedContext) = Restored(TaskPhase.Claimed);
@@ -242,7 +255,6 @@ public class TaskTransitionTrace_Given_
     await Task.CompletedTask;
   }
 
-  // A pair with no row is discarded and reported with the signals legal in that state (060-002).
   public static async Task UnlistedPair_Should_BeDiscardedWithTheLegalSignals()
   {
     (TaskTransitionMachine machine, _) = Restored(TaskPhase.Archived);

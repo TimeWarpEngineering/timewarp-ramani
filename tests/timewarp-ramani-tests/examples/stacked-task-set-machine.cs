@@ -26,6 +26,30 @@
 //   sees the child that just ran; the next entry moves on.
 // - ChildContinueGate (stacked runs auto-merge) is the host sending MergeApproved; MergeWithheld is the
 //   non-stacked park. The oracle answers are the Answer signal. Review-skip is omitted, as in the sketch.
+//
+// Answer:
+// An oracle's answer (implement or review node).
+//
+// MergeApproved:
+// The child's human-merge gate continues (ChildContinueGate under a stack).
+//
+// MergeWithheld:
+// The child's human-merge gate parks (a non-stacked run).
+//
+// NodeFailed:
+// A node of the child walk threw: oracle or merge failure, stale branch, no CI.
+//
+// MasterMerged:
+// The feature branch's master PR merged.
+//
+// Journaled:
+// Child ids whose task-work journal has a completed node (claim): they resume.
+//
+// Landed:
+// The resume ledger (park.cs): children merged onto the feature branch, and parked ones.
+//
+// NextChild:
+// Walking's entry: the next child the ledger says to walk (ShouldRewalk, park.cs:177).
 #endregion
 
 namespace RamaniExamples;
@@ -60,19 +84,14 @@ public enum Continue
   Blocked,
 }
 
-/// <summary>An oracle's answer (implement or review node).</summary>
 public sealed record Answer(Continue Value) : ISignal;
 
-/// <summary>The child's human-merge gate continues (ChildContinueGate under a stack).</summary>
 public sealed record MergeApproved : ISignal;
 
-/// <summary>The child's human-merge gate parks (a non-stacked run).</summary>
 public sealed record MergeWithheld : ISignal;
 
-/// <summary>A node of the child walk threw: oracle or merge failure, stale branch, no CI.</summary>
 public sealed record NodeFailed(string Reason) : ISignal;
 
-/// <summary>The feature branch's master PR merged.</summary>
 public sealed record MasterMerged : ISignal;
 
 public sealed class StackCtx
@@ -87,10 +106,8 @@ public sealed class StackCtx
 
   public bool FailFast { get; init; }
 
-  // Child ids whose task-work journal has a completed node (claim): they resume.
   public HashSet<int> Journaled { get; } = [];
 
-  // The resume ledger (park.cs): children merged onto the feature branch, and parked ones.
   public List<int> Landed { get; } = [];
 
   public List<(int Id, bool Blocked)> Parked { get; } = [];
@@ -155,7 +172,6 @@ public static class TaskWorkGuards
 
 public static class SetActions
 {
-  // Walking's entry: the next child the ledger says to walk (ShouldRewalk, park.cs:177).
   public static void NextChild(StackCtx ctx)
   {
     ctx.Index = ctx.NextIndex(ctx.Index);

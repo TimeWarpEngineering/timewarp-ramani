@@ -6,7 +6,7 @@
 // Arguments must be readable at compile time:
 // - states: an enum member of TState (`TaskPhase.Backlog`), via IFieldSymbol.ConstantValue;
 // - behaviors: a static method group or a non-capturing, non-async lambda (see ActivityModel);
-// - guards (060-004): the same two forms, else SM013 (the draft's "guard not static or
+// - guards: the same two forms, else SM013 (the draft's "guard not static or
 //   non-capturing"): the generator copies a guard into a static method, so a guard that captures
 //   or reads an instance could see state the machine does not own, and its purity could not be
 //   reasoned about;
@@ -20,6 +20,22 @@
 // class, so a lambda body may use only its own parameters and locals, static members, and types.
 // A reference to an outer local or parameter, a local function, `this`/`base`, or an instance
 // member through implicit `this` is a capture (SM012). `static` lambdas pass by construction.
+//
+// ReadName:
+// A pseudostate name: a compile-time constant string.
+//
+// IdentifierOf:
+// "pr-state" -> "PrState"; null when the name has no letter or digit.
+//
+// ReadLambda:
+// Two or more `_` parameters are discards in a lambda but duplicate names in a method.
+//
+// IsCapture:
+// A named argument (`ParkChild(ctx, blocked: true)`) names the callee's parameter; it reads nothing.
+//
+// IsImplicitThis:
+// An instance member named without a receiver (`Count`, `Run()`) binds through implicit `this`.
+// `x.Count`, `x?.Count` and `new X { Count = 1 }` name a member of another object.
 #endregion
 
 using Microsoft.CodeAnalysis.Text;
@@ -70,7 +86,6 @@ internal sealed partial class MachineInterpreter
     return call.ArgumentList.Arguments[0].Expression;
   }
 
-  // A pseudostate name: a compile-time constant string.
   private string? ReadName(InvocationExpressionSyntax call)
   {
     if (ReadSingleArgument(call) is not ExpressionSyntax argument)
@@ -87,7 +102,6 @@ internal sealed partial class MachineInterpreter
     return null;
   }
 
-  // "pr-state" -> "PrState"; null when the name has no letter or digit.
   private static string? IdentifierOf(string name)
   {
     StringBuilder identifier = new();
@@ -191,7 +205,6 @@ internal sealed partial class MachineInterpreter
       _ => [],
     };
 
-    // Two or more `_` parameters are discards in a lambda but duplicate names in a method.
     if (parameters.Count(static name => name == "_") > 1)
     {
       for (int i = 0; i < parameters.Count; i++)
@@ -273,7 +286,6 @@ internal sealed partial class MachineInterpreter
 
   private static bool IsCapture(ISymbol? symbol, IdentifierNameSyntax identifier, TextSpan inside)
   {
-    // A named argument (`ParkChild(ctx, blocked: true)`) names the callee's parameter; it reads nothing (060-009).
     if (identifier.Parent is NameColonSyntax { Parent: ArgumentSyntax })
     {
       return false;
@@ -291,8 +303,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // An instance member named without a receiver (`Count`, `Run()`) binds through implicit `this`.
-  // `x.Count`, `x?.Count` and `new X { Count = 1 }` name a member of another object.
   private static bool IsImplicitThis(IdentifierNameSyntax identifier) => identifier.Parent switch
   {
     MemberAccessExpressionSyntax memberAccess when memberAccess.Name == identifier => false,

@@ -16,21 +16,15 @@
 // general declares. Ramani has no {redefines}, and a generated record that hid an inherited property
 // would initialize the name twice in Materialize and bind links by the wrong end (task 003 review M1).
 // CM008 and CM009 are the operation rules (task 004). They live in OperationRules.
+//
+// Validate:
+// Checks definition. Errors reject the model. `CM004` is a warning.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Checks a <see cref="ClassModelDefinition"/> against the spike's UML rules.
-/// </summary>
 public static class DefinitionValidator
 {
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Errors reject the model. <c>CM004</c> is a warning.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <returns>The findings, in rule order.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static IReadOnlyList<ConformanceDiagnostic> Validate(ClassModelDefinition definition)
   {
     ArgumentNullException.ThrowIfNull(definition);

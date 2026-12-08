@@ -10,6 +10,17 @@
 // Each input is Clean with one defect: a child machine C (connection points in, out, alt) and a
 // parent P holding it in a submachine state S.Hold. Errors suppress emission of the machine they are
 // reported on; SM018 is a Warning, so its machines are still generated and must compile.
+//
+// ThreeLevels_Should_GenerateAndCompile:
+// A submachine that holds a submachine (three levels), with an invariant on the top machine: every
+// level generates and the result compiles, including host code that drives the top machine (Top.Run).
+// The two-level behavior runs in uml-conformance/submachine.cs and the example traces.
+//
+// ChangingTheSubmachine_Should_ChangeTheContainingMachineHash:
+// The containing machine's definition hash covers its submachine's definition.
+//
+// ChangingABinding_Should_ChangeTheHash:
+// The definition hash covers the entry reference guard and the exit point bindings.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -133,9 +144,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A submachine that holds a submachine (three levels), with an invariant on the top machine: every
-  // level generates and the result compiles, including host code that drives the top machine (Top.Run).
-  // The two-level behavior runs in uml-conformance/submachine.cs and the example traces.
   public static async Task ThreeLevels_Should_GenerateAndCompile()
   {
     const string Middle = """
@@ -186,7 +194,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // The containing machine's definition hash covers its submachine's definition.
   public static async Task ChangingTheSubmachine_Should_ChangeTheContainingMachineHash()
   {
     string before = ParentHash(Child, Parent);
@@ -196,7 +203,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // The definition hash covers the entry reference guard and the exit point bindings.
   public static async Task ChangingABinding_Should_ChangeTheHash()
   {
     string before = ParentHash(Child, Parent);

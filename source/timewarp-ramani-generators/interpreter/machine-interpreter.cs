@@ -28,6 +28,29 @@
 // deferral-invariants, activities, submachines and pending are in machine-interpreter.<concern>.cs,
 // each holding its part of this Design. Task 008 adds refusals (Refuse, RefuseOthers, Exhaustive,
 // Signals and the pair-exhaustiveness check).
+//
+// Run:
+// The rest of the chain is unread, so whole-chain checks (targets, pseudostates) would only
+// report follow-on errors. The root-cause diagnostic is enough; nothing is emitted.
+//
+// ResolveCall:
+// A behavior lambda may use members this generator emits (`log.Machine.Send(...)`), which do not
+// exist yet while the generator runs. The lambda then fails to bind and the builder call has no
+// Symbol, only candidates. Builder methods are overloaded only by arity (`State(id)` and
+// `State(id, configure)`), so the one candidate that takes the call's argument count is it.
+//
+// ReceiverIsBuilder:
+// The receiver of an unbound call has a type when the chain before it binds.
+//
+// PlainMethodName:
+// `On<Go>` -> `On`.
+//
+// CallLocation:
+// From the method name to the end of the argument list: `.State(TaskPhase.Done)` points at
+// `State(TaskPhase.Done)`, not the whole receiver chain before it.
+//
+// MachineRefuseOthers:
+// The machine-wide RefuseOthers reason factory and where it is declared, or null.
 #endregion
 
 using Microsoft.CodeAnalysis.Text;
@@ -107,8 +130,6 @@ internal sealed partial class MachineInterpreter
       Dispatch(call);
       if (IsStopped)
       {
-        // The rest of the chain is unread, so whole-chain checks (targets, pseudostates) would only
-        // report follow-on errors. The root-cause diagnostic is enough; nothing is emitted.
         return new InterpretedMachine(InitialState, default, default, default, default, Diagnostics.ToImmutableArray()) { ConnectionPoints = default };
       }
     }
@@ -288,10 +309,6 @@ internal sealed partial class MachineInterpreter
     return calls;
   }
 
-  // A behavior lambda may use members this generator emits (`log.Machine.Send(...)`), which do not
-  // exist yet while the generator runs. The lambda then fails to bind and the builder call has no
-  // Symbol, only candidates. Builder methods are overloaded only by arity (`State(id)` and
-  // `State(id, configure)`, 060-006), so the one candidate that takes the call's argument count is it.
   private IMethodSymbol? ResolveCall(InvocationExpressionSyntax call)
   {
     SymbolInfo info = SemanticModel.GetSymbolInfo(call, CancellationToken);
@@ -308,7 +325,6 @@ internal sealed partial class MachineInterpreter
     return candidates.Length == 1 ? candidates[0] : null;
   }
 
-  // The receiver of an unbound call has a type when the chain before it binds.
   private bool ReceiverIsBuilder(InvocationExpressionSyntax call, string builderName) =>
     MachineChainLocator.ReceiverOf(call) is ExpressionSyntax receiver
     && SemanticModel.GetTypeInfo(receiver, CancellationToken).Type is INamedTypeSymbol type
@@ -346,7 +362,6 @@ internal sealed partial class MachineInterpreter
     _ => call.Expression.ToString(),
   };
 
-  // `On<Go>` -> `On`.
   private static string PlainMethodName(InvocationExpressionSyntax call) => call.Expression switch
   {
     MemberAccessExpressionSyntax { Name: GenericNameSyntax generic } => generic.Identifier.ValueText,
@@ -354,8 +369,6 @@ internal sealed partial class MachineInterpreter
     _ => call.Expression.ToString(),
   };
 
-  // From the method name to the end of the argument list: `.State(TaskPhase.Done)` points at
-  // `State(TaskPhase.Done)`, not the whole receiver chain before it.
   private static LocationInfo CallLocation(InvocationExpressionSyntax call)
   {
     int start = call.Expression is MemberAccessExpressionSyntax memberAccess ? memberAccess.Name.SpanStart : call.SpanStart;
@@ -383,7 +396,6 @@ internal sealed record InterpretedMachine
 {
   public EquatableArray<ConnectionPointModel> ConnectionPoints { get; init; }
 
-  // Task 012: the machine-wide RefuseOthers reason factory and where it is declared, or null.
   public ActivityModel? MachineRefuseOthers { get; init; }
 
   public LocationInfo? MachineRefuseOthersLocation { get; init; }

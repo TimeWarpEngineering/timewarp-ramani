@@ -6,26 +6,20 @@
 // Pele 1.0.0-beta.2 added (task 023; until then the model was drawn as state statements). The font is
 // pinned to Arial, the family Pele's measurer describes. RamaniObjectDiagram still draws with RenderState
 // and shares PinFont.
+//
+// FontFamily:
+// The font family the diagram is drawn in. The widths match Pele's default text measurer.
+//
+// ToClassDb:
+// Maps definition to a new Pele ClassDb.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
 
-/// <summary>
-/// Draws a Ramani <see cref="ClassModelDefinition"/> as a UML class diagram with Pele.
-/// </summary>
 public static class RamaniClassDiagram
 {
-  /// <summary>
-  /// The font family the diagram is drawn in. The widths match Pele's default text measurer.
-  /// </summary>
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  /// <summary>
-  /// Maps <paramref name="definition"/> to a new Pele <see cref="ClassDb"/>.
-  /// </summary>
-  /// <param name="definition">The built class model.</param>
-  /// <param name="options">Title and direction.</param>
-  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderClass"/>.</returns>
   public static ClassDb ToClassDb(ClassModelDefinition definition, ClassDiagramOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(definition);
@@ -39,14 +33,6 @@ public static class RamaniClassDiagram
     return db;
   }
 
-  /// <summary>
-  /// Draws <paramref name="definition"/> as SVG.
-  /// </summary>
-  /// <param name="definition">The built class model.</param>
-  /// <param name="options">Title and direction.</param>
-  /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
-  /// <returns>The SVG, its size and its links.</returns>
-  /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
   public static RenderResult Render
   (
     ClassModelDefinition definition,

@@ -11,27 +11,27 @@
 // caller names a family. A page can still override `--pele-font`; the Blazor component pins it too.
 // RenderOptions has init-only properties and no copy method, so PinFont copies them one by one; a property
 // added to RenderOptions must be added there (the test RenderOptions_Given_ checks every property).
+//
+// FontFamily:
+// The font family the diagram is drawn in: Arial, or the metric-compatible Liberation Sans, whose
+// widths match Pele's default text measurer.
+//
+// ToStateDb:
+// Maps definition to Pele statements and loads them into a new StateDb.
+//
+// Statements:
+// The statements for definition; divider ids come from db.
+//
+// PinFont:
+// Options with RenderOptions.FontFamily set to Arial when it is unset.
 #endregion
 
 namespace TimeWarp.Ramani.Pele;
 
-/// <summary>
-/// Draws a Ramani <see cref="TimeWarp.Ramani.StateMachineDefinition"/> as a UML state diagram with the C# Pele port.
-/// </summary>
 public static class RamaniStateDiagram
 {
-  /// <summary>
-  /// The font family the diagram is drawn in: Arial, or the metric-compatible Liberation Sans, whose widths
-  /// match Pele's default text measurer.
-  /// </summary>
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  /// <summary>
-  /// Maps <paramref name="definition"/> to Pele statements and loads them into a new <see cref="StateDb"/>.
-  /// </summary>
-  /// <param name="definition">The built machine.</param>
-  /// <param name="options">Labels, title and direction.</param>
-  /// <returns>The state diagram model, ready for <see cref="PeleRenderer.RenderState"/>.</returns>
   public static StateDb ToStateDb(TimeWarp.Ramani.StateMachineDefinition definition, RamaniDiagramOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(definition);
@@ -47,14 +47,6 @@ public static class RamaniStateDiagram
     return db;
   }
 
-  /// <summary>
-  /// Draws <paramref name="definition"/> as SVG.
-  /// </summary>
-  /// <param name="definition">The built machine.</param>
-  /// <param name="options">Labels, title and direction.</param>
-  /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
-  /// <returns>The SVG, its size and its links.</returns>
-  /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
   public static RenderResult Render
   (
     TimeWarp.Ramani.StateMachineDefinition definition,
@@ -66,11 +58,9 @@ public static class RamaniStateDiagram
     return PeleRenderer.RenderState(db, PinFont(renderOptions));
   }
 
-  /// <summary>The statements for <paramref name="definition"/>; divider ids come from <paramref name="db"/>.</summary>
   internal static List<Stmt> Statements(TimeWarp.Ramani.StateMachineDefinition definition, StateDb db, RamaniDiagramOptions options) =>
     new StatementWriter(definition, db, options).Write();
 
-  /// <summary><paramref name="options"/> with <see cref="RenderOptions.FontFamily"/> set to Arial when it is unset.</summary>
   internal static RenderOptions PinFont(RenderOptions? options)
   {
     if (options is null)

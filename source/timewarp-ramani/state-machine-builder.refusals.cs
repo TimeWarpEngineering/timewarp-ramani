@@ -34,6 +34,12 @@
 //
 // A second call throws InvalidOperationException and the generator reports SM023, as for a second
 // state-level RefuseOthers.
+//
+// RefuseOthers:
+// Refuses, machine-wide, every signal that nothing in the active configuration decides: no
+// transition, explicit refusal, deferral or state-level `RefuseOthers` of any active state. It is
+// the `RefuseOthers` of the machine's implicit top state, consulted after every state-level one.
+// It satisfies `.Exhaustive()` for every state with the fallback, not with per-state decisions.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -43,18 +49,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
 {
   private Func<TContext, TState, ISignal, string>? MachineRefuseOthersReason;
 
-  /// <summary>
-  /// Refuses, machine-wide, every signal that nothing in the active configuration decides: no transition,
-  /// explicit refusal, deferral or state-level <c>RefuseOthers</c> of any active state. It is the
-  /// <c>RefuseOthers</c> of the machine's implicit top state, consulted after every state-level one.
-  /// It satisfies <c>.Exhaustive()</c> for every state with the fallback, not with per-state decisions.
-  /// </summary>
-  /// <param name="reason">
-  /// Builds the refusal reason from the context, the innermost active state (in an orthogonal machine,
-  /// the first active leaf) and the refused signal.
-  /// </param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the machine already refuses others.</exception>
   public StateMachineBuilder<TState, TContext> RefuseOthers(Func<TContext, TState, ISignal, string> reason)
   {
     ArgumentNullException.ThrowIfNull(reason);

@@ -3,7 +3,7 @@
 // Entry and Exit, Done, and the completed state's model.
 #endregion
 #region Design
-// Composite states (060-006): `.State(id, s => ...)` (on the machine or a state builder) carries a
+// Composite states: `.State(id, s =>...)` (on the machine or a state builder) carries a
 // configure lambda. The interpreter reads the lambda body as a chain rooted at the lambda's
 // parameter (an expression body, or a block of expression statements, each such a chain) and walks
 // it with the same Dispatch, after pushing the state cursor; the cursor is popped when the lambda's
@@ -21,6 +21,15 @@
 // GoToLocal to a state inside its composite source) are SM023; a composite with no initial is SM004,
 // reported by the validator.
 // States are listed in declaration order (a composite before its substates), not completion order.
+//
+// DispatchLambdaState:
+// `.State(id, s =>...)`. Reads the id, pushes the state cursor, walks the lambda's chain,
+// pops the cursor and completes the state, as the run-time builder does when the lambda returns.
+// `.Submachine<TMachine>(id,...)`. The machine type must be a concrete class.
+//
+// ConfigureChain:
+// The calls of a configure lambda: an expression body, or a block of expression statements, each
+// a chain of member calls rooted at the lambda's single parameter. Otherwise SM012 and null.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -56,8 +65,6 @@ internal sealed partial class MachineInterpreter
     CurrentState.Order = NextOrder++;
   }
 
-  // 060-006: `.State(id, s => ...)`. Reads the id, pushes the state cursor, walks the lambda's chain,
-  // pops the cursor and completes the state, as the run-time builder does when the lambda returns.
   private void DispatchLambdaState
   (
     InvocationExpressionSyntax call,
@@ -85,7 +92,6 @@ internal sealed partial class MachineInterpreter
     state.IsUnderUnreadable = parent is { Name: null } || parent is { IsUnderUnreadable: true } || region is { Name: null };
     if (submachine is not null)
     {
-      // 060-009: `.Submachine<TMachine>(id, ...)`. The machine type must be a concrete class.
       if (submachine is ITypeParameterSymbol or IErrorTypeSymbol || submachine.TypeKind != TypeKind.Class)
       {
         Unreadable(location, $"the submachine type '{submachine.ToDisplayString()}' of Submachine<TMachine>() must be a generated machine class");
@@ -139,8 +145,6 @@ internal sealed partial class MachineInterpreter
     CompleteState(state);
   }
 
-  // The calls of a configure lambda: an expression body, or a block of expression statements, each
-  // a chain of member calls rooted at the lambda's single parameter. Otherwise SM012 and null.
   private List<InvocationExpressionSyntax>? ConfigureChain(ExpressionSyntax argument)
   {
     string? parameter = argument switch

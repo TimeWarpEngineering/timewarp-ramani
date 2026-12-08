@@ -11,6 +11,9 @@
 // record itself, that is, the operation returns its own class with one required value (1, 1..1),
 // because records are immutable and a changing operation returns the new state. Otherwise it is this. Each condition is the author's static lambda, pasted and cast to its Func type,
 // so its text compiles here exactly as it did in the chain.
+//
+// AppendGuarded:
+// TypeOf yields the bare class name only for one required value (1, 1..1, 01), not 0..1 or a list.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -80,7 +83,6 @@ internal static class OperationEmitter
     code.Append(core).Append(";\n");
     if (hasPost)
     {
-      // TypeOf yields the bare class name only for one required value (1, 1..1, 01), not 0..1 or a list.
       bool selfIsAfter = returns && returnType == self;
       string after = selfIsAfter ? "ramaniResult" : "this";
       foreach (ClassModelCondition condition in operation.Conditions)

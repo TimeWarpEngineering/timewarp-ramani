@@ -5,13 +5,19 @@
 // ClassName comes from the generated record's IModelRecord.ClassName, so it always names a type the
 // generator emitted. The two delegates are captured from that record's static members when the
 // instance is declared. They are how the runtime builds and checks a record it cannot name.
+//
+// Name:
+// Gets the instance name, unique in the object model.
+//
+// ClassName:
+// Gets the model class the instance claims to be (UML classifier).
+//
+// Slots:
+// Gets the slots, in the order written.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Uml;
 
-/// <summary>
-/// A named instance of a model class with its slots (UML 2.5.1 InstanceSpecification).
-/// </summary>
 public sealed class InstanceSpecification
 {
   internal InstanceSpecification
@@ -30,13 +36,10 @@ public sealed class InstanceSpecification
     EvaluateViolations = violations;
   }
 
-  /// <summary>Gets the instance name, unique in the object model.</summary>
   public string Name { get; }
 
-  /// <summary>Gets the model class the instance claims to be (UML classifier).</summary>
   public string ClassName { get; }
 
-  /// <summary>Gets the slots, in the order written.</summary>
   public IReadOnlyList<Slot> Slots { get; }
 
   internal Func<InstanceReader, object> MaterializeRecord { get; }

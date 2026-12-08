@@ -1,9 +1,9 @@
 #region Purpose
-// Reads the regions of a composite state: named regions (060-010) and the implicit region, their
+// Reads the regions of a composite state: named regions and the implicit region, their
 // initial and final states, and the region rules checked at the end of the chain.
 #endregion
 #region Design
-// Phase 5 (060-010): `.Region(name, r => ...)` on a state builder declares a named region, read
+// Phase 5: `.Region(name, r =>...)` on a state builder declares a named region, read
 // through the seventh builder type, RegionBuilder (Initial, State with a configure lambda, Final). The
 // region lambda is walked like a state lambda, with a region cursor beside the state cursor; each
 // state declared in it records the region's index (StateModel.RegionIndex), and the owning state lists
@@ -13,14 +13,23 @@
 // throws). The region rules (an initial per region that targets a direct substate of that region) are
 // checked with the rest at the end of the chain; a region with no initial is SM004 (validator). SM011
 // and SM026 need the whole model and are the validator's.
+//
+// DispatchNamedRegion:
+// `.Region(name, r =>...)`. Reads the name, adds the region to the state, and walks the
+// lambda's chain with the region cursor set; RegionBuilder calls declare the region's vertices.
+//
+// CheckRegions:
+// Region rules that need every state: the composite's initial targets a direct substate,
+// the history default is inside the composite.
+//
+// IsInside:
+// True when state is a proper descendant of ancestor.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // 060-010: `.Region(name, r => ...)`. Reads the name, adds the region to the state, and walks the
-  // lambda's chain with the region cursor set; RegionBuilder calls declare the region's vertices.
   private void DispatchNamedRegion(InvocationExpressionSyntax call, LocationInfo location)
   {
     PendingState state = CurrentState ?? PendingState.Unreadable(location);
@@ -135,8 +144,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // 060-006: region rules that need every state: the composite's initial targets a direct substate,
-  // the history default is inside the composite.
   private void CheckRegions(Dictionary<string, StateModel> byName)
   {
     foreach (StateModel state in byName.Values.Where(static state => state.IsComposite))
@@ -181,7 +188,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // True when state is a proper descendant of ancestor.
   private static bool IsInside(Dictionary<string, StateModel> byName, string state, string ancestor)
   {
     string? current = byName.TryGetValue(state, out StateModel? model) ? model.Parent : null;

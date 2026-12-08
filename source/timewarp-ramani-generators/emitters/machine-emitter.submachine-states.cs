@@ -3,7 +3,7 @@
 // and exiting the submachine, and restoring its slot from a snapshot.
 #endregion
 #region Design
-// Submachines (060-009), continued from machine-emitter.submachine-protocol.cs:
+// Submachines, continued from machine-emitter.submachine-protocol.cs:
 // - Containing side (EmitSubmachineStates): a `<S>Submachine` field per submachine state. Enter_<S>
 //   runs the entry behavior, then EnterSubmachine_<S> (entry reference guards, fail fast on two, else the
 //   unguarded reference, else EnterDefault); Exit_<S> calls ExitAsSubmachine before the exit behavior.
@@ -16,6 +16,16 @@
 //   the step's own transition and before the step is reported. Configuration adds SubmachineSlots();
 //   Restore(snapshot) checks the slots with the rest and calls RestoreAsSubmachine before anything of
 //   this machine changes.
+//
+// EmitRestoreSubmachines:
+// Restore(snapshot): one submachine slot per active submachine state, checked with the rest before
+// anything changes; the submachine's own Restore checks its configuration (and refuses it) before this
+// machine changes.
+//
+// EmitSubmachineStates:
+// The containing side: a field per submachine state holds its submachine. Entering the state enters
+// the submachine; a signal reaches it first; an exit or completion it reports is queued on the
+// completion pool, so the bound transition fires in this step, after the step's own transition.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -55,9 +65,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // Restore(snapshot): one submachine slot per active submachine state, checked with the rest before
-  // anything changes; the submachine's own Restore checks its configuration (and refuses it) before this
-  // machine changes.
   private static void EmitRestoreSubmachines(Writer writer, MachineModel model, string configuration, string leaf, string context)
   {
     StateModel[] submachineStates = model.States.Where(static s => s.IsSubmachineState).ToArray();
@@ -109,9 +116,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  // The containing side: a field per submachine state holds its submachine. Entering the state enters
-  // the submachine; a signal reaches it first; an exit or completion it reports is queued on the
-  // completion pool, so the bound transition fires in this step, after the step's own transition.
   private static void EmitSubmachineStates(Writer writer, MachineModel model, string state, string nameText)
   {
     StateModel[] submachineStates = model.States.Where(static s => s.IsSubmachineState).ToArray();

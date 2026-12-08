@@ -7,6 +7,45 @@
 // existing PowerMachine and StepLogMachine (no journal: the core does not reference Taratibu).
 // UML does not specify a persisted form (14.2 is silent on it); the refusal tests cover the library
 // rules (definition hash, configuration validity) that keep "restore exactly" honest.
+//
+// Entry_runs_on_enter_Should_NotRunEntryOnRestore:
+// UML 2.5.1 14.2.3.4.5: the entry Behavior runs when the State is entered. A restored state was
+// already active before the restart, so restore does not enter it and no entry behavior runs.
+//
+// Exit_runs_on_leave_Should_RunExitOfTheRestoredStateWhenLeft:
+// UML 2.5.1 14.2.3.4.6: a State is exited, and its exit Behavior runs, when a transition leaves it.
+// A restored state is active, so the first transition out of it runs its exit behavior once.
+//
+// Active_state_configuration_Should_RoundTripExactly:
+// UML 2.5.1 14.2.3.1 and 14.2.3.4.4: the run-time state of a StateMachine is its active state
+// configuration. Restoring a configuration taken from a running machine gives an equal configuration.
+//
+// Final_state_completion_Should_HoldAfterRestore:
+// UML 2.5.1 14.2.3.6: a machine whose top region has reached a FinalState has completed. A restored
+// final configuration is completed too, and dispatches nothing.
+//
+// Initialization_Should_ReportOneStartedStep:
+// UML 2.5.1 14.2.3.9.1: initialization runs the initial compound transition, then each event
+// occurrence is one run-to-completion step. Start is reported as one Started step.
+//
+// Discarded_occurrence_Should_ReportADiscardedStep:
+// UML 2.5.1 14.2.3.9.1: an occurrence that enables no transition is discarded; its step completes
+// with the configuration unchanged.
+//
+// Run_to_completion_Should_ReportEachOccurrenceAsItsOwnStepInOrder:
+// UML 2.5.1 14.2.3.9.1 run-to-completion: an occurrence sent by a behavior is processed after the
+// current step completes, so it is reported as its own, later step, after the step that sent it.
+//
+// Failed_step_Should_NotBeReported:
+// UML 2.5.1 14.2.3.9.1: a step that does not complete (a behavior throws) is not a completed step,
+// so it is not reported; earlier completed steps were reported.
+//
+// Restore_Should_RefuseAChangedDefinition:
+// Library rule: a snapshot taken under another definition is refused before any change.
+//
+// Restore_Should_RefuseAConfigurationNotValidForTheDefinition:
+// Library rule (example.md case 2): a configuration that is not one of the definition's
+// states, or does not have one state per region, is refused.
 #endregion
 
 using RamaniExamples;
@@ -28,8 +67,6 @@ public class Restore_Given_
 
   private static MachineSnapshot Snapshot(string state) => new(PowerMachine.DefinitionHash, new MachineConfiguration([state]));
 
-  // UML 2.5.1 14.2.3.4.5: the entry Behavior runs when the State is entered. A restored state was
-  // already active before the restart, so restore does not enter it and no entry behavior runs.
   public static async Task Entry_runs_on_enter_Should_NotRunEntryOnRestore()
   {
     PowerMachine machine = new();
@@ -43,8 +80,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.4.6: a State is exited, and its exit Behavior runs, when a transition leaves it.
-  // A restored state is active, so the first transition out of it runs its exit behavior once.
   public static async Task Exit_runs_on_leave_Should_RunExitOfTheRestoredStateWhenLeft()
   {
     PowerMachine machine = new();
@@ -59,8 +94,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.1 and 14.2.3.4.4: the run-time state of a StateMachine is its active state
-  // configuration. Restoring a configuration taken from a running machine gives an equal configuration.
   public static async Task Active_state_configuration_Should_RoundTripExactly()
   {
     PowerMachine running = new();
@@ -76,8 +109,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.6: a machine whose top region has reached a FinalState has completed. A restored
-  // final configuration is completed too, and dispatches nothing.
   public static async Task Final_state_completion_Should_HoldAfterRestore()
   {
     PowerMachine machine = new();
@@ -87,8 +118,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.1: initialization runs the initial compound transition, then each event
-  // occurrence is one run-to-completion step. Start is reported as one Started step.
   public static async Task Initialization_Should_ReportOneStartedStep()
   {
     StepRecorder recorder = new();
@@ -103,8 +132,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.1: an occurrence that enables no transition is discarded; its step completes
-  // with the configuration unchanged.
   public static async Task Discarded_occurrence_Should_ReportADiscardedStep()
   {
     StepRecorder recorder = new();
@@ -118,8 +145,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.1 run-to-completion: an occurrence sent by a behavior is processed after the
-  // current step completes, so it is reported as its own, later step, after the step that sent it.
   public static async Task Run_to_completion_Should_ReportEachOccurrenceAsItsOwnStepInOrder()
   {
     StepRecorder recorder = new();
@@ -138,8 +163,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // UML 2.5.1 14.2.3.9.1: a step that does not complete (a behavior throws) is not a completed step,
-  // so it is not reported; earlier completed steps were reported.
   public static async Task Failed_step_Should_NotBeReported()
   {
     StepRecorder recorder = new();
@@ -154,7 +177,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // 060-005 library rule: a snapshot taken under another definition is refused before any change.
   public static async Task Restore_Should_RefuseAChangedDefinition()
   {
     PowerMachine machine = new();
@@ -170,8 +192,6 @@ public class Restore_Given_
     await Task.CompletedTask;
   }
 
-  // 060-005 library rule (example.md case 2): a configuration that is not one of the definition's
-  // states, or does not have one state per region, is refused.
   public static async Task Restore_Should_RefuseAConfigurationNotValidForTheDefinition()
   {
     PowerMachine machine = new();

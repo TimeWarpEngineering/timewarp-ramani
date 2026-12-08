@@ -3,7 +3,7 @@
 // `.OnViolation()` and `.OnCompletion()`.
 #endregion
 #region Design
-// Phase 4 (060-007): deferral, state invariants and completion transitions. Each decision names its
+// Phase 4: deferral, state invariants and completion transitions. Each decision names its
 // UML 2.5.1 sub-clause and the rejected options; the task's Results repeat them.
 //
 // Deferral, `.Defer<TSignal>()` (14.2.3.4.4 "Deferred Events", 14.5.9 deferrableTrigger,
@@ -77,6 +77,26 @@
 // never deferred. doActivity completion is 060-008. The parent draft's SM016 also flagged "a simple
 // state with no Do"; the spec says such a state completes on entry, so SM016 flags only a composite
 // whose region has no FinalState.
+//
+// OnCompletion:
+// Starts declaring a completion transition: a transition with no trigger, enabled when this state
+// completes (UML 2.5.1 14.2.3.8.3). A simple state completes on entry, after its entry behavior; a
+// composite state completes when its region enters a final state.
+//
+// OnViolation:
+// Starts declaring a transition taken when an invariant of this state (or, while it is active, of
+// a state inside it) does not hold. It must leave the state with `GoTo` or `GoToHistory`.
+//
+// Defer:
+// Defers TSignal in this state: a signal of that type (or a subtype) that enables no transition is
+// kept, not discarded, and dispatched again once the active configuration changes (UML 2.5.1
+// 14.2.3.4.4 Deferred Events). A composite's deferral holds while it is active.
+//
+// Invariant:
+// Declares a state invariant: a condition that must hold while this state is active (UML 2.5.1
+// 14.5.9 stateInvariant). It is checked as the state is entered (before its entry behavior), at
+// the start of each step and at the end of each step. A violation raises InvariantViolated,
+// handled by OnViolation; unhandled, it throws MachineInvariantViolatedException.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -84,23 +104,12 @@ namespace TimeWarp.Ramani;
 public sealed partial class StateBuilder<TState, TContext>
   where TState : struct, Enum
 {
-  /// <summary>
-  /// Starts declaring a completion transition: a transition with no trigger, enabled when this state
-  /// completes (UML 2.5.1 14.2.3.8.3). A simple state completes on entry, after its entry behavior; a
-  /// composite state completes when its region enters a final state.
-  /// </summary>
-  /// <returns>The nested completion transition builder.</returns>
   public CompletionTransitionBuilder<TState, TContext> OnCompletion()
   {
     OpenTransitions++;
     return new(this);
   }
 
-  /// <summary>
-  /// Starts declaring a transition taken when an invariant of this state (or, while it is active, of
-  /// a state inside it) does not hold. It must leave the state with <c>GoTo</c> or <c>GoToHistory</c>.
-  /// </summary>
-  /// <returns>The nested transition builder; its guard and effect read the <see cref="InvariantViolated"/> event.</returns>
   public TransitionBuilder<TState, TContext, InvariantViolated> OnViolation()
   {
     ThrowIfSubmachineScope("a violation transition");
@@ -108,14 +117,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return new(this);
   }
 
-  /// <summary>
-  /// Defers <typeparamref name="TSignal"/> in this state: a signal of that type (or a subtype) that
-  /// enables no transition is kept, not discarded, and dispatched again once the active configuration
-  /// changes (UML 2.5.1 14.2.3.4.4 Deferred Events). A composite's deferral holds while it is active.
-  /// </summary>
-  /// <typeparam name="TSignal">The signal type to defer.</typeparam>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the type is already deferred here.</exception>
   public StateBuilder<TState, TContext> Defer<TSignal>()
     where TSignal : ISignal
   {
@@ -133,16 +134,6 @@ public sealed partial class StateBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Declares a state invariant: a condition that must hold while this state is active (UML 2.5.1
-  /// 14.5.9 stateInvariant). It is checked as the state is entered (before its entry behavior), at the
-  /// start of each step and at the end of each step. A violation raises <see cref="InvariantViolated"/>,
-  /// handled by <see cref="OnViolation"/>; unhandled, it throws <see cref="MachineInvariantViolatedException"/>.
-  /// </summary>
-  /// <param name="condition">The condition. It must be pure; map an unknown fact to false.</param>
-  /// <param name="name">The invariant's name, unique in this state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the name is already used by an invariant of this state.</exception>
   public StateBuilder<TState, TContext> Invariant(Func<TContext, bool> condition, string name)
   {
     ArgumentNullException.ThrowIfNull(condition);

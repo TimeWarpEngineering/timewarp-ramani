@@ -7,6 +7,39 @@
 // Same shape as state-machine-builder.do-activity.cs: chains in a non-partial class, assigned to
 // variables before Build(), so no machine type is generated. Types are local to this file (Sub9 prefix);
 // the submachine type is HostLogMachine's InnerLogMachine, a generated machine over SubCtx.
+//
+// SubmachineState_WithARegion_Should_Throw:
+// 14.5.9.8 submachine_or_regions: "A State is not allowed to have both a submachine and Regions."
+//
+// ViaEntry_OnAStateThatIsNotASubmachineState_Should_Throw:
+// 14.5.9.8 submachine_states: "Only submachine States can have connection point references."
+//
+// ExitVia_ToAnUndeclaredExitPoint_Should_ThrowAtBuild:
+// 14.5.11.8 transition_vertices: a transition's target is a vertex of the same machine, so ExitVia
+// names a declared exit point.
+//
+// ConnectionPoint_DeclaredTwice_Should_Throw:
+// 7.8.10 members_distinguishable: the machine's connection points are named apart.
+//
+// ConnectionPoint_WithANameThatIsNotAnIdentifier_Should_Throw:
+// Ramani: a connection point name becomes part of generated member names (EnterVia_, ExitedVia_).
+//
+// TwoUnguardedEntryReferences_Should_Throw:
+// Ramani: two unguarded entry references overlap; the builder fails fast instead of choosing.
+//
+// Submachine_OverAnotherContext_Should_ThrowAtBuild:
+// 14.2.3.4.7, Ramani: a submachine shares its containing machine's context object, so its type must be
+// a generated machine over the same context.
+//
+// SubmachineState_WithADeferral_Should_Throw:
+// Ramani (060-009 scope): deferral, invariants and a doActivity on a submachine state are refused.
+//
+// Build_Should_LowerConnectionPoints:
+// 14.5.10 connectionPoint: Build lowers entry and exit points into the definition's ConnectionPoints,
+// with the entry point's one outgoing transition to its target (14.2.3.7 entryPoint).
+//
+// Build_Should_LowerViaExitIntoTransitionsFromTheReference:
+// 14.2.3.5: the ViaExit transitions leave the exit ConnectionPointReference, not the state.
 #endregion
 
 using RamaniExamples;
@@ -23,7 +56,6 @@ public class Submachine_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Submachine_Given_>();
 
-  // 14.5.9.8 submachine_or_regions: "A State is not allowed to have both a submachine and Regions."
   public static async Task SubmachineState_WithARegion_Should_Throw()
   {
     Should.Throw<InvalidOperationException>
@@ -33,7 +65,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // 14.5.9.8 submachine_states: "Only submachine States can have connection point references."
   public static async Task ViaEntry_OnAStateThatIsNotASubmachineState_Should_Throw()
   {
     StateBuilder<Sub9State, SubCtx> state = Machine.Named<Sub9State, SubCtx>("plain").State(Sub9State.Idle);
@@ -43,8 +74,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // 14.5.11.8 transition_vertices: a transition's target is a vertex of the same machine, so ExitVia
-  // names a declared exit point.
   public static async Task ExitVia_ToAnUndeclaredExitPoint_Should_ThrowAtBuild()
   {
     StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("undeclared")
@@ -55,7 +84,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // 7.8.10 members_distinguishable: the machine's connection points are named apart.
   public static async Task ConnectionPoint_DeclaredTwice_Should_Throw()
   {
     StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("twice").EntryPoint("in", to: Sub9State.Idle);
@@ -64,14 +92,12 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani: a connection point name becomes part of generated member names (EnterVia_, ExitedVia_).
   public static async Task ConnectionPoint_WithANameThatIsNotAnIdentifier_Should_Throw()
   {
     Should.Throw<ArgumentException>(() => Machine.Named<Sub9State, SubCtx>("name").ExitPoint("human-merge"));
     await Task.CompletedTask;
   }
 
-  // Ramani: two unguarded entry references overlap; the builder fails fast instead of choosing.
   public static async Task TwoUnguardedEntryReferences_Should_Throw()
   {
     Should.Throw<InvalidOperationException>
@@ -81,8 +107,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // 14.2.3.4.7, Ramani: a submachine shares its containing machine's context object, so its type must be
-  // a generated machine over the same context.
   public static async Task Submachine_OverAnotherContext_Should_ThrowAtBuild()
   {
     StateMachineBuilder<Sub9State, StackCtx> builder = Machine.Named<Sub9State, StackCtx>("context")
@@ -93,7 +117,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani (060-009 scope): deferral, invariants and a doActivity on a submachine state are refused.
   public static async Task SubmachineState_WithADeferral_Should_Throw()
   {
     Should.Throw<InvalidOperationException>
@@ -103,8 +126,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // 14.5.10 connectionPoint: Build lowers entry and exit points into the definition's ConnectionPoints,
-  // with the entry point's one outgoing transition to its target (14.2.3.7 entryPoint).
   public static async Task Build_Should_LowerConnectionPoints()
   {
     StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("points")
@@ -123,7 +144,6 @@ public class Submachine_Given_
     await Task.CompletedTask;
   }
 
-  // 14.2.3.5: the ViaExit transitions leave the exit ConnectionPointReference, not the state.
   public static async Task Build_Should_LowerViaExitIntoTransitionsFromTheReference()
   {
     StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("refs")

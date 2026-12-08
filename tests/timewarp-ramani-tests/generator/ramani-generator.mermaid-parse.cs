@@ -1,5 +1,5 @@
 #region Purpose
-// Test-only parse check (063-001): every Mermaid diagram the generator emits in this project goes through
+// Test-only parse check: every Mermaid diagram the generator emits in this project goes through
 // Mermaid's own parser (tests/mermaid-parse/parse-mermaid.mjs, mermaid 11 on Node).
 #endregion
 #region Design

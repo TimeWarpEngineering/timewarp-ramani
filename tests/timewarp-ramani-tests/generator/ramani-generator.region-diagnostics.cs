@@ -8,6 +8,39 @@
 // Same shape as ramani-generator.hierarchy-diagnostics.cs: each input is the Clean machine with one defect,
 // in `public sealed partial class M`. Errors suppress emission; the clean machine must emit code that
 // compiles with the author's code.
+//
+// TransitionIntoASiblingRegion_Should_ReportSM011AndNotEmit:
+// SM011, UML 2.5.1 14.2.3.7: a transition from region a into region b of the same orthogonal state.
+//
+// ExampleClaimCommandAcrossRegions_Should_ReportSM011:
+// SM011 on the example's naive sketch (example.md "Where fork and join would be needed"): `ganda kanban
+// claim` written as one transition from the claim region into the board region.
+// Claimed is no longer reachable either (SM001); SM011 is the error that stops emission.
+//
+// RegionWithoutInitial_Should_ReportSM004AtTheRegion:
+// SM004, UML 2.5.1 14.2.3.2: every region of an orthogonal state needs its initial pseudostate.
+//
+// CompletionWithARegionThatCannotFinish_Should_ReportSM016:
+// SM016, UML 2.5.1 14.2.3.8.3: the orthogonal state completes only when every region is final, so a
+// region with no FinalState means its completion transition never fires.
+//
+// NamedRegionsBesideAnImplicitRegion_Should_ReportSM023:
+// SM023: Build throws for named regions beside the state's own implicit region.
+//
+// RegionNameTwice_Should_ReportSM023:
+// SM023, 7.8.10 members_distinguishable: two regions of one state with one name.
+//
+// HistoryBesideAnOrthogonalState_Should_ReportSM026:
+// SM026: history beside an orthogonal state.
+//
+// ChoiceBesideAnOrthogonalState_Should_ReportSM026:
+// SM026: a choice beside an orthogonal state.
+//
+// DoActivityBesideAnOrthogonalState_Should_ReportSM026:
+// SM026: a doActivity beside an orthogonal state.
+//
+// EntryPointOnAnOrthogonalMachine_Should_ReportSM026:
+// SM026: entry or exit points, so the machine could be a submachine.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -78,7 +111,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM011, UML 2.5.1 14.2.3.7: a transition from region a into region b of the same orthogonal state.
   public static async Task TransitionIntoASiblingRegion_Should_ReportSM011AndNotEmit()
   {
     string chain = With(".State(S.A1, s => s.On<Go>().GoTo(S.A2).Done())", ".State(S.A1, s => s.On<Go>().GoTo(S.A2).Done().On<Back>().GoTo(S.B2).Done())");
@@ -96,8 +128,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM011 on the example's naive sketch (example.md "Where fork and join would be needed"): `ganda kanban
-  // claim` written as one transition from the claim region into the board region.
   public static async Task ExampleClaimCommandAcrossRegions_Should_ReportSM011()
   {
     string path = Path.Combine(RamaniGeneratorDriver.FindRepoRoot(), RamaniGeneratorDriver.TaskStoresExampleRelativePath);
@@ -112,14 +142,12 @@ public class RegionDiagnostics_Given_
       "global using System; global using System.Collections.Generic; global using System.Linq; global using TimeWarp.Ramani;"
     );
 
-    // Claimed is no longer reachable either (SM001); SM011 is the error that stops emission.
     Diagnostic crossRegion = run.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM011");
     Message(crossRegion).ShouldContain("targets 'InProgress' in region 'board' of orthogonal state 'Task', but its source is in region 'claim'");
     run.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM004, UML 2.5.1 14.2.3.2: every region of an orthogonal state needs its initial pseudostate.
   public static async Task RegionWithoutInitial_Should_ReportSM004AtTheRegion()
   {
     string chain = With(".Initial(S.B1)", string.Empty);
@@ -132,8 +160,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM016, UML 2.5.1 14.2.3.8.3: the orthogonal state completes only when every region is final, so a
-  // region with no FinalState means its completion transition never fires.
   public static async Task CompletionWithARegionThatCannotFinish_Should_ReportSM016()
   {
     string chain = With(".State(S.B2, s => s.On<Go>().GoTo(S.BDone).Done())", ".State(S.B2, s => s.On<Go>().GoTo(S.B1).Done())")
@@ -147,7 +173,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM023: Build throws for named regions beside the state's own implicit region.
   public static async Task NamedRegionsBesideAnImplicitRegion_Should_ReportSM023()
   {
     string chain = With(".State(S.Top, t => t", ".State(S.Top, t => t\n            .Initial(S.C).State(S.C, static _ => { })");
@@ -158,7 +183,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM023, 7.8.10 members_distinguishable: two regions of one state with one name.
   public static async Task RegionNameTwice_Should_ReportSM023()
   {
     string chain = With(".Region(\"b\", b => b", ".Region(\"a\", b => b");
@@ -169,7 +193,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM026: history beside an orthogonal state.
   public static async Task HistoryBesideAnOrthogonalState_Should_ReportSM026()
   {
     string chain = With
@@ -189,7 +212,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM026: a choice beside an orthogonal state.
   public static async Task ChoiceBesideAnOrthogonalState_Should_ReportSM026()
   {
     string chain = With
@@ -205,7 +227,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM026: a doActivity beside an orthogonal state.
   public static async Task DoActivityBesideAnOrthogonalState_Should_ReportSM026()
   {
     string chain = With(".State(S.Out, o => o.On<Back>()", ".State(S.Out, o => o.Do(static (ctx, ct) => Task.CompletedTask).On<Back>()");
@@ -216,7 +237,6 @@ public class RegionDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM026: entry or exit points, so the machine could be a submachine.
   public static async Task EntryPointOnAnOrthogonalMachine_Should_ReportSM026()
   {
     string chain = With(".Initial(S.Top)\n", ".Initial(S.Top)\n          .EntryPoint(\"back\", S.Out)\n");

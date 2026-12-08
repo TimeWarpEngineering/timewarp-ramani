@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the generated half of a machine that has an orthogonal state (060-010): one active state per
+// Emits the generated half of a machine that has an orthogonal state: one active state per
 // region, one run-to-completion step that offers each signal to every active region, and completion
 // once every region of a composite is final.
 #endregion
@@ -28,6 +28,18 @@
 //
 // Partial files (task 005): tables, pump, invariants, dispatch, fire and enter-exit are emitted by
 // machine-emitter.orthogonal-<concern>.cs, each holding its part of this Design.
+//
+// EmitOrthogonalRestore:
+// The configuration is read depth first: a state of the region, then each of its regions in order.
+//
+// OrthogonalLayout:
+// Emit-time view of the machine's regions: dense region ids and the exit root of each transition.
+//
+// ExitRoot:
+// The outermost state an external transition exits: its source's ancestor below the least common ancestor.
+//
+// LocalRegionId:
+// The region of a local transition's source that holds its target.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -164,7 +176,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // The configuration is read depth first: a state of the region, then each of its regions in order.
   private static void EmitOrthogonalRestore(Writer writer, MachineModel model, string context, string state, string nameText)
   {
     const string NotValid = "global::TimeWarp.Ramani.MachineConfigurationNotValidException";
@@ -235,7 +246,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // Emit-time view of the machine's regions: dense region ids and the exit root of each transition.
   private sealed class OrthogonalLayout
   {
     private readonly Dictionary<string, StateModel> ByName;
@@ -267,10 +277,8 @@ internal static partial class MachineEmitter
 
     public int[] RegionIdsOf(StateModel state) => Enumerable.Range(0, state.RegionCount).Select(index => RegionIds[(state.Name, index)]).ToArray();
 
-    // The outermost state an external transition exits: its source's ancestor below the least common ancestor.
     public string ExitRoot(TransitionModel row) => Hierarchy.ExitPath(row.Source, Hierarchy.Lca(row)).Last();
 
-    // The region of a local transition's source that holds its target.
     public int LocalRegionId(TransitionModel row) => RegionIds[(row.Source, ByName[Hierarchy.ChildOn(row.Source, row.Target)].RegionIndex)];
   }
 }

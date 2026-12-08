@@ -31,6 +31,22 @@
 // - The deferral of gc is a proposal (example.md); ganda's gc is a one-shot function that refuses an
 //   open PR. These tests check the proposal's semantics, not current ganda behavior.
 // Entry behaviors log their action, so a trace asserts the order of irreversible steps.
+//
+// GcRequest:
+// A request to collect the task's worktree (ganda worktree gc).
+//
+// ProgressWrite:
+// A progress writer tried to append under the worktree path (example A7).
+//
+// NoReleaseWithoutProof:
+// Unknown is not Proven, so it never passes (example.md: "Unknown must not count as holding").
+//
+// Refuse:
+// The refusal texts of task-finish-service.cs and worktree-gc-service.cs, by failed invariant.
+//
+// OnUnhandled:
+// Abandon in any other state is refused by state (task-finish-service.cs:1720); a GcRequest
+// released into Archived is discarded. Both are reported here.
 #endregion
 
 namespace RamaniExamples;
@@ -57,7 +73,6 @@ public enum ProofRead
   Failed,
 }
 
-/// <summary>A request to collect the task's worktree (ganda worktree gc).</summary>
 public sealed record GcRequest : ISignal;
 
 public sealed record PrOpened : ISignal;
@@ -68,7 +83,6 @@ public sealed record PrClosedUnmerged : ISignal;
 
 public sealed record AbandonRequest : ISignal;
 
-/// <summary>A progress writer tried to append under the worktree path (example A7).</summary>
 public sealed record ProgressWrite(string Path) : ISignal;
 
 public sealed class GcCtx
@@ -96,7 +110,6 @@ public sealed class GcCtx
 
 public static class GcInvariants
 {
-  // Unknown is not Proven, so it never passes (example.md: "Unknown must not count as holding").
   public static bool NoReleaseWithoutProof(GcCtx ctx) => ctx.Proof == ProofRead.Proven || ctx.SkipProof;
 
   public static bool ProofIsNotUnknown(GcCtx ctx) => ctx.Proof != ProofRead.Unknown;
@@ -128,7 +141,6 @@ public static class GcActions
     ctx.Log.Add("DeleteLocalBranch");
   }
 
-  // The refusal texts of task-finish-service.cs and worktree-gc-service.cs, by failed invariant.
   public static void Refuse(GcCtx ctx, InvariantViolated violation)
   {
     ctx.Refusal = violation.Invariant switch
@@ -189,7 +201,5 @@ public sealed partial class WorktreeGcMachine
       .Final(GcState.Archived)
       .Build();
 
-  // Abandon in any other state is refused by state (task-finish-service.cs:1720); a GcRequest
-  // released into Archived is discarded. Both are reported here.
   partial void OnUnhandled(ISignal signal, GcState state) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {state}");
 }

@@ -12,6 +12,48 @@
 // Clean uses: Defer<Back> in Idle with only a guarded transition on Back (a deferral that can take
 // effect); an invariant with .OnViolation() in Busy; .OnCompletion() on a simple state (Settle) and
 // on a composite with a Final substate (Group).
+//
+// DeferWithAnUnguardedTransitionOnTheSameType_Should_ReportSM014AndNotEmit:
+// SM014, UML 2.5.1 14.2.3.4.4: an unguarded transition from the deferring state overrides the deferral.
+//
+// DeferWithAnElseTransitionOnTheSameType_Should_ReportSM014:
+// An Else row that does not go into a junction is always enabled when its guarded siblings are false.
+//
+// DeferWithAnElseTransitionIntoAJunction_Should_ReportSM014:
+// An Else row into a junction is always enabled as well: an emitted junction is exhaustive (SM006
+// rejects one with no else and no constant-true branch), so its Select never fails (review M2).
+//
+// DeferWithAnUnguardedTransitionOnASupertype_Should_ReportSM014:
+// 14.2.3.9.2: a signal of a compatible type matches the trigger, so an unguarded transition on a
+// supertype of the deferred record also overrides the deferral.
+//
+// DeferWithOnlyGuardedTransitionsOnTheSameType_Should_NotReportSM014:
+// Guarded rows only: the deferral is the fallback when every guard is false, which is legal.
+//
+// CompletionTransitionWithATrigger_Should_ReportSM015:
+// SM015, UML 2.5.1 14.2.3.8.3: a completion transition has no trigger, so `.OnCompletion().On<T>()`
+// does not bind and the interpreter names the rule.
+//
+// CompletionTransitionWithATwoParameterGuard_Should_ReportSM015:
+// The other form: a guard that takes the signal (two parameters) on a completion transition.
+//
+// CompletionFromACompositeWithoutAFinalSubstate_Should_ReportSM016AndStillEmit:
+// SM016, UML 2.5.1 14.2.3.8.3 / 14.2.3.6: a composite whose region has no FinalState never completes.
+// A Warning: the machine is still generated and compiles.
+//
+// InvariantOnAPseudostateOrFinal_Should_ReportSM019:
+// SM019, UML 2.5.1 14.5.9, 14.5.2.5: only a State that is not final owns invariants. Each form does
+// not bind, so the interpreter names the rule.
+//
+// InvariantLambdaThatCaptures_Should_ReportSM020:
+// SM020: an invariant is copied into a static method of the machine class, so a lambda that captures
+// a local (here a parameter of Definition) cannot be read.
+//
+// Phase4RulesBuildEnforces_Should_ReportSM023:
+// SM023: the rules Build() enforces for the new constructs.
+//
+// Hash_Should_ChangeWhenADeferralIsAdded:
+// The definition hash covers the deferral, the invariant and the completion transition.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -98,7 +140,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM014, UML 2.5.1 14.2.3.4.4: an unguarded transition from the deferring state overrides the deferral.
   public static async Task DeferWithAnUnguardedTransitionOnTheSameType_Should_ReportSM014AndNotEmit()
   {
     string chain = With(".On<Back>().When(static (ctx, _) => ctx.Count > 0).Internal().Done()", ".On<Back>().GoTo(S.Out).Done()");
@@ -112,7 +153,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // An Else row that does not go into a junction is always enabled when its guarded siblings are false.
   public static async Task DeferWithAnElseTransitionOnTheSameType_Should_ReportSM014()
   {
     string chain = With
@@ -130,8 +170,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // An Else row into a junction is always enabled as well: an emitted junction is exhaustive (SM006
-  // rejects one with no else and no constant-true branch), so its Select never fails (review M2).
   public static async Task DeferWithAnElseTransitionIntoAJunction_Should_ReportSM014()
   {
     string chain = With
@@ -154,8 +192,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // 14.2.3.9.2: a signal of a compatible type matches the trigger, so an unguarded transition on a
-  // supertype of the deferred record also overrides the deferral.
   public static async Task DeferWithAnUnguardedTransitionOnASupertype_Should_ReportSM014()
   {
     string chain = With(".Defer<Back>()", ".Defer<Job>()")
@@ -176,7 +212,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Guarded rows only: the deferral is the fallback when every guard is false, which is legal.
   public static async Task DeferWithOnlyGuardedTransitionsOnTheSameType_Should_NotReportSM014()
   {
     RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
@@ -187,8 +222,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM015, UML 2.5.1 14.2.3.8.3: a completion transition has no trigger, so `.OnCompletion().On<T>()`
-  // does not bind and the interpreter names the rule.
   public static async Task CompletionTransitionWithATrigger_Should_ReportSM015()
   {
     string chain = With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().On<Go>().GoTo(S.Group).Done()");
@@ -202,7 +235,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // The other form: a guard that takes the signal (two parameters) on a completion transition.
   public static async Task CompletionTransitionWithATwoParameterGuard_Should_ReportSM015()
   {
     string chain = With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().When((ctx, s) => true).GoTo(S.Group).Done()");
@@ -217,8 +249,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM016, UML 2.5.1 14.2.3.8.3 / 14.2.3.6: a composite whose region has no FinalState never completes.
-  // A Warning: the machine is still generated and compiles.
   public static async Task CompletionFromACompositeWithoutAFinalSubstate_Should_ReportSM016AndStillEmit()
   {
     string chain = With(".Final(S.Over)", string.Empty)
@@ -235,8 +265,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM019, UML 2.5.1 14.5.9, 14.5.2.5: only a State that is not final owns invariants. Each form does
-  // not bind, so the interpreter names the rule.
   public static async Task InvariantOnAPseudostateOrFinal_Should_ReportSM019()
   {
     const string Invariant = ".Invariant(static ctx => true, \"x\")";
@@ -260,8 +288,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM020: an invariant is copied into a static method of the machine class, so a lambda that captures
-  // a local (here a parameter of Definition) cannot be read.
   public static async Task InvariantLambdaThatCaptures_Should_ReportSM020()
   {
     string chain = With("static ctx => ctx.Count >= 0", "ctx => ctx.Count >= limit");
@@ -291,7 +317,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // SM023: the rules Build() enforces for the new constructs.
   public static async Task Phase4RulesBuildEnforces_Should_ReportSM023()
   {
     (string Chain, string Expected)[] cases =
@@ -322,7 +347,6 @@ public class Phase4Diagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // The definition hash covers the deferral, the invariant and the completion transition.
   public static async Task Hash_Should_ChangeWhenADeferralIsAdded()
   {
     string withDefer = HashOf(Clean);

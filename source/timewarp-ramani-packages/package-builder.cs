@@ -5,13 +5,19 @@
 // Same shape as UseCaseBuilder. A package that never reaches Done is not in the model, but its
 // name stays claimed. In and BoundTo throw once the package is complete. Neither call resolves
 // the parent. DefinitionValidator reports an unknown parent (PK001).
+//
+// In:
+// Nests this package in a parent package.
+//
+// BoundTo:
+// Binds this package to a C# namespace or an assembly name.
+//
+// Done:
+// Completes this package and returns to the model builder.
 #endregion
 
 namespace TimeWarp.Ramani.Packages;
 
-/// <summary>
-/// Builds one package inside a <see cref="PackageModelBuilder"/>.
-/// </summary>
 public sealed class PackageBuilder
 {
   private readonly PackageModelBuilder Parent;
@@ -26,13 +32,6 @@ public sealed class PackageBuilder
     Name = name;
   }
 
-  /// <summary>
-  /// Nests this package in a parent package.
-  /// </summary>
-  /// <param name="parent">The parent package name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="parent"/> is null or empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the package is already complete, or already has a parent.</exception>
   public PackageBuilder In(string parent)
   {
     ArgumentException.ThrowIfNullOrEmpty(parent);
@@ -46,13 +45,6 @@ public sealed class PackageBuilder
     return this;
   }
 
-  /// <summary>
-  /// Binds this package to a C# namespace or an assembly name.
-  /// </summary>
-  /// <param name="boundName">The namespace or assembly name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="boundName"/> is empty or contains whitespace.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the package is already complete, or already has a bound name.</exception>
   public PackageBuilder BoundTo(string boundName)
   {
     RequireBoundName(boundName);
@@ -66,11 +58,6 @@ public sealed class PackageBuilder
     return this;
   }
 
-  /// <summary>
-  /// Completes this package and returns to the model builder.
-  /// </summary>
-  /// <returns>The model builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the package is already complete.</exception>
   public PackageModelBuilder Done()
   {
     RequireOpen();

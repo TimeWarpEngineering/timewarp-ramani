@@ -10,6 +10,16 @@
 // "Claimed(X)" starts are Restore(Claimed) with X's record in the context.
 // Internal versus external is checked with Claimed's entry and exit log: internal rows leave it
 // empty, Steal (external self) writes "exit Claimed", "enter Claimed".
+//
+// Trace15_Should_ReleaseAnyClaim:
+// Free + Release: internal, no write.
+//
+// RemainingRows_Should_MatchTheTable:
+// AllocateAndClaim guard both ways, and Reserved + Release / Steal rows.
+//
+// Guards_Should_MatchGandaOnTheExampleIdentities:
+// The guard functions themselves, both ways, on the example identities (pure functions of the
+// record, the caller and the host facts).
 #endregion
 
 using RamaniExamples.Claims;
@@ -223,7 +233,6 @@ public class ClaimTrace_Given_
     context.Record.ShouldBeNull();
     context.Log.ShouldBe(["exit Claimed"]);
 
-    // Free + Release: internal, no write.
     int writes = context.Writes;
     Step(machine, new Release(), ClaimState.Free);
     context.Writes.ShouldBe(writes);
@@ -231,7 +240,6 @@ public class ClaimTrace_Given_
     await Task.CompletedTask;
   }
 
-  // AllocateAndClaim guard both ways, and Reserved + Release / Steal rows.
   public static async Task RemainingRows_Should_MatchTheTable()
   {
     (ClaimMachine allocate, ClaimContext allocateContext) = Free();
@@ -255,8 +263,6 @@ public class ClaimTrace_Given_
     await Task.CompletedTask;
   }
 
-  // The guard functions themselves, both ways, on the example identities (pure functions of the
-  // record, the caller and the host facts).
   public static async Task Guards_Should_MatchGandaOnTheExampleIdentities()
   {
     ClaimRecord heldByA = new(A, "wt", "b", 1);

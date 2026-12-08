@@ -28,6 +28,35 @@
 // every pair of every state (IsDecided), so SM027 and SM028 never fire, and in an exhaustive machine
 // SM029 reports it once, saying the proof is the machine-wide fallback, not per-state decisions. SM031
 // (a hook it makes dead) is reported by the locator, which has the machine type's symbol.
+//
+// IsConstantRefuse:
+// The string overload is the constant reason. Any other Refuse<T> parameter is the context factory.
+//
+// DispatchMachineRefuseOthers:
+// The machine-wide default refusal (TimeWarp.Ramani's state-machine-builder.refusals.cs).
+//
+// RefusalModelsOf:
+// Declaration order, with each refusal's Rank among the state's refused types (see RefusalModel).
+//
+// ReportDeadRefusals:
+// SM030: dispatch tries a state's transitions before its refusals, so an always-enabled group on the
+// refused type or a supertype makes the refusal dead (the SM014 rule).
+//
+// ReportUndecidedPairs:
+// SM027 / SM028 / SM029 (task 008).
+//
+// SignalUniverse:
+// The inferred universe (signal rows, deferrals, refusals) plus the declared one, without the
+// machine's own records (InvariantViolated, DoActivityCompleted, DoActivityFaulted).
+//
+// IsDecided:
+// A pair is decided when the state or a container has an always-enabled group, a deferral, an
+// explicit refusal on the signal's type or a supertype, or a RefuseOthers; or when the machine has a
+// machine-wide RefuseOthers (task 012), which decides every pair.
+//
+// IsAlwaysEnabledFor:
+// An unguarded or Else signal row on the type or a supertype of it (a junction target included: a
+// junction is emitted only when it is exhaustive, SM006).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -96,7 +125,6 @@ internal sealed partial class MachineInterpreter
     state.Refusals.Add((signalType, null, factory, location));
   }
 
-  // The string overload is the constant reason. Any other Refuse<T> parameter is the context factory.
   private static bool IsConstantRefuse(IMethodSymbol method) =>
     method.Parameters.Length == 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String;
 
@@ -120,7 +148,6 @@ internal sealed partial class MachineInterpreter
     state.RefuseOthersLocation = location;
   }
 
-  // Task 012: the machine-wide default refusal (TimeWarp.Ramani's state-machine-builder.refusals.cs).
   private void DispatchMachineRefuseOthers(InvocationExpressionSyntax call, LocationInfo location)
   {
     if (call.ArgumentList.Arguments.Count != 1)
@@ -154,7 +181,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // Declaration order, with each refusal's Rank among the state's refused types (see RefusalModel).
   private EquatableArray<RefusalModel> RefusalModelsOf(PendingState state)
   {
     Compilation compilation = SemanticModel.Compilation;
@@ -168,8 +194,6 @@ internal sealed partial class MachineInterpreter
     return new EquatableArray<RefusalModel>(models.MoveToImmutable());
   }
 
-  // SM030: dispatch tries a state's transitions before its refusals, so an always-enabled group on the
-  // refused type or a supertype makes the refusal dead (the SM014 rule).
   private void ReportDeadRefusals(List<TransitionModel> transitions)
   {
     foreach (KeyValuePair<string, PendingState> entry in RefusalsByState)
@@ -186,7 +210,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // SM027 / SM028 / SM029 (task 008).
   private void ReportUndecidedPairs(Dictionary<string, StateModel> byName, List<TransitionModel> transitions)
   {
     List<ITypeSymbol> universe = SignalUniverse(transitions);
@@ -264,8 +287,6 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  // The inferred universe (signal rows, deferrals, refusals) plus the declared one, without the
-  // machine's own records (InvariantViolated, DoActivityCompleted, DoActivityFaulted).
   private List<ITypeSymbol> SignalUniverse(List<TransitionModel> transitions)
   {
     List<ITypeSymbol> universe = [];
@@ -288,9 +309,6 @@ internal sealed partial class MachineInterpreter
     return universe;
   }
 
-  // A pair is decided when the state or a container has an always-enabled group, a deferral, an
-  // explicit refusal on the signal's type or a supertype, or a RefuseOthers; or when the machine has a
-  // machine-wide RefuseOthers (task 012), which decides every pair.
   private bool IsDecided(Dictionary<string, StateModel> byName, List<TransitionModel> transitions, StateModel state, ITypeSymbol signal)
   {
     if (HasMachineRefuseOthers)
@@ -323,8 +341,6 @@ internal sealed partial class MachineInterpreter
     return false;
   }
 
-  // An unguarded or Else signal row on the type or a supertype of it (a junction target included: a
-  // junction is emitted only when it is exhaustive, SM006).
   private bool IsAlwaysEnabledFor(TransitionModel transition, ITypeSymbol signal) =>
     transition.IsSignalRow
     && transition.TriggerId >= 0

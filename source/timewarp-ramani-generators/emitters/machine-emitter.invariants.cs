@@ -1,9 +1,9 @@
 #region Purpose
-// Emits state invariants (060-007): the invariant checks, the pending violation and its
+// Emits state invariants: the invariant checks, the pending violation and its
 // resolution through the violation rows.
 #endregion
 #region Design
-// Phase 4 pump (060-007), continued from machine-emitter.pump.cs:
+// Phase 4 pump, continued from machine-emitter.pump.cs:
 // - Invariants: Enter_<s> returns at once while a violation is pending, and a state with invariants
 //   checks them (FirstViolatedInvariantOf, declaration order) before State is set, recording the
 //   violation as on entry. ResolveViolations handles the pending one, or the first one of an active

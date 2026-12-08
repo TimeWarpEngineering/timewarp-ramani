@@ -4,7 +4,7 @@
 // doActivity parts the machine uses.
 #endregion
 #region Design
-// Phase 4 pump (060-007), continued from machine-emitter.pump.cs:
+// Phase 4 pump, continued from machine-emitter.pump.cs:
 // - Completion: Enter_<s> queues s on CompletionPool after its entry behavior when s is simple with
 //   completion rows, and queues the parent when s is a final substate of a composite with completion
 //   rows. RunCompletions dispatches them first-in first-out to Fire<s>Completion, skipping a state no
@@ -12,6 +12,9 @@
 // - Completion rows are Fire<s>Completion with guards `<s>CompletionGuard<i>`(context) and effects
 //   `<s>CompletionEffect<i>`(context); violation rows are never inline and are not in the dispatch
 //   switch, SignalsHandledIn or the HandledSignals arrays.
+//
+// EmitPump:
+// The submachine of this state left through an exit point or completed.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -111,7 +114,6 @@ internal static partial class MachineEmitter
 
       foreach (StateModel submachineState in states.Where(static s => s.IsSubmachineState))
       {
-        // 060-009: the submachine of this state left through an exit point or completed.
         writer.Line($"case {state}.{submachineState.Name}:");
         writer.Indent();
         writer.Line($"Fire{submachineState.Name}Submachine();");

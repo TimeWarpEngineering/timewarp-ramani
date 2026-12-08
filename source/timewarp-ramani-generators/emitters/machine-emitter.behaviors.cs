@@ -3,12 +3,16 @@
 // and the call target of each.
 #endregion
 
+#region Design
+// EmitBehaviorMethods:
+// The private static methods that hold the author's lambda bodies, in a fixed order: state behaviors,
+// transition guards and effects, invariants, branch guards, entry reference guards.
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // The private static methods that hold the author's lambda bodies, in a fixed order: state behaviors,
-  // transition guards and effects, invariants, branch guards, entry reference guards.
   private static void EmitBehaviorMethods(Writer writer, MachineModel model, StateModel[] states, TransitionModel[] transitions, TriggerModel[] triggers, string context)
   {
     foreach (StateModel s in states)

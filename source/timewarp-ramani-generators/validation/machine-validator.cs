@@ -9,17 +9,17 @@
 // to be emitted"), after the interpreter's SM005/SM012/SM013/SM023 checks. A pure function of the
 // model, so it is cached with it. Severity choices and rejected options are in ramani-diagnostics.cs.
 //
-// SM002 key (060-004): (source, trigger, guard), where the guard is "unguarded", "else", or the
+// SM002 key: (source, trigger, guard), where the guard is "unguarded", "else", or the
 // guard's method name or lambda text. Two lambdas that differ only in parameter names are not
 // caught; the run-time overlap check is the backstop.
-// SM003 (060-004): within one (source, trigger) group, an unguarded transition (or a literal `true`
+// SM003: within one (source, trigger) group, an unguarded transition (or a literal `true`
 // guard) beside any other transition. Reported once per group, at the second transition. The same
 // rule holds for the branches of a choice or junction: a literal-`true` branch beside any other
 // non-else branch provably overlaps it, and the emitted Select throws when both hold (for a choice,
 // after the exit and the incoming effect have run). Reported once per pseudostate, at the second
 // non-else branch. Else does not overlap: it is taken only when no other guard holds (review
 // 060-004 M1).
-// SM006 (060-004): a choice or junction with no Else and no literal-`true` branch. A pseudostate
+// SM006: a choice or junction with no Else and no literal-`true` branch. A pseudostate
 // already reported as SM003 is not also SM006: it has a literal-`true` branch, so it is exhaustive.
 // SM001 reachability: breadth-first from the initial pseudostate's target over every transition,
 // guarded or not (a guard can hold), and through a choice or junction to all its branch targets.
@@ -29,7 +29,7 @@
 // so only non-final states are checked. An internal transition is an outgoing transition, so a
 // state with only internal transitions is not a dead end.
 //
-// Hierarchy (060-006):
+// Hierarchy:
 // - SM004 also for a composite state's region with no initial pseudostate (reported at the state).
 // - SM001: a reached state also reaches its ancestors (they are active with it), and a reached
 //   composite reaches its initial substate (default entry) and, when its history is a target, the
@@ -42,27 +42,27 @@
 // - SM010: a non-final, non-composite state is a dead end only when neither it nor any ancestor has
 //   an outgoing transition. A composite is not checked: its active substate handles signals first.
 //
-// Phase 4 (060-007):
+// Phase 4:
 // - The completion transitions of one state form one group (TriggerId -1, shown as "completion")
 //   for SM002 and SM003, like the rows of one signal: one unguarded completion transition beside
 //   another overlaps it. Violation transitions group under the InvariantViolated trigger.
 // - SM016: a completion transition from a composite state with no FinalState directly in its region
 //   (14.2.3.6: entering a FinalState completes its region). A simple state always completes (on entry,
-//   or when its doActivity completes, 060-008), so it is not checked.
+//   or when its doActivity completes), so it is not checked.
 // - SM014 needs signal-type conversions, so the interpreter reports it.
 //
-// Phase 4 (060-008): fault transitions of one state on one exception type form one group for SM002
+// Phase 4: fault transitions of one state on one exception type form one group for SM002
 // and SM003. Rows on different exception types do not overlap: the most specific matching type is
 // tried first (StateBuilder Design), so `.OnFault<OracleMaxTurnsException>()` beside an unguarded
 // `.OnFault()` is legal. A simple state with a doActivity completes when the activity completes.
 //
-// Phase 5 (060-009): the `.ViaExit` bindings of one submachine state on one exit point form one group
+// Phase 5: the `.ViaExit` bindings of one submachine state on one exit point form one group
 // for SM002 and SM003 (their TriggerIds differ per exit point). SM001 also starts from every entry
 // point's target: a containing submachine state enters the machine there (14.2.3.7 entryPoint). A
 // transition to an exit point reaches no state of this machine. The cross-machine rules (SM017, SM018,
 // SM021) need the submachine's model and run in RamaniGenerator.Resolve.
 //
-// Phase 5 (060-010), regions:
+// Phase 5, regions:
 // - SM004, SM001 and SM016 apply per region: a region with no initial is SM004 (at the `.Region(...)`
 //   call); a reached composite reaches the initial of every region (default entry enters them all,
 //   14.2.3.4.5); a completion transition from a composite with any region that has no FinalState never
@@ -73,6 +73,15 @@
 // - SM026: in a machine with an orthogonal state, the features the orthogonal emitter does not generate
 //   (history, choice and junction, doActivity and fault rows, submachine states, entry and exit points),
 //   one diagnostic per feature at its first use. Use as a submachine is checked in Resolve.
+//
+// ValidateRegions:
+// SM011 and SM026 (see Design).
+//
+// ChainOf:
+// The state and its ancestors, outermost first.
+//
+// GuardKey:
+// A fault row's exception type is part of its key, so rows on two types are not duplicates.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -342,7 +351,6 @@ internal static class MachineValidator
     return false;
   }
 
-  // 060-010: SM011 and SM026 (see Design).
   private static void ValidateRegions(MachineModel model, Dictionary<string, StateModel> byName, TriggerModel[] triggers, ImmutableArray<DiagnosticInfo>.Builder diagnostics)
   {
     foreach (TransitionModel transition in model.Transitions)
@@ -425,7 +433,6 @@ internal static class MachineValidator
       diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.OrthogonalScope, location, model.MachineName, message));
   }
 
-  // The state and its ancestors, outermost first.
   private static List<StateModel> ChainOf(Dictionary<string, StateModel> byName, string state)
   {
     List<StateModel> chain = [];
@@ -465,7 +472,6 @@ internal static class MachineValidator
     transition.ViaExitPoint is string exitPoint ? $"exit point '{exitPoint}'" :
     transition.IsCompletion ? "completion" : transition.FaultType is string fault ? $"fault {fault}" : triggers[transition.TriggerId].SimpleName;
 
-  // 060-008: a fault row's exception type is part of its key, so rows on two types are not duplicates.
   private static string GuardKey(TransitionModel transition) =>
     (transition.FaultType is string fault ? fault + "|" : string.Empty)
     + (transition.IsElse ? "else" : transition.Guard is ActivityModel guard ? guard.Display : string.Empty);

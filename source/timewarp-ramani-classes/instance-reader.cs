@@ -11,13 +11,19 @@
 // A back navigation (an End2 role, see ObjectMaterializer) reads shells. On a shell a collection
 // navigation is empty and a single navigation is a shell, or null when that shell is itself still
 // being built.
+//
+// InstanceName:
+// Gets the name of the instance being read.
+//
+// Value:
+// Reads a single-valued attribute or navigation.
+//
+// List:
+// Reads a multi-valued attribute or navigation.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Reads one instance specification for a generated record's <c>Materialize</c>. Used by generated code.
-/// </summary>
 public sealed class InstanceReader
 {
   private readonly ObjectMaterializer Materializer;
@@ -31,15 +37,8 @@ public sealed class InstanceReader
     IsShell = isShell;
   }
 
-  /// <summary>Gets the name of the instance being read.</summary>
   public string InstanceName => Instance.Name;
 
-  /// <summary>
-  /// Reads a single-valued attribute or navigation.
-  /// </summary>
-  /// <typeparam name="T">The property type.</typeparam>
-  /// <param name="feature">The attribute or role name.</param>
-  /// <returns>The value, or default when the instance gives none.</returns>
   public T Value<T>(string feature)
   {
     if (FindSlot(feature) is Slot slot)
@@ -59,12 +58,6 @@ public sealed class InstanceReader
     return targets.Count == 0 ? default! : (T)Reference(targets[0], Shelled(feature))!;
   }
 
-  /// <summary>
-  /// Reads a multi-valued attribute or navigation.
-  /// </summary>
-  /// <typeparam name="T">The element type.</typeparam>
-  /// <param name="feature">The attribute or role name.</param>
-  /// <returns>The values in declaration order. Empty when the instance gives none.</returns>
   public IReadOnlyList<T> List<T>(string feature)
   {
     if (FindSlot(feature) is Slot slot)

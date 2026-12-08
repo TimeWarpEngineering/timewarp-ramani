@@ -2,6 +2,11 @@
 // Failing inputs for multiplicity well-formedness (CM001).
 #endregion
 
+#region Design
+// StarDotOne:
+// One chain per type, so the generator diagnoses each input instead of reporting CM011.
+#endregion
+
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Tests;
@@ -36,7 +41,6 @@ public class Multiplicity_Given_
     await Task.CompletedTask;
   }
 
-  // One chain per type, so the generator diagnoses each input instead of reporting CM011.
   private static class StarDotOne
   {
     public static ClassModelDefinition Define() =>

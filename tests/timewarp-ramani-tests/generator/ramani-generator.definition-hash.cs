@@ -1,9 +1,16 @@
 #region Purpose
-// Generator tests for the emitted DefinitionHash (060-005): its form, what changes it, and what does not.
+// Generator tests for the emitted DefinitionHash: its form, what changes it, and what does not.
 #endregion
 #region Design
 // Each test runs the generator on two variants of one small chain and compares the emitted
 // constants. See machine-definition-hash.cs for what the hash covers.
+//
+// Hash_Should_ChangeWhenAGuardBodyChanges:
+// Example.md assumed lambda bodies are invisible to the hash; the generator reads them, so a
+// changed guard body is a changed definition.
+//
+// Regions:
+// A region's name and the region a state sits in are part of the definition.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -66,8 +73,6 @@ public class DefinitionHash_Given_
     await Task.CompletedTask;
   }
 
-  // example.md assumed lambda bodies are invisible to the hash; the generator reads them, so a
-  // changed guard body is a changed definition.
   public static async Task Hash_Should_ChangeWhenAGuardBodyChanges()
   {
     string changed = ".On<Toggle>().When(static (_, t) => !t.Allowed).GoTo(Power.On).Done()";
@@ -97,7 +102,6 @@ public class DefinitionHash_Given_
     await Task.CompletedTask;
   }
 
-  // 060-010: a region's name and the region a state sits in are part of the definition.
   private static string Regions(string first, string second) => $$"""
     using TimeWarp.Ramani;
 

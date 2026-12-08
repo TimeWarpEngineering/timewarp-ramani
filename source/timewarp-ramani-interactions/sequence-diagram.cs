@@ -13,13 +13,17 @@
 // not: seq and strict run in order, and par is concatenated as the trace player concatenates it.
 // A note or a ref names the first and last covered lifeline in declaration order. An else
 // keyword whose guard is else omits that guard.
+//
+// SequenceDiagram:
+// Writes an InteractionDefinition as a Mermaid sequence diagram.
+//
+// Bars:
+// Per-lifeline activation counts. Open always adds one. Close writes deactivate only while the
+// count is above zero.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Writes an <see cref="InteractionDefinition"/> as a Mermaid sequence diagram.
-/// </summary>
 public static class SequenceDiagram
 {
   private const string FoundParticipant = "[found]";
@@ -35,9 +39,6 @@ public static class SequenceDiagram
 
   private readonly record struct Piece(int Order, PieceKind Kind, int Index);
 
-  /// <summary>
-  /// Per-lifeline activation counts. Open always adds one. Close writes deactivate only while the count is above zero.
-  /// </summary>
   private sealed class Bars
   {
     private readonly List<string> Active = [];
@@ -101,12 +102,6 @@ public static class SequenceDiagram
     }
   }
 
-  /// <summary>
-  /// Writes <paramref name="definition"/> as <c>sequenceDiagram</c> text.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <returns>The Mermaid text, ending in a newline.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static string Emit(InteractionDefinition definition)
   {
     ArgumentNullException.ThrowIfNull(definition);

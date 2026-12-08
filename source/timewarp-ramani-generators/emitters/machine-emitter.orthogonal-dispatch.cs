@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the dispatch of a machine with an orthogonal state (060-010): the per-region plan, the
+// Emits the dispatch of a machine with an orthogonal state: the per-region plan, the
 // conflict check, the firing order, deferral and release.
 #endregion
 #region Design
@@ -36,14 +36,18 @@
 //   active leaf as its state; only then is the signal ignored (OnUnhandled, SignalIgnored).
 // - Release. The step compares the whole configuration (every region slot) before and after; any change
 //   in any region releases the deferred queue, as 060-007 does for a single region.
+//
+// EmitOrthogonalDispatch:
+// Plan selects one transition per region walk, applies deferral and the conflict rule; Dispatch fires
+// what is left, in configuration order.
+// The machine-wide RefuseOthers answers last; its state is the first active leaf.
+// An explicit refusal stops the walk, like a deferral, and blocks the containers.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Plan selects one transition per region walk, applies deferral and the conflict rule; Dispatch fires
-  // what is left, in configuration order.
   private static void EmitOrthogonalDispatch
   (
     Writer writer,
@@ -113,7 +117,6 @@ internal static partial class MachineEmitter
 
     if (model.MachineRefuseOthers is ActivityModel machineWide)
     {
-      // Task 012: the machine-wide RefuseOthers answers last; its state is the first active leaf.
       writer.Line(MachineRefusal(machineWide, "leaves[0]"));
     }
     else
@@ -188,7 +191,6 @@ internal static partial class MachineEmitter
     writer.Close();
     if (hasExplicitRefusals)
     {
-      // Task 008: an explicit refusal stops the walk, like a deferral, and blocks the containers.
       writer.Blank();
       writer.Line("if (ExplicitRefusalOf(source, signal) is string reason)");
       writer.Open();

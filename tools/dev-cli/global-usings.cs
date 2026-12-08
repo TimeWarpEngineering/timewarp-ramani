@@ -2,6 +2,10 @@
 // Global usings for dev-cli
 #endregion
 
+#region Design
+// ICommand and Unit live in TimeWarp.Mediator as of Nuru 3.0.0-beta.79. See tools/dev-cli/dev.cs Design.
+#endregion
+
 global using System;
 global using System.IO;
 global using System.IO.Compression;
@@ -21,7 +25,6 @@ global using System.Net.Sockets;
 global using System.Text.Json;
 
 global using TimeWarp.Nuru;
-// ICommand and Unit live in TimeWarp.Mediator as of Nuru 3.0.0-beta.79. See tools/dev-cli/dev.cs Design.
 global using TimeWarp.Mediator;
 global using TimeWarp.Amuru;
 global using TimeWarp.Terminal;

@@ -9,6 +9,15 @@
 // member whose type is a model class with an upper bound of 1 (1, 1..1 or 0..1), so e.Period.IsOpen checks IsOpen on the
 // period's class. It stops at a collection, an operation, an enumeration or a C# type, where the member
 // belongs to C# (e.Lines.Count) and the compiler checks it.
+//
+// CheckInheritedName:
+// An operation named NameCore clashes too: the emitter writes NameCore beside it.
+//
+// Features:
+// An invariant is a member name (CM007, CM008) but not something a lambda can read (CM012).
+//
+// IsSingle:
+// Single when the upper bound is 1, as Multiplicity parses it: 1, 1..1, 0..1, and digit spellings such as 01.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -89,7 +98,6 @@ internal static class GeneratorOperationValidator
         return;
       }
 
-      // An operation named NameCore clashes too: the emitter writes NameCore beside it.
       if (members.ContainsKey(operation.Name + "Core"))
       {
         diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, "operation '" + where + "' is implemented by '" + operation.Name + "Core', which is a member of '" + owner + "'"));
@@ -220,7 +228,6 @@ internal static class GeneratorOperationValidator
 
       foreach (ClassModelInvariant invariant in modelClass.Invariants)
       {
-        // An invariant is a member name (CM007, CM008) but not something a lambda can read (CM012).
         members[invariant.Name] = new Feature(null, IsSingle: false, IsOperation: false, IsInvariant: true);
       }
 
@@ -251,7 +258,6 @@ internal static class GeneratorOperationValidator
     return features;
   }
 
-  // Single when the upper bound is 1, as Multiplicity parses it: 1, 1..1, 0..1, and digit spellings such as 01.
   private static bool IsSingle(string multiplicity)
   {
     if (!GeneratorModelValidator.IsMultiplicity(multiplicity))

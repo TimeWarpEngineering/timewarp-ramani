@@ -7,6 +7,9 @@
 // The failure assumption of task 027 holds: every example machine has gaps. Ignored steps the traces
 // send on purpose (discard traces) are listed as unmatched; ambiguous steps and unproven transitions are
 // guarded rows the report cannot tell apart from configurations (documentation/trace-coverage.md).
+//
+// OracleRun_Should_ReportItsGaps:
+// The doActivity pump runs beside the trace, so the order the ignored steps are first seen in varies.
 #endregion
 
 using RamaniExamples;
@@ -80,7 +83,6 @@ public class ExampleTraceCoverage_Given_
       "step is ambiguous: Claimed + UpdateLocation: 2 explanations: Claimed --UpdateLocation [guard]--> (internal) | Claimed --UpdateLocation [else]--> (internal)",
     ]);
 
-  // The doActivity pump runs beside the trace, so the order the ignored steps are first seen in varies.
   public static async Task OracleRun_Should_ReportItsGaps() =>
     (await LinesAsync(OracleRunMachine.Definition(), typeof(OracleRunTrace_Given_))).ShouldBe
     ([

@@ -7,17 +7,26 @@
 // interface that is up. The port comes from the demo launch profile, and falls back to 5297 when
 // that file does not name an HTTPS endpoint. HTTP stays unbound from this list: a non-loopback HTTP
 // origin is not a secure context, so Blazor WebAssembly does not start there.
+//
+// DefaultHttpsPort:
+// Port used when the launch profile does not name an HTTPS endpoint.
+//
+// ReadHttpsPort:
+// Reads the HTTPS port from the demo launch profile.
+//
+// ForHost:
+// Builds the reachable HTTPS URLs for the addresses on this host.
+//
+// Format:
+// Builds `https://address:port` for each non-loopback IPv4 address, then localhost.
 #endregion
 
 namespace DevCli;
 
-/// <summary>HTTPS URLs for the Ramani Blazor demo.</summary>
 internal static class DemoReachableUrls
 {
-  /// <summary>Port used when the launch profile does not name an HTTPS endpoint.</summary>
   internal const int DefaultHttpsPort = 5297;
 
-  /// <summary>Reads the HTTPS port from the demo launch profile.</summary>
   internal static int ReadHttpsPort(string repositoryRoot)
   {
     ArgumentNullException.ThrowIfNull(repositoryRoot);
@@ -65,15 +74,11 @@ internal static class DemoReachableUrls
     return DefaultHttpsPort;
   }
 
-  /// <summary>Builds the reachable HTTPS URLs for the addresses on this host.</summary>
   internal static IReadOnlyList<string> ForHost(int httpsPort)
   {
     return Format(HostIpv4Addresses(), httpsPort);
   }
 
-  /// <summary>
-  /// Builds <c>https://address:port</c> for each non-loopback IPv4 address, then localhost.
-  /// </summary>
   internal static IReadOnlyList<string> Format(IEnumerable<IPAddress> addresses, int httpsPort)
   {
     ArgumentNullException.ThrowIfNull(addresses);

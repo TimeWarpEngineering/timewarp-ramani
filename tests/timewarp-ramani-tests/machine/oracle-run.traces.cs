@@ -10,6 +10,57 @@
 // SendAsync (the signal's step has run) and WhenIdleAsync (nothing queued, no step running, every
 // exited activity unwound). The context is read only after such a wait, so the pump has stopped
 // writing it. Steps are collected by a thread-safe step observer, since steps run on pool threads.
+//
+// WaitForStepsAsync:
+// Waits until the machine has reported at least `count` steps (Started included).
+//
+// T1_NormalCompletion_Should_PostTheCompletionAndReachDone:
+// T1: the agent prints Done; the completion is posted, handled on the pump, and moves to Done.
+//
+// T2_StopWhileTheDoRuns_Should_AbortTheDoAndPostNothing:
+// T2: StopRequested while the Do runs. Exit cancels the token (the pane abort), the cancelled launch
+// unwinds with OperationCanceledException and posts nothing: a stop is not a failure.
+//
+// T2_StopWhileTheDoRunsRepeated_Should_NeverPostAnEnd:
+// T2, repeated: exit disposes the activity's token source only after the activity unwound, so the
+// wrapper's catch filter always reads a live token and an own-cancel never becomes a dropped fault.
+//
+// T2_LateResultAfterStop_Should_BeDropped:
+// T2, step 4 alternative: a launch that ignores the cancel and still returns Done posts a completion
+// for a1, which is no longer current. The pump drops it; Stopped stays.
+//
+// T3_MaxTurns_Should_TakeTheMostSpecificFaultRow:
+// T3: the launcher throws OracleMaxTurnsException; the most specific OnFault row matches.
+//
+// T3_OtherFailure_Should_TakeTheGenericFaultRow:
+// T3: any other exception takes the generic OnFault() row and ends with "failed"; a configuration
+// error is the generic path plus a detail line.
+//
+// T3_CancellationNotRequestedByTheMachine_Should_BeAFault:
+// T3: an OperationCanceledException the activity throws on its own (a timeout inside the launch,
+// with the activation's token not cancelled) is a fault, not a stop.
+//
+// T4_StaleCompletionAfterHollowRetry_Should_BeDropped:
+// T4: a hollow Done (one turn, HEAD unmoved) is an external self-transition: exit cancels a1, the
+// effect sets Retried, entry starts launch 2 (log suffix -retry) as a2. A late duplicate completion
+// for a1 (the stop-after-result case: result line, then process exit) is dropped and counted.
+//
+// T4_HollowTwice_Should_Fail:
+// T4 / hollow rule: a second hollow answer fails the node.
+//
+// T5_Blocked_Should_ParkWithTheReason:
+// T5: Blocked is a value, not an exception: ParkedBlocked records `## Blocked`.
+//
+// T5_PlaceholderBlocked_Should_RetryOnceThenFail:
+// T5: a placeholder detail is hollow: one retry, then Failed.
+//
+// T6_LivenessDuringTheDo_Should_BeInternalAndKeepTheDoRunning:
+// T6: liveness and heartbeat are signals handled while the Do runs. Internal transitions: the Do
+// keeps running (its token is not cancelled), Exited warns once and does not change the state.
+//
+// ManyProducers_Should_NeverRunTwoStepsAtOnce:
+// Acceptance: signals posted from several threads while doActivity ends arrive; the machine never
+// runs two steps at once and handles every signal exactly once.
 #endregion
 
 using RamaniExamples;
@@ -43,7 +94,6 @@ public class OracleRunTrace_Given_
       waiter?.TrySetResult();
     }
 
-    // Waits until the machine has reported at least `count` steps (Started included).
     public async Task WaitForStepsAsync(int count)
     {
       while (true)
@@ -83,7 +133,6 @@ public class OracleRunTrace_Given_
     return (machine, context, steps);
   }
 
-  // T1: the agent prints Done; the completion is posted, handled on the pump, and moves to Done.
   public static async Task T1_NormalCompletion_Should_PostTheCompletionAndReachDone()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun();
@@ -100,8 +149,6 @@ public class OracleRunTrace_Given_
     machine.DroppedActivityEnds.ShouldBe(0);
   }
 
-  // T2: StopRequested while the Do runs. Exit cancels the token (the pane abort), the cancelled launch
-  // unwinds with OperationCanceledException and posts nothing: a stop is not a failure.
   public static async Task T2_StopWhileTheDoRuns_Should_AbortTheDoAndPostNothing()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun();
@@ -121,8 +168,6 @@ public class OracleRunTrace_Given_
     await machine.Completion.WaitAsync(Timeout);
   }
 
-  // T2, repeated: exit disposes the activity's token source only after the activity unwound, so the
-  // wrapper's catch filter always reads a live token and an own-cancel never becomes a dropped fault.
   public static async Task T2_StopWhileTheDoRunsRepeated_Should_NeverPostAnEnd()
   {
     for (int run = 0; run < 200; run++)
@@ -138,8 +183,6 @@ public class OracleRunTrace_Given_
     }
   }
 
-  // T2, step 4 alternative: a launch that ignores the cancel and still returns Done posts a completion
-  // for a1, which is no longer current. The pump drops it; Stopped stays.
   public static async Task T2_LateResultAfterStop_Should_BeDropped()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun(ignoreCancellation: true);
@@ -155,7 +198,6 @@ public class OracleRunTrace_Given_
     context.Outcome.ShouldBeNull("a dropped end runs no result behavior");
   }
 
-  // T3: the launcher throws OracleMaxTurnsException; the most specific OnFault row matches.
   public static async Task T3_MaxTurns_Should_TakeTheMostSpecificFaultRow()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun();
@@ -169,8 +211,6 @@ public class OracleRunTrace_Given_
     steps.Signals().ShouldBe(["Started", "DoActivityFaulted:Taken"]);
   }
 
-  // T3: any other exception takes the generic OnFault() row and ends with "failed"; a configuration
-  // error is the generic path plus a detail line.
   public static async Task T3_OtherFailure_Should_TakeTheGenericFaultRow()
   {
     (OracleRunMachine machine, RunCtx context, _) = NewRun();
@@ -183,8 +223,6 @@ public class OracleRunTrace_Given_
     context.Log.ShouldBe(["start implement", "end", "failed", "detail: tool policy: Bash is not allowed (configuration error)"]);
   }
 
-  // T3: an OperationCanceledException the activity throws on its own (a timeout inside the launch,
-  // with the activation's token not cancelled) is a fault, not a stop.
   public static async Task T3_CancellationNotRequestedByTheMachine_Should_BeAFault()
   {
     (OracleRunMachine machine, RunCtx context, _) = NewRun();
@@ -197,9 +235,6 @@ public class OracleRunTrace_Given_
     context.Log.ShouldContain("detail: http timeout");
   }
 
-  // T4: a hollow Done (one turn, HEAD unmoved) is an external self-transition: exit cancels a1, the
-  // effect sets Retried, entry starts launch 2 (log suffix -retry) as a2. A late duplicate completion
-  // for a1 (the stop-after-result case: result line, then process exit) is dropped and counted.
   public static async Task T4_StaleCompletionAfterHollowRetry_Should_BeDropped()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun();
@@ -233,7 +268,6 @@ public class OracleRunTrace_Given_
     steps.Signals().ShouldBe(["Started", "DoActivityCompleted:Taken", "DoActivityCompleted:Taken"]);
   }
 
-  // T4 / hollow rule: a second hollow answer fails the node.
   public static async Task T4_HollowTwice_Should_Fail()
   {
     (OracleRunMachine machine, RunCtx context, _) = NewRun();
@@ -245,7 +279,6 @@ public class OracleRunTrace_Given_
     context.Log.ShouldBe(["start implement", "end", "start implement-retry", "end", "failed: hollow twice"]);
   }
 
-  // T5: Blocked is a value, not an exception: ParkedBlocked records `## Blocked`.
   public static async Task T5_Blocked_Should_ParkWithTheReason()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun();
@@ -259,7 +292,6 @@ public class OracleRunTrace_Given_
     machine.IsCompleted.ShouldBeFalse();
   }
 
-  // T5: a placeholder detail is hollow: one retry, then Failed.
   public static async Task T5_PlaceholderBlocked_Should_RetryOnceThenFail()
   {
     (OracleRunMachine machine, RunCtx context, _) = NewRun();
@@ -271,8 +303,6 @@ public class OracleRunTrace_Given_
     context.Launcher.LaunchCount.ShouldBe(2);
   }
 
-  // T6: liveness and heartbeat are signals handled while the Do runs. Internal transitions: the Do
-  // keeps running (its token is not cancelled), Exited warns once and does not change the state.
   public static async Task T6_LivenessDuringTheDo_Should_BeInternalAndKeepTheDoRunning()
   {
     (OracleRunMachine machine, RunCtx context, StepLog steps) = NewRun();
@@ -303,8 +333,6 @@ public class OracleRunTrace_Given_
     steps.Signals().Count(static signal => signal.StartsWith("LivenessReport", StringComparison.Ordinal)).ShouldBe(4);
   }
 
-  // Acceptance: signals posted from several threads while doActivity ends arrive; the machine never
-  // runs two steps at once and handles every signal exactly once.
   public static async Task ManyProducers_Should_NeverRunTwoStepsAtOnce()
   {
     const int Producers = 8;

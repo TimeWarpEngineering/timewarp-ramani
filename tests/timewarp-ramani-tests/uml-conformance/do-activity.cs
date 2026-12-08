@@ -1,7 +1,7 @@
 #region Purpose
 // UML 2.5.1 conformance: the doActivity (14.2.3.4.3, 14.2.3.4.6), its completion event (14.2.3.8.3)
 // and run-to-completion with the event pump (14.2.3.9.1), on DoLogMachine, CompositeDoMachine and
-// DoFaultMachine (060-008).
+// DoFaultMachine.
 #endregion
 #region Design
 // One test per normative rule, named after the rule, citing the sub-clause. Ramani decisions (stale
@@ -9,6 +9,80 @@
 // "Ramani". The activity is ActivityProbe, so the test decides when each run ends. Waits use the
 // machine's surface (SendAsync, WhenIdleAsync, Completion); where a test must know that an activity
 // end is queued behind a blocked step, it polls the mailbox's QueuedCount through a test seam.
+//
+// DoActivity_Should_StartAfterTheEntryBehaviorCompletes:
+// 14.2.3.4.3: "the doActivity Behavior commences execution when the State is entered but only after
+// the State entry Behavior has completed."
+//
+// DoActivity_Should_ExecuteConcurrentlyWithItsState:
+// 14.2.3.4.3: the doActivity "executes concurrently with the State": signals are handled while it runs.
+//
+// OngoingDoActivity_Should_BeAbortedBeforeTheExitBehavior:
+// 14.2.3.4.6: "If there is an ongoing doActivity Behavior, it is aborted before the exit Behavior
+// is executed." Ramani: abort is the activity's token, cancelled before Exit_ runs the exit behavior.
+//
+// SimpleStateWithDoActivity_Should_CompleteWhenTheDoActivityCompletes:
+// 14.2.3.8.3: "In case of simple States, a completion event is generated when the associated entry
+// and doActivity Behaviors have completed executing." Not on entry, as for a state without one.
+//
+// CompositeWithDoActivity_Should_WaitForTheDoActivityAfterItsRegionIsFinal:
+// 14.2.3.8.3: a composite State completes when its Region has reached a FinalState and its entry
+// and doActivity Behaviors have completed. Region first, activity second.
+//
+// CompositeWithDoActivity_Should_WaitForItsRegionAfterTheDoActivityCompletes:
+// 14.2.3.8.3, the other order: the activity completes first, the region reaches its FinalState later.
+//
+// InternalTransition_Should_NotAbortTheDoActivity:
+// 14.2.3.8.1: an internal transition "does not exit or enter" its State, so the doActivity keeps running.
+//
+// ExternalSelfTransition_Should_AbortAndRestartTheDoActivity:
+// 14.2.3.8.1: an external self-transition exits and re-enters its State, so the doActivity is
+// aborted and started again; Ramani gives the new run a new activation id.
+//
+// ActivityEnd_Should_WaitUntilTheRunningStepCompletes:
+// 14.2.3.9.1: an event is dispatched only when the previous one is fully processed. A doActivity
+// that ends while a step runs is handled after that step, never on its own thread.
+//
+// ActivityEnd_Should_BeDispatchedBeforePendingSignals:
+// 14.2.3.8.3: "Completion events have dispatching priority": the activity's end is dispatched ahead
+// of a signal that was queued before it.
+//
+// SignalSentByABehavior_Should_RunAfterItsStepBeforeQueuedSignals:
+// 14.2.3.9.1 (Ramani): a signal a behavior sends during a step is not handled re-entrantly; it runs
+// right after that step, before signals queued on the pump earlier.
+//
+// StaleActivityEnd_Should_BeDroppedAndCounted:
+// Ramani: an activity end whose activation is not current (its state was exited) is dropped and counted.
+//
+// HostCancellation_Should_EndTheDoActivityWithoutAFault:
+// Ramani (example.md): a host shutdown is not a fault. The activity ends with OperationCanceledException,
+// nothing is posted, the state stays, and Completion is cancelled.
+//
+// Fault_Should_BeHandledByTheOwningStateFirst:
+// Ramani fault policy (14.2.3.9.4 priority): a fault goes to the owning state's rows first, most
+// specific exception type first.
+//
+// Fault_Should_FallThroughToTheContainer:
+// Ramani fault policy: a false guard falls through; the container's rows come next (14.2.3.9.4).
+//
+// UnhandledFault_Should_FailTheMachineWithATypedException:
+// Ramani fault policy (060-007 violation policy): no enabled fault row fails the machine with a typed
+// exception on Completion; nothing rolls back and the state stays active.
+//
+// FailedStepSentWithSendAsync_Should_FaultTheCallerOnly:
+// Ramani (MachineMailbox): a step that throws reaches the SendAsync caller, and the machine keeps running.
+//
+// FailedStepSentWithSend_Should_FailTheMachine:
+// Ramani (MachineMailbox): a failed step nobody awaits fails the machine: Completion faults and the
+// pump refuses later signals.
+//
+// ActivityEndAfterThePumpStopped_Should_BeIgnoredWithoutThrowing:
+// Ramani (MachineMailbox): an activity end that arrives after the pump stopped is ignored. It does
+// not throw into the activity's wrapper, which would post a fault for an end that was never queued.
+//
+// Restore_Should_RestartTheDoActivityWithoutTheEntryBehavior:
+// 14.2.3.4.5 (Ramani): restore runs no entry behavior, but a restored state with a doActivity starts
+// it again: the activity is execution, not configuration.
 #endregion
 
 using RamaniExamples;
@@ -65,8 +139,6 @@ public class DoActivity_Given_
     }
   }
 
-  // 14.2.3.4.3: "the doActivity Behavior commences execution when the State is entered but only after
-  // the State entry Behavior has completed."
   public static async Task DoActivity_Should_StartAfterTheEntryBehaviorCompletes()
   {
     (_, DoLogCtx context, _) = Started();
@@ -76,7 +148,6 @@ public class DoActivity_Given_
     run.LogAtStart.ShouldBe(["entry Working"]);
   }
 
-  // 14.2.3.4.3: the doActivity "executes concurrently with the State": signals are handled while it runs.
   public static async Task DoActivity_Should_ExecuteConcurrentlyWithItsState()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -90,8 +161,6 @@ public class DoActivity_Given_
     machine.State.ShouldBe(DoLog.Working);
   }
 
-  // 14.2.3.4.6: "If there is an ongoing doActivity Behavior, it is aborted before the exit Behavior
-  // is executed." Ramani: abort is the activity's token, cancelled before Exit_ runs the exit behavior.
   public static async Task OngoingDoActivity_Should_BeAbortedBeforeTheExitBehavior()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -105,8 +174,6 @@ public class DoActivity_Given_
     run.Unwound.Task.IsCompleted.ShouldBeTrue("WhenIdleAsync waits for an exited state's activity to unwind");
   }
 
-  // 14.2.3.8.3: "In case of simple States, a completion event is generated when the associated entry
-  // and doActivity Behaviors have completed executing." Not on entry, as for a state without one.
   public static async Task SimpleStateWithDoActivity_Should_CompleteWhenTheDoActivityCompletes()
   {
     (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started();
@@ -121,8 +188,6 @@ public class DoActivity_Given_
     steps.Snapshot().ShouldBe(["Started", "DoActivityCompleted:Taken"]);
   }
 
-  // 14.2.3.8.3: a composite State completes when its Region has reached a FinalState and its entry
-  // and doActivity Behaviors have completed. Region first, activity second.
   public static async Task CompositeWithDoActivity_Should_WaitForTheDoActivityAfterItsRegionIsFinal()
   {
     CompositeDoCtx context = new();
@@ -139,7 +204,6 @@ public class DoActivity_Given_
     context.Log.Snapshot().ShouldBe(["entry Box", "entry BoxA", "completion Box"]);
   }
 
-  // 14.2.3.8.3, the other order: the activity completes first, the region reaches its FinalState later.
   public static async Task CompositeWithDoActivity_Should_WaitForItsRegionAfterTheDoActivityCompletes()
   {
     CompositeDoCtx context = new();
@@ -158,7 +222,6 @@ public class DoActivity_Given_
     machine.State.ShouldBe(CompositeDo.After);
   }
 
-  // 14.2.3.8.1: an internal transition "does not exit or enter" its State, so the doActivity keeps running.
   public static async Task InternalTransition_Should_NotAbortTheDoActivity()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -171,8 +234,6 @@ public class DoActivity_Given_
     machine.WorkingActivationId.ShouldBe(activation);
   }
 
-  // 14.2.3.8.1: an external self-transition exits and re-enters its State, so the doActivity is
-  // aborted and started again; Ramani gives the new run a new activation id.
   public static async Task ExternalSelfTransition_Should_AbortAndRestartTheDoActivity()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -188,8 +249,6 @@ public class DoActivity_Given_
     context.Log.Snapshot().ShouldBe(["entry Working", "exit Working", "entry Working"]);
   }
 
-  // 14.2.3.9.1: an event is dispatched only when the previous one is fully processed. A doActivity
-  // that ends while a step runs is handled after that step, never on its own thread.
   public static async Task ActivityEnd_Should_WaitUntilTheRunningStepCompletes()
   {
     (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started();
@@ -207,8 +266,6 @@ public class DoActivity_Given_
     steps.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken"]);
   }
 
-  // 14.2.3.8.3: "Completion events have dispatching priority": the activity's end is dispatched ahead
-  // of a signal that was queued before it.
   public static async Task ActivityEnd_Should_BeDispatchedBeforePendingSignals()
   {
     (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started();
@@ -227,8 +284,6 @@ public class DoActivity_Given_
     steps.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken", "DoLeave:Ignored"]);
   }
 
-  // 14.2.3.9.1 (Ramani): a signal a behavior sends during a step is not handled re-entrantly; it runs
-  // right after that step, before signals queued on the pump earlier.
   public static async Task SignalSentByABehavior_Should_RunAfterItsStepBeforeQueuedSignals()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -244,7 +299,6 @@ public class DoActivity_Given_
     context.Log.Snapshot().ShouldBe(["entry Working", "hold", "raised", "ping", "exit Working"]);
   }
 
-  // Ramani: an activity end whose activation is not current (its state was exited) is dropped and counted.
   public static async Task StaleActivityEnd_Should_BeDroppedAndCounted()
   {
     DoLogCtx context = new();
@@ -262,8 +316,6 @@ public class DoActivity_Given_
     context.Result.ShouldBe(0, "a dropped end runs no result behavior");
   }
 
-  // Ramani (example.md): a host shutdown is not a fault. The activity ends with OperationCanceledException,
-  // nothing is posted, the state stays, and Completion is cancelled.
   public static async Task HostCancellation_Should_EndTheDoActivityWithoutAFault()
   {
     using CancellationTokenSource host = new();
@@ -281,8 +333,6 @@ public class DoActivity_Given_
     steps.Snapshot().ShouldBe(["Started"]);
   }
 
-  // Ramani fault policy (14.2.3.9.4 priority): a fault goes to the owning state's rows first, most
-  // specific exception type first.
   public static async Task Fault_Should_BeHandledByTheOwningStateFirst()
   {
     DoFaultCtx context = new() { ToThrow = new ArgumentNullException("path") };
@@ -295,7 +345,6 @@ public class DoActivity_Given_
     context.Log.Snapshot().ShouldBe(["Inner caught ArgumentNullException from Inner"]);
   }
 
-  // Ramani fault policy: a false guard falls through; the container's rows come next (14.2.3.9.4).
   public static async Task Fault_Should_FallThroughToTheContainer()
   {
     DoFaultCtx context = new() { ToThrow = new InvalidOperationException("broken") };
@@ -308,8 +357,6 @@ public class DoActivity_Given_
     context.Log.Snapshot().ShouldBe(["Outer caught InvalidOperationException from Inner"]);
   }
 
-  // Ramani fault policy (060-007 violation policy): no enabled fault row fails the machine with a typed
-  // exception on Completion; nothing rolls back and the state stays active.
   public static async Task UnhandledFault_Should_FailTheMachineWithATypedException()
   {
     DoFaultCtx context = new() { ToThrow = new ArgumentException("bad"), TakeArgument = false };
@@ -324,7 +371,6 @@ public class DoActivity_Given_
     Should.Throw<InvalidOperationException>(() => machine.Send(new BoxNext()));
   }
 
-  // Ramani (MachineMailbox): a step that throws reaches the SendAsync caller, and the machine keeps running.
   public static async Task FailedStepSentWithSendAsync_Should_FaultTheCallerOnly()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -338,8 +384,6 @@ public class DoActivity_Given_
     machine.Completion.IsCompleted.ShouldBeFalse();
   }
 
-  // Ramani (MachineMailbox): a failed step nobody awaits fails the machine: Completion faults and the
-  // pump refuses later signals.
   public static async Task FailedStepSentWithSend_Should_FailTheMachine()
   {
     (DoLogMachine machine, DoLogCtx context, _) = Started();
@@ -352,8 +396,6 @@ public class DoActivity_Given_
     Should.Throw<InvalidOperationException>(() => machine.Send(new DoPing()));
   }
 
-  // Ramani (MachineMailbox): an activity end that arrives after the pump stopped is ignored. It does
-  // not throw into the activity's wrapper, which would post a fault for an end that was never queued.
   public static async Task ActivityEndAfterThePumpStopped_Should_BeIgnoredWithoutThrowing()
   {
     MachineMailbox mailbox = new("Stopped", static (_, _) => throw new InvalidOperationException("boom"));
@@ -366,8 +408,6 @@ public class DoActivity_Given_
     Should.Throw<InvalidOperationException>(() => mailbox.Post(new DoActivityCompleted("Working", 3, null)));
   }
 
-  // 14.2.3.4.5 (Ramani): restore runs no entry behavior, but a restored state with a doActivity starts
-  // it again: the activity is execution, not configuration.
   public static async Task Restore_Should_RestartTheDoActivityWithoutTheEntryBehavior()
   {
     DoLogCtx context = new();

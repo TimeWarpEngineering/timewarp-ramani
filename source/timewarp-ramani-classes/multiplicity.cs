@@ -5,13 +5,25 @@
 // Accepted forms are `*`, `n`, `n..m` and `n..*`. `*` means 0..*. A single n means n..n.
 // Lower is zero or more. Upper is zero or more, or unlimited. Lower is less than or equal to upper
 // (UML 2.5.1 7.5.4 MultiplicityElement). Anything else is ill-formed and is CM001.
+//
+// Upper:
+// Gets the upper bound, or null when it is unlimited.
+//
+// Text:
+// Gets the literal the author wrote.
+//
+// IsCollection:
+// Gets whether the multiplicity holds more than one value.
+//
+// IsOptional:
+// Gets whether a single value may be absent.
+//
+// TryParse:
+// Parses text, or returns null when it is not a UML multiplicity.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// A parsed UML multiplicity (7.5.4). <see cref="Upper"/> is null when the upper bound is unlimited.
-/// </summary>
 public sealed class Multiplicity
 {
   private Multiplicity(int lower, int? upper, string text)
@@ -21,26 +33,16 @@ public sealed class Multiplicity
     Text = text;
   }
 
-  /// <summary>Gets the lower bound.</summary>
   public int Lower { get; }
 
-  /// <summary>Gets the upper bound, or null when it is unlimited.</summary>
   public int? Upper { get; }
 
-  /// <summary>Gets the literal the author wrote.</summary>
   public string Text { get; }
 
-  /// <summary>Gets whether the multiplicity holds more than one value.</summary>
   public bool IsCollection => Upper is null || Upper.Value > 1;
 
-  /// <summary>Gets whether a single value may be absent.</summary>
   public bool IsOptional => Lower == 0 && Upper == 1;
 
-  /// <summary>
-  /// Parses <paramref name="text"/>, or returns null when it is not a UML multiplicity.
-  /// </summary>
-  /// <param name="text">The multiplicity literal.</param>
-  /// <returns>The bounds, or null.</returns>
   public static Multiplicity? TryParse(string? text)
   {
     if (string.IsNullOrWhiteSpace(text))
