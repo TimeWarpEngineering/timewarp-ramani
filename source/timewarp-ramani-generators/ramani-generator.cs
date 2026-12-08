@@ -28,7 +28,7 @@
 //
 // Initialize:
 // Registers the locate, interpret, validate and emit pipeline.
-// Diagnostics are reported against the real syntax trees, so #pragma warning and.editorconfig
+// Diagnostics are reported against the real syntax trees, so #pragma warning and .editorconfig
 // severity apply to them. Only this output depends on the compilation; the source output above
 // stays cached on the equatable results.
 #endregion
@@ -40,7 +40,7 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<MachineExtraction> machines = context.SyntaxProvider
+    IncrementalValuesProvider<MachineExtraction> machinesIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
         predicate: static (node, cancellationToken) => MachineChainLocator.IsPotentialMatch(node, cancellationToken),
@@ -49,27 +49,27 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
       .Where(static extraction => extraction is not null)
       .Select(static (extraction, _) => extraction!);
 
-    IncrementalValueProvider<ImmutableArray<MachineResult>> results = machines.Collect().Select(static (extractions, _) => Resolve(extractions));
+    IncrementalValueProvider<ImmutableArray<MachineResult>> resultsIncrementalValueProvider = machinesIncrementalValuesProvider.Collect().Select(static (extractions, _) => Resolve(extractions));
 
-    context.RegisterSourceOutput(results, static (productionContext, machineResults) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (productionContext, machineResults) =>
     {
-      foreach (MachineResult result in machineResults)
+      foreach (MachineResult machineResult in machineResults)
       {
-        if (result.Model is MachineModel model)
+        if (machineResult.MachineModel is MachineModel machineModel)
         {
-          productionContext.AddSource(model.HintName, MachineEmitter.Emit(model));
+          productionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel));
         }
       }
     });
 
-    context.RegisterSourceOutput(results.Combine(context.CompilationProvider), static (productionContext, input) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (productionContext, input) =>
     {
       (ImmutableArray<MachineResult> machineResults, Compilation compilation) = input;
-      foreach (MachineResult result in machineResults)
+      foreach (MachineResult machineResult in machineResults)
       {
-        foreach (DiagnosticInfo diagnostic in result.Diagnostics)
+        foreach (DiagnosticInfo diagnosticInfo in machineResult.DiagnosticsEquatableArray)
         {
-          productionContext.ReportDiagnostic(RamaniDiagnostics.Create(diagnostic, compilation));
+          productionContext.ReportDiagnostic(RamaniDiagnostics.Create(diagnosticInfo, compilation));
         }
       }
     });
@@ -83,54 +83,54 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
       .OrderBy(static extraction => extraction.FilePath, StringComparer.Ordinal)
       .ThenBy(static extraction => extraction.Position);
 
-    foreach (MachineExtraction extraction in ordered)
+    foreach (MachineExtraction machineExtraction in ordered)
     {
-      List<DiagnosticInfo> diagnostics = [.. extraction.Diagnostics];
-      MachineModel? model = extraction.Model;
-      if (extraction.TypeKey is string typeKey && model is not null && !machineTypes.Add(typeKey))
+      List<DiagnosticInfo> diagnostics = [.. machineExtraction.DiagnosticsEquatableArray];
+      MachineModel? machineModel = machineExtraction.MachineModel;
+      if (machineExtraction.TypeKey is string typeKey && machineModel is not null && !machineTypes.Add(typeKey))
       {
         diagnostics.Clear();
         diagnostics.Add
         (
           DiagnosticInfo.Create
           (
-            RamaniDiagnostics.NotGenerated,
-            model.Location,
+            RamaniDiagnostics.NotGeneratedDiagnosticDescriptor,
+            machineModel.LocationInfo,
             $"'{typeKey}' already has a machine chain; put each machine in its own partial class"
           )
         );
-        model = null;
+        machineModel = null;
       }
 
-      if (model is not null && !HasError(diagnostics))
+      if (machineModel is not null && !HasError(diagnostics))
       {
-        diagnostics.AddRange(MachineValidator.Validate(model));
+        diagnostics.AddRange(MachineValidator.Validate(machineModel));
       }
 
-      resolved.Add(new Resolved(extraction.TypeKey, model, diagnostics));
+      resolved.Add(new Resolved(machineExtraction.TypeKey, machineModel, diagnostics));
     }
 
     ResolveSubmachines(resolved);
 
-    ImmutableArray<MachineResult>.Builder results = ImmutableArray.CreateBuilder<MachineResult>();
-    foreach (Resolved entry in resolved)
+    ImmutableArray<MachineResult>.Builder resultsBuilder = ImmutableArray.CreateBuilder<MachineResult>();
+    foreach (Resolved entryResolved in resolved)
     {
-      results.Add(new MachineResult(HasError(entry.Diagnostics) ? null : entry.Model, new EquatableArray<DiagnosticInfo>(entry.Diagnostics.ToImmutableArray())));
+      resultsBuilder.Add(new MachineResult(HasError(entryResolved.Diagnostics) ? null : entryResolved.MachineModel, new EquatableArray<DiagnosticInfo>(entryResolved.Diagnostics.ToImmutableArray())));
     }
 
-    return results.ToImmutable();
+    return resultsBuilder.ToImmutable();
   }
 
   private static bool HasError(List<DiagnosticInfo> diagnostics) =>
     diagnostics.Any(static diagnostic => RamaniDiagnostics.SeverityOf(diagnostic) == DiagnosticSeverity.Error);
 
-  private sealed record MachineResult(MachineModel? Model, EquatableArray<DiagnosticInfo> Diagnostics);
+  private sealed record MachineResult(MachineModel? MachineModel, EquatableArray<DiagnosticInfo> DiagnosticsEquatableArray);
 
-  private sealed class Resolved(string? typeKey, MachineModel? model, List<DiagnosticInfo> diagnostics)
+  private sealed class Resolved(string? typeKey, MachineModel? machineModel, List<DiagnosticInfo> diagnostics)
   {
     public string? TypeKey { get; } = typeKey;
 
-    public MachineModel? Model { get; set; } = model;
+    public MachineModel? MachineModel { get; set; } = machineModel;
 
     public List<DiagnosticInfo> Diagnostics { get; } = diagnostics;
   }

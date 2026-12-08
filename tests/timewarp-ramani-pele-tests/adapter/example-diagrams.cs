@@ -71,25 +71,25 @@ public class ExampleDiagram_Given_
       [(Func<ReviewCtx, Evaluate, bool>)ReviewGuards.Exhausted] = "ReviewGuards.Exhausted",
       [(Func<ReviewCtx, FixReturned, bool>)ReviewGuards.FixBlocked] = "ReviewGuards.FixBlocked",
     };
-    RamaniDiagramOptions options = new() { DescribeBehavior = behavior => labels.GetValueOrDefault(behavior) };
+    RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = behavior => labels.GetValueOrDefault(behavior) };
 
-    await Match(ReviewLoopMachine.Definition(), "review-loop-machine.labelled", options);
+    await Match(ReviewLoopMachine.Definition(), "review-loop-machine.labelled", ramaniDiagramOptions);
 
-    string svg = RamaniStateDiagram.Render(ReviewLoopMachine.Definition(), options).Svg;
+    string svg = RamaniStateDiagram.Render(ReviewLoopMachine.Definition(), ramaniDiagramOptions).Svg;
     svg.ShouldContain("ReviewGuards.FixPassLeft");
     svg.ShouldContain("ReviewActions.LaunchReview");
   }
 
-  private static async Task Match(StateMachineDefinition definition, string name, RamaniDiagramOptions? options = null)
+  private static async Task Match(StateMachineDefinition stateMachineDefinition, string name, RamaniDiagramOptions? ramaniDiagramOptions = null)
   {
-    options ??= new RamaniDiagramOptions();
-    List<Stmt> statements = RamaniStateDiagram.Statements(definition, new StateDb(), options);
+    ramaniDiagramOptions ??= new RamaniDiagramOptions();
+    List<Stmt> statements = RamaniStateDiagram.Statements(stateMachineDefinition, new StateDb(), ramaniDiagramOptions);
     await Snapshots.Match(Snapshots.Dump(statements), name + ".statements", "txt");
 
-    RenderResult result = RamaniStateDiagram.Render(definition, options);
-    result.Type.ShouldBe("state");
-    result.Width.ShouldBeGreaterThan(0);
-    result.Height.ShouldBeGreaterThan(0);
-    await Snapshots.Match(result.Svg + "\n", name, "svg");
+    RenderResult renderResult = RamaniStateDiagram.Render(stateMachineDefinition, ramaniDiagramOptions);
+    renderResult.Type.ShouldBe("state");
+    renderResult.Width.ShouldBeGreaterThan(0);
+    renderResult.Height.ShouldBeGreaterThan(0);
+    await Snapshots.Match(renderResult.Svg + "\n", name, "svg");
   }
 }

@@ -106,38 +106,38 @@ public partial class SubmachineDiagnostics_Given_
     return Child.Replace(from, to, StringComparison.Ordinal);
   }
 
-  private static Diagnostic Single(RamaniGeneratorRun run, string id)
+  private static Diagnostic Single(RamaniGeneratorRun ramaniGeneratorRun, string id)
   {
-    run.Exception.ShouldBeNull();
-    return run.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == id).ShouldHaveSingleItem();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    return ramaniGeneratorRun.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == id).ShouldHaveSingleItem();
   }
 
-  private static string GeneratedFor(RamaniGeneratorRun run, string hint) =>
-    run.GeneratedSources.Single(source => source.HintName == hint).SourceText.ToString();
+  private static string GeneratedFor(RamaniGeneratorRun ramaniGeneratorRun, string hint) =>
+    ramaniGeneratorRun.GeneratedSources.Single(source => source.HintName == hint).SourceText.ToString();
 
   private static string ParentHash(string child, string parent)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(child, parent));
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    Match match = Regex.Match(GeneratedFor(run, "Demo.P.Ramani.g.cs"), "public const string DefinitionHash = \"([^\"]*)\";");
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(child, parent));
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    Match match = Regex.Match(GeneratedFor(ramaniGeneratorRun, "Demo.P.Ramani.g.cs"), "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;
   }
 
   public static async Task Clean_Should_GenerateBothMachinesAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, Parent));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(Child, Parent));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string child = GeneratedFor(run, "Demo.C.Ramani.g.cs");
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string child = GeneratedFor(ramaniGeneratorRun, "Demo.C.Ramani.g.cs");
     child.ShouldContain("public enum SubmachineResult");
     child.ShouldContain("ExitedVia_out,");
     child.ShouldContain("public SubmachineResult EnterVia_in(global::Demo.Ctx context)");
     child.ShouldContain("public SubmachineResult DispatchAsSubmachine(global::TimeWarp.Ramani.ISignal signal)");
-    string parent = GeneratedFor(run, "Demo.P.Ramani.g.cs");
+    string parent = GeneratedFor(ramaniGeneratorRun, "Demo.P.Ramani.g.cs");
     parent.ShouldContain("private readonly global::Demo.C HoldSubmachine = new();");
     parent.ShouldContain("enabled0 ? HoldSubmachine.EnterVia_in(MachineContext) : HoldSubmachine.EnterDefault(MachineContext)");
     parent.ShouldContain("if (DispatchSubmachine(State, signal, out string? submachineRefusal))");
@@ -176,21 +176,21 @@ public partial class SubmachineDiagnostics_Given_
         {
           Top top = new();
           top.Start(new Ctx());
-          string entered = top.Configuration.ToString();
+          string entered = top.MachineConfiguration.ToString();
           top.Send(new Finish());
-          string left = top.Configuration.ToString();
+          string left = top.MachineConfiguration.ToString();
           top.Send(new Go());
-          return entered + " | " + left + " | " + top.Configuration;
+          return entered + " | " + left + " | " + top.MachineConfiguration;
         }
       }
       """;
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, Parent, Middle));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(Child, Parent, Middle));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.Select(static source => source.HintName).ShouldBe(["Demo.C.Ramani.g.cs", "Demo.P.Ramani.g.cs", "Demo.Mid.Ramani.g.cs", "Demo.Top.Ramani.g.cs"]);
-    GeneratedFor(run, "Demo.Mid.Ramani.g.cs").ShouldContain("public SubmachineResult EnterDefault(global::Demo.Ctx context)");
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldBe(["Demo.C.Ramani.g.cs", "Demo.P.Ramani.g.cs", "Demo.Mid.Ramani.g.cs", "Demo.Top.Ramani.g.cs"]);
+    GeneratedFor(ramaniGeneratorRun, "Demo.Mid.Ramani.g.cs").ShouldContain("public SubmachineResult EnterDefault(global::Demo.Ctx context)");
     await Task.CompletedTask;
   }
 

@@ -44,55 +44,55 @@ internal static class ClassSnapshots
     received.ShouldBe(verified, $"Output differs from the snapshot. Review {receivedPath} and copy it over {verifiedPath} to accept.");
   }
 
-  public static string Dump(ClassDb db)
+  public static string Dump(ClassDb classDb)
   {
-    StringBuilder text = new();
-    text.Append("direction ").Append(db.Direction).Append('\n');
-    if (db.Title is { } title)
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("direction ").Append(classDb.Direction).Append('\n');
+    if (classDb.Title is { } title)
     {
-      text.Append("title ").Append(title).Append('\n');
+      stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (ClassNode node in db.Classes.Values)
+    foreach (ClassNode classNode in classDb.Classes.Values)
     {
-      text.Append("class ").Append(node.Id).Append(" \"").Append(node.Label).Append("\"\n");
-      foreach (string annotation in node.Annotations)
+      stringBuilder.Append("class ").Append(classNode.Id).Append(" \"").Append(classNode.Label).Append("\"\n");
+      foreach (string annotation in classNode.Annotations)
       {
-        text.Append("  «").Append(annotation).Append("»\n");
+        stringBuilder.Append("  «").Append(annotation).Append("»\n");
       }
 
-      foreach (ClassMember member in node.Members)
+      foreach (ClassMember classMember in classNode.Members)
       {
-        text.Append("  attribute ").Append(member.GetDisplayDetails().DisplayText).Append('\n');
+        stringBuilder.Append("  attribute ").Append(classMember.GetDisplayDetails().DisplayText).Append('\n');
       }
 
-      foreach (ClassMember member in node.Methods)
+      foreach (ClassMember classMember in classNode.Methods)
       {
-        text.Append("  operation ").Append(member.GetDisplayDetails().DisplayText).Append('\n');
+        stringBuilder.Append("  operation ").Append(classMember.GetDisplayDetails().DisplayText).Append('\n');
       }
     }
 
-    foreach (ClassRelation relation in db.Relations)
+    foreach (ClassRelation classRelation in classDb.Relations)
     {
-      text.Append(relation.Id1).Append(' ').Append(End(relation.Relation.Type1)).Append("--")
-        .Append(End(relation.Relation.Type2)).Append(' ').Append(relation.Id2);
-      if (relation.RelationTitle1.Length > 0 || relation.RelationTitle2.Length > 0)
+      stringBuilder.Append(classRelation.Id1).Append(' ').Append(End(classRelation.Relation.Type1)).Append("--")
+        .Append(End(classRelation.Relation.Type2)).Append(' ').Append(classRelation.Id2);
+      if (classRelation.RelationTitle1.Length > 0 || classRelation.RelationTitle2.Length > 0)
       {
-        text.Append(" : \"").Append(relation.RelationTitle1).Append("\" \"").Append(relation.RelationTitle2).Append('"');
+        stringBuilder.Append(" : \"").Append(classRelation.RelationTitle1).Append("\" \"").Append(classRelation.RelationTitle2).Append('"');
       }
 
-      if (relation.Title is { } label)
+      if (classRelation.Title is { } label)
       {
-        text.Append(" label \"").Append(label).Append('"');
+        stringBuilder.Append(" label \"").Append(label).Append('"');
       }
 
-      text.Append('\n');
+      stringBuilder.Append('\n');
     }
 
-    return text.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static string End(RelationEnd end) => end.Type switch
+  private static string End(RelationEnd relationEnd) => relationEnd.Type switch
   {
     null => "",
     ClassDb.RelationAggregation => "aggregation",
@@ -107,11 +107,11 @@ internal static class ClassSnapshots
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {
-      for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+      for (DirectoryInfo? directoryInfo = new(start); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-ramani.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-ramani.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
       }
     }

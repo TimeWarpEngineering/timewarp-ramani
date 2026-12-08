@@ -67,144 +67,144 @@ internal sealed partial class MachineInterpreter
   private readonly Dictionary<string, PendingState> RefusalsByState = new(StringComparer.Ordinal);
   private bool IsExhaustiveMachine;
   private bool HasMachineRefuseOthers;
-  private ActivityModel? MachineRefuseOthers;
-  private LocationInfo? MachineRefuseOthersLocation;
+  private ActivityModel? MachineRefuseOthersActivityModel;
+  private LocationInfo? MachineRefuseOthersLocationInfo;
 
-  private void DispatchRefuse(InvocationExpressionSyntax call, IMethodSymbol method, LocationInfo location)
+  private void DispatchRefuse(InvocationExpressionSyntax callInvocationExpressionSyntax, IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    ITypeSymbol signalType = method.TypeArguments[0];
-    if (signalType is ITypeParameterSymbol or IErrorTypeSymbol)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    ITypeSymbol signalTypeSymbol = methodSymbol.TypeArguments[0];
+    if (signalTypeSymbol is ITypeParameterSymbol or IErrorTypeSymbol)
     {
-      Unreadable(location, $"the signal type '{signalType.ToDisplayString()}' of Refuse<TSignal>(reason) must be a concrete type");
+      Unreadable(locationInfo, $"the signal type '{signalTypeSymbol.ToDisplayString()}' of Refuse<TSignal>(reason) must be a concrete type");
       return;
     }
 
-    if (state.Refusals.Any(refusal => SymbolEqualityComparer.Default.Equals(refusal.Type, signalType)))
+    if (pendingState.Refusals.Any(refusal => SymbolEqualityComparer.Default.Equals(refusal.Type, signalTypeSymbol)))
     {
-      IllFormed(location, $"state '{state.Name}' already refuses {signalType.Name} (a state lists each refused signal type once; Build throws)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' already refuses {signalTypeSymbol.Name} (a state lists each refused signal type once; Build throws)");
       return;
     }
 
-    if (state.Deferred.Any(deferred => SymbolEqualityComparer.Default.Equals(deferred.Type, signalType)))
+    if (pendingState.Deferred.Any(deferred => SymbolEqualityComparer.Default.Equals(deferred.Type, signalTypeSymbol)))
     {
-      IllFormed(location, $"state '{state.Name}' defers {signalType.Name} and cannot also refuse it (a deferred signal is kept, a refused one is consumed; Build throws)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' defers {signalTypeSymbol.Name} and cannot also refuse it (a deferred signal is kept, a refused one is consumed; Build throws)");
       return;
     }
 
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    if (IsConstantRefuse(method))
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    if (IsConstantRefuse(methodSymbol))
     {
-      string? reason = arguments.Count == 1
-        && SemanticModel.GetConstantValue(arguments[0].Expression, CancellationToken) is { HasValue: true, Value: string text }
+      string? reason = argumentsSeparatedSyntaxList.Count == 1
+        && SemanticModel.GetConstantValue(argumentsSeparatedSyntaxList[0].Expression, CancellationToken) is { HasValue: true, Value: string text }
         && text.Length > 0
           ? text
           : null;
       if (reason is null)
       {
-        Unreadable(arguments.Count == 1 ? LocationInfo.From(arguments[0].Expression) : location, "the reason of Refuse<TSignal>(reason) must be a non-empty compile-time constant string");
+        Unreadable(argumentsSeparatedSyntaxList.Count == 1 ? LocationInfo.From(argumentsSeparatedSyntaxList[0].Expression) : locationInfo, "the reason of Refuse<TSignal>(reason) must be a non-empty compile-time constant string");
         return;
       }
 
-      state.Refusals.Add((signalType, reason, null, location));
+      pendingState.Refusals.Add((signalTypeSymbol, reason, null, locationInfo));
       return;
     }
 
-    if (arguments.Count != 1)
+    if (argumentsSeparatedSyntaxList.Count != 1)
     {
-      Unreadable(location, "'Refuse<TSignal>' needs a reason factory");
+      Unreadable(locationInfo, "'Refuse<TSignal>' needs a reason factory");
       return;
     }
 
-    ActivityModel? factory = ReadActivity(arguments[0].Expression, ActivityRole.Behavior);
-    if (factory is null)
+    ActivityModel? factoryActivityModel = ReadActivity(argumentsSeparatedSyntaxList[0].Expression, ActivityRole.Behavior);
+    if (factoryActivityModel is null)
     {
       return;
     }
 
-    state.Refusals.Add((signalType, null, factory, location));
+    pendingState.Refusals.Add((signalTypeSymbol, null, factoryActivityModel, locationInfo));
   }
 
-  private static bool IsConstantRefuse(IMethodSymbol method) =>
-    method.Parameters.Length == 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String;
+  private static bool IsConstantRefuse(IMethodSymbol methodSymbol) =>
+    methodSymbol.Parameters.Length == 1 && methodSymbol.Parameters[0].Type.SpecialType == SpecialType.System_String;
 
-  private void DispatchRefuseOthers(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchRefuseOthers(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    if (call.ArgumentList.Arguments.Count != 1)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
     {
-      Unreadable(location, "'RefuseOthers' needs a reason factory");
+      Unreadable(locationInfo, "'RefuseOthers' needs a reason factory");
       return;
     }
 
-    if (state.HasRefuseOthers)
+    if (pendingState.HasRefuseOthers)
     {
-      IllFormed(location, $"state '{state.Name}' already declares RefuseOthers (a state has one default refusal; Build throws)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' already declares RefuseOthers (a state has one default refusal; Build throws)");
       return;
     }
 
-    state.HasRefuseOthers = true;
-    state.RefuseOthers = ReadActivity(call.ArgumentList.Arguments[0].Expression, ActivityRole.Behavior);
-    state.RefuseOthersLocation = location;
+    pendingState.HasRefuseOthers = true;
+    pendingState.RefuseOthersActivityModel = ReadActivity(callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression, ActivityRole.Behavior);
+    pendingState.RefuseOthersLocationInfo = locationInfo;
   }
 
-  private void DispatchMachineRefuseOthers(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchMachineRefuseOthers(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (call.ArgumentList.Arguments.Count != 1)
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
     {
-      Unreadable(location, "'RefuseOthers' needs a reason factory");
+      Unreadable(locationInfo, "'RefuseOthers' needs a reason factory");
       return;
     }
 
     if (HasMachineRefuseOthers)
     {
-      IllFormed(location, "the machine already declares a machine-wide RefuseOthers (a machine has one default refusal; the call throws)");
+      IllFormed(locationInfo, "the machine already declares a machine-wide RefuseOthers (a machine has one default refusal; the call throws)");
       return;
     }
 
     HasMachineRefuseOthers = true;
-    MachineRefuseOthers = ReadActivity(call.ArgumentList.Arguments[0].Expression, ActivityRole.Behavior);
-    MachineRefuseOthersLocation = location;
+    MachineRefuseOthersActivityModel = ReadActivity(callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression, ActivityRole.Behavior);
+    MachineRefuseOthersLocationInfo = locationInfo;
   }
 
-  private void DispatchSignals(IMethodSymbol method, LocationInfo location)
+  private void DispatchSignals(IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
-    foreach (ITypeSymbol type in method.TypeArguments)
+    foreach (ITypeSymbol typeSymbol in methodSymbol.TypeArguments)
     {
-      if (type is ITypeParameterSymbol or IErrorTypeSymbol)
+      if (typeSymbol is ITypeParameterSymbol or IErrorTypeSymbol)
       {
-        Unreadable(location, $"the signal type '{type.ToDisplayString()}' of Signals<...>() must be a concrete type");
+        Unreadable(locationInfo, $"the signal type '{typeSymbol.ToDisplayString()}' of Signals<...>() must be a concrete type");
         continue;
       }
 
-      DeclaredSignals.Add((type, location));
+      DeclaredSignals.Add((typeSymbol, locationInfo));
     }
   }
 
-  private EquatableArray<RefusalModel> RefusalModelsOf(PendingState state)
+  private EquatableArray<RefusalModel> RefusalModelsOf(PendingState pendingState)
   {
     Compilation compilation = SemanticModel.Compilation;
-    ImmutableArray<RefusalModel>.Builder models = ImmutableArray.CreateBuilder<RefusalModel>(state.Refusals.Count);
-    foreach ((ITypeSymbol type, string? reason, ActivityModel? factory, LocationInfo location) in state.Refusals)
+    ImmutableArray<RefusalModel>.Builder modelsBuilder = ImmutableArray.CreateBuilder<RefusalModel>(pendingState.Refusals.Count);
+    foreach ((ITypeSymbol typeSymbol, string? reason, ActivityModel? factoryActivityModel, LocationInfo locationInfo) in pendingState.Refusals)
     {
-      int rank = state.Refusals.Count(other => !SymbolEqualityComparer.Default.Equals(other.Type, type) && IsSignalCompatible(compilation, type, other.Type));
-      models.Add(new RefusalModel(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), type.Name, reason, rank, location, factory));
+      int rank = pendingState.Refusals.Count(other => !SymbolEqualityComparer.Default.Equals(other.Type, typeSymbol) && IsSignalCompatible(compilation, typeSymbol, other.Type));
+      modelsBuilder.Add(new RefusalModel(typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.Name, reason, rank, locationInfo, factoryActivityModel));
     }
 
-    return new EquatableArray<RefusalModel>(models.MoveToImmutable());
+    return new EquatableArray<RefusalModel>(modelsBuilder.MoveToImmutable());
   }
 
   private void ReportDeadRefusals(List<TransitionModel> transitions)
   {
-    foreach (KeyValuePair<string, PendingState> entry in RefusalsByState)
+    foreach (KeyValuePair<string, PendingState> keyValuePair in RefusalsByState)
     {
-      foreach ((ITypeSymbol refused, string? _, ActivityModel? _, LocationInfo location) in entry.Value.Refusals)
+      foreach ((ITypeSymbol refusedTypeSymbol, string? _, ActivityModel? _, LocationInfo locationInfo) in keyValuePair.Value.Refusals)
       {
-        TransitionModel? always = transitions.FirstOrDefault(transition => transition.Source == entry.Key && IsAlwaysEnabledFor(transition, refused));
-        if (always is not null)
+        TransitionModel? alwaysTransitionModel = transitions.FirstOrDefault(transition => transition.Source == keyValuePair.Key && IsAlwaysEnabledFor(transition, refusedTypeSymbol));
+        if (alwaysTransitionModel is not null)
         {
-          string how = always.IsElse ? "an Else transition" : "an unguarded transition";
-          Diagnostics.Add(DiagnosticInfo.Create(RefusalDiagnostics.DeadRefusal, location, MachineName, entry.Key, refused.Name, how, TriggerTypes[always.TriggerId].Name));
+          string how = alwaysTransitionModel.IsElse ? "an Else transition" : "an unguarded transition";
+          Diagnostics.Add(DiagnosticInfo.Create(RefusalDiagnostics.DeadRefusalDiagnosticDescriptor, locationInfo, MachineName, keyValuePair.Key, refusedTypeSymbol.Name, how, TriggerTypes[alwaysTransitionModel.TriggerId].Name));
         }
       }
     }
@@ -218,15 +218,15 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    foreach (StateModel state in byName.Values)
+    foreach (StateModel stateModel in byName.Values)
     {
-      if (state.IsFinal || state.IsComposite)
+      if (stateModel.IsFinal || stateModel.IsComposite)
       {
         continue;
       }
 
       string[] undecided = universe
-        .Where(signal => !IsDecided(byName, transitions, state, signal))
+        .Where(signal => !IsDecided(byName, transitions, stateModel, signal))
         .Select(static signal => signal.Name)
         .ToArray();
       if (undecided.Length == 0)
@@ -238,10 +238,10 @@ internal sealed partial class MachineInterpreter
       (
         DiagnosticInfo.Create
         (
-          IsExhaustiveMachine ? RefusalDiagnostics.UndecidedPairInExhaustiveMachine : RefusalDiagnostics.UndecidedPair,
-          state.Location,
+          IsExhaustiveMachine ? RefusalDiagnostics.UndecidedPairInExhaustiveMachineDiagnosticDescriptor : RefusalDiagnostics.UndecidedPairDiagnosticDescriptor,
+          stateModel.LocationInfo,
           MachineName,
-          state.Name,
+          stateModel.Name,
           string.Join(", ", undecided)
         )
       );
@@ -252,32 +252,32 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    foreach (KeyValuePair<string, PendingState> entry in RefusalsByState)
+    foreach (KeyValuePair<string, PendingState> keyValuePair in RefusalsByState)
     {
-      if (entry.Value.RefuseOthersLocation is LocationInfo location)
+      if (keyValuePair.Value.RefuseOthersLocationInfo is LocationInfo locationInfo)
       {
         Diagnostics.Add
         (
           DiagnosticInfo.Create
           (
-            RefusalDiagnostics.RefuseOthersWeakensProof,
-            location,
+            RefusalDiagnostics.RefuseOthersWeakensProofDiagnosticDescriptor,
+            locationInfo,
             MachineName,
-            $"state '{entry.Key}'",
+            $"state '{keyValuePair.Key}'",
             ".Exhaustive() no longer catches a pair forgotten in that state or in the states inside it"
           )
         );
       }
     }
 
-    if (MachineRefuseOthersLocation is LocationInfo machineWide)
+    if (MachineRefuseOthersLocationInfo is LocationInfo machineWideLocationInfo)
     {
       Diagnostics.Add
       (
         DiagnosticInfo.Create
         (
-          RefusalDiagnostics.RefuseOthersWeakensProof,
-          machineWide,
+          RefusalDiagnostics.RefuseOthersWeakensProofDiagnosticDescriptor,
+          machineWideLocationInfo,
           MachineName,
           "the machine (machine-wide)",
           ".Exhaustive() is satisfied for every state by this machine-wide fallback, not by per-state decisions: it proves " +
@@ -296,20 +296,20 @@ internal sealed partial class MachineInterpreter
       .Concat(DeferredTypesByState.Values.SelectMany(static deferred => deferred.Select(static entry => entry.Type)))
       .Concat(RefusalsByState.Values.SelectMany(static state => state.Refusals.Select(static refusal => refusal.Type)))
       .Concat(DeclaredSignals.Select(static declared => declared.Type));
-    foreach (ITypeSymbol type in mentioned)
+    foreach (ITypeSymbol typeSymbol in mentioned)
     {
-      bool isRecord = type.ContainingNamespace?.ToDisplayString() == RamaniNamespace
-        && type.Name is "InvariantViolated" or "DoActivityCompleted" or "DoActivityFaulted";
-      if (!isRecord && !universe.Any(existing => SymbolEqualityComparer.Default.Equals(existing, type)))
+      bool isRecord = typeSymbol.ContainingNamespace?.ToDisplayString() == RamaniNamespace
+        && typeSymbol.Name is "InvariantViolated" or "DoActivityCompleted" or "DoActivityFaulted";
+      if (!isRecord && !universe.Any(existing => SymbolEqualityComparer.Default.Equals(existing, typeSymbol)))
       {
-        universe.Add(type);
+        universe.Add(typeSymbol);
       }
     }
 
     return universe;
   }
 
-  private bool IsDecided(Dictionary<string, StateModel> byName, List<TransitionModel> transitions, StateModel state, ITypeSymbol signal)
+  private bool IsDecided(Dictionary<string, StateModel> byName, List<TransitionModel> transitions, StateModel stateModel, ITypeSymbol signalTypeSymbol)
   {
     if (HasMachineRefuseOthers)
     {
@@ -317,22 +317,22 @@ internal sealed partial class MachineInterpreter
     }
 
     Compilation compilation = SemanticModel.Compilation;
-    for (StateModel? level = state; level is not null; level = level.Parent is string parent && byName.TryGetValue(parent, out StateModel? container) ? container : null)
+    for (StateModel? levelStateModel = stateModel; levelStateModel is not null; levelStateModel = levelStateModel.Parent is string parent && byName.TryGetValue(parent, out StateModel? containerStateModel) ? containerStateModel : null)
     {
-      string name = level.Name;
-      if (RefusalsByState.TryGetValue(name, out PendingState? pending)
-        && (pending.HasRefuseOthers || pending.Refusals.Any(refusal => Matches(compilation, signal, refusal.Type))))
+      string name = levelStateModel.Name;
+      if (RefusalsByState.TryGetValue(name, out PendingState? pendingState)
+        && (pendingState.HasRefuseOthers || pendingState.Refusals.Any(refusal => Matches(compilation, signalTypeSymbol, refusal.Type))))
       {
         return true;
       }
 
       if (DeferredTypesByState.TryGetValue(name, out List<(ITypeSymbol Type, LocationInfo Location)>? deferred)
-        && deferred.Any(entry => Matches(compilation, signal, entry.Type)))
+        && deferred.Any(entry => Matches(compilation, signalTypeSymbol, entry.Type)))
       {
         return true;
       }
 
-      if (transitions.Any(transition => transition.Source == name && IsAlwaysEnabledFor(transition, signal)))
+      if (transitions.Any(transition => transition.Source == name && IsAlwaysEnabledFor(transition, signalTypeSymbol)))
       {
         return true;
       }
@@ -341,12 +341,12 @@ internal sealed partial class MachineInterpreter
     return false;
   }
 
-  private bool IsAlwaysEnabledFor(TransitionModel transition, ITypeSymbol signal) =>
-    transition.IsSignalRow
-    && transition.TriggerId >= 0
-    && (transition.IsUnguarded || transition.IsElse)
-    && Matches(SemanticModel.Compilation, signal, TriggerTypes[transition.TriggerId]);
+  private bool IsAlwaysEnabledFor(TransitionModel transitionModel, ITypeSymbol signalTypeSymbol) =>
+    transitionModel.IsSignalRow
+    && transitionModel.TriggerId >= 0
+    && (transitionModel.IsUnguarded || transitionModel.IsElse)
+    && Matches(SemanticModel.Compilation, signalTypeSymbol, TriggerTypes[transitionModel.TriggerId]);
 
-  private static bool Matches(Compilation compilation, ITypeSymbol signal, ITypeSymbol listed) =>
-    SymbolEqualityComparer.Default.Equals(signal, listed) || IsSignalCompatible(compilation, signal, listed);
+  private static bool Matches(Compilation compilation, ITypeSymbol signalTypeSymbol, ITypeSymbol listedTypeSymbol) =>
+    SymbolEqualityComparer.Default.Equals(signalTypeSymbol, listedTypeSymbol) || IsSignalCompatible(compilation, signalTypeSymbol, listedTypeSymbol);
 }

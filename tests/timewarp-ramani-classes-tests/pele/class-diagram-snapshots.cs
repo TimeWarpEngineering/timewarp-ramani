@@ -26,10 +26,10 @@ public class ClassDiagramSnapshots_Given_
   public static async Task Roster_Should_MatchTheSnapshots() =>
     await MatchBoth(RosterModel.Definition(), "roster-model");
 
-  private static async Task MatchBoth(ClassModelDefinition definition, string name)
+  private static async Task MatchBoth(ClassModelDefinition classModelDefinition, string name)
   {
-    ClassDb db = RamaniClassDiagram.ToClassDb(definition);
-    await ClassSnapshots.Match(ClassSnapshots.Dump(db), name + ".classes", "txt");
-    await ClassSnapshots.Match(RamaniClassDiagram.Render(definition).Svg + "\n", name, "svg");
+    ClassDb classDb = RamaniClassDiagram.ToClassDb(classModelDefinition);
+    await ClassSnapshots.Match(ClassSnapshots.Dump(classDb), name + ".classes", "txt");
+    await ClassSnapshots.Match(RamaniClassDiagram.Render(classModelDefinition).Svg + "\n", name, "svg");
   }
 }

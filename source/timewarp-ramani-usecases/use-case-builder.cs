@@ -22,16 +22,16 @@ namespace TimeWarp.Ramani.UseCases;
 
 public sealed class UseCaseBuilder
 {
-  private readonly UseCaseModelBuilder Parent;
+  private readonly UseCaseModelBuilder ParentUseCaseModelBuilder;
   private readonly string Name;
   private readonly string Label;
   private readonly List<string> Subjects = [];
   private readonly List<ExtensionPoint> ExtensionPoints = [];
   private bool Completed;
 
-  internal UseCaseBuilder(UseCaseModelBuilder parent, string name, string label)
+  internal UseCaseBuilder(UseCaseModelBuilder parentUseCaseModelBuilder, string name, string label)
   {
-    Parent = parent;
+    ParentUseCaseModelBuilder = parentUseCaseModelBuilder;
     Name = name;
     Label = label;
   }
@@ -66,8 +66,8 @@ public sealed class UseCaseBuilder
   {
     RequireOpen();
     Completed = true;
-    Parent.AddUseCase(new UseCase(Name, Label, Subjects.ToArray(), ExtensionPoints.ToArray()));
-    return Parent;
+    ParentUseCaseModelBuilder.AddUseCase(new UseCase(Name, Label, Subjects.ToArray(), ExtensionPoints.ToArray()));
+    return ParentUseCaseModelBuilder;
   }
 
   private void RequireOpen()

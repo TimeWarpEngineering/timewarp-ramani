@@ -37,16 +37,16 @@ namespace TimeWarp.Ramani;
 public sealed class PseudostateBuilder<TState, TContext> : INestedBuilder<StateMachineBuilder<TState, TContext>>
   where TState : struct, Enum
 {
-  private readonly StateMachineBuilder<TState, TContext> Parent;
+  private readonly StateMachineBuilder<TState, TContext> ParentStateMachineBuilder;
   private readonly string Name;
-  private readonly PseudostateKind Kind;
+  private readonly PseudostateKind PseudostateKind;
   private readonly List<BranchDeclaration<TState>> Branches = [];
 
-  internal PseudostateBuilder(StateMachineBuilder<TState, TContext> parent, string name, PseudostateKind kind)
+  internal PseudostateBuilder(StateMachineBuilder<TState, TContext> parentStateMachineBuilder, string name, PseudostateKind pseudostateKind)
   {
-    Parent = parent;
+    ParentStateMachineBuilder = parentStateMachineBuilder;
     Name = name;
-    Kind = kind;
+    PseudostateKind = pseudostateKind;
   }
 
   public PseudostateBuilder<TState, TContext> When(Func<TContext, ISignal, bool> guard, TState target)
@@ -62,18 +62,18 @@ public sealed class PseudostateBuilder<TState, TContext> : INestedBuilder<StateM
     {
       throw new InvalidOperationException
       (
-        $"{Kind} '{Name}' already has an else transition. The else guard may be defined for at most one outgoing " +
+        $"{PseudostateKind} '{Name}' already has an else transition. The else guard may be defined for at most one outgoing " +
         "Transition (UML 2.5.1 14.2.3.7)."
       );
     }
 
-    Branches.Add(new BranchDeclaration<TState>(Guard: null, IsElse: true, target));
+    Branches.Add(new BranchDeclaration<TState>(GuardDelegate: null, IsElse: true, target));
     return this;
   }
 
   public StateMachineBuilder<TState, TContext> Done()
   {
-    Parent.AddPseudostate(new PseudostateDeclaration<TState>(Name, Kind, Branches.ToArray()));
-    return Parent;
+    ParentStateMachineBuilder.AddPseudostate(new PseudostateDeclaration<TState>(Name, PseudostateKind, Branches.ToArray()));
+    return ParentStateMachineBuilder;
   }
 }

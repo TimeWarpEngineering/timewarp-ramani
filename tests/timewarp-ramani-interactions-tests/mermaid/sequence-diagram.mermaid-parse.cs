@@ -29,25 +29,25 @@ public class SequenceDiagramParse_Given_
     }
 
     string fixtures = Path.Combine(root, "tests/timewarp-ramani-interactions-tests/fixtures");
-    DirectoryInfo directory = Directory.CreateTempSubdirectory("ramani-sequence-");
+    DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory("ramani-sequence-");
     try
     {
       foreach (string name in new[] { "posting.mmd", "coverage.mmd" })
       {
-        File.Copy(Path.Combine(fixtures, name), Path.Combine(directory.FullName, name));
+        File.Copy(Path.Combine(fixtures, name), Path.Combine(directoryInfo.FullName, name));
       }
 
-      CommandOutput output = await Shell.Builder("node")
-        .WithArguments(Path.Combine(parserDirectory, "parse-mermaid.mjs"), directory.FullName)
+      CommandOutput commandOutput = await Shell.Builder("node")
+        .WithArguments(Path.Combine(parserDirectory, "parse-mermaid.mjs"), directoryInfo.FullName)
         .WithWorkingDirectory(parserDirectory)
         .WithNoValidation()
         .CaptureAsync();
-      output.Success.ShouldBeTrue($"Mermaid rejected an emitted sequence diagram:\n{output.Combined}");
-      output.Stdout.ShouldContain("parsed 2/2");
+      commandOutput.Success.ShouldBeTrue($"Mermaid rejected an emitted sequence diagram:\n{commandOutput.Combined}");
+      commandOutput.Stdout.ShouldContain("parsed 2/2");
     }
     finally
     {
-      directory.Delete(recursive: true);
+      directoryInfo.Delete(recursive: true);
     }
   }
 
@@ -55,10 +55,10 @@ public class SequenceDiagramParse_Given_
   {
     try
     {
-      CommandOutput version = await Shell.Builder("node").WithArguments("--version").WithNoValidation().CaptureAsync();
-      if (!version.Success)
+      CommandOutput versionCommandOutput = await Shell.Builder("node").WithArguments("--version").WithNoValidation().CaptureAsync();
+      if (!versionCommandOutput.Success)
       {
-        return $"node --version failed: {version.Combined.Trim()}";
+        return $"node --version failed: {versionCommandOutput.Combined.Trim()}";
       }
     }
     catch (System.ComponentModel.Win32Exception)

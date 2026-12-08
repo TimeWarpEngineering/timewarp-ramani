@@ -67,28 +67,28 @@ public class Submachine_Given_
 
   public static async Task ViaEntry_OnAStateThatIsNotASubmachineState_Should_Throw()
   {
-    StateBuilder<Sub9State, SubCtx> state = Machine.Named<Sub9State, SubCtx>("plain").State(Sub9State.Idle);
+    StateBuilder<Sub9State, SubCtx> stateBuilder = Machine.Named<Sub9State, SubCtx>("plain").State(Sub9State.Idle);
 
-    Should.Throw<InvalidOperationException>(() => state.ViaEntry("deep")).Message.ShouldContain("14.5.9.8 submachine_states");
-    Should.Throw<InvalidOperationException>(() => state.ViaExit("out", static x => x.GoTo(Sub9State.End))).Message.ShouldContain("14.5.9.8 submachine_states");
+    Should.Throw<InvalidOperationException>(() => stateBuilder.ViaEntry("deep")).Message.ShouldContain("14.5.9.8 submachine_states");
+    Should.Throw<InvalidOperationException>(() => stateBuilder.ViaExit("out", static x => x.GoTo(Sub9State.End))).Message.ShouldContain("14.5.9.8 submachine_states");
     await Task.CompletedTask;
   }
 
   public static async Task ExitVia_ToAnUndeclaredExitPoint_Should_ThrowAtBuild()
   {
-    StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("undeclared")
+    StateMachineBuilder<Sub9State, SubCtx> stateMachineBuilder = Machine.Named<Sub9State, SubCtx>("undeclared")
       .Initial(Sub9State.Idle)
       .State(Sub9State.Idle).On<Sub9Go>().ExitVia("gone").Done().Done();
 
-    Should.Throw<InvalidOperationException>(() => builder.Build()).Message.ShouldContain("not a declared exit point");
+    Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("not a declared exit point");
     await Task.CompletedTask;
   }
 
   public static async Task ConnectionPoint_DeclaredTwice_Should_Throw()
   {
-    StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("twice").EntryPoint("in", to: Sub9State.Idle);
+    StateMachineBuilder<Sub9State, SubCtx> stateMachineBuilder = Machine.Named<Sub9State, SubCtx>("twice").EntryPoint("in", to: Sub9State.Idle);
 
-    Should.Throw<InvalidOperationException>(() => builder.ExitPoint("in")).Message.ShouldContain("members_distinguishable");
+    Should.Throw<InvalidOperationException>(() => stateMachineBuilder.ExitPoint("in")).Message.ShouldContain("members_distinguishable");
     await Task.CompletedTask;
   }
 
@@ -109,11 +109,11 @@ public class Submachine_Given_
 
   public static async Task Submachine_OverAnotherContext_Should_ThrowAtBuild()
   {
-    StateMachineBuilder<Sub9State, StackCtx> builder = Machine.Named<Sub9State, StackCtx>("context")
+    StateMachineBuilder<Sub9State, StackCtx> stateMachineBuilder = Machine.Named<Sub9State, StackCtx>("context")
       .Initial(Sub9State.Hold)
       .Submachine<InnerLogMachine>(Sub9State.Hold, static _ => { });
 
-    Should.Throw<InvalidOperationException>(() => builder.Build()).Message.ShouldContain("shares its containing machine's context object");
+    Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("shares its containing machine's context object");
     await Task.CompletedTask;
   }
 
@@ -128,25 +128,25 @@ public class Submachine_Given_
 
   public static async Task Build_Should_LowerConnectionPoints()
   {
-    StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("points")
+    StateMachineBuilder<Sub9State, SubCtx> stateMachineBuilder = Machine.Named<Sub9State, SubCtx>("points")
       .EntryPoint("in", to: Sub9State.Hold)
       .ExitPoint("out")
       .Initial(Sub9State.Idle)
       .State(Sub9State.Idle).On<Sub9Go>().ExitVia("out").Done().Done()
       .State(Sub9State.Hold).On<Sub9Go>().GoTo(Sub9State.Idle).Done().Done();
 
-    StateMachineDefinition definition = builder.Build();
+    StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    definition.ConnectionPoints.Select(static point => (point.Name, point.Kind)).ShouldBe([("in", PseudostateKind.EntryPoint), ("out", PseudostateKind.ExitPoint)]);
-    Region region = definition.Regions[0];
-    region.Outgoing(definition.ConnectionPoints[0]).ShouldHaveSingleItem().Target.Name.ShouldBe("Hold");
-    region.Incoming(definition.ConnectionPoints[1]).ShouldHaveSingleItem().Source.Name.ShouldBe("Idle");
+    stateMachineDefinition.ConnectionPoints.Select(static point => (point.Name, point.PseudostateKind)).ShouldBe([("in", PseudostateKind.EntryPoint), ("out", PseudostateKind.ExitPoint)]);
+    Region region = stateMachineDefinition.Regions[0];
+    region.Outgoing(stateMachineDefinition.ConnectionPoints[0]).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("Hold");
+    region.Incoming(stateMachineDefinition.ConnectionPoints[1]).ShouldHaveSingleItem().SourceVertex.Name.ShouldBe("Idle");
     await Task.CompletedTask;
   }
 
   public static async Task Build_Should_LowerViaExitIntoTransitionsFromTheReference()
   {
-    StateMachineBuilder<Sub9State, SubCtx> builder = Machine.Named<Sub9State, SubCtx>("refs")
+    StateMachineBuilder<Sub9State, SubCtx> stateMachineBuilder = Machine.Named<Sub9State, SubCtx>("refs")
       .Initial(Sub9State.Hold)
       .Submachine<InnerLogMachine>(Sub9State.Hold, static h => h
         .ViaEntry("deep", static ctx => ctx.UseDeep)
@@ -155,18 +155,18 @@ public class Submachine_Given_
       .State(Sub9State.Idle).On<Sub9Go>().GoTo(Sub9State.Hold).Done().Done()
       .Final(Sub9State.End);
 
-    StateMachineDefinition definition = builder.Build();
+    StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    State hold = definition.Regions[0].Subvertices.OfType<State>().First();
-    hold.Submachine.ShouldBe(typeof(InnerLogMachine));
-    hold.Connections.Count.ShouldBe(2);
-    ConnectionPointReference exit = hold.Connections[1];
-    exit.Kind.ShouldBe(PseudostateKind.ExitPoint);
-    exit.Owner.ShouldBeSameAs(hold);
-    Transition[] bindings = definition.Regions[0].Outgoing(exit).ToArray();
-    bindings.Select(static transition => transition.Target.Name).ShouldBe(["End", "Idle"]);
-    bindings[1].Guard.ShouldNotBeNull().IsElse.ShouldBeTrue();
-    definition.Regions[0].Outgoing(hold).ShouldBeEmpty();
+    State holdState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().First();
+    holdState.SubmachineType.ShouldBe(typeof(InnerLogMachine));
+    holdState.Connections.Count.ShouldBe(2);
+    ConnectionPointReference exitConnectionPointReference = holdState.Connections[1];
+    exitConnectionPointReference.PseudostateKind.ShouldBe(PseudostateKind.ExitPoint);
+    exitConnectionPointReference.OwnerState.ShouldBeSameAs(holdState);
+    Transition[] bindings = stateMachineDefinition.Regions[0].Outgoing(exitConnectionPointReference).ToArray();
+    bindings.Select(static transition => transition.TargetVertex.Name).ShouldBe(["End", "Idle"]);
+    bindings[1].GuardConstraint.ShouldNotBeNull().IsElse.ShouldBeTrue();
+    stateMachineDefinition.Regions[0].Outgoing(holdState).ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

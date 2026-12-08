@@ -120,10 +120,10 @@ public class Emit_Given_
 
   public static async Task StackedTaskSetExample_Should_MatchVerifiedSnapshots()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.StackedTaskSetExampleRelativePath);
-    run.GeneratedSources.Select(static source => source.HintName).ShouldBe(["RamaniExamples.TaskWorkMachine.Ramani.g.cs", "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs"]);
-    await MatchSnapshot(run, "RamaniExamples.TaskWorkMachine.Ramani.g.cs", "task-work-submachine", isOnlySource: false);
-    await MatchSnapshot(run, "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs", "stacked-task-set-machine", isOnlySource: false);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.StackedTaskSetExampleRelativePath);
+    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldBe(["RamaniExamples.TaskWorkMachine.Ramani.g.cs", "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs"]);
+    await MatchSnapshot(ramaniGeneratorRun, "RamaniExamples.TaskWorkMachine.Ramani.g.cs", "task-work-submachine", isOnlySource: false);
+    await MatchSnapshot(ramaniGeneratorRun, "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs", "stacked-task-set-machine", isOnlySource: false);
   }
 
   public static async Task TaskStoresExample_Should_MatchVerifiedSnapshot() =>
@@ -136,55 +136,55 @@ public class Emit_Given_
 
   public static async Task TaskStoresExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.TaskStoresExampleRelativePath);
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.TaskStoresExampleRelativePath);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task StackedTaskSetExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.StackedTaskSetExampleRelativePath);
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.StackedTaskSetExampleRelativePath);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task OracleRunExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.OracleRunExampleRelativePath);
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.OracleRunExampleRelativePath);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task WorktreeGcExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.WorktreeGcExampleRelativePath);
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.WorktreeGcExampleRelativePath);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task HumanMergeExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.HumanMergeExampleRelativePath);
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.HumanMergeExampleRelativePath);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task ReviewLoopExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.ReviewLoopExampleRelativePath);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.ReviewLoopExampleRelativePath);
 
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -220,26 +220,26 @@ public class Emit_Given_
 
   public static async Task TaskTransitionExample_Should_ReportNothing()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.TransitionExampleRelativePath);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.TransitionExampleRelativePath);
 
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  private static async Task MatchSnapshot(RamaniGeneratorRun run, string hintName, string snapshotName, bool isOnlySource = true)
+  private static async Task MatchSnapshot(RamaniGeneratorRun ramaniGeneratorRun, string hintName, string snapshotName, bool isOnlySource = true)
   {
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    GeneratedSourceResult generated = isOnlySource
-      ? run.GeneratedSources.ShouldHaveSingleItem()
-      : run.GeneratedSources.Single(source => source.HintName == hintName);
-    generated.HintName.ShouldBe(hintName);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    GeneratedSourceResult generatedSourceResult = isOnlySource
+      ? ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem()
+      : ramaniGeneratorRun.GeneratedSources.Single(source => source.HintName == hintName);
+    generatedSourceResult.HintName.ShouldBe(hintName);
 
     string directory = Path.Combine(RamaniGeneratorDriver.FindRepoRoot(), SnapshotDirectory);
     string verifiedPath = Path.Combine(directory, $"{snapshotName}.verified.txt");
     string receivedPath = Path.Combine(directory, $"{snapshotName}.received.txt");
-    string received = generated.SourceText.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
+    string received = generatedSourceResult.SourceText.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
     string verified = File.Exists(verifiedPath)
       ? File.ReadAllText(verifiedPath).Replace("\r\n", "\n", StringComparison.Ordinal)
       : string.Empty;
@@ -259,9 +259,9 @@ public class Emit_Given_
 
   public static async Task TaskPhaseExample_Should_ReportOnlyTheRestoreOnlyWarnings()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample();
 
-    run.GeneratorDiagnostics.Select(static d => $"{d.Id} {d.Severity} {d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split('\'')[3]}")
+    ramaniGeneratorRun.GeneratorDiagnostics.Select(static d => $"{d.Id} {d.Severity} {d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split('\'')[3]}")
       .ShouldBe
       ([
         "SM001 Warning PrOpen",
@@ -295,7 +295,7 @@ public class Emit_Given_
     text.ShouldContain("private const int ArchiveSignalId = 2;");
     text.ShouldContain("switch (State, signalId)");
     text.ShouldContain("case (global::RamaniExamples.TaskPhase.Backlog, MoveToDoSignalId):");
-    text.ShouldContain("partial void OnUnhandled(global::TimeWarp.Ramani.ISignal signal, global::RamaniExamples.TaskPhase state);");
+    text.ShouldContain("partial void OnUnhandled(global::TimeWarp.Ramani.ISignal signal, global::RamaniExamples.TaskPhase taskPhase);");
     await Task.CompletedTask;
   }
 
@@ -337,12 +337,12 @@ public class Emit_Given_
       }
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.Single().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.Single().SourceText.ToString();
     text.ShouldContain("using Demo.Effects;");
     text.ShouldContain("global::Demo.Effects.Audit.Record(MachineContext);");
     text.ShouldContain("private static void OffOnToggleEffect(global::Demo.Lamp lamp, global::Demo.Toggle toggle)");
@@ -367,13 +367,13 @@ public class Emit_Given_
       }
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    GeneratedSourceResult generated = run.GeneratedSources.ShouldHaveSingleItem();
-    generated.HintName.ShouldBe("Outer.Inner-1.Ramani.g.cs");
-    string text = generated.SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    GeneratedSourceResult generatedSourceResult = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
+    generatedSourceResult.HintName.ShouldBe("Outer.Inner-1.Ramani.g.cs");
+    string text = generatedSourceResult.SourceText.ToString();
     text.ShouldNotContain("namespace");
     text.ShouldContain("partial struct Outer");
     text.ShouldContain("partial class Inner<T>");
@@ -408,11 +408,11 @@ public class Emit_Given_
             {{chain}}
         }
         """;
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
-      run.Exception.ShouldBeNull();
-      run.GeneratorDiagnostics.ShouldBeEmpty();
-      run.Errors.ShouldBeEmpty();
-      return run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+      ramaniGeneratorRun.Exception.ShouldBeNull();
+      ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+      ramaniGeneratorRun.Errors.ShouldBeEmpty();
+      return ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     }
   }
 
@@ -433,12 +433,12 @@ public class Emit_Given_
       }
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -462,12 +462,12 @@ public class Emit_Given_
       }
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

@@ -140,93 +140,93 @@ public sealed class ReviewCtx
 
 public static class ReviewGuards
 {
-  public static bool ReviewDone(ReviewCtx ctx, Evaluate signal) => ctx.ReviewDone;
+  public static bool ReviewDone(ReviewCtx reviewCtx, Evaluate signalEvaluate) => reviewCtx.ReviewDone;
 
-  public static bool FixPassLeft(ReviewCtx ctx, Evaluate signal) => ctx.RequestsFixPass && ctx.Round - 1 < ctx.Budget;
+  public static bool FixPassLeft(ReviewCtx reviewCtx, Evaluate signalEvaluate) => reviewCtx.RequestsFixPass && reviewCtx.Round - 1 < reviewCtx.Budget;
 
-  public static bool Exhausted(ReviewCtx ctx, Evaluate signal) => ctx.RequestsFixPass && ctx.Round - 1 >= ctx.Budget && ctx.Budget > 0;
+  public static bool Exhausted(ReviewCtx reviewCtx, Evaluate signalEvaluate) => reviewCtx.RequestsFixPass && reviewCtx.Round - 1 >= reviewCtx.Budget && reviewCtx.Budget > 0;
 
-  public static bool FixBlocked(ReviewCtx ctx, FixReturned signal) => signal.Blocked;
+  public static bool FixBlocked(ReviewCtx reviewCtx, FixReturned signalFixReturned) => signalFixReturned.Blocked;
 }
 
 public static class ReviewActions
 {
-  public static void LaunchReview(ReviewCtx ctx)
+  public static void LaunchReview(ReviewCtx reviewCtx)
   {
-    ctx.Log.Add("entry Launch");
-    ctx.Log.Add($"oracle {ctx.ReviewNode}");
+    reviewCtx.Log.Add("entry Launch");
+    reviewCtx.Log.Add($"oracle {reviewCtx.ReviewNode}");
   }
 
-  public static void LaunchFix(ReviewCtx ctx)
+  public static void LaunchFix(ReviewCtx reviewCtx)
   {
-    ctx.Log.Add("entry FixLaunch");
-    ctx.Log.Add($"oracle {ctx.FixNode}");
+    reviewCtx.Log.Add("entry FixLaunch");
+    reviewCtx.Log.Add($"oracle {reviewCtx.FixNode}");
   }
 
-  public static void NoteRoundLeft(ReviewCtx ctx) => ctx.Log.Add("exit ReviewRound");
+  public static void NoteRoundLeft(ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit ReviewRound");
 
-  public static void RecordReview(ReviewCtx ctx, ReviewReturned signal)
+  public static void RecordReview(ReviewCtx reviewCtx, ReviewReturned signalReviewReturned)
   {
-    ctx.ReviewDone = signal.Done;
-    ctx.Reason = signal.Reason;
-    ctx.MergedExists = signal.Merged;
+    reviewCtx.ReviewDone = signalReviewReturned.Done;
+    reviewCtx.Reason = signalReviewReturned.Reason;
+    reviewCtx.MergedExists = signalReviewReturned.Merged;
   }
 
-  public static void CloseDone(ReviewCtx ctx, Evaluate signal)
+  public static void CloseDone(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    ctx.Log.Add("JournalDone");
-    ctx.Log.Add("WriteRound");
-    MarkClosed(ctx);
+    reviewCtx.Log.Add("JournalDone");
+    reviewCtx.Log.Add("WriteRound");
+    MarkClosed(reviewCtx);
   }
 
-  public static void CloseForFix(ReviewCtx ctx, Evaluate signal)
+  public static void CloseForFix(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    ctx.Log.Add("JournalFix");
-    ctx.Log.Add("CaptureBaseSha");
-    ctx.Log.Add("WriteRound");
-    MarkClosed(ctx);
+    reviewCtx.Log.Add("JournalFix");
+    reviewCtx.Log.Add("CaptureBaseSha");
+    reviewCtx.Log.Add("WriteRound");
+    MarkClosed(reviewCtx);
   }
 
-  public static void CloseExhausted(ReviewCtx ctx, Evaluate signal)
+  public static void CloseExhausted(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    if (ctx.StopMarker is not null)
+    if (reviewCtx.StopMarker is not null)
     {
-      ctx.Log.Add("Stop marker kept");
+      reviewCtx.Log.Add("Stop marker kept");
       return;
     }
 
-    ctx.StopMarker = $"Stop|{ctx.Round} rounds, M1 still open (raise --review-rounds)";
-    ctx.Log.Add($"JournalStop({ctx.StopMarker})");
-    ctx.Log.Add("CaptureBaseSha");
-    ctx.Log.Add("WriteRound");
-    MarkClosed(ctx);
+    reviewCtx.StopMarker = $"Stop|{reviewCtx.Round} rounds, M1 still open (raise --review-rounds)";
+    reviewCtx.Log.Add($"JournalStop({reviewCtx.StopMarker})");
+    reviewCtx.Log.Add("CaptureBaseSha");
+    reviewCtx.Log.Add("WriteRound");
+    MarkClosed(reviewCtx);
   }
 
-  public static void CloseIfMerged(ReviewCtx ctx, Evaluate signal)
+  public static void CloseIfMerged(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    if (ctx.MergedExists)
+    if (reviewCtx.MergedExists)
     {
-      ctx.Log.Add("CaptureBaseSha");
-      MarkClosed(ctx);
+      reviewCtx.Log.Add("CaptureBaseSha");
+      MarkClosed(reviewCtx);
     }
 
-    ctx.Log.Add($"review parked; matched terminal phrase '{ctx.Reason}'");
+    reviewCtx.Log.Add($"review parked; matched terminal phrase '{reviewCtx.Reason}'");
   }
 
-  public static void JournalFixDone(ReviewCtx ctx, FixReturned signal) => ctx.Log.Add("JournalFixDone");
+  public static void JournalFixDone(ReviewCtx reviewCtx, FixReturned signalFixReturned) => reviewCtx.Log.Add("JournalFixDone");
 
-  public static void MovePastClosed(ReviewCtx ctx, Resume signal)
+  public static void MovePastClosed(ReviewCtx reviewCtx, Resume signalResume)
   {
-    if (ctx.Closed.Contains(ctx.Directory))
+    if (reviewCtx.Closed.Contains(reviewCtx.Directory))
     {
-      ctx.Offset++;
+      reviewCtx.Offset++;
     }
   }
 
-  private static void MarkClosed(ReviewCtx ctx)
+  private static void MarkClosed(ReviewCtx reviewCtx)
   {
-    ctx.Closed.Add(ctx.Directory);
-    ctx.Log.Add($"MarkClosed(d{ctx.Directory})");
+    reviewCtx.Closed.Add(reviewCtx.Directory);
+    reviewCtx.Log.Add($"MarkClosed(d{reviewCtx.Directory})");
   }
 }
 

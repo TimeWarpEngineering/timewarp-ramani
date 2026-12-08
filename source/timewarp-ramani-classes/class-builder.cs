@@ -26,7 +26,7 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class ClassBuilder
 {
-  private readonly ClassModelBuilder Parent;
+  private readonly ClassModelBuilder ParentClassModelBuilder;
   private readonly string Name;
   private readonly bool IsAbstract;
   private readonly bool ConfiguredByLambda;
@@ -35,9 +35,9 @@ public sealed class ClassBuilder
   private readonly List<ModelOperation> Operations = [];
   private bool Completed;
 
-  internal ClassBuilder(ClassModelBuilder parent, string name, bool isAbstract, bool configuredByLambda)
+  internal ClassBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool isAbstract, bool configuredByLambda)
   {
-    Parent = parent;
+    ParentClassModelBuilder = parentClassModelBuilder;
     Name = name;
     IsAbstract = isAbstract;
     ConfiguredByLambda = configuredByLambda;
@@ -84,9 +84,9 @@ public sealed class ClassBuilder
   {
     ArgumentNullException.ThrowIfNull(configure);
     StartOperation<T>(name);
-    OperationBuilder<T> operation = new(this, name, configuredByLambda: true);
-    configure(operation);
-    AddOperation(operation.Complete());
+    OperationBuilder<T> operationBuilder = new(this, name, configuredByLambda: true);
+    configure(operationBuilder);
+    AddOperation(operationBuilder.Complete());
     return this;
   }
 
@@ -100,8 +100,8 @@ public sealed class ClassBuilder
       );
     }
 
-    Parent.AddClass(Complete());
-    return Parent;
+    ParentClassModelBuilder.AddClass(Complete());
+    return ParentClassModelBuilder;
   }
 
   internal ModelClass Complete()
@@ -115,10 +115,10 @@ public sealed class ClassBuilder
     return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray());
   }
 
-  internal void AddOperation(ModelOperation operation)
+  internal void AddOperation(ModelOperation modelOperation)
   {
     RequireOpen();
-    Operations.Add(operation);
+    Operations.Add(modelOperation);
   }
 
   private void StartOperation<T>(string name) where T : class, IModelRecord<T>

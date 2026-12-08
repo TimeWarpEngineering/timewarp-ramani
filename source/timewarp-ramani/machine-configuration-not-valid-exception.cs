@@ -11,14 +11,14 @@ namespace TimeWarp.Ramani;
 
 public sealed class MachineConfigurationNotValidException : InvalidOperationException
 {
-  public MachineConfigurationNotValidException(string machineName, MachineConfiguration configuration, string reason)
-    : base($"Configuration {configuration} not valid for machine '{machineName}' definition: {reason}.")
+  public MachineConfigurationNotValidException(string machineName, MachineConfiguration machineConfiguration, string reason)
+    : base($"Configuration {machineConfiguration} not valid for machine '{machineName}' definition: {reason}.")
   {
     MachineName = machineName;
-    Configuration = configuration;
+    MachineConfiguration = machineConfiguration;
   }
 
   public string MachineName { get; }
 
-  public MachineConfiguration Configuration { get; }
+  public MachineConfiguration MachineConfiguration { get; }
 }

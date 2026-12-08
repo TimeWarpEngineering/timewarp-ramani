@@ -25,15 +25,19 @@
 //
 // ViolationRecord:
 // One invariant violation a journaled step handled.
+//
+// Wire names:
+// SignalRecord, ActiveMachineConfiguration and MachineStepOutcome keep the journal names signal,
+// activeConfiguration and outcome, so rows a durable journal already wrote still read back.
 #endregion
 
 namespace TimeWarp.Ramani.Taratibu;
 
 public sealed record MachineStepResult(
   string DefinitionHash,
-  SignalRecord? Signal,
-  MachineConfiguration ActiveConfiguration,
-  MachineStepOutcome Outcome,
+  [property: JsonPropertyName("signal")] SignalRecord? SignalRecord,
+  [property: JsonPropertyName("activeConfiguration")] MachineConfiguration ActiveMachineConfiguration,
+  [property: JsonPropertyName("outcome")] MachineStepOutcome MachineStepOutcome,
   IReadOnlyList<SignalRecord>? Deferred = null,
   IReadOnlyList<ViolationRecord>? Violations = null,
   string? Reason = null);

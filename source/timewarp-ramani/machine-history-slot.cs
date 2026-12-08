@@ -63,14 +63,14 @@ public sealed record MachineHistorySlot
 
   public override int GetHashCode()
   {
-    HashCode hash = default;
-    hash.Add(State, StringComparer.Ordinal);
+    HashCode hashCode = default;
+    hashCode.Add(State, StringComparer.Ordinal);
     foreach (string state in Configuration)
     {
-      hash.Add(state, StringComparer.Ordinal);
+      hashCode.Add(state, StringComparer.Ordinal);
     }
 
-    return hash.ToHashCode();
+    return hashCode.ToHashCode();
   }
 
   public override string ToString() => State + ": [" + string.Join(", ", Configuration) + "]";

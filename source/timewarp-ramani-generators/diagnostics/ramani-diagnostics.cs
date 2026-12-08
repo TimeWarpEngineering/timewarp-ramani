@@ -173,7 +173,7 @@ internal static class RamaniDiagnostics
 {
   private const string Category = "TimeWarp.Ramani";
 
-  public static readonly DiagnosticDescriptor UnreachableState = new
+  public static readonly DiagnosticDescriptor UnreachableStateDiagnosticDescriptor = new
   (
     id: "SM001",
     title: "State is not reachable from the initial state",
@@ -183,7 +183,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DuplicateTransition = new
+  public static readonly DiagnosticDescriptor DuplicateTransitionDiagnosticDescriptor = new
   (
     id: "SM002",
     title: "Duplicate transition",
@@ -193,7 +193,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor NondeterministicTransition = new
+  public static readonly DiagnosticDescriptor NondeterministicTransitionDiagnosticDescriptor = new
   (
     id: "SM003",
     title: "Nondeterministic transition",
@@ -203,7 +203,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor NoInitialState = new
+  public static readonly DiagnosticDescriptor NoInitialStateDiagnosticDescriptor = new
   (
     id: "SM004",
     title: "Region has no initial pseudostate",
@@ -213,7 +213,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor InitialWithGuardOrTrigger = new
+  public static readonly DiagnosticDescriptor InitialWithGuardOrTriggerDiagnosticDescriptor = new
   (
     id: "SM005",
     title: "Initial transition has a guard or trigger",
@@ -224,7 +224,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor NonExhaustiveBranch = new
+  public static readonly DiagnosticDescriptor NonExhaustiveBranchDiagnosticDescriptor = new
   (
     id: "SM006",
     title: "Choice or junction without Else",
@@ -234,7 +234,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor HistoryOutsideComposite = new
+  public static readonly DiagnosticDescriptor HistoryOutsideCompositeDiagnosticDescriptor = new
   (
     id: "SM007",
     title: "History pseudostate outside a composite state",
@@ -244,7 +244,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor HistoryWithoutDefault = new
+  public static readonly DiagnosticDescriptor HistoryWithoutDefaultDiagnosticDescriptor = new
   (
     id: "SM008",
     title: "History pseudostate has no default transition",
@@ -255,7 +255,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor ImpureGuard = new
+  public static readonly DiagnosticDescriptor ImpureGuardDiagnosticDescriptor = new
   (
     id: "SM013",
     title: "Guard is not a static method or non-capturing lambda",
@@ -265,7 +265,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DeadDeferral = new
+  public static readonly DiagnosticDescriptor DeadDeferralDiagnosticDescriptor = new
   (
     id: "SM014",
     title: "Deferred signal is always handled by a transition",
@@ -276,7 +276,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor CompletionWithTrigger = new
+  public static readonly DiagnosticDescriptor CompletionWithTriggerDiagnosticDescriptor = new
   (
     id: "SM015",
     title: "Completion transition declares a trigger",
@@ -287,7 +287,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor CompletionNeverFires = new
+  public static readonly DiagnosticDescriptor CompletionNeverFiresDiagnosticDescriptor = new
   (
     id: "SM016",
     title: "Completion transition from a state that cannot complete",
@@ -298,7 +298,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor InvariantOnPseudostateOrFinal = new
+  public static readonly DiagnosticDescriptor InvariantOnPseudostateOrFinalDiagnosticDescriptor = new
   (
     id: "SM019",
     title: "Invariant on a pseudostate or final state",
@@ -308,7 +308,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor ImpureInvariant = new
+  public static readonly DiagnosticDescriptor ImpureInvariantDiagnosticDescriptor = new
   (
     id: "SM020",
     title: "Invariant is not a static method or non-capturing lambda",
@@ -318,7 +318,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DeadEndState = new
+  public static readonly DiagnosticDescriptor DeadEndStateDiagnosticDescriptor = new
   (
     id: "SM010",
     title: "Non-final state has no outgoing transitions",
@@ -328,7 +328,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UnreadableChain = new
+  public static readonly DiagnosticDescriptor UnreadableChainDiagnosticDescriptor = new
   (
     id: "SM012",
     title: "Unrecognized call or argument in the machine chain",
@@ -338,7 +338,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor NotGenerated = new
+  public static readonly DiagnosticDescriptor NotGeneratedDiagnosticDescriptor = new
   (
     id: "SM022",
     title: "Machine chain does not generate a machine type",
@@ -348,7 +348,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor IllFormedMachine = new
+  public static readonly DiagnosticDescriptor IllFormedMachineDiagnosticDescriptor = new
   (
     id: "SM023",
     title: "Machine chain breaks a rule that Build() enforces",
@@ -358,7 +358,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor FaultNeverRaised = new
+  public static readonly DiagnosticDescriptor FaultNeverRaisedDiagnosticDescriptor = new
   (
     id: "SM024",
     title: "Fault transition on a state without a doActivity",
@@ -369,7 +369,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UnknownConnectionPoint = new
+  public static readonly DiagnosticDescriptor UnknownConnectionPointDiagnosticDescriptor = new
   (
     id: "SM017",
     title: "Unknown entry or exit point",
@@ -379,7 +379,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UnboundExitPoint = new
+  public static readonly DiagnosticDescriptor UnboundExitPointDiagnosticDescriptor = new
   (
     id: "SM018",
     title: "Submachine exit point has no ViaExit binding",
@@ -390,7 +390,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor SubmachineRecursion = new
+  public static readonly DiagnosticDescriptor SubmachineRecursionDiagnosticDescriptor = new
   (
     id: "SM021",
     title: "Submachine recursion",
@@ -400,7 +400,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor SubmachineScope = new
+  public static readonly DiagnosticDescriptor SubmachineScopeDiagnosticDescriptor = new
   (
     id: "SM025",
     title: "Feature not supported with submachines yet",
@@ -410,7 +410,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor CrossRegionTransition = new
+  public static readonly DiagnosticDescriptor CrossRegionTransitionDiagnosticDescriptor = new
   (
     id: "SM011",
     title: "Transition into another orthogonal region without fork",
@@ -420,7 +420,7 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor OrthogonalScope = new
+  public static readonly DiagnosticDescriptor OrthogonalScopeDiagnosticDescriptor = new
   (
     id: "SM026",
     title: "Feature not supported with orthogonal regions yet",
@@ -432,40 +432,40 @@ internal static class RamaniDiagnostics
 
   private static readonly ImmutableDictionary<string, DiagnosticDescriptor> ById = new[]
   {
-    RefusalDiagnostics.UndecidedPairInExhaustiveMachine,
-    RefusalDiagnostics.UndecidedPair,
-    RefusalDiagnostics.RefuseOthersWeakensProof,
-    RefusalDiagnostics.DeadRefusal,
-    RefusalDiagnostics.DeadOnUnhandled,
-    CrossRegionTransition,
-    OrthogonalScope,
-    UnknownConnectionPoint,
-    UnboundExitPoint,
-    SubmachineRecursion,
-    SubmachineScope,
-    FaultNeverRaised,
-    UnreachableState,
-    DuplicateTransition,
-    NondeterministicTransition,
-    NoInitialState,
-    InitialWithGuardOrTrigger,
-    NonExhaustiveBranch,
-    HistoryOutsideComposite,
-    HistoryWithoutDefault,
-    DeadEndState,
-    UnreadableChain,
-    ImpureGuard,
-    DeadDeferral,
-    CompletionWithTrigger,
-    CompletionNeverFires,
-    InvariantOnPseudostateOrFinal,
-    ImpureInvariant,
-    NotGenerated,
-    IllFormedMachine,
+    RefusalDiagnostics.UndecidedPairInExhaustiveMachineDiagnosticDescriptor,
+    RefusalDiagnostics.UndecidedPairDiagnosticDescriptor,
+    RefusalDiagnostics.RefuseOthersWeakensProofDiagnosticDescriptor,
+    RefusalDiagnostics.DeadRefusalDiagnosticDescriptor,
+    RefusalDiagnostics.DeadOnUnhandledDiagnosticDescriptor,
+    CrossRegionTransitionDiagnosticDescriptor,
+    OrthogonalScopeDiagnosticDescriptor,
+    UnknownConnectionPointDiagnosticDescriptor,
+    UnboundExitPointDiagnosticDescriptor,
+    SubmachineRecursionDiagnosticDescriptor,
+    SubmachineScopeDiagnosticDescriptor,
+    FaultNeverRaisedDiagnosticDescriptor,
+    UnreachableStateDiagnosticDescriptor,
+    DuplicateTransitionDiagnosticDescriptor,
+    NondeterministicTransitionDiagnosticDescriptor,
+    NoInitialStateDiagnosticDescriptor,
+    InitialWithGuardOrTriggerDiagnosticDescriptor,
+    NonExhaustiveBranchDiagnosticDescriptor,
+    HistoryOutsideCompositeDiagnosticDescriptor,
+    HistoryWithoutDefaultDiagnosticDescriptor,
+    DeadEndStateDiagnosticDescriptor,
+    UnreadableChainDiagnosticDescriptor,
+    ImpureGuardDiagnosticDescriptor,
+    DeadDeferralDiagnosticDescriptor,
+    CompletionWithTriggerDiagnosticDescriptor,
+    CompletionNeverFiresDiagnosticDescriptor,
+    InvariantOnPseudostateOrFinalDiagnosticDescriptor,
+    ImpureInvariantDiagnosticDescriptor,
+    NotGeneratedDiagnosticDescriptor,
+    IllFormedMachineDiagnosticDescriptor,
   }.ToImmutableDictionary(static descriptor => descriptor.Id, StringComparer.Ordinal);
 
-  public static DiagnosticSeverity SeverityOf(DiagnosticInfo info) => ById[info.Id].DefaultSeverity;
+  public static DiagnosticSeverity SeverityOf(DiagnosticInfo diagnosticInfo) => ById[diagnosticInfo.Id].DefaultSeverity;
 
-  public static Diagnostic Create(DiagnosticInfo info, Compilation compilation) =>
-    Diagnostic.Create(ById[info.Id], info.Location.ToLocation(compilation), info.MessageArguments.Cast<object?>().ToArray());
+  public static Diagnostic Create(DiagnosticInfo diagnosticInfo, Compilation compilation) =>
+    Diagnostic.Create(ById[diagnosticInfo.Id], diagnosticInfo.LocationInfo.ToLocation(compilation), diagnosticInfo.MessageArgumentsEquatableArray.Cast<object?>().ToArray());
 }

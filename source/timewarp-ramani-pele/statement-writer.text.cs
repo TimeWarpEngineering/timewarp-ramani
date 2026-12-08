@@ -29,10 +29,10 @@ internal sealed partial class StatementWriter
 {
   public static string Text(string text)
   {
-    StringBuilder escaped = new(text.Length);
+    StringBuilder escapedStringBuilder = new(text.Length);
     foreach (char c in text.Trim())
     {
-      escaped.Append
+      escapedStringBuilder.Append
       (
         c switch
         {
@@ -51,65 +51,65 @@ internal sealed partial class StatementWriter
       );
     }
 
-    return escaped.ToString().Trim();
+    return escapedStringBuilder.ToString().Trim();
   }
 
   private List<string> Compartment(UmlState state)
   {
     List<string> lines = [];
-    if (state.Submachine is Type submachine)
+    if (state.SubmachineType is Type submachineType)
     {
-      lines.Add(Text($"«submachine» {ShortType(submachine)}"));
+      lines.Add(Text($"«submachine» {ShortType(submachineType)}"));
     }
 
-    if (state.Entry is Delegate entry)
+    if (state.EntryDelegate is Delegate @delegate)
     {
-      lines.Add(Text($"entry / {Describe(entry)}"));
+      lines.Add(Text($"entry / {Describe(@delegate)}"));
     }
 
-    if (state.DoActivity is Delegate doActivity)
+    if (state.DoActivityDelegate is Delegate doActivityDelegate)
     {
-      lines.Add(Text($"do / {Describe(doActivity)}"));
+      lines.Add(Text($"do / {Describe(doActivityDelegate)}"));
     }
 
-    if (state.Exit is Delegate exit)
+    if (state.ExitDelegate is Delegate exitDelegate)
     {
-      lines.Add(Text($"exit / {Describe(exit)}"));
+      lines.Add(Text($"exit / {Describe(exitDelegate)}"));
     }
 
     foreach (Transition transition in Transitions)
     {
-      if (transition.Kind == TransitionKind.Internal && ReferenceEquals(transition.Source, state))
+      if (transition.TransitionKind == TransitionKind.Internal && ReferenceEquals(transition.SourceVertex, state))
       {
-        lines.Add(Text(Label(TriggerText(transition), transition.Guard, transition.Effect)));
+        lines.Add(Text(Label(TriggerText(transition), transition.GuardConstraint, transition.EffectDelegate)));
       }
     }
 
-    foreach (Trigger deferred in state.DeferrableTriggers)
+    foreach (Trigger deferredTrigger in state.DeferrableTriggers)
     {
-      lines.Add(Text($"{SignalName(deferred.SignalType)} / defer"));
+      lines.Add(Text($"{SignalName(deferredTrigger.SignalType)} / defer"));
     }
 
-    foreach (StateRefusal refusal in state.Refusals)
+    foreach (StateRefusal stateRefusal in state.Refusals)
     {
-      lines.Add(Text($"{SignalName(refusal.Trigger.SignalType)} / refuse"));
+      lines.Add(Text($"{SignalName(stateRefusal.Trigger.SignalType)} / refuse"));
     }
 
-    if (state.RefuseOthers is not null)
+    if (state.RefuseOthersDelegate is not null)
     {
       lines.Add(Text("others / refuse"));
     }
 
-    foreach (Constraint invariant in state.Invariants)
+    foreach (Constraint invariantConstraint in state.Invariants)
     {
-      lines.Add(Text($"inv {invariant.Name} {{{Describe(invariant.Specification)}}}"));
+      lines.Add(Text($"inv {invariantConstraint.Name} {{{Describe(invariantConstraint.SpecificationDelegate)}}}"));
     }
 
-    foreach (ConnectionPointReference via in state.Connections)
+    foreach (ConnectionPointReference viaConnectionPointReference in state.Connections)
     {
-      if (via.Kind == PseudostateKind.EntryPoint)
+      if (viaConnectionPointReference.PseudostateKind == PseudostateKind.EntryPoint)
       {
-        lines.Add(Text(via.Guard is Delegate guard ? $"via entry {via.Name} [{Describe(guard)}]" : $"via entry {via.Name}"));
+        lines.Add(Text(viaConnectionPointReference.GuardDelegate is Delegate guardDelegate ? $"via entry {viaConnectionPointReference.Name} [{Describe(guardDelegate)}]" : $"via entry {viaConnectionPointReference.Name}"));
       }
     }
 
@@ -118,14 +118,14 @@ internal sealed partial class StatementWriter
 
   private string TransitionLabel(Transition transition)
   {
-    string trigger = transition.Source is ConnectionPointReference exit ? $"via exit {exit.Name}" : TriggerText(transition);
-    string label = Label(trigger, transition.Guard, transition.Effect);
-    return Text(transition.Kind == TransitionKind.Local ? ("«local» " + label).TrimEnd() : label);
+    string trigger = transition.SourceVertex is ConnectionPointReference exitConnectionPointReference ? $"via exit {exitConnectionPointReference.Name}" : TriggerText(transition);
+    string label = Label(trigger, transition.GuardConstraint, transition.EffectDelegate);
+    return Text(transition.TransitionKind == TransitionKind.Local ? ("«local» " + label).TrimEnd() : label);
   }
 
   private string TriggerText(Transition transition)
   {
-    if (transition.Source is ConnectionPointReference)
+    if (transition.SourceVertex is ConnectionPointReference)
     {
       return string.Empty;
     }
@@ -134,13 +134,13 @@ internal sealed partial class StatementWriter
     foreach (Trigger trigger in transition.Triggers)
     {
       string name = SignalName(trigger.SignalType);
-      names.Add(transition.FaultType is Type fault ? $"{name}({ShortType(fault)})" : name);
+      names.Add(transition.FaultType is Type faultType ? $"{name}({ShortType(faultType)})" : name);
     }
 
     return string.Join(", ", names);
   }
 
-  private string Label(string trigger, Constraint? guard, Delegate? effect)
+  private string Label(string trigger, Constraint? guardConstraint, Delegate? effectDelegate)
   {
     List<string> parts = [];
     if (trigger.Length > 0)
@@ -148,26 +148,26 @@ internal sealed partial class StatementWriter
       parts.Add(trigger);
     }
 
-    if (guard is { IsElse: true })
+    if (guardConstraint is { IsElse: true })
     {
       parts.Add("[else]");
     }
-    else if (guard is not null)
+    else if (guardConstraint is not null)
     {
-      parts.Add($"[{Describe(guard.Specification)}]");
+      parts.Add($"[{Describe(guardConstraint.SpecificationDelegate)}]");
     }
 
-    if (effect is not null)
+    if (effectDelegate is not null)
     {
-      parts.Add($"/ {Describe(effect)}");
+      parts.Add($"/ {Describe(effectDelegate)}");
     }
 
     return string.Join(" ", parts);
   }
 
-  private string Describe(Delegate? behavior)
+  private string Describe(Delegate? behaviorDelegate)
   {
-    string? text = behavior is null ? null : Options.DescribeBehavior?.Invoke(behavior);
+    string? text = behaviorDelegate is null ? null : RamaniDiagramOptions.DescribeBehavior?.Invoke(behaviorDelegate);
     if (string.IsNullOrWhiteSpace(text))
     {
       return Elided;
@@ -188,20 +188,20 @@ internal sealed partial class StatementWriter
       return name;
     }
 
-    StringBuilder text = new(name[..tick]);
-    text.Append('<');
+    StringBuilder stringBuilder = new(name[..tick]);
+    stringBuilder.Append('<');
     Type[] arguments = type.GenericTypeArguments;
     for (int i = 0; i < arguments.Length; i++)
     {
       if (i > 0)
       {
-        text.Append(", ");
+        stringBuilder.Append(", ");
       }
 
-      text.Append(ShortType(arguments[i]));
+      stringBuilder.Append(ShortType(arguments[i]));
     }
 
-    return text.Append('>').ToString();
+    return stringBuilder.Append('>').ToString();
   }
 
   private static string QualifiedType(Type type) => type.Namespace is { Length: > 0 } space ? $"{space}.{ShortType(type)}" : ShortType(type);

@@ -117,10 +117,10 @@ public class Phase4Diagnostics_Given_
 
   private static string HashOf(string chain)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     Match match = Regex.Match(text, "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;
@@ -128,12 +128,12 @@ public class Phase4Diagnostics_Given_
 
   public static async Task CleanPhase4Machine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private static bool Defers(");
     text.ShouldContain("private void RunCompletions()");
     text.ShouldContain("FirstViolatedInvariantOf");
@@ -144,12 +144,12 @@ public class Phase4Diagnostics_Given_
   {
     string chain = With(".On<Back>().When(static (ctx, _) => ctx.Count > 0).Internal().Done()", ".On<Back>().GoTo(S.Out).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldStartWith("Machine 'm': state 'Idle' defers Back but handles Back with an unguarded transition, which is always enabled");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -161,12 +161,12 @@ public class Phase4Diagnostics_Given_
       ".On<Back>().When(static (ctx, _) => ctx.Count > 0).Internal().Done()\n.On<Back>().Else().GoTo(S.Out).Done()"
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' defers Back but handles Back with an Else transition");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -183,12 +183,12 @@ public class Phase4Diagnostics_Given_
       StringComparison.Ordinal
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' defers Back but handles Back with an Else transition");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -203,22 +203,22 @@ public class Phase4Diagnostics_Given_
       StringComparison.Ordinal
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' defers Job but handles IWork with an unguarded transition");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task DeferWithOnlyGuardedTransitionsOnTheSameType_Should_NotReportSM014()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.GeneratorDiagnosticIds.ShouldNotContain("SM014");
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM014");
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -226,12 +226,12 @@ public class Phase4Diagnostics_Given_
   {
     string chain = With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().On<Go>().GoTo(S.Group).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM015");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM015");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("a completion transition cannot have a trigger");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -239,13 +239,13 @@ public class Phase4Diagnostics_Given_
   {
     string chain = With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().When((ctx, s) => true).GoTo(S.Group).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.GeneratorDiagnostics.First(static d => d.Id == "SM015");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.First(static d => d.Id == "SM015");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("a completion transition cannot have a trigger");
     Message(diagnostic).ShouldContain("When(");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -254,14 +254,14 @@ public class Phase4Diagnostics_Given_
     string chain = With(".Final(S.Over)", string.Empty)
       .Replace(".State(S.Step, st => st.On<Go>().GoTo(S.Over).Done())", ".State(S.Step, st => st.On<Go>().GoTo(S.Out).Done())", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM016");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM016");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldStartWith("Machine 'm': state 'Group' has a completion transition, but its region has no final state");
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("private void RunCompletions()");
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("private void RunCompletions()");
     await Task.CompletedTask;
   }
 
@@ -277,12 +277,12 @@ public class Phase4Diagnostics_Given_
 
     foreach ((string chain, string host) in cases)
     {
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-      Diagnostic diagnostic = run.GeneratorDiagnostics.Single(static d => d.Id == "SM019");
+      Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM019");
       diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
       Message(diagnostic).ShouldContain($"an invariant is attached to {host}");
-      run.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     await Task.CompletedTask;
@@ -293,12 +293,12 @@ public class Phase4Diagnostics_Given_
     string chain = With("static ctx => ctx.Count >= 0", "ctx => ctx.Count >= limit");
     string source = Machine(chain).Replace("Definition()", "Definition(int limit)", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM020");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM020");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("the invariant lambda uses 'limit' from outside the lambda");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -308,12 +308,12 @@ public class Phase4Diagnostics_Given_
     string source = Machine(chain)
       .Replace("public static StateMachineDefinition Definition()", "private bool Check(Ctx ctx) => ctx.Count >= 0;\n  public StateMachineDefinition Definition()", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = run.GeneratorDiagnostics.Single(static d => d.Id == "SM020");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM020");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("the invariant 'Check' is an instance method");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -338,10 +338,10 @@ public class Phase4Diagnostics_Given_
 
     foreach ((string chain, string expected) in cases)
     {
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-      run.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {expected}");
-      run.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {expected}");
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     await Task.CompletedTask;

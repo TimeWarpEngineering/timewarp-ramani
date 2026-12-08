@@ -70,22 +70,22 @@ public sealed class MergeCtx
 
 public static class MergeActions
 {
-  public static void RecordPark(MergeCtx ctx)
+  public static void RecordPark(MergeCtx mergeCtx)
   {
-    ctx.Journal.Add("human-merge");
-    ctx.Log.Add("RecordPark");
+    mergeCtx.Journal.Add("human-merge");
+    mergeCtx.Log.Add("RecordPark");
   }
 
-  public static void Merge(MergeCtx ctx)
+  public static void Merge(MergeCtx mergeCtx)
   {
-    ctx.PrMerged = true;
-    ctx.Log.Add("Merge");
+    mergeCtx.PrMerged = true;
+    mergeCtx.Log.Add("Merge");
   }
 
-  public static void Collect(MergeCtx ctx)
+  public static void Collect(MergeCtx mergeCtx)
   {
-    ctx.Journal.Add("gc");
-    ctx.Log.Add("Collect");
+    mergeCtx.Journal.Add("gc");
+    mergeCtx.Log.Add("Collect");
   }
 }
 
@@ -117,5 +117,5 @@ public sealed partial class HumanMergeMachine
       .Final(MergeState.Finished)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, MergeState state) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, MergeState mergeState) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {mergeState}");
 }

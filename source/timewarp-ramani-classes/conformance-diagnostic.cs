@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Ramani.Classes;
 
-public sealed record ConformanceDiagnostic(string Id, ConformanceSeverity Severity, string Message)
+public sealed record ConformanceDiagnostic(string Id, ConformanceSeverity ConformanceSeverity, string Message)
 {
   public override string ToString() => Message;
 }

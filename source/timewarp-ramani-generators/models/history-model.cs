@@ -11,4 +11,4 @@
 
 namespace TimeWarp.Ramani.Generators;
 
-internal sealed record HistoryModel(bool IsDeep, string? Default, LocationInfo Location);
+internal sealed record HistoryModel(bool IsDeep, string? Default, LocationInfo LocationInfo);

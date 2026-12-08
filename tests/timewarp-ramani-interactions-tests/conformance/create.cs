@@ -12,7 +12,7 @@ public class Create_Given_
 
   public static async Task CreateAfterAnotherEvent_Should_FailIn004()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Call("early", "a", "b")
@@ -20,15 +20,15 @@ public class Create_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN004");
-    exception.Message.ShouldContain("birth");
-    exception.Message.ShouldContain("b");
+    invalidOperationException.Message.ShouldContain("IN004");
+    invalidOperationException.Message.ShouldContain("birth");
+    invalidOperationException.Message.ShouldContain("b");
     await Task.CompletedTask;
   }
 
   public static async Task CreateInEachAltOperand_Should_Build()
   {
-    InteractionDefinition definition = Interaction.Named("births")
+    InteractionDefinition interactionDefinition = Interaction.Named("births")
       .Lifeline("a")
       .Lifeline("b")
       .Alt("choice", static alt => alt
@@ -36,7 +36,7 @@ public class Create_Given_
         .Operand("right", "q", static right => right.Create("made", "a", "b")))
       .Build();
 
-    definition.Diagnostics.ShouldBeEmpty();
+    interactionDefinition.Diagnostics.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

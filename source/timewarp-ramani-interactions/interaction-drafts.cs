@@ -9,7 +9,7 @@ internal sealed class FragmentDraft
   internal FragmentDraft
   (
     string name,
-    InteractionOperator @operator,
+    InteractionOperator interactionOperator,
     int? minimum,
     int? maximum,
     int order,
@@ -17,7 +17,7 @@ internal sealed class FragmentDraft
   )
   {
     Name = name;
-    Operator = @operator;
+    InteractionOperator = interactionOperator;
     Minimum = minimum;
     Maximum = maximum;
     Order = order;
@@ -26,7 +26,7 @@ internal sealed class FragmentDraft
 
   internal string Name { get; }
 
-  internal InteractionOperator Operator { get; }
+  internal InteractionOperator InteractionOperator { get; }
 
   internal int? Minimum { get; }
 

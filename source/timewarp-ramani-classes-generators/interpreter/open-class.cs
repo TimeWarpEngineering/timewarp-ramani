@@ -26,14 +26,14 @@ internal sealed class OpenClass
 
   public List<ClassModelOperation> Operations { get; } = [];
 
-  public OpenOperation? Operation { get; set; }
+  public OpenOperation? OpenOperation { get; set; }
 
   public void CloseOperation()
   {
-    if (Operation is not null)
+    if (OpenOperation is not null)
     {
-      Operations.Add(Operation.ToModel());
-      Operation = null;
+      Operations.Add(OpenOperation.ToModel());
+      OpenOperation = null;
     }
   }
 

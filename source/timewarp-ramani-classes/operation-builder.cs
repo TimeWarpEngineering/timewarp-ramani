@@ -34,7 +34,7 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
 {
-  private readonly ClassBuilder Parent;
+  private readonly ClassBuilder ParentClassBuilder;
   private readonly string Name;
   private readonly bool ConfiguredByLambda;
   private readonly List<OperationParameter> Parameters = [];
@@ -45,9 +45,9 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
   private bool IsGuarded;
   private bool Completed;
 
-  internal OperationBuilder(ClassBuilder parent, string name, bool configuredByLambda)
+  internal OperationBuilder(ClassBuilder parentClassBuilder, string name, bool configuredByLambda)
   {
-    Parent = parent;
+    ParentClassBuilder = parentClassBuilder;
     Name = name;
     ConfiguredByLambda = configuredByLambda;
   }
@@ -115,8 +115,8 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
       );
     }
 
-    Parent.AddOperation(Complete());
-    return Parent;
+    ParentClassBuilder.AddOperation(Complete());
+    return ParentClassBuilder;
   }
 
   internal ModelOperation Complete()

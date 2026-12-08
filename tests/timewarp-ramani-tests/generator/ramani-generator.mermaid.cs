@@ -140,8 +140,8 @@ public class Mermaid_Given_
 
   public static async Task ExampleConstant_Should_MatchTheDriverRun()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.RunExample();
-    run.Constant("RamaniExamples.TaskPhaseMachine", "Mermaid").ShouldBe(RamaniExamples.TaskPhaseMachine.Mermaid);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample();
+    ramaniGeneratorRun.Constant("RamaniExamples.TaskPhaseMachine", "Mermaid").ShouldBe(RamaniExamples.TaskPhaseMachine.Mermaid);
     await Task.CompletedTask;
   }
 
@@ -195,10 +195,10 @@ public class Mermaid_Given_
 
   private static string Generate(string source, string metadataName)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    return run.Constant(metadataName, "Mermaid");
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    return ramaniGeneratorRun.Constant(metadataName, "Mermaid");
   }
 
   private static async Task MatchSnapshot(string mermaid, string snapshotName)

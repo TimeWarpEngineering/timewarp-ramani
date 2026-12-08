@@ -100,45 +100,45 @@ namespace TimeWarp.Ramani.Taratibu;
 
 public sealed class MachineJournal<TContext>
 {
-  private readonly IRestorableMachine<TContext> Machine;
+  private readonly IRestorableMachine<TContext> RestorableMachine;
   private readonly IJournal Journal;
-  private readonly MachineJournalOptions Options;
-  private readonly StepBuffer Buffer = new();
+  private readonly MachineJournalOptions MachineJournalOptions;
+  private readonly StepBuffer ObservedStepBuffer = new();
 
-  public MachineJournal(IRestorableMachine<TContext> machine, IJournal journal, MachineJournalOptions? options = null)
+  public MachineJournal(IRestorableMachine<TContext> restorableMachine, IJournal journal, MachineJournalOptions? machineJournalOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(machine);
+    ArgumentNullException.ThrowIfNull(restorableMachine);
     ArgumentNullException.ThrowIfNull(journal);
-    if (machine.IsStarted)
+    if (restorableMachine.IsStarted)
     {
-      throw new InvalidOperationException($"Machine '{machine.Name}' is already started. Attach the journal before Start or Restore.");
+      throw new InvalidOperationException($"Machine '{restorableMachine.Name}' is already started. Attach the journal before Start or Restore.");
     }
 
-    if (machine.StepObserver is not null)
+    if (restorableMachine.MachineStepObserver is not null)
     {
-      throw new InvalidOperationException($"Machine '{machine.Name}' already has a step observer.");
+      throw new InvalidOperationException($"Machine '{restorableMachine.Name}' already has a step observer.");
     }
 
-    Machine = machine;
+    RestorableMachine = restorableMachine;
     Journal = journal;
-    Options = options ?? new MachineJournalOptions();
-    machine.StepObserver = Buffer;
+    MachineJournalOptions = machineJournalOptions ?? new MachineJournalOptions();
+    restorableMachine.MachineStepObserver = ObservedStepBuffer;
   }
 
   public int NextStep { get; private set; }
 
-  public int PendingStepCount => Buffer.Steps.Count;
+  public int PendingStepCount => ObservedStepBuffer.Steps.Count;
 
   public async Task StartAsync(TContext context, CancellationToken cancellationToken = default)
   {
-    if (MachineJournalRow.Read(Journal, Machine.Name, Options.NestPath).Count > 0)
+    if (MachineJournalRow.Read(Journal, RestorableMachine.Name, MachineJournalOptions.NestPath).Count > 0)
     {
-      throw new InvalidOperationException($"Journal already has steps for machine '{Machine.Name}'. Call RestoreAsync instead of StartAsync.");
+      throw new InvalidOperationException($"Journal already has steps for machine '{RestorableMachine.Name}'. Call RestoreAsync instead of StartAsync.");
     }
 
     try
     {
-      Machine.Start(context);
+      RestorableMachine.Start(context);
     }
     finally
     {
@@ -149,27 +149,27 @@ public sealed class MachineJournal<TContext>
   public Task<bool> RestoreAsync(TContext context, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    IReadOnlyList<MachineJournalRow> rows = MachineJournalRow.Read(Journal, Machine.Name, Options.NestPath);
+    IReadOnlyList<MachineJournalRow> rows = MachineJournalRow.Read(Journal, RestorableMachine.Name, MachineJournalOptions.NestPath);
     if (rows.Count == 0)
     {
       return Task.FromResult(false);
     }
 
-    foreach (MachineJournalRow row in rows)
+    foreach (MachineJournalRow machineJournalRow in rows)
     {
-      if (!string.Equals(row.Result.DefinitionHash, Machine.DefinitionHash, StringComparison.Ordinal))
+      if (!string.Equals(machineJournalRow.MachineStepResult.DefinitionHash, RestorableMachine.DefinitionHash, StringComparison.Ordinal))
       {
-        throw new MachineDefinitionChangedException(Machine.Name, row.Result.DefinitionHash, Machine.DefinitionHash, row.Step);
+        throw new MachineDefinitionChangedException(RestorableMachine.Name, machineJournalRow.MachineStepResult.DefinitionHash, RestorableMachine.DefinitionHash, machineJournalRow.Step);
       }
     }
 
-    MachineJournalRow last = rows[rows.Count - 1];
-    MachineSnapshot snapshot = new(last.Result.DefinitionHash, last.Result.ActiveConfiguration)
+    MachineJournalRow lastMachineJournalRow = rows[rows.Count - 1];
+    MachineSnapshot machineSnapshot = new(lastMachineJournalRow.MachineStepResult.DefinitionHash, lastMachineJournalRow.MachineStepResult.ActiveMachineConfiguration)
     {
-      Deferred = DeferredOf(last),
+      Deferred = DeferredOf(lastMachineJournalRow),
     };
-    Machine.Restore(snapshot, context);
-    NextStep = last.Step + 1;
+    RestorableMachine.Restore(machineSnapshot, context);
+    NextStep = lastMachineJournalRow.Step + 1;
     return Task.FromResult(true);
   }
 
@@ -188,7 +188,7 @@ public sealed class MachineJournal<TContext>
   {
     try
     {
-      Machine.Send(signal);
+      RestorableMachine.Send(signal);
     }
     finally
     {
@@ -198,54 +198,54 @@ public sealed class MachineJournal<TContext>
 
   public async Task FlushAsync(CancellationToken cancellationToken = default)
   {
-    while (Buffer.Steps.Count > 0)
+    while (ObservedStepBuffer.Steps.Count > 0)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      MachineStep step = Buffer.Steps[0];
-      MachineStepResult result = new
+      MachineStep machineStep = ObservedStepBuffer.Steps[0];
+      MachineStepResult machineStepResult = new
       (
-        Machine.DefinitionHash,
-        SignalRecordOf(step.Signal),
-        step.Configuration,
-        step.Outcome,
-        step.Deferred.Count == 0 ? null : step.Deferred.Select(signal => SignalRecordOf(signal)!).ToArray(),
-        step.Violations.Count == 0 ? null : step.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray(),
-        step.Reason
+        RestorableMachine.DefinitionHash,
+        SignalRecordOf(machineStep.Signal),
+        machineStep.MachineConfiguration,
+        machineStep.MachineStepOutcome,
+        machineStep.Deferred.Count == 0 ? null : machineStep.Deferred.Select(signal => SignalRecordOf(signal)!).ToArray(),
+        machineStep.Violations.Count == 0 ? null : machineStep.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray(),
+        machineStep.Reason
       );
       IReadOnlyList<JournalEntry> existing = Journal.Entries;
-      JournalEntry? previous = existing.Count == 0 ? null : existing[existing.Count - 1];
-      JournalEntry entry = new()
+      JournalEntry? previousJournalEntry = existing.Count == 0 ? null : existing[existing.Count - 1];
+      JournalEntry journalEntry = new()
       {
         EventId = existing.Count + 1,
-        Timestamp = Options.TimeProvider.GetUtcNow(),
-        NodeId = MachineJournalRow.NodeId(Machine.Name, NextStep),
+        Timestamp = MachineJournalOptions.TimeProvider.GetUtcNow(),
+        NodeId = MachineJournalRow.NodeId(RestorableMachine.Name, NextStep),
         Kind = NodeKind.Compute,
-        Result = result,
-        ResultHash = ProvenanceHash.Sha256Hex(result, MachineJournalJsonContext.Default.MachineStepResult),
-        NestPath = Options.NestPath,
-        PreviousEntryHash = previous is null ? null : ProvenanceHash.EntrySha256Hex(previous),
+        Result = machineStepResult,
+        ResultHash = ProvenanceHash.Sha256Hex(machineStepResult, MachineJournalJsonContext.Default.MachineStepResult),
+        NestPath = MachineJournalOptions.NestPath,
+        PreviousEntryHash = previousJournalEntry is null ? null : ProvenanceHash.EntrySha256Hex(previousJournalEntry),
       };
 
-      await Journal.AppendAsync(entry, cancellationToken).ConfigureAwait(false);
-      Buffer.Steps.RemoveAt(0);
+      await Journal.AppendAsync(journalEntry, cancellationToken).ConfigureAwait(false);
+      ObservedStepBuffer.Steps.RemoveAt(0);
       NextStep++;
     }
   }
 
-  private ISignal[] DeferredOf(MachineJournalRow row)
+  private ISignal[] DeferredOf(MachineJournalRow machineJournalRow)
   {
-    IReadOnlyList<SignalRecord> records = row.Result.Deferred ?? [];
+    IReadOnlyList<SignalRecord> records = machineJournalRow.MachineStepResult.Deferred ?? [];
     if (records.Count == 0)
     {
       return [];
     }
 
-    if (Options.SignalReader is not Func<SignalRecord, ISignal?> reader)
+    if (MachineJournalOptions.SignalReader is not Func<SignalRecord, ISignal?> reader)
     {
       throw new InvalidOperationException
       (
-        $"Journal for machine '{Machine.Name}' holds {records.Count.ToString(CultureInfo.InvariantCulture)} deferred signal(s) at step " +
-        $"{row.Step.ToString(CultureInfo.InvariantCulture)}, but MachineJournalOptions.SignalReader is not set. Restore refuses rather than drop them."
+        $"Journal for machine '{RestorableMachine.Name}' holds {records.Count.ToString(CultureInfo.InvariantCulture)} deferred signal(s) at step " +
+        $"{machineJournalRow.Step.ToString(CultureInfo.InvariantCulture)}, but MachineJournalOptions.SignalReader is not set. Restore refuses rather than drop them."
       );
     }
 
@@ -254,8 +254,8 @@ public sealed class MachineJournal<TContext>
     {
       signals[i] = reader(records[i]) ?? throw new InvalidOperationException
       (
-        $"Journal for machine '{Machine.Name}': SignalReader could not rebuild the deferred signal '{records[i].TypeName}' at step " +
-        $"{row.Step.ToString(CultureInfo.InvariantCulture)}. Restore refuses rather than drop it."
+        $"Journal for machine '{RestorableMachine.Name}': SignalReader could not rebuild the deferred signal '{records[i].TypeName}' at step " +
+        $"{machineJournalRow.Step.ToString(CultureInfo.InvariantCulture)}. Restore refuses rather than drop it."
       );
     }
 
@@ -271,9 +271,9 @@ public sealed class MachineJournal<TContext>
 
     Type type = signal.GetType();
     JsonElement? payload = null;
-    if (Options.SignalPayloadOptions is JsonSerializerOptions options && options.TryGetTypeInfo(type, out JsonTypeInfo? typeInfo))
+    if (MachineJournalOptions.SignalPayloadJsonSerializerOptions is JsonSerializerOptions jsonSerializerOptions && jsonSerializerOptions.TryGetTypeInfo(type, out JsonTypeInfo? jsonTypeInfo))
     {
-      payload = JsonSerializer.SerializeToElement(signal, typeInfo);
+      payload = JsonSerializer.SerializeToElement(signal, jsonTypeInfo);
     }
 
     return new SignalRecord(type.FullName ?? type.Name, payload);
@@ -283,6 +283,6 @@ public sealed class MachineJournal<TContext>
   {
     public List<MachineStep> Steps { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 }

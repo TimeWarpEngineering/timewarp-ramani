@@ -64,7 +64,7 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
   private readonly HashSet<string> InvariantNames = new(StringComparer.Ordinal);
   private readonly HashSet<string> GateNames = new(StringComparer.Ordinal);
   private readonly HashSet<string> CollaboratorNames = new(StringComparer.Ordinal);
-  private ClassModelDefinition? ClassModel;
+  private ClassModelDefinition? ClassModelDefinition;
   private int NextOrder;
   private bool Completed;
 
@@ -74,11 +74,11 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     Collaborator = collaborator;
   }
 
-  public InteractionBuilder BoundTo(ClassModelDefinition classModel)
+  public InteractionBuilder BoundTo(ClassModelDefinition classModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(classModel);
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
     RequireOpen();
-    ClassModel = classModel;
+    ClassModelDefinition = classModelDefinition;
     return this;
   }
 
@@ -145,10 +145,10 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
       throw new InvalidOperationException($"Interaction '{name}' is already declared.");
     }
 
-    InteractionBuilder collaborator = new(name, collaborator: true);
-    configure(collaborator);
-    collaborator.Completed = true;
-    Collaborators.Add(collaborator);
+    InteractionBuilder collaboratorInteractionBuilder = new(name, collaborator: true);
+    configure(collaboratorInteractionBuilder);
+    collaboratorInteractionBuilder.Completed = true;
+    Collaborators.Add(collaboratorInteractionBuilder);
     return this;
   }
 
@@ -163,22 +163,22 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
       catalog.Add(bareCollaborators[index].Name, bareCollaborators[index]);
     }
 
-    InteractionDefinition bareSelf = Materialize([], []);
-    catalog.Add(bareSelf.Name, bareSelf);
+    InteractionDefinition bareSelfInteractionDefinition = Materialize([], []);
+    catalog.Add(bareSelfInteractionDefinition.Name, bareSelfInteractionDefinition);
 
-    IReadOnlyList<ConformanceDiagnostic> selfDiagnostics = DefinitionValidator.Validate(bareSelf, catalog);
-    ConformanceDiagnostic? error = FirstError(selfDiagnostics);
+    IReadOnlyList<ConformanceDiagnostic> selfDiagnostics = DefinitionValidator.Validate(bareSelfInteractionDefinition, catalog);
+    ConformanceDiagnostic? errorConformanceDiagnostic = FirstError(selfDiagnostics);
     InteractionDefinition[] collaborators = new InteractionDefinition[Collaborators.Count];
     for (int index = 0; index < Collaborators.Count; index++)
     {
       IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(bareCollaborators[index], catalog);
-      error ??= FirstError(diagnostics);
+      errorConformanceDiagnostic ??= FirstError(diagnostics);
       collaborators[index] = Collaborators[index].Materialize([], diagnostics);
     }
 
-    if (error is not null)
+    if (errorConformanceDiagnostic is not null)
     {
-      throw new InvalidOperationException(error.Message);
+      throw new InvalidOperationException(errorConformanceDiagnostic.Message);
     }
 
     return Materialize(collaborators, selfDiagnostics);
@@ -224,17 +224,17 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     string? current = operandName;
     while (current is not null)
     {
-      if (!OperandDrafts.TryGetValue(current, out OperandDraft? operand))
+      if (!OperandDrafts.TryGetValue(current, out OperandDraft? operandDraft))
       {
         throw new InvalidOperationException($"Operand '{current}' is not declared.");
       }
 
-      if (!operand.Messages.Contains(messageName))
+      if (!operandDraft.Messages.Contains(messageName))
       {
-        operand.Messages.Add(messageName);
+        operandDraft.Messages.Add(messageName);
       }
 
-      current = operand.ParentOperand;
+      current = operandDraft.ParentOperand;
     }
   }
 
@@ -259,30 +259,30 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     CombinedFragment[] fragments = new CombinedFragment[Fragments.Count];
     for (int index = 0; index < Fragments.Count; index++)
     {
-      FragmentDraft draft = Fragments[index];
-      InteractionOperand[] operands = new InteractionOperand[draft.Operands.Count];
-      for (int operandIndex = 0; operandIndex < draft.Operands.Count; operandIndex++)
+      FragmentDraft fragmentDraft = Fragments[index];
+      InteractionOperand[] operands = new InteractionOperand[fragmentDraft.Operands.Count];
+      for (int operandIndex = 0; operandIndex < fragmentDraft.Operands.Count; operandIndex++)
       {
-        OperandDraft operand = OperandDrafts[draft.Operands[operandIndex]];
-        operands[operandIndex] = new InteractionOperand(operand.Name, operand.Guard, operand.Messages.ToArray());
+        OperandDraft operandDraft = OperandDrafts[fragmentDraft.Operands[operandIndex]];
+        operands[operandIndex] = new InteractionOperand(operandDraft.Name, operandDraft.Guard, operandDraft.Messages.ToArray());
       }
 
       fragments[index] = new CombinedFragment
       (
-        draft.Name,
-        draft.Operator,
+        fragmentDraft.Name,
+        fragmentDraft.InteractionOperator,
         operands,
-        draft.Minimum,
-        draft.Maximum,
-        draft.Order,
-        draft.EnclosingOperand
+        fragmentDraft.Minimum,
+        fragmentDraft.Maximum,
+        fragmentDraft.Order,
+        fragmentDraft.EnclosingOperand
       );
     }
 
     return new InteractionDefinition
     (
       Name,
-      ClassModel,
+      ClassModelDefinition,
       Lifelines.ToArray(),
       messages,
       OccurrencesOf(messages),
@@ -319,29 +319,29 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
   private static ExecutionSpecification[] ExecutionsOf(IReadOnlyList<Message> messages)
   {
     List<ExecutionSpecification> executions = [];
-    foreach (Message reply in messages)
+    foreach (Message replyMessage in messages)
     {
-      if (reply.Sort != MessageSort.Reply || reply.ReplyTo is null || reply.Sender is null)
+      if (replyMessage.MessageSort != MessageSort.Reply || replyMessage.ReplyTo is null || replyMessage.Sender is null)
       {
         continue;
       }
 
-      Message? call = null;
-      foreach (Message candidate in messages)
+      Message? callMessage = null;
+      foreach (Message candidateMessage in messages)
       {
-        if (candidate.Name == reply.ReplyTo)
+        if (candidateMessage.Name == replyMessage.ReplyTo)
         {
-          call = candidate;
+          callMessage = candidateMessage;
           break;
         }
       }
 
-      if (call is null || call.Sort != MessageSort.SynchronousCall || call.Receiver is null)
+      if (callMessage is null || callMessage.MessageSort != MessageSort.SynchronousCall || callMessage.Receiver is null)
       {
         continue;
       }
 
-      executions.Add(new ExecutionSpecification(call.Name + "/" + reply.Name, call.Receiver, call.Name, reply.Name));
+      executions.Add(new ExecutionSpecification(callMessage.Name + "/" + replyMessage.Name, callMessage.Receiver, callMessage.Name, replyMessage.Name));
     }
 
     return executions.ToArray();
@@ -349,11 +349,11 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
 
   private static ConformanceDiagnostic? FirstError(IReadOnlyList<ConformanceDiagnostic> diagnostics)
   {
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
-        return diagnostic;
+        return conformanceDiagnostic;
       }
     }
 

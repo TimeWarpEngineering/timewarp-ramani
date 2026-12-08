@@ -36,9 +36,9 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitPumpFields(Writer writer, MachineModel model, string state)
+  private static void EmitPumpFields(Writer writer, MachineModel machineModel, string state)
   {
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line($"private readonly global::System.Collections.Generic.LinkedList<{SignalType}> DeferredPool = new();");
       writer.Line("private int ReleasedCount;");
@@ -46,29 +46,29 @@ internal static partial class MachineEmitter
       writer.Line("private bool IsReleasePending;");
     }
 
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line($"private readonly global::System.Collections.Generic.Queue<{state}> CompletionPool = new();");
     }
 
-    if (model.HasDoActivities)
+    if (machineModel.HasDoActivities)
     {
       writer.Line($"private {MailboxType}? Mailbox;");
       writer.Line("private long LastActivation;");
       writer.Line("private long DroppedActivityEndCount;");
-      foreach (StateModel s in model.States.Where(static s => s.DoActivity is not null))
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static s => s.DoActivityModel is not null))
       {
-        writer.Line($"private long {s.Name}Activation;");
-        writer.Line($"private global::System.Threading.CancellationTokenSource? {s.Name}Cancellation;");
-        writer.Line($"private {TaskType}? {s.Name}Activity;");
-        if (s.IsComposite)
+        writer.Line($"private long {stateModel.Name}Activation;");
+        writer.Line($"private global::System.Threading.CancellationTokenSource? {stateModel.Name}Cancellation;");
+        writer.Line($"private {TaskType}? {stateModel.Name}Activity;");
+        if (stateModel.IsComposite)
         {
-          writer.Line($"private bool {s.Name}IsDoDone;");
+          writer.Line($"private bool {stateModel.Name}IsDoDone;");
         }
       }
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("private readonly global::System.Collections.Generic.List<global::TimeWarp.Ramani.InvariantViolated> StepViolations = new();");
       writer.Line("private global::TimeWarp.Ramani.InvariantViolated? PendingViolation;");
@@ -103,15 +103,15 @@ internal static partial class MachineEmitter
     }
   }
 
-  private static void EmitPumpSend(Writer writer, MachineModel model, string state, string nameText)
+  private static void EmitPumpSend(Writer writer, MachineModel machineModel, string state, string nameText)
   {
-    if (model.HasDoActivities)
+    if (machineModel.HasDoActivities)
     {
-      EmitActivitySend(writer, model, nameText);
+      EmitActivitySend(writer, machineModel, nameText);
     }
     else
     {
-      EmitStepSend(writer, model, nameText);
+      EmitStepSend(writer, machineModel, nameText);
     }
 
     writer.Line("private void ThrowIfStarted()");
@@ -123,10 +123,10 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    EmitPumpSteps(writer, model, state);
+    EmitPumpSteps(writer, machineModel, state);
   }
 
-  private static void EmitStepSend(Writer writer, MachineModel model, string nameText)
+  private static void EmitStepSend(Writer writer, MachineModel machineModel, string nameText)
   {
     writer.Line("/// <summary>");
     writer.Line("/// Sends a signal. It is dispatched now, or after the current step when sent from a behavior");
@@ -146,14 +146,14 @@ internal static partial class MachineEmitter
     writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is not started. Call Start or Restore first.\");");
     writer.Close();
     writer.Blank();
-    EmitSubmachineSendCheck(writer, model, nameText);
+    EmitSubmachineSendCheck(writer, machineModel, nameText);
     writer.Line("if (IsInStep)");
     writer.Open();
-    EmitEnqueuePooled(writer, model.HasDeferrals, "signal", "null", "false");
+    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "signal", "null", "false");
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    EmitEnqueuePooled(writer, model.HasDeferrals, "signal", "null", "true");
+    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "signal", "null", "true");
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
@@ -162,15 +162,15 @@ internal static partial class MachineEmitter
     EmitAbortFinally(writer);
     writer.Close();
     writer.Blank();
-    EmitExplicitInterfaceSend(writer, model.ContextTypeName);
+    EmitExplicitInterfaceSend(writer, machineModel.ContextTypeName);
   }
 
-  private static void EmitPumpSteps(Writer writer, MachineModel model, string state)
+  private static void EmitPumpSteps(Writer writer, MachineModel machineModel, string state)
   {
     writer.Line($"private {StepType}? DispatchEventPool()");
     writer.Open();
     writer.Line($"{StepType}? answer = null;");
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("while (true)");
       writer.Open();
@@ -220,12 +220,12 @@ internal static partial class MachineEmitter
 
     writer.Line("// One run-to-completion step: invariants checked before dispatch (facts can drift between steps), the");
     writer.Line("// signal dispatched, then completion events and invariants settled before the step is reported.");
-    writer.Line(model.HasDeferrals ? $"private {StepType}? Step(PooledSignal pooled, bool isReleased)" : $"private {StepType}? Step(PooledSignal pooled)");
+    writer.Line(machineModel.HasDeferrals ? $"private {StepType}? Step(PooledSignal pooled, bool isReleased)" : $"private {StepType}? Step(PooledSignal pooled)");
     writer.Open();
     writer.Line($"{SignalType} signal = pooled.Signal;");
     writer.Line("try");
     writer.Open();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("// A full deferred queue refuses the signal before any behavior runs (MachineLimits).");
       writer.Line($"if (DeferredPool.Count >= global::TimeWarp.Ramani.MachineLimits.DeferredQueueCapacity && WouldDefer(signal, out {state} deferring))");
@@ -236,27 +236,27 @@ internal static partial class MachineEmitter
       writer.Line($"{state} before = State;");
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("StepViolations.Clear();");
     }
 
     writer.Line("SettleStepStart();");
     writer.Line($"{OutcomeType} outcome = Dispatch(signal);");
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("ReleasedInFlight = null;");
     }
 
     writer.Line("SettleStepEnd();");
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("bool isChanged = State != before;");
     }
 
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
-      string noViolations = model.HasInvariants ? " && StepViolations.Count == 0" : string.Empty;
+      string noViolations = machineModel.HasInvariants ? " && StepViolations.Count == 0" : string.Empty;
       writer.Line($"if (isReleased && outcome == {OutcomeType}.Deferred && !isChanged{noViolations})");
       writer.Open();
       writer.Line("// A released signal deferred again: nothing changed, so no new step is reported.");
@@ -267,7 +267,7 @@ internal static partial class MachineEmitter
 
     writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);");
     EmitCompleteWaiter(writer);
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("if (isChanged && DeferredPool.Count > 0)");
       writer.Open();
@@ -286,14 +286,14 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    EmitNotifyStep(writer, model);
+    EmitNotifyStep(writer, machineModel);
 
     writer.Line("// A failed step: queued signals were sent from an aborted step and are dropped. Released deferred");
     writer.Line("// signals not yet dispatched were accepted earlier, so they go back to the deferred queue, the one");
     writer.Line("// in flight first (still set only when the step failed before the signal was committed), in order.");
     writer.Line("private void AbortStep()");
     writer.Open();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line($"if (ReleasedInFlight is {SignalType} inFlight)");
       writer.Open();
@@ -310,13 +310,13 @@ internal static partial class MachineEmitter
       writer.Line("IsReleasePending = DeferredPool.Count > 0;");
     }
 
-    EmitFaultPooled(writer, model.HasDeferrals);
-    if (model.HasCompletions)
+    EmitFaultPooled(writer, machineModel.HasDeferrals);
+    if (machineModel.HasCompletions)
     {
       writer.Line("CompletionPool.Clear();");
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("PendingViolation = null;");
       writer.Line("IsViolationOnEntry = false;");
@@ -380,34 +380,34 @@ internal static partial class MachineEmitter
     writer.Close();
   }
 
-  private static void EmitNotifyStep(Writer writer, MachineModel model)
+  private static void EmitNotifyStep(Writer writer, MachineModel machineModel)
   {
     writer.Line($"private {StepType}? NotifyStep({SignalType}? signal, {OutcomeType} outcome, bool required = false)");
     writer.Open();
-    writer.Line("if (StepObserver is null && !required)");
+    writer.Line("if (MachineStepObserver is null && !required)");
     writer.Open();
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
     List<string> members = [];
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       members.Add("Deferred = DeferredSnapshot()");
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       members.Add("Violations = StepViolations.ToArray()");
     }
 
-    if (model.HasRefuseStep)
+    if (machineModel.HasRefuseStep)
     {
       members.Add(RefusalReasonMember);
     }
 
     string initializer = members.Count == 0 ? string.Empty : " { " + string.Join(", ", members) + " }";
-    writer.Line($"{StepType} step = new {StepType}(signal, outcome, Configuration){initializer};");
-    writer.Line("StepObserver?.OnStep(step);");
+    writer.Line($"{StepType} step = new {StepType}(signal, outcome, MachineConfiguration){initializer};");
+    writer.Line("MachineStepObserver?.OnStep(step);");
     writer.Line("return step;");
     writer.Close();
     writer.Blank();

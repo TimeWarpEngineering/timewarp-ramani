@@ -19,7 +19,7 @@ public class Generalization_Given_
 
   public static async Task Cycle_Should_FailCm003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ClassModel.Named("bad")
         .Class("Alpha").Done()
@@ -29,16 +29,16 @@ public class Generalization_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("CM003");
+    invalidOperationException.Message.ShouldContain("CM003");
     await Task.CompletedTask;
   }
 
   public static async Task TwoGenerals_Should_FailCm006()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => TwoGenerals.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => TwoGenerals.Define());
 
-    exception.Message.ShouldContain("CM006");
-    exception.Message.ShouldNotContain("CM003");
+    invalidOperationException.Message.ShouldContain("CM006");
+    invalidOperationException.Message.ShouldNotContain("CM003");
     await Task.CompletedTask;
   }
 

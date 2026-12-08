@@ -10,4 +10,4 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed record TraceCoverageStep(string Description, MachineConfiguration Before, MachineStep Step, int Count);
+public sealed record TraceCoverageStep(string Description, MachineConfiguration BeforeMachineConfiguration, MachineStep MachineStep, int Count);

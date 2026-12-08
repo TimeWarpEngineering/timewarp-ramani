@@ -22,11 +22,11 @@ namespace TimeWarp.Ramani.Interactions.Uml;
 
 public sealed class MessageOccurrence
 {
-  internal MessageOccurrence(string messageName, string lifelineName, OccurrenceKind kind, int order)
+  internal MessageOccurrence(string messageName, string lifelineName, OccurrenceKind occurrenceKind, int order)
   {
     MessageName = messageName;
     LifelineName = lifelineName;
-    Kind = kind;
+    OccurrenceKind = occurrenceKind;
     Order = order;
   }
 
@@ -34,7 +34,7 @@ public sealed class MessageOccurrence
 
   public string LifelineName { get; }
 
-  public OccurrenceKind Kind { get; }
+  public OccurrenceKind OccurrenceKind { get; }
 
   public int Order { get; }
 }

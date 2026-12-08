@@ -63,7 +63,7 @@
 // Set by RamaniGenerator.Resolve when another machine of the compilation uses this one as a submachine.
 //
 // HasSubmachineProtocol:
-// The submachine protocol (EnterVia_, DispatchAsSubmachine,...) is emitted for a machine that declares
+// The submachine protocol (EnterVia_, DispatchAsSubmachine, ...) is emitted for a machine that declares
 // a connection point or is used as a submachine; any other machine keeps its code.
 //
 // HasOrthogonalStates:
@@ -75,54 +75,54 @@ namespace TimeWarp.Ramani.Generators;
 internal sealed record MachineModel
 (
   string? Namespace,
-  EquatableArray<string> TypeHeaders,
+  EquatableArray<string> TypeHeadersEquatableArray,
   string TypeName,
   string MachineName,
   string StateTypeName,
   string ContextTypeName,
-  EquatableArray<string> CompilationUnitUsings,
-  EquatableArray<string> NamespaceUsings,
+  EquatableArray<string> CompilationUnitUsingsEquatableArray,
+  EquatableArray<string> NamespaceUsingsEquatableArray,
   string? InitialState,
-  EquatableArray<StateModel> States,
-  EquatableArray<TransitionModel> Transitions,
-  EquatableArray<PseudostateModel> Pseudostates,
-  EquatableArray<TriggerModel> Triggers,
-  LocationInfo Location
+  EquatableArray<StateModel> StatesEquatableArray,
+  EquatableArray<TransitionModel> TransitionsEquatableArray,
+  EquatableArray<PseudostateModel> PseudostatesEquatableArray,
+  EquatableArray<TriggerModel> TriggersEquatableArray,
+  LocationInfo LocationInfo
 )
 {
-  public bool IsHierarchical => States.Any(static state => state.Parent is not null);
+  public bool IsHierarchical => StatesEquatableArray.Any(static state => state.Parent is not null);
 
-  public bool HasDeferrals => States.Any(static state => state.Deferred.Length > 0);
+  public bool HasDeferrals => StatesEquatableArray.Any(static state => state.DeferredEquatableArray.Length > 0);
 
-  public bool HasInvariants => States.Any(static state => state.Invariants.Length > 0);
+  public bool HasInvariants => StatesEquatableArray.Any(static state => state.InvariantsEquatableArray.Length > 0);
 
-  public bool HasRefusals => States.Any(static state => state.HasRefusals) || MachineRefuseOthers is not null;
+  public bool HasRefusals => StatesEquatableArray.Any(static state => state.HasRefusals) || MachineRefuseOthersActivityModel is not null;
 
-  public bool HasRefuseOthers => States.Any(static state => state.RefuseOthers is not null);
+  public bool HasRefuseOthers => StatesEquatableArray.Any(static state => state.RefuseOthersActivityModel is not null);
 
-  public ActivityModel? MachineRefuseOthers { get; init; }
+  public ActivityModel? MachineRefuseOthersActivityModel { get; init; }
 
   public bool DispatchReturnsOutcome => HasRunToCompletionPump || HasRefusals;
 
   public bool HasRefuseStep => HasRefusals || HasSubmachineStates;
 
-  public bool HasCompletions => Transitions.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
+  public bool HasCompletions => TransitionsEquatableArray.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
 
-  public bool HasDoActivities => States.Any(static state => state.DoActivity is not null);
+  public bool HasDoActivities => StatesEquatableArray.Any(static state => state.DoActivityModel is not null);
 
-  public bool HasFaults => Transitions.Any(static transition => transition.IsFault);
+  public bool HasFaults => TransitionsEquatableArray.Any(static transition => transition.IsFault);
 
   public bool HasRunToCompletionPump => HasDeferrals || HasInvariants || HasCompletions || HasDoActivities;
 
-  public EquatableArray<ConnectionPointModel> ConnectionPoints { get; init; }
+  public EquatableArray<ConnectionPointModel> ConnectionPointsEquatableArray { get; init; }
 
   public bool IsSubmachine { get; init; }
 
-  public bool HasSubmachineStates => States.Any(static state => state.Submachine is not null);
+  public bool HasSubmachineStates => StatesEquatableArray.Any(static state => state.SubmachineModel is not null);
 
-  public bool HasSubmachineProtocol => ConnectionPoints.Length > 0 || IsSubmachine;
+  public bool HasSubmachineProtocol => ConnectionPointsEquatableArray.Length > 0 || IsSubmachine;
 
-  public bool HasOrthogonalStates => States.Any(static state => state.IsOrthogonal);
+  public bool HasOrthogonalStates => StatesEquatableArray.Any(static state => state.IsOrthogonal);
 
   public string HintName => $"{(Namespace is null ? string.Empty : Namespace + ".")}{TypeName}.Ramani.g.cs";
 }

@@ -45,32 +45,32 @@ public sealed class Region
   internal Region
   (
     string name,
-    Pseudostate initial,
+    Pseudostate initialPseudostate,
     IReadOnlyList<Vertex> subvertices,
     IReadOnlyList<Transition> transitions,
     State? state = null,
-    Pseudostate? history = null
+    Pseudostate? historyPseudostate = null
   )
   {
     Name = name;
-    Initial = initial;
+    InitialPseudostate = initialPseudostate;
     Subvertices = subvertices;
     Transitions = transitions;
     State = state;
-    History = history;
+    HistoryPseudostate = historyPseudostate;
     foreach (Vertex vertex in subvertices)
     {
-      vertex.Container = this;
+      vertex.ContainerRegion = this;
     }
   }
 
   public State? State { get; }
 
-  public Pseudostate? History { get; }
+  public Pseudostate? HistoryPseudostate { get; }
 
   public string Name { get; }
 
-  public Pseudostate Initial { get; }
+  public Pseudostate InitialPseudostate { get; }
 
   public IReadOnlyList<Vertex> Subvertices { get; }
 
@@ -81,7 +81,7 @@ public sealed class Region
     List<Transition> outgoing = [];
     foreach (Transition transition in Transitions)
     {
-      if (ReferenceEquals(transition.Source, vertex))
+      if (ReferenceEquals(transition.SourceVertex, vertex))
       {
         outgoing.Add(transition);
       }
@@ -95,7 +95,7 @@ public sealed class Region
     List<Transition> incoming = [];
     foreach (Transition transition in Transitions)
     {
-      if (ReferenceEquals(transition.Target, vertex))
+      if (ReferenceEquals(transition.TargetVertex, vertex))
       {
         incoming.Add(transition);
       }

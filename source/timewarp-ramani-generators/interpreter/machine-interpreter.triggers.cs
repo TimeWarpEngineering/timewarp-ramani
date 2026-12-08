@@ -56,36 +56,36 @@ internal sealed partial class MachineInterpreter
     );
 
     int[] order = Enumerable.Range(0, count).OrderByDescending(id => ranks[id]).ThenBy(static id => id).ToArray();
-    ImmutableArray<TriggerModel>.Builder triggers = ImmutableArray.CreateBuilder<TriggerModel>(count);
+    ImmutableArray<TriggerModel>.Builder triggersBuilder = ImmutableArray.CreateBuilder<TriggerModel>(count);
     for (int id = 0; id < count; id++)
     {
-      ImmutableArray<int>.Builder fallbacks = ImmutableArray.CreateBuilder<int>();
+      ImmutableArray<int>.Builder fallbacksBuilder = ImmutableArray.CreateBuilder<int>();
       for (int position = Array.IndexOf(order, id) + 1; position < order.Length; position++)
       {
         int other = order[position];
         if (converts[id, other] || mayShareSubtype[id, other])
         {
-          fallbacks.Add(other);
+          fallbacksBuilder.Add(other);
         }
       }
 
-      ITypeSymbol type = TriggerTypes[id];
-      string simpleName = duplicateNames.Contains(type.Name) ? $"Signal{id}" : type.Name;
-      triggers.Add
+      ITypeSymbol typeSymbol = TriggerTypes[id];
+      string simpleName = duplicateNames.Contains(typeSymbol.Name) ? $"Signal{id}" : typeSymbol.Name;
+      triggersBuilder.Add
       (
         new TriggerModel
         (
           id,
-          type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-          type.Name,
+          typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+          typeSymbol.Name,
           $"{simpleName}SignalId",
           ranks[id],
-          new EquatableArray<int>(fallbacks.ToImmutable())
+          new EquatableArray<int>(fallbacksBuilder.ToImmutable())
         )
       );
     }
 
-    return triggers.MoveToImmutable();
+    return triggersBuilder.MoveToImmutable();
   }
 
   private bool[,] MayShareSubtype()
@@ -97,14 +97,14 @@ internal sealed partial class MachineInterpreter
     {
       for (int b = 0; b < count; b++)
       {
-        ITypeSymbol left = TriggerTypes[a];
-        ITypeSymbol right = TriggerTypes[b];
+        ITypeSymbol leftTypeSymbol = TriggerTypes[a];
+        ITypeSymbol rightTypeSymbol = TriggerTypes[b];
         result[a, b] = a != b
-          && IsOpen(left)
-          && IsOpen(right)
-          && (left.TypeKind == TypeKind.Interface || right.TypeKind == TypeKind.Interface)
-          && !IsSignalCompatible(compilation, left, right)
-          && !IsSignalCompatible(compilation, right, left);
+          && IsOpen(leftTypeSymbol)
+          && IsOpen(rightTypeSymbol)
+          && (leftTypeSymbol.TypeKind == TypeKind.Interface || rightTypeSymbol.TypeKind == TypeKind.Interface)
+          && !IsSignalCompatible(compilation, leftTypeSymbol, rightTypeSymbol)
+          && !IsSignalCompatible(compilation, rightTypeSymbol, leftTypeSymbol);
       }
     }
 
@@ -120,19 +120,19 @@ internal sealed partial class MachineInterpreter
     {
       for (int first = 0; first < second; first++)
       {
-        TransitionModel earlier = transitions[first];
-        TransitionModel later = transitions[second];
-        if (earlier.Source == later.Source && earlier.TriggerId >= 0 && later.TriggerId >= 0 && mayShareSubtype[earlier.TriggerId, later.TriggerId])
+        TransitionModel earlierTransitionModel = transitions[first];
+        TransitionModel laterTransitionModel = transitions[second];
+        if (earlierTransitionModel.Source == laterTransitionModel.Source && earlierTransitionModel.TriggerId >= 0 && laterTransitionModel.TriggerId >= 0 && mayShareSubtype[earlierTransitionModel.TriggerId, laterTransitionModel.TriggerId])
         {
           Diagnostics.Add
           (
             DiagnosticInfo.Create
             (
-              RamaniDiagnostics.NondeterministicTransition,
-              later.Location,
+              RamaniDiagnostics.NondeterministicTransitionDiagnosticDescriptor,
+              laterTransitionModel.LocationInfo,
               MachineName,
-              $"state '{later.Source}'",
-              $"has transitions on {TriggerTypes[earlier.TriggerId].ToDisplayString()} and on {TriggerTypes[later.TriggerId].ToDisplayString()}, " +
+              $"state '{laterTransitionModel.Source}'",
+              $"has transitions on {TriggerTypes[earlierTransitionModel.TriggerId].ToDisplayString()} and on {TriggerTypes[laterTransitionModel.TriggerId].ToDisplayString()}, " +
               "and one signal can be both",
               "Handle a common signal type in one transition instead"
             )
@@ -143,9 +143,9 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  private static bool IsSignalCompatible(Compilation compilation, ITypeSymbol from, ITypeSymbol to)
+  private static bool IsSignalCompatible(Compilation compilation, ITypeSymbol fromTypeSymbol, ITypeSymbol toTypeSymbol)
   {
-    Microsoft.CodeAnalysis.CSharp.Conversion conversion = ((CSharpCompilation)compilation).ClassifyConversion(from, to);
+    Microsoft.CodeAnalysis.CSharp.Conversion conversion = ((CSharpCompilation)compilation).ClassifyConversion(fromTypeSymbol, toTypeSymbol);
     return conversion.IsImplicit && !conversion.IsUserDefined && (conversion.IsReference || conversion.IsBoxing);
   }
 }

@@ -14,26 +14,26 @@ internal sealed partial class MachineInterpreter
 {
   private sealed class PendingState
   {
-    public PendingState(string? name, string? value, LocationInfo location)
+    public PendingState(string? name, string? value, LocationInfo locationInfo)
     {
       Name = name;
       Value = value;
-      Location = location;
+      LocationInfo = locationInfo;
     }
 
     public string? Name { get; }
 
     public string? Value { get; }
 
-    public LocationInfo Location { get; }
+    public LocationInfo LocationInfo { get; }
 
     public bool HasEntry { get; set; }
 
     public bool HasExit { get; set; }
 
-    public ActivityModel? Entry { get; set; }
+    public ActivityModel? EntryActivityModel { get; set; }
 
-    public ActivityModel? Exit { get; set; }
+    public ActivityModel? ExitActivityModel { get; set; }
 
     public List<PendingTransition> Transitions { get; } = [];
 
@@ -49,9 +49,9 @@ internal sealed partial class MachineInterpreter
 
     public string? Initial { get; set; }
 
-    public LocationInfo? InitialLocation { get; set; }
+    public LocationInfo? InitialLocationInfo { get; set; }
 
-    public HistoryModel? History { get; set; }
+    public HistoryModel? HistoryModel { get; set; }
 
     public bool HasUnreadableHistory { get; set; }
 
@@ -63,13 +63,13 @@ internal sealed partial class MachineInterpreter
 
     public bool HasRefuseOthers { get; set; }
 
-    public ActivityModel? RefuseOthers { get; set; }
+    public ActivityModel? RefuseOthersActivityModel { get; set; }
 
-    public LocationInfo? RefuseOthersLocation { get; set; }
+    public LocationInfo? RefuseOthersLocationInfo { get; set; }
 
     public bool HasDoActivity { get; set; }
 
-    public DoActivityModel? DoActivity { get; set; }
+    public DoActivityModel? DoActivityModel { get; set; }
 
     public string? SubmachineType { get; set; }
 
@@ -79,39 +79,39 @@ internal sealed partial class MachineInterpreter
 
     public int RegionIndex { get; set; }
 
-    public static PendingState Unreadable(LocationInfo location) => new(null, null, location);
+    public static PendingState Unreadable(LocationInfo locationInfo) => new(null, null, locationInfo);
   }
 
   private sealed class PendingRegion
   {
-    public PendingRegion(string? name, int index, LocationInfo location)
+    public PendingRegion(string? name, int index, LocationInfo locationInfo)
     {
       Name = name;
       Index = index;
-      Location = location;
+      LocationInfo = locationInfo;
     }
 
     public string? Name { get; }
 
     public int Index { get; }
 
-    public LocationInfo Location { get; }
+    public LocationInfo LocationInfo { get; }
 
     public string? Initial { get; set; }
 
-    public LocationInfo? InitialLocation { get; set; }
+    public LocationInfo? InitialLocationInfo { get; set; }
 
     public int SubstateCount { get; set; }
   }
 
   private sealed class PendingPseudostate
   {
-    public PendingPseudostate(string? name, string identifier, bool isChoice, LocationInfo location)
+    public PendingPseudostate(string? name, string identifier, bool isChoice, LocationInfo locationInfo)
     {
       Name = name;
       Identifier = identifier;
       IsChoice = isChoice;
-      Location = location;
+      LocationInfo = locationInfo;
     }
 
     public string? Name { get; }
@@ -122,7 +122,7 @@ internal sealed partial class MachineInterpreter
 
     public string KindName => IsChoice ? "Choice" : "Junction";
 
-    public LocationInfo Location { get; }
+    public LocationInfo LocationInfo { get; }
 
     public bool IsReadable { get; set; } = true;
 
@@ -131,35 +131,35 @@ internal sealed partial class MachineInterpreter
 
   private sealed class PendingTransition
   {
-    public PendingTransition(string source, ITypeSymbol? signalType, int triggerId, LocationInfo location)
+    public PendingTransition(string source, ITypeSymbol? signalTypeSymbol, int triggerId, LocationInfo locationInfo)
     {
       Source = source;
-      SignalType = signalType;
+      SignalTypeSymbol = signalTypeSymbol;
       TriggerId = triggerId;
-      Location = location;
+      LocationInfo = locationInfo;
     }
 
     public string Source { get; }
 
-    public ITypeSymbol? SignalType { get; }
+    public ITypeSymbol? SignalTypeSymbol { get; }
 
     public string TriggerName =>
       ViaExitPoint is string exitPoint ? $"exit point '{exitPoint}'"
       : IsCompletion ? "completion"
-      : FaultType is ITypeSymbol fault ? $"fault {fault.Name}"
-      : SignalType!.Name;
+      : FaultTypeSymbol is ITypeSymbol faultTypeSymbol ? $"fault {faultTypeSymbol.Name}"
+      : SignalTypeSymbol!.Name;
 
     public string? ViaExitPoint { get; set; }
 
     public bool IsCompletion { get; set; }
 
-    public ITypeSymbol? FaultType { get; set; }
+    public ITypeSymbol? FaultTypeSymbol { get; set; }
 
     public bool IsViolation { get; set; }
 
     public int TriggerId { get; }
 
-    public LocationInfo Location { get; }
+    public LocationInfo LocationInfo { get; }
 
     public bool IsReadable { get; set; } = true;
 
@@ -167,22 +167,22 @@ internal sealed partial class MachineInterpreter
 
     public string? Target { get; set; }
 
-    public TransitionTargetKind TargetKind { get; set; }
+    public TransitionTargetKind TransitionTargetKind { get; set; }
 
     public bool IsInternal { get; set; }
 
     public bool IsLocal { get; set; }
 
-    public LocationInfo? TargetLocation { get; set; }
+    public LocationInfo? TargetLocationInfo { get; set; }
 
     public bool HasGuard { get; set; }
 
-    public ActivityModel? Guard { get; set; }
+    public ActivityModel? GuardActivityModel { get; set; }
 
     public bool IsElse { get; set; }
 
     public bool HasEffect { get; set; }
 
-    public ActivityModel? Effect { get; set; }
+    public ActivityModel? EffectActivityModel { get; set; }
   }
 }

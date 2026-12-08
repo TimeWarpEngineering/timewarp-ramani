@@ -12,8 +12,8 @@ namespace TimeWarp.Ramani.Uml;
 
 public sealed class FinalState : State
 {
-  internal FinalState(Enum id)
-    : base(id, entry: null, exit: null)
+  internal FinalState(Enum @enum)
+    : base(@enum, @delegate: null, exitDelegate: null)
   {
   }
 }

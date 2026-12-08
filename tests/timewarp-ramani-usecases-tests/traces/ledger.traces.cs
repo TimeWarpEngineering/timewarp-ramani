@@ -22,22 +22,22 @@ public class LedgerTrace_Given_
 
   public static async Task Definition_Should_DescribeTheLedger()
   {
-    UseCaseModelDefinition ledger = LedgerUseCases.Definition();
+    UseCaseModelDefinition ledgerUseCaseModelDefinition = LedgerUseCases.Definition();
 
-    ledger.Name.ShouldBe("ledger");
-    ledger.Diagnostics.ShouldBeEmpty();
-    ledger.Actors.Select(static actor => actor.Name).ShouldBe(["Bookkeeper", "ReadOnlyUser", "Auditor"]);
-    ledger.Subjects.ShouldHaveSingleItem().Classifier.ShouldBe("Ledger");
-    ledger.UseCases.ShouldAllBe(static useCase => useCase.Subjects.Count == 1 && useCase.Subjects[0] == "Ledger");
-    ledger.FindUseCase("PostJournalEntry")!.ExtensionPoints.ShouldHaveSingleItem().Label.ShouldBe("period closed");
-    Include include = ledger.Includes.ShouldHaveSingleItem();
+    ledgerUseCaseModelDefinition.Name.ShouldBe("ledger");
+    ledgerUseCaseModelDefinition.Diagnostics.ShouldBeEmpty();
+    ledgerUseCaseModelDefinition.Actors.Select(static actor => actor.Name).ShouldBe(["Bookkeeper", "ReadOnlyUser", "Auditor"]);
+    ledgerUseCaseModelDefinition.Subjects.ShouldHaveSingleItem().Classifier.ShouldBe("Ledger");
+    ledgerUseCaseModelDefinition.UseCases.ShouldAllBe(static useCase => useCase.Subjects.Count == 1 && useCase.Subjects[0] == "Ledger");
+    ledgerUseCaseModelDefinition.FindUseCase("PostJournalEntry")!.ExtensionPoints.ShouldHaveSingleItem().Label.ShouldBe("period closed");
+    Include include = ledgerUseCaseModelDefinition.Includes.ShouldHaveSingleItem();
     include.IncludingCase.ShouldBe("ReverseEntry");
     include.Addition.ShouldBe("PostJournalEntry");
-    Extend extend = ledger.Extends.ShouldHaveSingleItem();
+    Extend extend = ledgerUseCaseModelDefinition.Extends.ShouldHaveSingleItem();
     extend.Extension.ShouldBe("ClosePeriod");
     extend.ExtendedCase.ShouldBe("PostJournalEntry");
     extend.ExtensionPoints.ShouldBe(["periodClosed"]);
-    Generalization generalization = ledger.Generalizations.ShouldHaveSingleItem();
+    Generalization generalization = ledgerUseCaseModelDefinition.Generalizations.ShouldHaveSingleItem();
     generalization.Specific.ShouldBe("Auditor");
     generalization.General.ShouldBe("ReadOnlyUser");
     await Task.CompletedTask;
@@ -73,19 +73,19 @@ public class LedgerTrace_Given_
 
   public static async Task Reverse_Should_PostTheOppositeEntry()
   {
-    UseCaseModelDefinition ledger = LedgerUseCases.Definition();
+    UseCaseModelDefinition ledgerUseCaseModelDefinition = LedgerUseCases.Definition();
 
-    UseCaseTrace.Play(ledger, "ReverseEntry").ShouldBe(["ReverseEntry", "PostJournalEntry"]);
-    UseCaseTrace.Play(ledger, "ReverseEntry", ["ClosePeriod"]).ShouldBe(["ReverseEntry", "PostJournalEntry", "ClosePeriod"]);
+    UseCaseTrace.Play(ledgerUseCaseModelDefinition, "ReverseEntry").ShouldBe(["ReverseEntry", "PostJournalEntry"]);
+    UseCaseTrace.Play(ledgerUseCaseModelDefinition, "ReverseEntry", ["ClosePeriod"]).ShouldBe(["ReverseEntry", "PostJournalEntry", "ClosePeriod"]);
     await Task.CompletedTask;
   }
 
   public static async Task UnknownNames_Should_Throw()
   {
-    UseCaseModelDefinition ledger = LedgerUseCases.Definition();
+    UseCaseModelDefinition ledgerUseCaseModelDefinition = LedgerUseCases.Definition();
 
-    Should.Throw<ArgumentException>(() => UseCaseTrace.Play(ledger, "Bookkeeper"));
-    Should.Throw<ArgumentException>(() => UseCaseTrace.Available(ledger, "PostJournalEntry"));
+    Should.Throw<ArgumentException>(() => UseCaseTrace.Play(ledgerUseCaseModelDefinition, "Bookkeeper"));
+    Should.Throw<ArgumentException>(() => UseCaseTrace.Available(ledgerUseCaseModelDefinition, "PostJournalEntry"));
     await Task.CompletedTask;
   }
 }

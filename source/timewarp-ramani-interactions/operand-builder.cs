@@ -42,13 +42,13 @@ namespace TimeWarp.Ramani.Interactions;
 
 public sealed class OperandBuilder
 {
-  private readonly InteractionBuilder Parent;
+  private readonly InteractionBuilder ParentInteractionBuilder;
   private readonly string Name;
   private bool Completed;
 
-  internal OperandBuilder(InteractionBuilder parent, string name)
+  internal OperandBuilder(InteractionBuilder parentInteractionBuilder, string name)
   {
-    Parent = parent;
+    ParentInteractionBuilder = parentInteractionBuilder;
     Name = name;
   }
 
@@ -77,26 +77,26 @@ public sealed class OperandBuilder
   {
     InteractionBuilder.RequireIdentifier(messageName, "message");
     RequireOpen();
-    if (!Parent.HasMessage(messageName))
+    if (!ParentInteractionBuilder.HasMessage(messageName))
     {
       throw new InvalidOperationException($"Message '{messageName}' is not declared.");
     }
 
-    Parent.Cover(Name, messageName);
+    ParentInteractionBuilder.Cover(Name, messageName);
     return this;
   }
 
   public OperandBuilder Note(string name, string lifeline, string constraint)
   {
     RequireOpen();
-    Parent.AddNote(name, lifeline, constraint, Name);
+    ParentInteractionBuilder.AddNote(name, lifeline, constraint, Name);
     return this;
   }
 
   public OperandBuilder Use(string name, string refersTo, params string[] lifelines)
   {
     RequireOpen();
-    Parent.AddUse(name, refersTo, lifelines, Name);
+    ParentInteractionBuilder.AddUse(name, refersTo, lifelines, Name);
     return this;
   }
 
@@ -118,10 +118,10 @@ public sealed class OperandBuilder
   public OperandBuilder Critical(string name, Action<FragmentBuilder> configure) =>
     Fragment(InteractionOperator.Critical, name, configure);
 
-  public OperandBuilder Fragment(InteractionOperator @operator, string name, Action<FragmentBuilder> configure)
+  public OperandBuilder Fragment(InteractionOperator interactionOperator, string name, Action<FragmentBuilder> configure)
   {
     RequireOpen();
-    Parent.AddFragment(@operator, name, minimum: null, maximum: null, Name, configure);
+    ParentInteractionBuilder.AddFragment(interactionOperator, name, minimum: null, maximum: null, Name, configure);
     return this;
   }
 
@@ -129,7 +129,7 @@ public sealed class OperandBuilder
 
   private OperandBuilder Single
   (
-    InteractionOperator @operator,
+    InteractionOperator interactionOperator,
     string name,
     int? minimum,
     int? maximum,
@@ -138,7 +138,7 @@ public sealed class OperandBuilder
   )
   {
     RequireOpen();
-    Parent.AddSingle(@operator, name, minimum, maximum, guard, configure, Name);
+    ParentInteractionBuilder.AddSingle(interactionOperator, name, minimum, maximum, guard, configure, Name);
     return this;
   }
 
@@ -147,13 +147,13 @@ public sealed class OperandBuilder
     string name,
     string? sender,
     string? receiver,
-    MessageSort sort,
-    MessageKind kind,
+    MessageSort messageSort,
+    MessageKind messageKind,
     string? replyTo
   )
   {
     RequireOpen();
-    Parent.AddMessage(name, sender, receiver, sort, kind, replyTo, Name);
+    ParentInteractionBuilder.AddMessage(name, sender, receiver, messageSort, messageKind, replyTo, Name);
     return this;
   }
 

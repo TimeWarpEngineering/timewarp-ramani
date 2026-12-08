@@ -14,9 +14,9 @@ public class Names_Given_
 
   public static async Task NameWithSpace_Should_Throw()
   {
-    ArgumentException exception = Should.Throw<ArgumentException>(static () => PackageModel.Named("m").Package("App Domain"));
+    ArgumentException argumentException = Should.Throw<ArgumentException>(static () => PackageModel.Named("m").Package("App Domain"));
 
-    exception.Message.ShouldContain("not an identifier");
+    argumentException.Message.ShouldContain("not an identifier");
     Should.Throw<ArgumentException>(static () => PackageModel.Named("m").Package("1st"));
     Should.Throw<ArgumentException>(static () => PackageModel.Named("m").Package("a-b"));
     Should.Throw<ArgumentException>(static () => PackageModel.Named(string.Empty));
@@ -26,12 +26,12 @@ public class Names_Given_
 
   public static async Task NameDeclaredTwice_Should_Throw()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => PackageModel.Named("m").Package("Domain").Done().Package("Domain")
     );
 
-    exception.Message.ShouldContain("'Domain' is already declared");
+    invalidOperationException.Message.ShouldContain("'Domain' is already declared");
     Should.Throw<InvalidOperationException>(static () => PackageModel.Named("m").Package("A").In("P").In("Q"));
     Should.Throw<InvalidOperationException>(static () => PackageModel.Named("m").Package("A").BoundTo("A").BoundTo("B"));
     Should.Throw<InvalidOperationException>(static () => PackageModel.Named("m").IsolateChildren("Features").IsolateChildren("Features"));

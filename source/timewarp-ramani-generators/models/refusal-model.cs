@@ -19,6 +19,6 @@ internal sealed record RefusalModel
   string SimpleName,
   string? Reason,
   int Rank,
-  LocationInfo Location,
-  ActivityModel? ReasonFactory = null
+  LocationInfo LocationInfo,
+  ActivityModel? ReasonFactoryActivityModel = null
 );

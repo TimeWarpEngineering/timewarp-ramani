@@ -137,14 +137,14 @@ public class Operations_Given_
 
   public static async Task KnownTypes_Should_Build()
   {
-    ClassModelDefinition definition = KnownTypes.Define();
+    ClassModelDefinition classModelDefinition = KnownTypes.Define();
 
-    ModelOperation attach = definition.Classes.Single(static modelClass => modelClass.Name == "Widget").Operations.ShouldHaveSingleItem();
-    attach.Parameters.Select(static parameter => parameter.TypeName).ShouldBe(["Gadget", "Finish", "decimal?", "DateOnly", "System.Guid"]);
-    attach.Parameters[0].Multiplicity.ShouldBe("0..*");
-    attach.ReturnTypeName.ShouldBeNull();
-    attach.IsConstrained.ShouldBeFalse();
-    attach.IsGuarded.ShouldBeFalse();
+    ModelOperation attachModelOperation = classModelDefinition.Classes.Single(static modelClass => modelClass.Name == "Widget").Operations.ShouldHaveSingleItem();
+    attachModelOperation.Parameters.Select(static parameter => parameter.TypeName).ShouldBe(["Gadget", "Finish", "decimal?", "DateOnly", "System.Guid"]);
+    attachModelOperation.Parameters[0].Multiplicity.ShouldBe("0..*");
+    attachModelOperation.ReturnTypeName.ShouldBeNull();
+    attachModelOperation.IsConstrained.ShouldBeFalse();
+    attachModelOperation.IsGuarded.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
@@ -182,12 +182,12 @@ public class Operations_Given_
 
   public static async Task CallAfterDone_Should_Throw()
   {
-    ClassBuilder widget = ClassModel.Named("late").Class("Widget");
-    OperationBuilder<Widget> spin = widget.Operation<Widget>("Spin");
-    spin.Done();
+    ClassBuilder widgetClassBuilder = ClassModel.Named("late").Class("Widget");
+    OperationBuilder<Widget> spinOperationBuilder = widgetClassBuilder.Operation<Widget>("Spin");
+    spinOperationBuilder.Done();
 
-    Should.Throw<InvalidOperationException>(() => spin.Pre("Ready", static _ => true)).Message.ShouldContain("already complete");
-    Should.Throw<InvalidOperationException>(() => spin.Done()).Message.ShouldContain("already complete");
+    Should.Throw<InvalidOperationException>(() => spinOperationBuilder.Pre("Ready", static _ => true)).Message.ShouldContain("already complete");
+    Should.Throw<InvalidOperationException>(() => spinOperationBuilder.Done()).Message.ShouldContain("already complete");
     await Task.CompletedTask;
   }
 
@@ -315,7 +315,7 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define()
     {
-      ClassModelBuilder model = ClassModel.Named("ok")
+      ClassModelBuilder classModelBuilder = ClassModel.Named("ok")
         .Enumeration("Finish", static finish => finish.Literal("Matte"))
         .Class("Gadget").Done()
         .Class("Widget", static widget => widget
@@ -325,7 +325,7 @@ public class Operations_Given_
           .Parameter("on", "DateOnly")
           .Parameter("id", "System.Guid")
           .Done());
-      return model.Build();
+      return classModelBuilder.Build();
     }
   }
 
@@ -335,7 +335,7 @@ public class Operations_Given_
 
     static string IModelRecord<Widget>.ClassName => "Widget";
 
-    static Widget IModelRecord<Widget>.Materialize(InstanceReader reader) => new();
+    static Widget IModelRecord<Widget>.Materialize(InstanceReader instanceReader) => new();
 
     static IReadOnlyList<InvariantViolation> IModelRecord<Widget>.Violations(Widget record) => [];
   }
@@ -344,7 +344,7 @@ public class Operations_Given_
   {
     static string IModelRecord<Base>.ClassName => "Base";
 
-    static Base IModelRecord<Base>.Materialize(InstanceReader reader) => new();
+    static Base IModelRecord<Base>.Materialize(InstanceReader instanceReader) => new();
 
     static IReadOnlyList<InvariantViolation> IModelRecord<Base>.Violations(Base record) => [];
   }
@@ -353,7 +353,7 @@ public class Operations_Given_
   {
     static string IModelRecord<Child>.ClassName => "Child";
 
-    static Child IModelRecord<Child>.Materialize(InstanceReader reader) => new();
+    static Child IModelRecord<Child>.Materialize(InstanceReader instanceReader) => new();
 
     static IReadOnlyList<InvariantViolation> IModelRecord<Child>.Violations(Child record) => [];
   }

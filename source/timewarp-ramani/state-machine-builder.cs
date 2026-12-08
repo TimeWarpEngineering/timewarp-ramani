@@ -7,8 +7,8 @@
 // parent and returns the parent. A state or transition that never reaches `.Done()` is not part of
 // the machine; the chain types make that hard, since Build exists only on this builder.
 //
-// Surface: Initial, State (with Entry, Exit, On<TSignal>()...), Final; Choice and Junction
-//; `State(id, s =>...)` for composite states; Build. Every later UML feature is
+// Surface: Initial, State (with Entry, Exit, On<TSignal>()...), Final; Choice and Junction;
+// `State(id, s => ...)` for composite states; Build. Every later UML feature is
 // added by the child that owns it. 060-007 adds Defer, Invariant, OnViolation and OnCompletion on the
 // state builder (decisions in StateBuilder Design); Build lowers them into State.DeferrableTriggers,
 // State.Invariants and trigger-less completion Transitions. 060-008 adds Do and OnFault (StateBuilder
@@ -135,9 +135,9 @@ public sealed partial class StateMachineBuilder<TState, TContext> : IBuilder<Sta
   public StateMachineBuilder<TState, TContext> State(TState id, Action<StateBuilder<TState, TContext>> configure)
   {
     ArgumentNullException.ThrowIfNull(configure);
-    StateBuilder<TState, TContext> state = new(this, id, isConfiguredByLambda: true);
-    configure(state);
-    AddState(state.Complete());
+    StateBuilder<TState, TContext> stateBuilder = new(this, id, isConfiguredByLambda: true);
+    configure(stateBuilder);
+    AddState(stateBuilder.Complete());
     return this;
   }
 
@@ -145,9 +145,9 @@ public sealed partial class StateMachineBuilder<TState, TContext> : IBuilder<Sta
     where TMachine : class
   {
     ArgumentNullException.ThrowIfNull(configure);
-    StateBuilder<TState, TContext> state = new(this, id, isConfiguredByLambda: true, typeof(TMachine));
-    configure(state);
-    AddState(state.Complete());
+    StateBuilder<TState, TContext> stateBuilder = new(this, id, isConfiguredByLambda: true, typeof(TMachine));
+    configure(stateBuilder);
+    AddState(stateBuilder.Complete());
     return this;
   }
 
@@ -227,50 +227,50 @@ public sealed partial class StateMachineBuilder<TState, TContext> : IBuilder<Sta
     return true;
   }
 
-  internal void AddPseudostate(PseudostateDeclaration<TState> declaration)
+  internal void AddPseudostate(PseudostateDeclaration<TState> pseudostateDeclaration)
   {
-    foreach (PseudostateDeclaration<TState> existing in PseudostateDeclarations)
+    foreach (PseudostateDeclaration<TState> existingPseudostateDeclaration in PseudostateDeclarations)
     {
-      if (existing.Name == declaration.Name)
+      if (existingPseudostateDeclaration.Name == pseudostateDeclaration.Name)
       {
-        throw DuplicateName(declaration.Name);
+        throw DuplicateName(pseudostateDeclaration.Name);
       }
     }
 
-    foreach (StateDeclaration<TState, TContext> state in StateDeclarations)
+    foreach (StateDeclaration<TState, TContext> stateDeclaration in StateDeclarations)
     {
-      if (state.Id.ToString() == declaration.Name)
+      if (stateDeclaration.Id.ToString() == pseudostateDeclaration.Name)
       {
-        throw DuplicateName(declaration.Name);
+        throw DuplicateName(pseudostateDeclaration.Name);
       }
     }
 
-    PseudostateDeclarations.Add(declaration);
+    PseudostateDeclarations.Add(pseudostateDeclaration);
   }
 
-  internal void AddState(StateDeclaration<TState, TContext> declaration)
+  internal void AddState(StateDeclaration<TState, TContext> stateDeclaration)
   {
-    foreach (StateDeclaration<TState, TContext> existing in StateDeclarations)
+    foreach (StateDeclaration<TState, TContext> existingStateDeclaration in StateDeclarations)
     {
-      if (EqualityComparer<TState>.Default.Equals(existing.Id, declaration.Id))
+      if (EqualityComparer<TState>.Default.Equals(existingStateDeclaration.Id, stateDeclaration.Id))
       {
         throw new InvalidOperationException
         (
-          $"Machine '{Name}': state '{declaration.Id}' is declared twice. " +
+          $"Machine '{Name}': state '{stateDeclaration.Id}' is declared twice. " +
           "All the members of a Namespace are distinguishable (UML 2.5.1 7.8.10 members_distinguishable)."
         );
       }
     }
 
-    foreach (PseudostateDeclaration<TState> pseudostate in PseudostateDeclarations)
+    foreach (PseudostateDeclaration<TState> pseudostateDeclaration in PseudostateDeclarations)
     {
-      if (pseudostate.Name == declaration.Id.ToString())
+      if (pseudostateDeclaration.Name == stateDeclaration.Id.ToString())
       {
-        throw DuplicateName(pseudostate.Name);
+        throw DuplicateName(pseudostateDeclaration.Name);
       }
     }
 
-    StateDeclarations.Add(declaration);
+    StateDeclarations.Add(stateDeclaration);
   }
 
   private InvalidOperationException DuplicateName(string name) => new

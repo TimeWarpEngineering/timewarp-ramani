@@ -37,31 +37,31 @@ public static class SequenceDiagram
     Note,
   }
 
-  private readonly record struct Piece(int Order, PieceKind Kind, int Index);
+  private readonly record struct Piece(int Order, PieceKind PieceKind, int Index);
 
   private sealed class Bars
   {
     private readonly List<string> Active = [];
 
-    internal void Close(StringBuilder text, int depth, string lifeline)
+    internal void Close(StringBuilder stringBuilder, int depth, string lifeline)
     {
       if (!Active.Remove(lifeline))
       {
         return;
       }
 
-      Line(text, depth, "deactivate " + lifeline);
+      Line(stringBuilder, depth, "deactivate " + lifeline);
     }
 
-    internal void Open(StringBuilder text, int depth, string lifeline)
+    internal void Open(StringBuilder stringBuilder, int depth, string lifeline)
     {
       Active.Add(lifeline);
-      Line(text, depth, "activate " + lifeline);
+      Line(stringBuilder, depth, "activate " + lifeline);
     }
 
     internal List<string> Snapshot() => new(Active);
 
-    internal void Restore(StringBuilder text, int depth, List<string> entry)
+    internal void Restore(StringBuilder stringBuilder, int depth, List<string> entry)
     {
       Dictionary<string, int> want = new(StringComparer.Ordinal);
       foreach (string name in entry)
@@ -86,7 +86,7 @@ public static class SequenceDiagram
 
       foreach (string name in surplus)
       {
-        Close(text, depth, name);
+        Close(stringBuilder, depth, name);
       }
 
       foreach (string name in entry)
@@ -97,47 +97,47 @@ public static class SequenceDiagram
         }
 
         want[name] = left - 1;
-        Open(text, depth, name);
+        Open(stringBuilder, depth, name);
       }
     }
   }
 
-  public static string Emit(InteractionDefinition definition)
+  public static string Emit(InteractionDefinition interactionDefinition)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    StringBuilder text = new();
-    text.Append("sequenceDiagram\n");
-    Line(text, 1, "%% " + Escape(definition.Name));
-    WriteParticipants(text, definition);
-    WriteScope(text, definition, enclosing: null, depth: 1, new Bars());
-    return text.ToString();
+    ArgumentNullException.ThrowIfNull(interactionDefinition);
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("sequenceDiagram\n");
+    Line(stringBuilder, 1, "%% " + Escape(interactionDefinition.Name));
+    WriteParticipants(stringBuilder, interactionDefinition);
+    WriteScope(stringBuilder, interactionDefinition, enclosing: null, depth: 1, new Bars());
+    return stringBuilder.ToString();
   }
 
-  private static void WriteParticipants(StringBuilder text, InteractionDefinition definition)
+  private static void WriteParticipants(StringBuilder stringBuilder, InteractionDefinition interactionDefinition)
   {
     HashSet<string> declared = new(StringComparer.Ordinal);
-    foreach (Lifeline lifeline in definition.Lifelines)
+    foreach (Lifeline lifeline in interactionDefinition.Lifelines)
     {
       declared.Add(lifeline.Name);
       string keyword = lifeline.IsActor ? "actor" : "participant";
       if (lifeline.ClassName is null || lifeline.ClassName == lifeline.Name)
       {
-        Line(text, 1, keyword + " " + lifeline.Name);
+        Line(stringBuilder, 1, keyword + " " + lifeline.Name);
       }
       else
       {
-        Line(text, 1, keyword + " " + lifeline.Name + " as " + Escape(lifeline.ClassName));
+        Line(stringBuilder, 1, keyword + " " + lifeline.Name + " as " + Escape(lifeline.ClassName));
       }
     }
 
-    foreach (Message message in definition.Messages)
+    foreach (Message message in interactionDefinition.Messages)
     {
-      DeclareEnd(text, declared, message.Sender is null ? EndName(definition, message, found: true) : null);
-      DeclareEnd(text, declared, message.Receiver is null ? EndName(definition, message, found: false) : null);
+      DeclareEnd(stringBuilder, declared, message.Sender is null ? EndName(interactionDefinition, message, found: true) : null);
+      DeclareEnd(stringBuilder, declared, message.Receiver is null ? EndName(interactionDefinition, message, found: false) : null);
     }
   }
 
-  private static void DeclareEnd(StringBuilder text, HashSet<string> declared, string? name)
+  private static void DeclareEnd(StringBuilder stringBuilder, HashSet<string> declared, string? name)
   {
     if (name is null || !declared.Add(name))
     {
@@ -145,84 +145,84 @@ public static class SequenceDiagram
     }
 
     string alias = name == FoundParticipant ? " as found" : name == LostParticipant ? " as lost" : string.Empty;
-    Line(text, 1, "participant " + name + alias);
+    Line(stringBuilder, 1, "participant " + name + alias);
   }
 
-  private static void WriteScope(StringBuilder text, InteractionDefinition definition, string? enclosing, int depth, Bars bars)
+  private static void WriteScope(StringBuilder stringBuilder, InteractionDefinition interactionDefinition, string? enclosing, int depth, Bars bars)
   {
     List<Piece> pieces = [];
-    for (int index = 0; index < definition.Messages.Count; index++)
+    for (int index = 0; index < interactionDefinition.Messages.Count; index++)
     {
-      Message message = definition.Messages[index];
+      Message message = interactionDefinition.Messages[index];
       if (message.EnclosingOperand == enclosing)
       {
         pieces.Add(new Piece(message.Order, PieceKind.Message, index));
       }
     }
 
-    for (int index = 0; index < definition.Fragments.Count; index++)
+    for (int index = 0; index < interactionDefinition.Fragments.Count; index++)
     {
-      CombinedFragment fragment = definition.Fragments[index];
-      if (fragment.EnclosingOperand == enclosing)
+      CombinedFragment combinedFragment = interactionDefinition.Fragments[index];
+      if (combinedFragment.EnclosingOperand == enclosing)
       {
-        pieces.Add(new Piece(fragment.Order, PieceKind.Fragment, index));
+        pieces.Add(new Piece(combinedFragment.Order, PieceKind.Fragment, index));
       }
     }
 
-    for (int index = 0; index < definition.Uses.Count; index++)
+    for (int index = 0; index < interactionDefinition.Uses.Count; index++)
     {
-      InteractionUse use = definition.Uses[index];
-      if (use.EnclosingOperand == enclosing)
+      InteractionUse interactionUse = interactionDefinition.Uses[index];
+      if (interactionUse.EnclosingOperand == enclosing)
       {
-        pieces.Add(new Piece(use.Order, PieceKind.Use, index));
+        pieces.Add(new Piece(interactionUse.Order, PieceKind.Use, index));
       }
     }
 
-    for (int index = 0; index < definition.Invariants.Count; index++)
+    for (int index = 0; index < interactionDefinition.Invariants.Count; index++)
     {
-      StateInvariant invariant = definition.Invariants[index];
-      if (invariant.EnclosingOperand == enclosing)
+      StateInvariant stateInvariant = interactionDefinition.Invariants[index];
+      if (stateInvariant.EnclosingOperand == enclosing)
       {
-        pieces.Add(new Piece(invariant.Order, PieceKind.Note, index));
+        pieces.Add(new Piece(stateInvariant.Order, PieceKind.Note, index));
       }
     }
 
     pieces.Sort(static (left, right) => left.Order.CompareTo(right.Order));
     foreach (Piece piece in pieces)
     {
-      switch (piece.Kind)
+      switch (piece.PieceKind)
       {
         case PieceKind.Message:
-          WriteMessage(text, definition, definition.Messages[piece.Index], depth, bars);
+          WriteMessage(stringBuilder, interactionDefinition, interactionDefinition.Messages[piece.Index], depth, bars);
           break;
         case PieceKind.Fragment:
-          WriteFragment(text, definition, definition.Fragments[piece.Index], depth, bars);
+          WriteFragment(stringBuilder, interactionDefinition, interactionDefinition.Fragments[piece.Index], depth, bars);
           break;
         case PieceKind.Use:
-          WriteUse(text, definition, definition.Uses[piece.Index], depth);
+          WriteUse(stringBuilder, interactionDefinition, interactionDefinition.Uses[piece.Index], depth);
           break;
         case PieceKind.Note:
-          StateInvariant note = definition.Invariants[piece.Index];
-          Line(text, depth, "Note over " + note.LifelineName + ": " + Escape(note.Constraint));
+          StateInvariant noteStateInvariant = interactionDefinition.Invariants[piece.Index];
+          Line(stringBuilder, depth, "Note over " + noteStateInvariant.LifelineName + ": " + Escape(noteStateInvariant.Constraint));
           break;
       }
     }
   }
 
-  private static void WriteMessage(StringBuilder text, InteractionDefinition definition, Message message, int depth, Bars bars)
+  private static void WriteMessage(StringBuilder stringBuilder, InteractionDefinition interactionDefinition, Message message, int depth, Bars bars)
   {
-    string source = message.Sender ?? EndName(definition, message, found: true);
-    string target = message.Receiver ?? EndName(definition, message, found: false);
-    string arrow = message.Kind == MessageKind.Lost || message.Sort == MessageSort.Delete
+    string source = message.Sender ?? EndName(interactionDefinition, message, found: true);
+    string target = message.Receiver ?? EndName(interactionDefinition, message, found: false);
+    string arrow = message.MessageKind == MessageKind.Lost || message.MessageSort == MessageSort.Delete
       ? "-x"
-      : Arrow(message.Sort);
-    Line(text, depth, source + arrow + target + ": " + Escape(message.Name));
-    WriteBars(text, definition, message, depth, bars);
+      : Arrow(message.MessageSort);
+    Line(stringBuilder, depth, source + arrow + target + ": " + Escape(message.Name));
+    WriteBars(stringBuilder, interactionDefinition, message, depth, bars);
   }
 
-  private static string EndName(InteractionDefinition definition, Message message, bool found)
+  private static string EndName(InteractionDefinition interactionDefinition, Message message, bool found)
   {
-    foreach (Gate gate in definition.Gates)
+    foreach (Gate gate in interactionDefinition.Gates)
     {
       if (gate.MessageName == message.Name)
       {
@@ -233,7 +233,7 @@ public static class SequenceDiagram
     return found ? FoundParticipant : LostParticipant;
   }
 
-  private static string Arrow(MessageSort sort) => sort switch
+  private static string Arrow(MessageSort messageSort) => messageSort switch
   {
     MessageSort.Reply => "-->>",
     MessageSort.AsynchronousSignal => "-)",
@@ -241,72 +241,72 @@ public static class SequenceDiagram
     _ => "->>",
   };
 
-  private static void WriteBars(StringBuilder text, InteractionDefinition definition, Message message, int depth, Bars bars)
+  private static void WriteBars(StringBuilder stringBuilder, InteractionDefinition interactionDefinition, Message message, int depth, Bars bars)
   {
     HashSet<string> closed = new(StringComparer.Ordinal);
     HashSet<string> opened = new(StringComparer.Ordinal);
-    foreach (ExecutionSpecification execution in definition.Executions)
+    foreach (ExecutionSpecification executionSpecification in interactionDefinition.Executions)
     {
-      if (execution.FinishMessage == message.Name && closed.Add(execution.LifelineName))
+      if (executionSpecification.FinishMessage == message.Name && closed.Add(executionSpecification.LifelineName))
       {
-        bars.Close(text, depth, execution.LifelineName);
+        bars.Close(stringBuilder, depth, executionSpecification.LifelineName);
       }
     }
 
-    foreach (ExecutionSpecification execution in definition.Executions)
+    foreach (ExecutionSpecification executionSpecification in interactionDefinition.Executions)
     {
-      if (execution.StartMessage == message.Name && opened.Add(execution.LifelineName))
+      if (executionSpecification.StartMessage == message.Name && opened.Add(executionSpecification.LifelineName))
       {
-        bars.Open(text, depth, execution.LifelineName);
+        bars.Open(stringBuilder, depth, executionSpecification.LifelineName);
       }
     }
   }
 
   private static void WriteFragment
   (
-    StringBuilder text,
-    InteractionDefinition definition,
-    CombinedFragment fragment,
+    StringBuilder stringBuilder,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
     int depth,
     Bars bars
   )
   {
-    switch (fragment.Operator)
+    switch (combinedFragment.InteractionOperator)
     {
       case InteractionOperator.Alt:
-        WriteGuarded(text, definition, fragment, depth, "alt", "else", bars, restore: true);
+        WriteGuarded(stringBuilder, interactionDefinition, combinedFragment, depth, "alt", "else", bars, restore: true);
         break;
       case InteractionOperator.Opt:
-        WriteGuarded(text, definition, fragment, depth, "opt", "else", bars, restore: true);
+        WriteGuarded(stringBuilder, interactionDefinition, combinedFragment, depth, "opt", "else", bars, restore: true);
         break;
       case InteractionOperator.Break:
-        WriteGuarded(text, definition, fragment, depth, "break", "else", bars, restore: true);
+        WriteGuarded(stringBuilder, interactionDefinition, combinedFragment, depth, "break", "else", bars, restore: true);
         break;
       case InteractionOperator.Par:
-        WriteGuarded(text, definition, fragment, depth, "par", "and", bars, restore: false);
+        WriteGuarded(stringBuilder, interactionDefinition, combinedFragment, depth, "par", "and", bars, restore: false);
         break;
       case InteractionOperator.Critical:
-        WriteGuarded(text, definition, fragment, depth, "critical", "option", bars, restore: true);
+        WriteGuarded(stringBuilder, interactionDefinition, combinedFragment, depth, "critical", "option", bars, restore: true);
         break;
       case InteractionOperator.Loop:
-        Line(text, depth, "loop " + LoopLabel(fragment));
-        WriteBodies(text, definition, fragment, depth + 1, bars);
-        Line(text, depth, "end");
+        Line(stringBuilder, depth, "loop " + LoopLabel(combinedFragment));
+        WriteBodies(stringBuilder, interactionDefinition, combinedFragment, depth + 1, bars);
+        Line(stringBuilder, depth, "end");
         break;
       default:
-        Line(text, depth, "rect " + Rect(fragment.Operator));
-        Line(text, depth + 1, "Note over " + NoteTargets(definition, fragment) + ": " + fragment.Operator.ToString().ToLowerInvariant() + " " + Escape(fragment.Name));
-        WriteBodies(text, definition, fragment, depth + 1, bars);
-        Line(text, depth, "end");
+        Line(stringBuilder, depth, "rect " + Rect(combinedFragment.InteractionOperator));
+        Line(stringBuilder, depth + 1, "Note over " + NoteTargets(interactionDefinition, combinedFragment) + ": " + combinedFragment.InteractionOperator.ToString().ToLowerInvariant() + " " + Escape(combinedFragment.Name));
+        WriteBodies(stringBuilder, interactionDefinition, combinedFragment, depth + 1, bars);
+        Line(stringBuilder, depth, "end");
         break;
     }
   }
 
   private static void WriteGuarded
   (
-    StringBuilder text,
-    InteractionDefinition definition,
-    CombinedFragment fragment,
+    StringBuilder stringBuilder,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
     int depth,
     string first,
     string next,
@@ -315,76 +315,76 @@ public static class SequenceDiagram
   )
   {
     List<string> entry = restore ? bars.Snapshot() : [];
-    for (int index = 0; index < fragment.Operands.Count; index++)
+    for (int index = 0; index < combinedFragment.Operands.Count; index++)
     {
-      InteractionOperand operand = fragment.Operands[index];
+      InteractionOperand interactionOperand = combinedFragment.Operands[index];
       string keyword = index == 0 ? first : next;
-      string guard = operand.Guard ?? string.Empty;
+      string guard = interactionOperand.Guard ?? string.Empty;
       if (string.Equals(keyword, "else", StringComparison.Ordinal) && string.Equals(guard, "else", StringComparison.Ordinal))
       {
         guard = string.Empty;
       }
 
       string suffix = string.IsNullOrEmpty(guard) ? string.Empty : " " + Escape(guard);
-      Line(text, depth, keyword + suffix);
+      Line(stringBuilder, depth, keyword + suffix);
       if (restore && index > 0)
       {
-        bars.Restore(text, depth + 1, entry);
+        bars.Restore(stringBuilder, depth + 1, entry);
       }
 
-      WriteScope(text, definition, operand.Name, depth + 1, bars);
+      WriteScope(stringBuilder, interactionDefinition, interactionOperand.Name, depth + 1, bars);
     }
 
-    Line(text, depth, "end");
+    Line(stringBuilder, depth, "end");
   }
 
   private static void WriteBodies
   (
-    StringBuilder text,
-    InteractionDefinition definition,
-    CombinedFragment fragment,
+    StringBuilder stringBuilder,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
     int depth,
     Bars bars
   )
   {
-    foreach (InteractionOperand operand in fragment.Operands)
+    foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
     {
-      WriteScope(text, definition, operand.Name, depth, bars);
+      WriteScope(stringBuilder, interactionDefinition, interactionOperand.Name, depth, bars);
     }
   }
 
-  private static string LoopLabel(CombinedFragment fragment)
+  private static string LoopLabel(CombinedFragment combinedFragment)
   {
-    int minimum = fragment.Minimum ?? 0;
-    string bounds = fragment.Maximum is null
+    int minimum = combinedFragment.Minimum ?? 0;
+    string bounds = combinedFragment.Maximum is null
       ? minimum + "..*"
-      : fragment.Maximum == minimum
+      : combinedFragment.Maximum == minimum
         ? minimum.ToString()
-        : minimum + ".." + fragment.Maximum;
-    string? guard = fragment.Operands.Count == 0 ? null : fragment.Operands[0].Guard;
+        : minimum + ".." + combinedFragment.Maximum;
+    string? guard = combinedFragment.Operands.Count == 0 ? null : combinedFragment.Operands[0].Guard;
     return string.IsNullOrEmpty(guard) ? bounds : bounds + " " + Escape(guard);
   }
 
-  private static string Rect(InteractionOperator @operator) => @operator switch
+  private static string Rect(InteractionOperator interactionOperator) => interactionOperator switch
   {
     InteractionOperator.Neg => "rgb(255, 236, 236)",
     InteractionOperator.Seq or InteractionOperator.Strict => "rgb(236, 244, 255)",
     _ => "rgb(245, 245, 245)",
   };
 
-  private static string NoteTargets(InteractionDefinition definition, CombinedFragment fragment)
+  private static string NoteTargets(InteractionDefinition interactionDefinition, CombinedFragment combinedFragment)
   {
     List<string> names = [];
-    foreach (InteractionOperand operand in fragment.Operands)
+    foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
     {
-      foreach (string messageName in operand.Messages)
+      foreach (string messageName in interactionOperand.Messages)
       {
         Message? message = null;
-        foreach (Message candidate in definition.Messages)
+        foreach (Message candidateMessage in interactionDefinition.Messages)
         {
-          if (candidate.Name == messageName)
+          if (candidateMessage.Name == messageName)
           {
-            message = candidate;
+            message = candidateMessage;
             break;
           }
         }
@@ -396,19 +396,19 @@ public static class SequenceDiagram
 
     if (names.Count == 0)
     {
-      foreach (Lifeline lifeline in definition.Lifelines)
+      foreach (Lifeline lifeline in interactionDefinition.Lifelines)
       {
         AddName(names, lifeline.Name);
       }
     }
 
-    return NoteSpan(definition, names);
+    return NoteSpan(interactionDefinition, names);
   }
 
-  private static string NoteSpan(InteractionDefinition definition, IReadOnlyList<string> covered)
+  private static string NoteSpan(InteractionDefinition interactionDefinition, IReadOnlyList<string> covered)
   {
     List<string> ordered = [];
-    foreach (Lifeline lifeline in definition.Lifelines)
+    foreach (Lifeline lifeline in interactionDefinition.Lifelines)
     {
       if (covered.Contains(lifeline.Name))
       {
@@ -445,30 +445,30 @@ public static class SequenceDiagram
     }
   }
 
-  private static void WriteUse(StringBuilder text, InteractionDefinition definition, InteractionUse use, int depth)
+  private static void WriteUse(StringBuilder stringBuilder, InteractionDefinition interactionDefinition, InteractionUse interactionUse, int depth)
   {
-    string targets = use.Lifelines.Count > 0 ? NoteSpan(definition, use.Lifelines) : NoteTargets(definition, Empty(definition));
-    Line(text, depth, "rect rgb(245, 245, 245)");
-    Line(text, depth + 1, "Note over " + targets + ": ref " + Escape(use.RefersTo));
-    Line(text, depth, "end");
+    string targets = interactionUse.Lifelines.Count > 0 ? NoteSpan(interactionDefinition, interactionUse.Lifelines) : NoteTargets(interactionDefinition, Empty(interactionDefinition));
+    Line(stringBuilder, depth, "rect rgb(245, 245, 245)");
+    Line(stringBuilder, depth + 1, "Note over " + targets + ": ref " + Escape(interactionUse.RefersTo));
+    Line(stringBuilder, depth, "end");
   }
 
-  private static CombinedFragment Empty(InteractionDefinition definition) =>
+  private static CombinedFragment Empty(InteractionDefinition interactionDefinition) =>
     new("ref", InteractionOperator.Ref, [], null, null, 0, null);
 
-  private static void Line(StringBuilder text, int depth, string line)
+  private static void Line(StringBuilder stringBuilder, int depth, string line)
   {
-    text.Append(' ', depth * 4);
-    text.Append(line);
-    text.Append('\n');
+    stringBuilder.Append(' ', depth * 4);
+    stringBuilder.Append(line);
+    stringBuilder.Append('\n');
   }
 
   private static string Escape(string value)
   {
-    StringBuilder escaped = new(value.Length);
+    StringBuilder escapedStringBuilder = new(value.Length);
     foreach (char character in value)
     {
-      escaped.Append
+      escapedStringBuilder.Append
       (
         character switch
         {
@@ -489,6 +489,6 @@ public static class SequenceDiagram
       );
     }
 
-    return escaped.ToString().Trim();
+    return escapedStringBuilder.ToString().Trim();
   }
 }

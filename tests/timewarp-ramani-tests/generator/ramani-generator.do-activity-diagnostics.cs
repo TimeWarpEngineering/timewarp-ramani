@@ -98,10 +98,10 @@ public class DoActivityDiagnostics_Given_
 
   private static string HashOf(string chain)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     Match match = Regex.Match(text, "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;
@@ -109,12 +109,12 @@ public class DoActivityDiagnostics_Given_
 
   public static async Task CleanDoMachine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private void StartBusyActivity()");
     text.ShouldContain("private static async global::System.Threading.Tasks.Task WaitDoActivity(");
     text.ShouldContain("public global::System.Threading.Tasks.Task<global::TimeWarp.Ramani.MachineStep> SendAsync(");
@@ -132,10 +132,10 @@ public class DoActivityDiagnostics_Given_
             .Build();
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldNotContain("MachineMailbox");
     text.ShouldNotContain("SendAsync");
     await Task.CompletedTask;
@@ -145,11 +145,11 @@ public class DoActivityDiagnostics_Given_
   {
     string chain = With(".Do(static async (_, ct) => await Task.Delay(10, ct))", ".Do(static async (_, ct) => await Task.Delay(10, ct))\n.Do(static (_, _) => Task.CompletedTask)");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM023");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM023");
     Message(diagnostic).ShouldContain("state 'Wait' already has a doActivity");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -157,11 +157,11 @@ public class DoActivityDiagnostics_Given_
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".OnFault().Else().GoTo(S.Failed).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM023");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM023");
     Message(diagnostic).ShouldContain("uses .Else()");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -169,11 +169,11 @@ public class DoActivityDiagnostics_Given_
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".On<DoActivityFaulted>().GoTo(S.Failed).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM023");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM023");
     Message(diagnostic).ShouldContain("Use .OnFault<TException>()");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -181,11 +181,11 @@ public class DoActivityDiagnostics_Given_
   {
     string chain = With(".On<Go>().GoTo(S.Busy).Done())", ".Entry(static async ctx => await Task.Yield())\n.On<Go>().GoTo(S.Busy).Done())");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM012");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM012");
     Message(diagnostic).ShouldContain("only a doActivity (.Do(...)) may be async");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -195,10 +195,10 @@ public class DoActivityDiagnostics_Given_
       .Replace("public sealed partial class M\n{", "public sealed partial class M\n{\n  private int Pause = 10;\n", StringComparison.Ordinal);
     source.ShouldContain("private int Pause = 10;");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    run.GeneratorDiagnosticIds.ShouldContain("SM012");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldContain("SM012");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -206,13 +206,13 @@ public class DoActivityDiagnostics_Given_
   {
     string chain = With(".On<Go>().GoTo(S.Busy).Done())", ".OnFault().GoTo(S.Failed).Done()\n.On<Go>().GoTo(S.Busy).Done())");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM024");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM024");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldContain("state 'Idle' has a .OnFault() transition");
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
     await Task.CompletedTask;
   }
 
@@ -220,10 +220,10 @@ public class DoActivityDiagnostics_Given_
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".OnFault().GoTo(S.Failed).Done()\n.OnFault<Exception>().GoTo(S.Idle).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    run.SingleDiagnostic("SM002");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.SingleDiagnostic("SM002");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 

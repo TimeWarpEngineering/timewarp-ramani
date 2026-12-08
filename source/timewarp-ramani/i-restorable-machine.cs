@@ -62,13 +62,13 @@ public interface IRestorableMachine<in TContext>
 
   bool IsStarted { get; }
 
-  MachineConfiguration Configuration { get; }
+  MachineConfiguration MachineConfiguration { get; }
 
-  IMachineStepObserver? StepObserver { get; set; }
+  IMachineStepObserver? MachineStepObserver { get; set; }
 
   void Start(TContext context);
 
   void Send(ISignal signal);
 
-  void Restore(MachineSnapshot snapshot, TContext context);
+  void Restore(MachineSnapshot machineSnapshot, TContext context);
 }

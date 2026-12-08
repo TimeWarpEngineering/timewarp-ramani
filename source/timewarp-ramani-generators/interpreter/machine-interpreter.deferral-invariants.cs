@@ -42,85 +42,85 @@ namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  private void DispatchOnViolation(IMethodSymbol method, LocationInfo location)
+  private void DispatchOnViolation(IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
     ReportOpenTransition();
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    ITypeSymbol signalType = ((INamedTypeSymbol)method.ReturnType).TypeArguments[2];
-    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalType));
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    ITypeSymbol signalTypeSymbol = ((INamedTypeSymbol)methodSymbol.ReturnType).TypeArguments[2];
+    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalTypeSymbol));
     if (triggerId < 0)
     {
       triggerId = TriggerTypes.Count;
-      TriggerTypes.Add(signalType);
+      TriggerTypes.Add(signalTypeSymbol);
     }
 
-    CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType, triggerId, location)
+    CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {
-      IsReadable = state.Name is not null,
+      IsReadable = pendingState.Name is not null,
       IsViolation = true,
     };
   }
 
-  private void DispatchDefer(IMethodSymbol method, LocationInfo location)
+  private void DispatchDefer(IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    ITypeSymbol signalType = method.TypeArguments[0];
-    if (signalType is ITypeParameterSymbol or IErrorTypeSymbol)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    ITypeSymbol signalTypeSymbol = methodSymbol.TypeArguments[0];
+    if (signalTypeSymbol is ITypeParameterSymbol or IErrorTypeSymbol)
     {
-      Unreadable(location, $"the signal type '{signalType.ToDisplayString()}' of Defer<TSignal>() must be a concrete type");
+      Unreadable(locationInfo, $"the signal type '{signalTypeSymbol.ToDisplayString()}' of Defer<TSignal>() must be a concrete type");
       return;
     }
 
-    if (state.Deferred.Any(deferred => SymbolEqualityComparer.Default.Equals(deferred.Type, signalType)))
+    if (pendingState.Deferred.Any(deferred => SymbolEqualityComparer.Default.Equals(deferred.Type, signalTypeSymbol)))
     {
-      IllFormed(location, $"state '{state.Name}' already defers {signalType.Name} (UML 2.5.1 14.5.9 deferrableTrigger: each trigger is listed once)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' already defers {signalTypeSymbol.Name} (UML 2.5.1 14.5.9 deferrableTrigger: each trigger is listed once)");
       return;
     }
 
-    if (state.Refusals.Any(refusal => SymbolEqualityComparer.Default.Equals(refusal.Type, signalType)))
+    if (pendingState.Refusals.Any(refusal => SymbolEqualityComparer.Default.Equals(refusal.Type, signalTypeSymbol)))
     {
-      IllFormed(location, $"state '{state.Name}' refuses {signalType.Name} and cannot also defer it (a deferred signal is kept, a refused one is consumed; Build throws)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' refuses {signalTypeSymbol.Name} and cannot also defer it (a deferred signal is kept, a refused one is consumed; Build throws)");
       return;
     }
 
-    state.Deferred.Add((signalType, location));
+    pendingState.Deferred.Add((signalTypeSymbol, locationInfo));
   }
 
-  private void DispatchInvariant(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchInvariant(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    if (arguments.Count != 2)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    if (argumentsSeparatedSyntaxList.Count != 2)
     {
-      Unreadable(location, "'Invariant' needs a condition and a name");
+      Unreadable(locationInfo, "'Invariant' needs a condition and a name");
       return;
     }
 
-    ActivityModel? condition = ReadActivity(arguments[0].Expression, ActivityRole.Invariant);
-    string? name = SemanticModel.GetConstantValue(arguments[1].Expression, CancellationToken) is { HasValue: true, Value: string text } && text.Length > 0
+    ActivityModel? conditionActivityModel = ReadActivity(argumentsSeparatedSyntaxList[0].Expression, ActivityRole.Invariant);
+    string? name = SemanticModel.GetConstantValue(argumentsSeparatedSyntaxList[1].Expression, CancellationToken) is { HasValue: true, Value: string text } && text.Length > 0
       ? text
       : null;
     if (name is null)
     {
-      Unreadable(LocationInfo.From(arguments[1].Expression), $"the invariant name '{arguments[1].Expression}' must be a non-empty compile-time constant string");
+      Unreadable(LocationInfo.From(argumentsSeparatedSyntaxList[1].Expression), $"the invariant name '{argumentsSeparatedSyntaxList[1].Expression}' must be a non-empty compile-time constant string");
       return;
     }
 
-    if (state.Invariants.Any(existing => existing.Name == name))
+    if (pendingState.Invariants.Any(existing => existing.Name == name))
     {
-      IllFormed(location, $"state '{state.Name}' already has an invariant named '{name}' (invariant names are unique in a state, so a violation names one)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' already has an invariant named '{name}' (invariant names are unique in a state, so a violation names one)");
       return;
     }
 
-    if (condition is not null)
+    if (conditionActivityModel is not null)
     {
-      state.Invariants.Add(new InvariantModel(name, condition, location));
+      pendingState.Invariants.Add(new InvariantModel(name, conditionActivityModel, locationInfo));
     }
   }
 
-  private string? InvariantHostOf(InvocationExpressionSyntax call, string? previousCall)
+  private string? InvariantHostOf(InvocationExpressionSyntax callInvocationExpressionSyntax, string? previousCall)
   {
-    if (ReceiverIsBuilder(call, PseudostateBuilderName))
+    if (ReceiverIsBuilder(callInvocationExpressionSyntax, PseudostateBuilderName))
     {
       return "a choice or junction pseudostate";
     }
@@ -136,23 +136,23 @@ internal sealed partial class MachineInterpreter
   private void ReportDeadDeferrals(List<TransitionModel> transitions)
   {
     Compilation compilation = SemanticModel.Compilation;
-    foreach (KeyValuePair<string, List<(ITypeSymbol Type, LocationInfo Location)>> entry in DeferredTypesByState)
+    foreach (KeyValuePair<string, List<(ITypeSymbol Type, LocationInfo Location)>> keyValuePair in DeferredTypesByState)
     {
-      foreach ((ITypeSymbol deferred, LocationInfo location) in entry.Value)
+      foreach ((ITypeSymbol deferredTypeSymbol, LocationInfo locationInfo) in keyValuePair.Value)
       {
-        TransitionModel? always = transitions.FirstOrDefault
+        TransitionModel? alwaysTransitionModel = transitions.FirstOrDefault
         (
-          transition => transition.Source == entry.Key
+          transition => transition.Source == keyValuePair.Key
             && transition.IsSignalRow
             && (transition.IsUnguarded || transition.IsElse)
-            && (SymbolEqualityComparer.Default.Equals(TriggerTypes[transition.TriggerId], deferred)
-              || IsSignalCompatible(compilation, deferred, TriggerTypes[transition.TriggerId]))
+            && (SymbolEqualityComparer.Default.Equals(TriggerTypes[transition.TriggerId], deferredTypeSymbol)
+              || IsSignalCompatible(compilation, deferredTypeSymbol, TriggerTypes[transition.TriggerId]))
         );
-        if (always is not null)
+        if (alwaysTransitionModel is not null)
         {
-          string handled = TriggerTypes[always.TriggerId].Name;
-          string how = always.IsElse ? "an Else transition" : "an unguarded transition";
-          Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.DeadDeferral, location, MachineName, entry.Key, deferred.Name, how, handled));
+          string handled = TriggerTypes[alwaysTransitionModel.TriggerId].Name;
+          string how = alwaysTransitionModel.IsElse ? "an Else transition" : "an unguarded transition";
+          Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.DeadDeferralDiagnosticDescriptor, locationInfo, MachineName, keyValuePair.Key, deferredTypeSymbol.Name, how, handled));
         }
       }
     }

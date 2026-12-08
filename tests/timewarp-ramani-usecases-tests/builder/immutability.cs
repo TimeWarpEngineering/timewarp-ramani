@@ -14,32 +14,32 @@ public class Immutability_Given_
 
   public static async Task MutationAfterBuild_Should_LeaveTheDefinitionUnchanged()
   {
-    UseCaseModelBuilder builder = SampleModel.Start("frozen");
-    UseCaseModelDefinition definition = builder.Build();
+    UseCaseModelBuilder useCaseModelBuilder = SampleModel.Start("frozen");
+    UseCaseModelDefinition useCaseModelDefinition = useCaseModelBuilder.Build();
 
-    builder.Actor("late").UseCase("c").Done().Associate("late", "c").Include("a", "b").Generalize("late", "user");
+    useCaseModelBuilder.Actor("late").UseCase("c").Done().Associate("late", "c").Include("a", "b").Generalize("late", "user");
 
-    definition.Actors.Count.ShouldBe(1);
-    definition.UseCases.Count.ShouldBe(2);
-    definition.Associations.Count.ShouldBe(2);
-    definition.Includes.ShouldBeEmpty();
-    definition.Generalizations.ShouldBeEmpty();
+    useCaseModelDefinition.Actors.Count.ShouldBe(1);
+    useCaseModelDefinition.UseCases.Count.ShouldBe(2);
+    useCaseModelDefinition.Associations.Count.ShouldBe(2);
+    useCaseModelDefinition.Includes.ShouldBeEmpty();
+    useCaseModelDefinition.Generalizations.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task CallAfterDone_Should_Throw()
   {
-    UseCaseModelBuilder model = UseCaseModel.Named("closed").Actor("user");
-    UseCaseBuilder useCase = model.UseCase("a");
-    useCase.ExtensionPoint("kept").Done();
+    UseCaseModelBuilder useCaseModelBuilder = UseCaseModel.Named("closed").Actor("user");
+    UseCaseBuilder useCaseBuilder = useCaseModelBuilder.UseCase("a");
+    useCaseBuilder.ExtensionPoint("kept").Done();
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => useCase.ExtensionPoint("late"));
-    Should.Throw<InvalidOperationException>(() => useCase.In("app"));
-    Should.Throw<InvalidOperationException>(() => useCase.Done());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => useCaseBuilder.ExtensionPoint("late"));
+    Should.Throw<InvalidOperationException>(() => useCaseBuilder.In("app"));
+    Should.Throw<InvalidOperationException>(() => useCaseBuilder.Done());
 
-    exception.Message.ShouldContain("already complete");
-    UseCaseModelDefinition definition = model.Associate("user", "a").Build();
-    definition.UseCases.ShouldHaveSingleItem().ExtensionPoints.ShouldHaveSingleItem().Name.ShouldBe("kept");
+    invalidOperationException.Message.ShouldContain("already complete");
+    UseCaseModelDefinition useCaseModelDefinition = useCaseModelBuilder.Associate("user", "a").Build();
+    useCaseModelDefinition.UseCases.ShouldHaveSingleItem().ExtensionPoints.ShouldHaveSingleItem().Name.ShouldBe("kept");
     await Task.CompletedTask;
   }
 }

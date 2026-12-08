@@ -75,9 +75,9 @@ internal sealed partial class StatementWriter
     "root", "scale", "state", "style",
   };
 
-  private readonly TimeWarp.Ramani.StateMachineDefinition Definition;
-  private readonly StateDb Db;
-  private readonly RamaniDiagramOptions Options;
+  private readonly TimeWarp.Ramani.StateMachineDefinition StateMachineDefinition;
+  private readonly StateDb StateDb;
+  private readonly RamaniDiagramOptions RamaniDiagramOptions;
   private readonly List<UmlState> States = [];
   private readonly Dictionary<UmlState, int> Order = new(ReferenceEqualityComparer.Instance);
   private readonly List<Pseudostate> Branching = [];
@@ -85,15 +85,15 @@ internal sealed partial class StatementWriter
   private readonly Dictionary<object, string> Ids = new(ReferenceEqualityComparer.Instance);
   private readonly Dictionary<UmlState, string> HistoryIds = new(ReferenceEqualityComparer.Instance);
   private readonly HashSet<string> Used = new(StringComparer.Ordinal);
-  private readonly SortedDictionary<string, List<string>> Classes = new(StringComparer.Ordinal);
+  private readonly SortedDictionary<string, List<string>> ClassesSortedDictionary = new(StringComparer.Ordinal);
   private readonly HashSet<string> DuplicateSignalNames = new(StringComparer.Ordinal);
 
-  public StatementWriter(TimeWarp.Ramani.StateMachineDefinition definition, StateDb db, RamaniDiagramOptions options)
+  public StatementWriter(TimeWarp.Ramani.StateMachineDefinition stateMachineDefinition, StateDb stateDb, RamaniDiagramOptions ramaniDiagramOptions)
   {
-    Definition = definition;
-    Db = db;
-    Options = options;
-    foreach (Region region in definition.Regions)
+    StateMachineDefinition = stateMachineDefinition;
+    StateDb = stateDb;
+    RamaniDiagramOptions = ramaniDiagramOptions;
+    foreach (Region region in stateMachineDefinition.Regions)
     {
       Collect(region);
     }
@@ -130,27 +130,27 @@ internal sealed partial class StatementWriter
       Ids[pseudostate] = Fresh(IdentifierOf(pseudostate.Name ?? string.Empty));
     }
 
-    foreach (Pseudostate point in definition.ConnectionPoints)
+    foreach (Pseudostate pointPseudostate in stateMachineDefinition.ConnectionPoints)
     {
-      Ids[point] = Fresh(point.Name ?? "point");
+      Ids[pointPseudostate] = Fresh(pointPseudostate.Name ?? "point");
     }
   }
 
   public List<Stmt> Write()
   {
     List<Stmt> doc = [];
-    if (Options.Direction is string direction)
+    if (RamaniDiagramOptions.Direction is string direction)
     {
       doc.Add(new DirectionStmt(direction));
     }
 
-    Region top = Definition.Regions[0];
-    if (InitialTarget(top) is Vertex initial)
+    Region topRegion = StateMachineDefinition.Regions[0];
+    if (InitialTarget(topRegion) is Vertex initialVertex)
     {
-      doc.Add(Relation("[*]", IdOf(initial), null));
+      doc.Add(Relation("[*]", IdOf(initialVertex), null));
     }
 
-    foreach (Region region in Definition.Regions)
+    foreach (Region region in StateMachineDefinition.Regions)
     {
       foreach (Vertex vertex in region.Subvertices)
       {
@@ -161,16 +161,16 @@ internal sealed partial class StatementWriter
       }
     }
 
-    if (Definition.RefuseOthers is not null && InitialTarget(top) is Vertex machineNoteTarget)
+    if (StateMachineDefinition.RefuseOthersDelegate is not null && InitialTarget(topRegion) is Vertex machineNoteTargetVertex)
     {
-      doc.Add(new StateStmt(IdOf(machineNoteTarget)) { Note = new StateNote(Text("«machine» others / refuse"), "left of") });
+      doc.Add(new StateStmt(IdOf(machineNoteTargetVertex)) { Note = new StateNote(Text("«machine» others / refuse"), "left of") });
     }
 
-    foreach (Pseudostate point in Definition.ConnectionPoints)
+    foreach (Pseudostate pointPseudostate in StateMachineDefinition.ConnectionPoints)
     {
-      string id = Ids[point];
-      bool entry = point.Kind == PseudostateKind.EntryPoint;
-      doc.Add(Declared(id, point.Name ?? string.Empty));
+      string id = Ids[pointPseudostate];
+      bool entry = pointPseudostate.PseudostateKind == PseudostateKind.EntryPoint;
+      doc.Add(Declared(id, pointPseudostate.Name ?? string.Empty));
       doc.Add(Line(id, entry ? "«entryPoint»" : "«exitPoint»"));
       AddClass(entry ? "entryPoint" : "exitPoint", id);
     }
@@ -178,7 +178,7 @@ internal sealed partial class StatementWriter
     foreach (Pseudostate pseudostate in Branching)
     {
       string id = Ids[pseudostate];
-      if (pseudostate.Kind == PseudostateKind.Choice)
+      if (pseudostate.PseudostateKind == PseudostateKind.Choice)
       {
         doc.Add(new StateStmt(id) { Type = "choice" });
       }
@@ -190,51 +190,51 @@ internal sealed partial class StatementWriter
       }
     }
 
-    foreach (Pseudostate point in Definition.ConnectionPoints)
+    foreach (Pseudostate pointPseudostate in StateMachineDefinition.ConnectionPoints)
     {
-      if (point.Kind != PseudostateKind.EntryPoint)
+      if (pointPseudostate.PseudostateKind != PseudostateKind.EntryPoint)
       {
         continue;
       }
 
       foreach (Transition transition in Transitions)
       {
-        if (ReferenceEquals(transition.Source, point))
+        if (ReferenceEquals(transition.SourceVertex, pointPseudostate))
         {
-          doc.Add(Relation(Ids[point], IdOf(transition.Target), null));
+          doc.Add(Relation(Ids[pointPseudostate], IdOf(transition.TargetVertex), null));
         }
       }
     }
 
     foreach (Transition transition in Ordered())
     {
-      doc.Add(Relation(SourceId(transition), IdOf(transition.Target), TransitionLabel(transition)));
+      doc.Add(Relation(SourceId(transition), IdOf(transition.TargetVertex), TransitionLabel(transition)));
     }
 
     foreach (UmlState state in States)
     {
-      if (HistoryOf(state) is Pseudostate history)
+      if (HistoryOf(state) is Pseudostate historyPseudostate)
       {
-        foreach (Transition transition in history.Container!.Outgoing(history))
+        foreach (Transition transition in historyPseudostate.ContainerRegion!.Outgoing(historyPseudostate))
         {
-          doc.Add(Relation(HistoryIds[state], IdOf(transition.Target), null));
+          doc.Add(Relation(HistoryIds[state], IdOf(transition.TargetVertex), null));
         }
       }
     }
 
     foreach (Pseudostate pseudostate in Branching)
     {
-      foreach (Transition branch in pseudostate.Container!.Outgoing(pseudostate))
+      foreach (Transition branchTransition in pseudostate.ContainerRegion!.Outgoing(pseudostate))
       {
-        string label = branch.Guard is { IsElse: true } ? "[else]" : branch.Guard is { } guard ? $"[{Describe(guard.Specification)}]" : string.Empty;
-        doc.Add(Relation(Ids[pseudostate], IdOf(branch.Target), Text(label)));
+        string label = branchTransition.GuardConstraint is { IsElse: true } ? "[else]" : branchTransition.GuardConstraint is { } guardConstraint ? $"[{Describe(guardConstraint.SpecificationDelegate)}]" : string.Empty;
+        doc.Add(Relation(Ids[pseudostate], IdOf(branchTransition.TargetVertex), Text(label)));
       }
     }
 
-    foreach (KeyValuePair<string, List<string>> entry in Classes)
+    foreach (KeyValuePair<string, List<string>> keyValuePair in ClassesSortedDictionary)
     {
-      doc.Add(new ClassDefStmt(entry.Key, ClassStyle(entry.Key)));
-      doc.Add(new ApplyClassStmt(string.Join(",", entry.Value), entry.Key));
+      doc.Add(new ClassDefStmt(keyValuePair.Key, ClassStyle(keyValuePair.Key)));
+      doc.Add(new ApplyClassStmt(string.Join(",", keyValuePair.Value), keyValuePair.Key));
     }
 
     return doc;
@@ -249,14 +249,14 @@ internal sealed partial class StatementWriter
       {
         case UmlState state:
           States.Add(state);
-          foreach (Region owned in state.Regions)
+          foreach (Region ownedRegion in state.Regions)
           {
-            Collect(owned);
+            Collect(ownedRegion);
           }
 
           Order[state] = Order.Count;
           break;
-        case Pseudostate { Kind: PseudostateKind.Choice or PseudostateKind.Junction } pseudostate:
+        case Pseudostate { PseudostateKind: PseudostateKind.Choice or PseudostateKind.Junction } pseudostate:
           Branching.Add(pseudostate);
           break;
       }
@@ -269,9 +269,9 @@ internal sealed partial class StatementWriter
     void See(Type type)
     {
       string name = ShortType(type);
-      if (seen.TryGetValue(name, out Type? other))
+      if (seen.TryGetValue(name, out Type? otherType))
       {
-        if (other != type)
+        if (otherType != type)
         {
           DuplicateSignalNames.Add(name);
         }
@@ -324,38 +324,38 @@ internal sealed partial class StatementWriter
       return;
     }
 
-    StateStmt composite = Declared(id, state.Name!);
-    composite.Doc = [];
+    StateStmt compositeStateStmt = Declared(id, state.Name!);
+    compositeStateStmt.Doc = [];
     for (int index = 0; index < state.Regions.Count; index++)
     {
       Region region = state.Regions[index];
       if (index > 0)
       {
-        composite.Doc.Add(new StateStmt(Db.GetDividerId()) { Type = "divider" });
+        compositeStateStmt.Doc.Add(new StateStmt(StateDb.GetDividerId()) { Type = "divider" });
       }
 
-      if (InitialTarget(region) is Vertex initial)
+      if (InitialTarget(region) is Vertex initialVertex)
       {
-        composite.Doc.Add(Relation("[*]", IdOf(initial), null));
+        compositeStateStmt.Doc.Add(Relation("[*]", IdOf(initialVertex), null));
       }
 
-      if (index == 0 && region.History is Pseudostate history)
+      if (index == 0 && region.HistoryPseudostate is Pseudostate historyPseudostate)
       {
         string historyId = HistoryIds[state];
-        composite.Doc.Add(Declared(historyId, history.Kind == PseudostateKind.DeepHistory ? "H*" : "H"));
+        compositeStateStmt.Doc.Add(Declared(historyId, historyPseudostate.PseudostateKind == PseudostateKind.DeepHistory ? "H*" : "H"));
         AddClass("history", historyId);
       }
 
       foreach (Vertex vertex in region.Subvertices)
       {
-        if (vertex is UmlState child)
+        if (vertex is UmlState childState)
         {
-          WriteState(composite.Doc, child);
+          WriteState(compositeStateStmt.Doc, childState);
         }
       }
     }
 
-    doc.Add(composite);
+    doc.Add(compositeStateStmt);
     if (compartment.Count > 0)
     {
       doc.Add(new StateStmt(id) { Note = new StateNote(string.Join("\n", compartment), "right of") });
@@ -368,12 +368,12 @@ internal sealed partial class StatementWriter
     for (int index = 0; index < Transitions.Count; index++)
     {
       Transition transition = Transitions[index];
-      if (transition.Kind == TransitionKind.Internal || SourceState(transition) is not UmlState source)
+      if (transition.TransitionKind == TransitionKind.Internal || SourceState(transition) is not UmlState sourceState)
       {
         continue;
       }
 
-      found.Add((Order[source], index, transition));
+      found.Add((Order[sourceState], index, transition));
     }
 
     found.Sort(static (a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : a.Index.CompareTo(b.Index));
@@ -386,22 +386,22 @@ internal sealed partial class StatementWriter
     return ordered;
   }
 
-  private static UmlState? SourceState(Transition transition) => transition.Source switch
+  private static UmlState? SourceState(Transition transition) => transition.SourceVertex switch
   {
     UmlState state => state,
-    ConnectionPointReference reference => reference.Owner,
+    ConnectionPointReference connectionPointReference => connectionPointReference.OwnerState,
     _ => null,
   };
 
   private string SourceId(Transition transition) => Ids[SourceState(transition)!];
 
-  private static Pseudostate? HistoryOf(UmlState state) => state.Regions.Count > 0 ? state.Regions[0].History : null;
+  private static Pseudostate? HistoryOf(UmlState state) => state.Regions.Count > 0 ? state.Regions[0].HistoryPseudostate : null;
 
   private static Vertex? InitialTarget(Region region)
   {
-    foreach (Transition transition in region.Outgoing(region.Initial))
+    foreach (Transition transition in region.Outgoing(region.InitialPseudostate))
     {
-      return transition.Target;
+      return transition.TargetVertex;
     }
 
     return null;

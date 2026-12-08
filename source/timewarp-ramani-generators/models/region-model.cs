@@ -13,4 +13,4 @@
 
 namespace TimeWarp.Ramani.Generators;
 
-internal sealed record RegionModel(string Name, string? Initial, LocationInfo Location);
+internal sealed record RegionModel(string Name, string? Initial, LocationInfo LocationInfo);

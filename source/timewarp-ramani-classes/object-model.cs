@@ -20,10 +20,10 @@ namespace TimeWarp.Ramani.Classes;
 
 public static class ObjectModel
 {
-  public static ObjectModelBuilder Of(ClassModelDefinition classModel)
+  public static ObjectModelBuilder Of(ClassModelDefinition classModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(classModel);
-    return new ObjectModelBuilder(classModel);
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
+    return new ObjectModelBuilder(classModelDefinition);
   }
 
   public static InstanceValue Ref(string instanceName)

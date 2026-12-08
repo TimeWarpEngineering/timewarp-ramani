@@ -21,7 +21,7 @@
 
 namespace TimeWarp.Ramani.Taratibu;
 
-public sealed record MachineJournalRow(int Step, JournalEntry Entry, MachineStepResult Result)
+public sealed record MachineJournalRow(int Step, JournalEntry JournalEntry, MachineStepResult MachineStepResult)
 {
   public static string NodeId(string machineName, int step) =>
     Prefix(machineName) + step.ToString(CultureInfo.InvariantCulture);
@@ -34,26 +34,26 @@ public sealed record MachineJournalRow(int Step, JournalEntry Entry, MachineStep
 
     string prefix = Prefix(machineName);
     List<MachineJournalRow> rows = [];
-    foreach (JournalEntry entry in journal.Entries)
+    foreach (JournalEntry journalEntry in journal.Entries)
     {
-      if (!string.Equals(entry.NestPath, nestPath, StringComparison.Ordinal) || !entry.NodeId.StartsWith(prefix, StringComparison.Ordinal))
+      if (!string.Equals(journalEntry.NestPath, nestPath, StringComparison.Ordinal) || !journalEntry.NodeId.StartsWith(prefix, StringComparison.Ordinal))
       {
         continue;
       }
 
-      string number = entry.NodeId.Substring(prefix.Length);
+      string number = journalEntry.NodeId.Substring(prefix.Length);
       if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int step)
         || !string.Equals(number, step.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
       {
-        throw Corrupt(machineName, entry, "the step number is not a canonical non-negative integer");
+        throw Corrupt(machineName, journalEntry, "the step number is not a canonical non-negative integer");
       }
 
-      if (entry.Kind != NodeKind.Compute)
+      if (journalEntry.Kind != NodeKind.Compute)
       {
-        throw Corrupt(machineName, entry, $"kind is {entry.Kind}, not Compute");
+        throw Corrupt(machineName, journalEntry, $"kind is {journalEntry.Kind}, not Compute");
       }
 
-      rows.Add(new MachineJournalRow(step, entry, ResultOf(machineName, entry)));
+      rows.Add(new MachineJournalRow(step, journalEntry, ResultOf(machineName, journalEntry)));
     }
 
     rows.Sort(static (left, right) => left.Step.CompareTo(right.Step));
@@ -62,7 +62,7 @@ public sealed record MachineJournalRow(int Step, JournalEntry Entry, MachineStep
       if (rows[i].Step != i)
       {
         string problem = rows[i].Step < i ? "a duplicate step" : $"a gap: step {i.ToString(CultureInfo.InvariantCulture)} is missing";
-        throw Corrupt(machineName, rows[i].Entry, problem);
+        throw Corrupt(machineName, rows[i].JournalEntry, problem);
       }
     }
 
@@ -71,28 +71,28 @@ public sealed record MachineJournalRow(int Step, JournalEntry Entry, MachineStep
 
   private static string Prefix(string machineName) => "machine:" + machineName + ":step:";
 
-  private static MachineStepResult ResultOf(string machineName, JournalEntry entry)
+  private static MachineStepResult ResultOf(string machineName, JournalEntry journalEntry)
   {
-    MachineStepResult? result;
+    MachineStepResult? machineStepResult;
     try
     {
-      result = entry.Result switch
+      machineStepResult = journalEntry.Result switch
       {
-        MachineStepResult typed => typed,
+        MachineStepResult typedMachineStepResult => typedMachineStepResult,
         JsonElement element => element.Deserialize(MachineJournalJsonContext.Default.MachineStepResult),
         _ => null,
       };
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      throw Corrupt(machineName, entry, "the result is not a machine step result (" + exception.Message + ")");
+      throw Corrupt(machineName, journalEntry, "the result is not a machine step result (" + jsonException.Message + ")");
     }
 
-    return result is { DefinitionHash: not null, ActiveConfiguration: not null }
-      ? result
-      : throw Corrupt(machineName, entry, "the result is not a machine step result");
+    return machineStepResult is { DefinitionHash: not null, ActiveMachineConfiguration: not null }
+      ? machineStepResult
+      : throw Corrupt(machineName, journalEntry, "the result is not a machine step result");
   }
 
-  private static InvalidOperationException Corrupt(string machineName, JournalEntry entry, string problem) =>
-    new($"Journal for machine '{machineName}' is not valid at row '{entry.NodeId}' (event {entry.EventId.ToString(CultureInfo.InvariantCulture)}): {problem}. Restore refuses.");
+  private static InvalidOperationException Corrupt(string machineName, JournalEntry journalEntry, string problem) =>
+    new($"Journal for machine '{machineName}' is not valid at row '{journalEntry.NodeId}' (event {journalEntry.EventId.ToString(CultureInfo.InvariantCulture)}): {problem}. Restore refuses.");
 }

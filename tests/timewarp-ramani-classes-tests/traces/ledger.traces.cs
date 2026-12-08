@@ -22,59 +22,59 @@ public class LedgerTrace_Given_
 
   public static async Task Definition_Should_DescribeTheJournalEntryAggregate()
   {
-    ClassModelDefinition definition = LedgerModel.Definition();
+    ClassModelDefinition classModelDefinition = LedgerModel.Definition();
 
-    definition.Name.ShouldBe("ledger");
-    definition.Diagnostics.ShouldBeEmpty();
-    definition.Classes.ShouldContain(static modelClass => modelClass.Name == "JournalEntry" && !modelClass.IsAbstract);
-    definition.Classes.ShouldContain(static modelClass => modelClass.Name == "Account" && modelClass.IsAbstract);
-    definition.Enumerations.Count.ShouldBe(3);
-    definition.Associations.Count.ShouldBe(4);
-    definition.Generalizations.Count.ShouldBe(2);
+    classModelDefinition.Name.ShouldBe("ledger");
+    classModelDefinition.Diagnostics.ShouldBeEmpty();
+    classModelDefinition.Classes.ShouldContain(static modelClass => modelClass.Name == "JournalEntry" && !modelClass.IsAbstract);
+    classModelDefinition.Classes.ShouldContain(static modelClass => modelClass.Name == "Account" && modelClass.IsAbstract);
+    classModelDefinition.Enumerations.Count.ShouldBe(3);
+    classModelDefinition.Associations.Count.ShouldBe(4);
+    classModelDefinition.Generalizations.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
 
   public static async Task BalancedEntry_Should_SatisfyDebitsEqualCredits()
   {
-    JournalEntry entry = Entry(debit: 100m, credit: 100m);
+    JournalEntry journalEntry = Entry(debit: 100m, credit: 100m);
 
-    entry.Violations().ShouldBeEmpty();
+    journalEntry.Violations().ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task UnbalancedEntry_Should_ViolateDebitsEqualCredits()
   {
-    JournalEntry entry = Entry(debit: 100m, credit: 40m);
+    JournalEntry journalEntry = Entry(debit: 100m, credit: 40m);
 
-    InvariantViolation violation = entry.Violations().ShouldHaveSingleItem();
-    violation.Name.ShouldBe("DebitsEqualCredits");
+    InvariantViolation invariantViolation = journalEntry.Violations().ShouldHaveSingleItem();
+    invariantViolation.Name.ShouldBe("DebitsEqualCredits");
     await Task.CompletedTask;
   }
 
   private static JournalEntry Entry(decimal debit, decimal credit)
   {
-    ChartOfAccounts chart = new()
+    ChartOfAccounts chartOfAccounts = new()
     {
       Name = "IFRS",
       Accounts = [],
     };
-    AssetAccount cash = new()
+    AssetAccount cashAssetAccount = new()
     {
       Code = "1000",
       Name = "Cash",
       NormalBalance = NormalBalance.Debit,
       Balance = 0m,
-      Chart = chart,
+      Chart = chartOfAccounts,
     };
-    LiabilityAccount capital = new()
+    LiabilityAccount capitalLiabilityAccount = new()
     {
       Code = "3000",
       Name = "Capital",
       NormalBalance = NormalBalance.Credit,
       Balance = 0m,
-      Chart = chart,
+      Chart = chartOfAccounts,
     };
-    JournalEntry entry = new()
+    JournalEntry journalEntry = new()
     {
       OccurredOn = new DateOnly(2026, 11, 6),
       Description = "Open the books",
@@ -82,18 +82,18 @@ public class LedgerTrace_Given_
       Period = new AccountingPeriod { Name = "2026-11", IsOpen = true },
       Lines = [],
     };
-    JournalLine debitLine = Line(debit, EntrySide.Debit, cash, entry);
-    JournalLine creditLine = Line(credit, EntrySide.Credit, capital, entry);
-    return entry with { Lines = [debitLine, creditLine] };
+    JournalLine debitJournalLine = Line(debit, EntrySide.Debit, cashAssetAccount, journalEntry);
+    JournalLine creditJournalLine = Line(credit, EntrySide.Credit, capitalLiabilityAccount, journalEntry);
+    return journalEntry with { Lines = [debitJournalLine, creditJournalLine] };
   }
 
-  private static JournalLine Line(decimal amount, EntrySide side, Account account, JournalEntry entry) =>
+  private static JournalLine Line(decimal amount, EntrySide entrySide, Account account, JournalEntry journalEntry) =>
     new()
     {
       Amount = new Money { Amount = amount, Currency = "EUR" },
       FxRate = 1m,
-      Side = side,
+      Side = entrySide,
       Account = account,
-      Entry = entry,
+      Entry = journalEntry,
     };
 }

@@ -12,4 +12,4 @@
 
 namespace TimeWarp.Ramani.Generators;
 
-internal sealed record DoActivityModel(ActivityModel Activity, string? ResultTypeName, ActivityModel? Result, LocationInfo Location);
+internal sealed record DoActivityModel(ActivityModel ActivityModel, string? ResultTypeName, ActivityModel? ResultActivityModel, LocationInfo LocationInfo);

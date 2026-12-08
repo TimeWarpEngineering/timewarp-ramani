@@ -78,23 +78,23 @@ namespace TimeWarp.Ramani.Uml;
 
 public class State : Vertex
 {
-  internal State(Enum id, Delegate? entry, Delegate? exit, IReadOnlyList<Trigger>? deferrableTriggers = null, IReadOnlyList<Constraint>? invariants = null)
-    : base(id.ToString())
+  internal State(Enum @enum, Delegate? @delegate, Delegate? exitDelegate, IReadOnlyList<Trigger>? deferrableTriggers = null, IReadOnlyList<Constraint>? invariants = null)
+    : base(@enum.ToString())
   {
     DeferrableTriggers = deferrableTriggers ?? [];
     Invariants = invariants ?? [];
-    Id = id;
-    Entry = entry;
-    Exit = exit;
+    IdEnum = @enum;
+    EntryDelegate = @delegate;
+    ExitDelegate = exitDelegate;
   }
 
-  public Enum Id { get; }
+  public Enum IdEnum { get; }
 
-  public Delegate? Entry { get; }
+  public Delegate? EntryDelegate { get; }
 
-  public Delegate? Exit { get; }
+  public Delegate? ExitDelegate { get; }
 
-  public Delegate? DoActivity { get; internal init; }
+  public Delegate? DoActivityDelegate { get; internal init; }
 
   public IReadOnlyList<Region> Regions { get; private set; } = [];
 
@@ -104,9 +104,9 @@ public class State : Vertex
 
   public bool IsOrthogonal => Regions.Count > 1;
 
-  public bool IsSubmachineState => Submachine is not null;
+  public bool IsSubmachineState => SubmachineType is not null;
 
-  public Type? Submachine { get; internal init; }
+  public Type? SubmachineType { get; internal init; }
 
   public IReadOnlyList<ConnectionPointReference> Connections { get; private set; } = [];
 
@@ -114,7 +114,7 @@ public class State : Vertex
 
   public IReadOnlyList<StateRefusal> Refusals { get; internal init; } = [];
 
-  public Delegate? RefuseOthers { get; internal init; }
+  public Delegate? RefuseOthersDelegate { get; internal init; }
 
   public IReadOnlyList<Constraint> Invariants { get; }
 

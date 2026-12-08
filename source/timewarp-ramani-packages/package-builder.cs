@@ -20,15 +20,15 @@ namespace TimeWarp.Ramani.Packages;
 
 public sealed class PackageBuilder
 {
-  private readonly PackageModelBuilder Parent;
+  private readonly PackageModelBuilder ParentPackageModelBuilder;
   private readonly string Name;
   private string? ParentName;
   private string? BoundName;
   private bool Completed;
 
-  internal PackageBuilder(PackageModelBuilder parent, string name)
+  internal PackageBuilder(PackageModelBuilder parentPackageModelBuilder, string name)
   {
-    Parent = parent;
+    ParentPackageModelBuilder = parentPackageModelBuilder;
     Name = name;
   }
 
@@ -62,8 +62,8 @@ public sealed class PackageBuilder
   {
     RequireOpen();
     Completed = true;
-    Parent.AddPackage(new Package(Name, ParentName, BoundName));
-    return Parent;
+    ParentPackageModelBuilder.AddPackage(new Package(Name, ParentName, BoundName));
+    return ParentPackageModelBuilder;
   }
 
   private static void RequireBoundName(string boundName)

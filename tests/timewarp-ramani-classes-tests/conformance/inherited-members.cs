@@ -20,35 +20,35 @@ public class InheritedMembers_Given_
 
   public static async Task RedeclaredAttribute_Should_FailCm007()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => RedeclaredAttribute.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => RedeclaredAttribute.Define());
 
-    exception.Message.ShouldContain("CM007");
-    exception.Message.ShouldContain("'Child' redeclares 'Name', which it inherits from 'Base'");
+    invalidOperationException.Message.ShouldContain("CM007");
+    invalidOperationException.Message.ShouldContain("'Child' redeclares 'Name', which it inherits from 'Base'");
     await Task.CompletedTask;
   }
 
   public static async Task RedeclaredRole_Should_FailCm007()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => RedeclaredRole.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => RedeclaredRole.Define());
 
-    exception.Message.ShouldContain("CM007");
-    exception.Message.ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
+    invalidOperationException.Message.ShouldContain("CM007");
+    invalidOperationException.Message.ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
     await Task.CompletedTask;
   }
 
   public static async Task AttributeOverInheritedRole_Should_FailCm007()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => AttributeOverRole.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => AttributeOverRole.Define());
 
-    exception.Message.ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
+    invalidOperationException.Message.ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
     await Task.CompletedTask;
   }
 
   public static async Task RedeclaredFromGrandparent_Should_FailCm007()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => RedeclaredFromGrandparent.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => RedeclaredFromGrandparent.Define());
 
-    exception.Message.ShouldContain("'Leaf' redeclares 'Code', which it inherits from 'Root'");
+    invalidOperationException.Message.ShouldContain("'Leaf' redeclares 'Code', which it inherits from 'Root'");
     await Task.CompletedTask;
   }
 

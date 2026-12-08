@@ -31,11 +31,11 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitEnter(Writer writer, MachineModel model, StateModel s, string state)
+  private static void EmitEnter(Writer writer, MachineModel machineModel, StateModel stateModel, string state)
   {
-    writer.Line($"private void Enter_{s.Name}()");
+    writer.Line($"private void Enter_{stateModel.Name}()");
     writer.Open();
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("if (PendingViolation is not null)");
       writer.Open();
@@ -44,48 +44,48 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (s.Invariants.Length > 0)
+    if (stateModel.InvariantsEquatableArray.Length > 0)
     {
-      writer.Line($"if (FirstViolatedInvariantOf({state}.{s.Name}) is string violated)");
+      writer.Line($"if (FirstViolatedInvariantOf({state}.{stateModel.Name}) is string violated)");
       writer.Open();
-      writer.Line($"ViolatedState = {state}.{s.Name};");
-      writer.Line($"PendingViolation = new global::TimeWarp.Ramani.InvariantViolated(\"{s.Name}\", violated);");
+      writer.Line($"ViolatedState = {state}.{stateModel.Name};");
+      writer.Line($"PendingViolation = new global::TimeWarp.Ramani.InvariantViolated(\"{stateModel.Name}\", violated);");
       writer.Line("IsViolationOnEntry = true;");
       writer.Line("return;");
       writer.Close();
       writer.Blank();
     }
 
-    writer.Line($"State = {state}.{s.Name};");
-    if (model.HasInvariants)
+    writer.Line($"State = {state}.{stateModel.Name};");
+    if (machineModel.HasInvariants)
     {
       writer.Line("HasEnteredState = true;");
     }
 
-    if (s.Entry is ActivityModel entry)
+    if (stateModel.EntryActivityModel is ActivityModel activityModel)
     {
-      writer.Line($"{CallTarget(entry, $"{s.Name}EntryBehavior")}(MachineContext);");
+      writer.Line($"{CallTarget(activityModel, $"{stateModel.Name}EntryBehavior")}(MachineContext);");
     }
 
-    if (s.DoActivity is not null)
+    if (stateModel.DoActivityModel is not null)
     {
-      writer.Line($"Start{s.Name}Activity();");
+      writer.Line($"Start{stateModel.Name}Activity();");
     }
 
-    if (s.IsSubmachineState)
+    if (stateModel.IsSubmachineState)
     {
-      writer.Line($"EnterSubmachine_{s.Name}();");
+      writer.Line($"EnterSubmachine_{stateModel.Name}();");
     }
 
-    bool hasCompletion(string name) => model.Transitions.Any(transition => transition.IsCompletion && transition.Source == name);
-    if (!s.IsFinal && !s.IsComposite && !s.IsSubmachineState && s.DoActivity is null && hasCompletion(s.Name))
+    bool hasCompletion(string name) => machineModel.TransitionsEquatableArray.Any(transition => transition.IsCompletion && transition.Source == name);
+    if (!stateModel.IsFinal && !stateModel.IsComposite && !stateModel.IsSubmachineState && stateModel.DoActivityModel is null && hasCompletion(stateModel.Name))
     {
-      writer.Line($"CompletionPool.Enqueue({state}.{s.Name});");
+      writer.Line($"CompletionPool.Enqueue({state}.{stateModel.Name});");
     }
 
-    if (s.IsFinal && s.Parent is string parent && hasCompletion(parent))
+    if (stateModel.IsFinal && stateModel.Parent is string parent && hasCompletion(parent))
     {
-      if (model.States.First(other => other.Name == parent).DoActivity is not null)
+      if (machineModel.StatesEquatableArray.First(other => other.Name == parent).DoActivityModel is not null)
       {
         writer.Line($"if ({parent}IsDoDone)");
         writer.Open();
@@ -102,57 +102,57 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static void EmitExit(Writer writer, MachineModel model, StateModel s, string state, MachineHierarchy? hierarchy)
+  private static void EmitExit(Writer writer, MachineModel machineModel, StateModel stateModel, string state, MachineHierarchy? machineHierarchy)
   {
-    writer.Line(s.History is null ? $"private void Exit_{s.Name}()" : $"private void Exit_{s.Name}({state} leaf)");
+    writer.Line(stateModel.HistoryModel is null ? $"private void Exit_{stateModel.Name}()" : $"private void Exit_{stateModel.Name}({state} leaf)");
     writer.Open();
-    if (s.DoActivity is not null)
+    if (stateModel.DoActivityModel is not null)
     {
-      writer.Line($"Abort{s.Name}Activity();");
+      writer.Line($"Abort{stateModel.Name}Activity();");
     }
 
-    if (s.IsSubmachineState)
+    if (stateModel.IsSubmachineState)
     {
-      writer.Line($"{s.Name}Submachine.ExitAsSubmachine();");
-      writer.Line($"{s.Name}SubmachineResult = default;");
+      writer.Line($"{stateModel.Name}Submachine.ExitAsSubmachine();");
+      writer.Line($"{stateModel.Name}SubmachineResult = default;");
     }
 
-    if (s.Exit is ActivityModel exit)
+    if (stateModel.ExitActivityModel is ActivityModel exitActivityModel)
     {
-      writer.Line($"{CallTarget(exit, $"{s.Name}ExitBehavior")}(MachineContext);");
+      writer.Line($"{CallTarget(exitActivityModel, $"{stateModel.Name}ExitBehavior")}(MachineContext);");
     }
 
-    if (s.History is HistoryModel history && hierarchy is not null)
+    if (stateModel.HistoryModel is HistoryModel historyModel && machineHierarchy is not null)
     {
-      if (history.IsDeep && model.HasInvariants)
+      if (historyModel.IsDeep && machineModel.HasInvariants)
       {
         writer.Line("if (!IsComposite(leaf))");
         writer.Open();
-        writer.Line($"{s.Name}History = leaf;");
+        writer.Line($"{stateModel.Name}History = leaf;");
         writer.Close();
       }
-      else if (history.IsDeep)
+      else if (historyModel.IsDeep)
       {
-        writer.Line($"{s.Name}History = leaf;");
+        writer.Line($"{stateModel.Name}History = leaf;");
       }
       else
       {
-        writer.Line($"{s.Name}History = leaf switch");
+        writer.Line($"{stateModel.Name}History = leaf switch");
         writer.Open();
-        foreach (StateModel child in hierarchy.ChildrenOf(s.Name))
+        foreach (StateModel childStateModel in machineHierarchy.ChildrenOf(stateModel.Name))
         {
-          IEnumerable<string> below = hierarchy.States
-            .Where(other => other.Name == child.Name || hierarchy.IsInside(other.Name, child.Name))
+          IEnumerable<string> below = machineHierarchy.States
+            .Where(other => other.Name == childStateModel.Name || machineHierarchy.IsInside(other.Name, childStateModel.Name))
             .Select(other => $"{state}.{other.Name}");
-          writer.Line($"{string.Join(" or ", below)} => {state}.{child.Name},");
+          writer.Line($"{string.Join(" or ", below)} => {state}.{childStateModel.Name},");
         }
 
-        writer.Line($"_ => {s.Name}History,");
+        writer.Line($"_ => {stateModel.Name}History,");
         writer.Close(";");
       }
     }
 
-    if (s.Parent is string parent)
+    if (stateModel.Parent is string parent)
     {
       writer.Line($"State = {state}.{parent};");
     }

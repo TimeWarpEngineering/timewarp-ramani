@@ -53,48 +53,48 @@ public sealed partial class TraceCoverage
 
   private IReadOnlyList<MachineHistorySlot> StepHistory = [];
 
-  private void Explain(MachineConfiguration before, MachineStep step)
+  private void Explain(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep)
   {
-    StepHistory = before.History;
-    HashSet<string> after = new(step.Configuration.ActiveStates, StringComparer.Ordinal);
+    StepHistory = beforeMachineConfiguration.History;
+    HashSet<string> after = new(machineStep.MachineConfiguration.ActiveStates, StringComparer.Ordinal);
     HashSet<string> afterLeaves = LeafNames(after);
     Func<Vertex, bool> isAfter = vertex => vertex is State state && afterLeaves.Contains(state.Name!);
-    if (step.Outcome == MachineStepOutcome.Started)
+    if (machineStep.MachineStepOutcome == MachineStepOutcome.Started)
     {
       List<Explanation> started = [];
-      foreach (Region region in Definition.Regions)
+      foreach (Region region in StateMachineDefinition.Regions)
       {
-        foreach ((List<Transition> path, Vertex _) in Follow(region.Initial, isAfter))
+        foreach ((List<Transition> path, Vertex _) in Follow(region.InitialPseudostate, isAfter))
         {
           started.Add(new Explanation([], path));
         }
       }
 
-      Credit(before, step, started, "start: no declared initial path reaches the configuration");
+      Credit(beforeMachineConfiguration, machineStep, started, "start: no declared initial path reaches the configuration");
       return;
     }
 
-    HashSet<string> active = new(before.ActiveStates, StringComparer.Ordinal);
-    bool fires = step.Outcome == MachineStepOutcome.Taken && step.Signal is not null;
+    HashSet<string> active = new(beforeMachineConfiguration.ActiveStates, StringComparer.Ordinal);
+    bool fires = machineStep.MachineStepOutcome == MachineStepOutcome.Taken && machineStep.Signal is not null;
     List<Firing> firings = [];
-    foreach (InvariantViolated violation in step.Violations)
+    foreach (InvariantViolated violationInvariantViolated in machineStep.Violations)
     {
-      if (active.Contains(violation.State))
+      if (active.Contains(violationInvariantViolated.State))
       {
-        firings.Add(new Firing(violation.State, Signal: null));
+        firings.Add(new Firing(violationInvariantViolated.State, Signal: null));
       }
     }
 
     if (fires)
     {
-      firings.Add(new Firing(ViolationState: null, step.Signal));
+      firings.Add(new Firing(ViolationState: null, machineStep.Signal));
     }
 
-    foreach (InvariantViolated violation in step.Violations)
+    foreach (InvariantViolated violationInvariantViolated in machineStep.Violations)
     {
-      if (!active.Contains(violation.State))
+      if (!active.Contains(violationInvariantViolated.State))
       {
-        firings.Add(new Firing(violation.State, Signal: null));
+        firings.Add(new Firing(violationInvariantViolated.State, Signal: null));
       }
     }
 
@@ -108,19 +108,19 @@ public sealed partial class TraceCoverage
       Search(active, firings, 0, isAfter, [], [], explanations);
     }
 
-    if (explanations.Count == 0 && fires && step.Violations.Count == 0)
+    if (explanations.Count == 0 && fires && machineStep.Violations.Count == 0)
     {
-      explanations = SubmachineExplanations(before, step, active, after, isAfter);
+      explanations = SubmachineExplanations(beforeMachineConfiguration, machineStep, active, after, isAfter);
     }
 
-    Credit(before, step, explanations, $"{OutcomeName(step.Outcome)}, but no declared transition reaches {Leaves(after)}");
-    if (step.Outcome == MachineStepOutcome.Refused)
+    Credit(beforeMachineConfiguration, machineStep, explanations, $"{OutcomeName(machineStep.MachineStepOutcome)}, but no declared transition reaches {Leaves(after)}");
+    if (machineStep.MachineStepOutcome == MachineStepOutcome.Refused)
     {
-      CreditRefusal(before, step, after);
+      CreditRefusal(beforeMachineConfiguration, machineStep, after);
     }
-    else if (step.Outcome == MachineStepOutcome.Ignored)
+    else if (machineStep.MachineStepOutcome == MachineStepOutcome.Ignored)
     {
-      AddStep(Unmatched, before, step, "ignored");
+      AddStep(Unmatched, beforeMachineConfiguration, machineStep, "ignored");
     }
   }
 
@@ -148,19 +148,19 @@ public sealed partial class TraceCoverage
     foreach (List<Transition> level in levels)
     {
       int found = explanations.Count;
-      foreach (Transition candidate in level)
+      foreach (Transition candidateTransition in level)
       {
-        foreach ((List<Transition> path, Vertex end) in Follow(candidate, isLast ? isEnd : null))
+        foreach ((List<Transition> path, Vertex endVertex) in Follow(candidateTransition, isLast ? isEnd : null))
         {
-          List<Transition> nextTriggered = [.. triggered, candidate];
-          List<Transition> nextAll = [.. all, candidate, .. path];
+          List<Transition> nextTriggered = [.. triggered, candidateTransition];
+          List<Transition> nextAll = [.. all, candidateTransition, .. path];
           if (isLast)
           {
             explanations.Add(new Explanation(nextTriggered, nextAll));
           }
           else
           {
-            Search(Advance(active, candidate, end), firings, index + 1, isEnd, nextTriggered, nextAll, explanations);
+            Search(Advance(active, candidateTransition, endVertex), firings, index + 1, isEnd, nextTriggered, nextAll, explanations);
           }
         }
       }
@@ -175,16 +175,16 @@ public sealed partial class TraceCoverage
   private static bool ConsumesSignal(List<Transition> level, ISignal? signal)
   {
     Type? signalType = signal?.GetType();
-    foreach (Transition candidate in level)
+    foreach (Transition candidateTransition in level)
     {
-      if (candidate.Guard is null || candidate.Guard.IsElse)
+      if (candidateTransition.GuardConstraint is null || candidateTransition.GuardConstraint.IsElse)
       {
         return true;
       }
 
-      if (signalType is not null && candidate.Source is State source
-        && (source.Refusals.Any(refusal => refusal.Trigger.SignalType.IsAssignableFrom(signalType))
-          || source.DeferrableTriggers.Any(trigger => trigger.SignalType.IsAssignableFrom(signalType))))
+      if (signalType is not null && candidateTransition.SourceVertex is State sourceState
+        && (sourceState.Refusals.Any(refusal => refusal.Trigger.SignalType.IsAssignableFrom(signalType))
+          || sourceState.DeferrableTriggers.Any(trigger => trigger.SignalType.IsAssignableFrom(signalType))))
       {
         return true;
       }
@@ -219,19 +219,19 @@ public sealed partial class TraceCoverage
   {
     switch (signal)
     {
-      case DoActivityCompleted completed:
+      case DoActivityCompleted doActivityCompleted:
         List<Transition> completions = [];
-        if (StateNamed(completed.State) is State done)
+        if (StateNamed(doActivityCompleted.State) is State doneState)
         {
-          completions.AddRange(Completions(done));
+          completions.AddRange(Completions(doneState));
         }
 
         yield return completions;
         yield break;
-      case DoActivityFaulted faulted:
-        for (State? state = StateNamed(faulted.State); state is not null; state = Parent(state))
+      case DoActivityFaulted doActivityFaulted:
+        for (State? state = StateNamed(doActivityFaulted.State); state is not null; state = Parent(state))
         {
-          yield return MostSpecificFaults(Outgoing(state), faulted.Exception.GetType());
+          yield return MostSpecificFaults(Outgoing(state), doActivityFaulted.Exception.GetType());
         }
 
         yield break;
@@ -247,10 +247,10 @@ public sealed partial class TraceCoverage
       }
     }
 
-    foreach (IGrouping<int, State> depth in states.GroupBy(Depth).OrderByDescending(static group => group.Key))
+    foreach (IGrouping<int, State> depthGrouping in states.GroupBy(Depth).OrderByDescending(static group => group.Key))
     {
       List<Transition> level = [];
-      foreach (State state in depth)
+      foreach (State state in depthGrouping)
       {
         foreach (Transition transition in Outgoing(state))
         {
@@ -273,7 +273,7 @@ public sealed partial class TraceCoverage
 
   private static List<Transition> MostSpecificFaults(IEnumerable<Transition> outgoing, Type exceptionType)
   {
-    List<Transition> matching = [.. outgoing.Where(transition => transition.FaultType is Type fault && fault.IsAssignableFrom(exceptionType))];
+    List<Transition> matching = [.. outgoing.Where(transition => transition.FaultType is Type faultType && faultType.IsAssignableFrom(exceptionType))];
     return
     [
       .. matching.Where

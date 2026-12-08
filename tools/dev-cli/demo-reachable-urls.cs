@@ -42,13 +42,13 @@ internal static class DemoReachableUrls
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-      if (!document.RootElement.TryGetProperty("profiles", out JsonElement profiles))
+      using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
+      if (!jsonDocument.RootElement.TryGetProperty("profiles", out JsonElement profiles))
         return DefaultHttpsPort;
 
-      foreach (JsonProperty profile in profiles.EnumerateObject())
+      foreach (JsonProperty profileJsonProperty in profiles.EnumerateObject())
       {
-        if (!profile.Value.TryGetProperty("applicationUrl", out JsonElement applicationUrlElement))
+        if (!profileJsonProperty.Value.TryGetProperty("applicationUrl", out JsonElement applicationUrlElement))
           continue;
 
         string? applicationUrl = applicationUrlElement.GetString();
@@ -66,7 +66,7 @@ internal static class DemoReachableUrls
         }
       }
     }
-    catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+    catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
     {
       return DefaultHttpsPort;
     }
@@ -87,14 +87,14 @@ internal static class DemoReachableUrls
 
     List<string> urls = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
-    foreach (IPAddress address in addresses)
+    foreach (IPAddress ipAddress in addresses)
     {
-      if (address.AddressFamily != AddressFamily.InterNetwork)
+      if (ipAddress.AddressFamily != AddressFamily.InterNetwork)
         continue;
-      if (IPAddress.IsLoopback(address) || address.Equals(IPAddress.Any) || address.Equals(IPAddress.None))
+      if (IPAddress.IsLoopback(ipAddress) || ipAddress.Equals(IPAddress.Any) || ipAddress.Equals(IPAddress.None))
         continue;
 
-      string text = address.ToString();
+      string text = ipAddress.ToString();
       if (!seen.Add(text))
         continue;
 
@@ -107,13 +107,13 @@ internal static class DemoReachableUrls
 
   private static IEnumerable<IPAddress> HostIpv4Addresses()
   {
-    foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+    foreach (NetworkInterface nicNetworkInterface in NetworkInterface.GetAllNetworkInterfaces())
     {
-      if (nic.OperationalStatus != OperationalStatus.Up)
+      if (nicNetworkInterface.OperationalStatus != OperationalStatus.Up)
         continue;
 
-      foreach (UnicastIPAddressInformation unicast in nic.GetIPProperties().UnicastAddresses)
-        yield return unicast.Address;
+      foreach (UnicastIPAddressInformation unicastIPAddressInformation in nicNetworkInterface.GetIPProperties().UnicastAddresses)
+        yield return unicastIPAddressInformation.Address;
     }
   }
 }

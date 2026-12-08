@@ -77,24 +77,24 @@ internal static partial class MermaidEmitter
     "root", "scale", "state", "style",
   };
 
-  private static readonly Regex PlainId = new("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
+  private static readonly Regex PlainIdRegex = new("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
 
-  private static readonly Regex Qualifier = new(@"(?:[\p{L}_][\p{L}\p{Nd}_]*\.)+(?=[\p{L}_])", RegexOptions.CultureInvariant);
+  private static readonly Regex QualifierRegex = new(@"(?:[\p{L}_][\p{L}\p{Nd}_]*\.)+(?=[\p{L}_])", RegexOptions.CultureInvariant);
 
-  private static readonly Regex Whitespace = new(@"\s+", RegexOptions.CultureInvariant);
+  private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.CultureInvariant);
 
-  public static string Literal(MachineModel model) => "@\"" + Emit(model).Replace("\"", "\"\"") + "\"";
+  public static string Literal(MachineModel machineModel) => "@\"" + Emit(machineModel).Replace("\"", "\"\"") + "\"";
 
-  public static string Emit(MachineModel model)
+  public static string Emit(MachineModel machineModel)
   {
-    Diagram diagram = new(model);
+    Diagram diagram = new(machineModel);
     return diagram.Write();
   }
 
   private static string PseudostateKey(string name, bool isChoice) => (isChoice ? "c:" : "j:") + name;
 
   private static bool IsSafe(string id) =>
-    PlainId.IsMatch(id)
+    PlainIdRegex.IsMatch(id)
     && !Keywords.Contains(id)
     && !id.EndsWith("_start", StringComparison.OrdinalIgnoreCase)
     && !id.EndsWith("_end", StringComparison.OrdinalIgnoreCase);
@@ -108,27 +108,27 @@ internal static partial class MermaidEmitter
     _ => "fill:white,stroke-dasharray:2 2",
   };
 
-  private static string Behavior(ActivityModel activity)
+  private static string Behavior(ActivityModel activityModel)
   {
     string text;
-    if (activity.Form == ActivityForm.MethodGroup)
+    if (activityModel.ActivityForm == ActivityForm.MethodGroup)
     {
-      string name = activity.MethodName!.Replace("global::", string.Empty);
+      string name = activityModel.MethodName!.Replace("global::", string.Empty);
       int generic = name.IndexOf('<');
       string head = generic < 0 ? name : name.Substring(0, generic);
-      string arguments = generic < 0 ? string.Empty : Qualifier.Replace(name.Substring(generic), string.Empty);
+      string arguments = generic < 0 ? string.Empty : QualifierRegex.Replace(name.Substring(generic), string.Empty);
       string[] segments = head.Split('.');
       text = (segments.Length >= 2 ? segments[segments.Length - 2] + "." + segments[segments.Length - 1] : head) + arguments;
     }
     else
     {
-      text = Whitespace.Replace(activity.Body!, " ").Trim();
+      text = WhitespaceRegex.Replace(activityModel.Body!, " ").Trim();
     }
 
     return text.Length > MaxBehaviorLength ? text.Substring(0, MaxBehaviorLength - 1).TrimEnd() + "…" : text;
   }
 
-  private static string ShortType(string typeName) => Qualifier.Replace(typeName.Replace("global::", string.Empty), string.Empty);
+  private static string ShortType(string typeName) => QualifierRegex.Replace(typeName.Replace("global::", string.Empty), string.Empty);
 
   private static string ShortQualified(string typeName) => typeName.Replace("global::", string.Empty);
 
@@ -136,10 +136,10 @@ internal static partial class MermaidEmitter
 
   private static string Escape(string text)
   {
-    StringBuilder escaped = new(text.Length);
+    StringBuilder escapedStringBuilder = new(text.Length);
     foreach (char c in text)
     {
-      escaped.Append
+      escapedStringBuilder.Append
       (
         c switch
         {
@@ -160,19 +160,19 @@ internal static partial class MermaidEmitter
       );
     }
 
-    return escaped.ToString().Trim();
+    return escapedStringBuilder.ToString().Trim();
   }
 
-  private static string Comment(string text) => Whitespace.Replace(text, " ").Trim();
+  private static string Comment(string text) => WhitespaceRegex.Replace(text, " ").Trim();
 
   private static string Yaml(string text)
   {
-    StringBuilder escaped = new(text.Length);
+    StringBuilder escapedStringBuilder = new(text.Length);
     foreach (char c in text)
     {
-      escaped.Append(c switch { '\\' => "\\\\", '"' => "\\\"", _ when char.IsControl(c) => " ", _ => c.ToString() });
+      escapedStringBuilder.Append(c switch { '\\' => "\\\\", '"' => "\\\"", _ when char.IsControl(c) => " ", _ => c.ToString() });
     }
 
-    return escaped.ToString();
+    return escapedStringBuilder.ToString();
   }
 }

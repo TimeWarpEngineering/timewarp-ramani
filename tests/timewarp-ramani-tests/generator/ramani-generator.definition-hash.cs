@@ -50,10 +50,10 @@ public class DefinitionHash_Given_
 
   private static string HashOf(string source)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.Single().SourceText.ToString();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.Single().SourceText.ToString();
     Match match = Regex.Match(text, "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;

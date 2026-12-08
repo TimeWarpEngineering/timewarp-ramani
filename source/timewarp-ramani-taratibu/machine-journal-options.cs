@@ -29,7 +29,7 @@ public sealed class MachineJournalOptions
 
   public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 
-  public JsonSerializerOptions? SignalPayloadOptions { get; init; }
+  public JsonSerializerOptions? SignalPayloadJsonSerializerOptions { get; init; }
 
   public Func<SignalRecord, ISignal?>? SignalReader { get; init; }
 }

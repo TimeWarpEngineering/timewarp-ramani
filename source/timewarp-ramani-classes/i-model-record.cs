@@ -25,7 +25,7 @@ public interface IModelRecord<TSelf> where TSelf : class, IModelRecord<TSelf>
 {
   static abstract string ClassName { get; }
 
-  static abstract TSelf Materialize(InstanceReader reader);
+  static abstract TSelf Materialize(InstanceReader instanceReader);
 
   static abstract IReadOnlyList<InvariantViolation> Violations(TSelf record);
 }

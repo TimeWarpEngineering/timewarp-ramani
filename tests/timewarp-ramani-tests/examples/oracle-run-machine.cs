@@ -83,7 +83,7 @@ public enum Liveness
 
 public sealed record StopRequested : ISignal;
 
-public sealed record LivenessReport(Liveness Value) : ISignal;
+public sealed record LivenessReport(Liveness ValueLiveness) : ISignal;
 
 public sealed record Heartbeat(int Minutes) : ISignal;
 
@@ -95,23 +95,23 @@ public sealed record OracleBlocked(string Detail) : OracleOutcome;
 
 public sealed class OracleMaxTurnsException(string message) : Exception(message);
 
-public sealed class OracleLaunch(string logId, CancellationToken token)
+public sealed class OracleLaunch(string logId, CancellationToken cancellationToken)
 {
   public string LogId { get; } = logId;
 
-  public CancellationToken Token { get; } = token;
+  public CancellationToken CancellationToken { get; } = cancellationToken;
 
-  public TaskCompletionSource<OracleOutcome> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public TaskCompletionSource<OracleOutcome> ResultTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public TaskCompletionSource Unwound { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public TaskCompletionSource UnwoundTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
   public bool IgnoresCancellation { get; set; }
 
   public bool WasAborted { get; set; }
 
-  public void Complete(OracleOutcome outcome) => Result.TrySetResult(outcome);
+  public void Complete(OracleOutcome oracleOutcome) => ResultTaskCompletionSource.TrySetResult(oracleOutcome);
 
-  public void Fail(Exception exception) => Result.TrySetException(exception);
+  public void Fail(Exception exception) => ResultTaskCompletionSource.TrySetException(exception);
 }
 
 public sealed class ScriptedLauncher
@@ -142,26 +142,26 @@ public sealed class ScriptedLauncher
 
   public async Task<OracleOutcome> RunAsync(string logId, CancellationToken cancellationToken)
   {
-    OracleLaunch launch = new(logId, cancellationToken) { IgnoresCancellation = IgnoreCancellation };
+    OracleLaunch oracleLaunch = new(logId, cancellationToken) { IgnoresCancellation = IgnoreCancellation };
     lock (Gate)
     {
-      Slot(Started.Count(static slot => slot.Task.IsCompleted)).SetResult(launch);
+      Slot(Started.Count(static slot => slot.Task.IsCompleted)).SetResult(oracleLaunch);
     }
 
     try
     {
-      using CancellationTokenRegistration abort = launch.IgnoresCancellation
+      using CancellationTokenRegistration abortCancellationTokenRegistration = oracleLaunch.IgnoresCancellation
         ? default
         : cancellationToken.Register(() =>
         {
-          launch.WasAborted = true;
-          launch.Result.TrySetCanceled(cancellationToken);
+          oracleLaunch.WasAborted = true;
+          oracleLaunch.ResultTaskCompletionSource.TrySetCanceled(cancellationToken);
         });
-      return await launch.Result.Task.ConfigureAwait(false);
+      return await oracleLaunch.ResultTaskCompletionSource.Task.ConfigureAwait(false);
     }
     finally
     {
-      launch.Unwound.TrySetResult();
+      oracleLaunch.UnwoundTaskCompletionSource.TrySetResult();
     }
   }
 
@@ -178,13 +178,13 @@ public sealed class ScriptedLauncher
 
 public sealed class RunCtx
 {
-  public required ScriptedLauncher Launcher { get; init; }
+  public required ScriptedLauncher ScriptedLauncher { get; init; }
 
   public string Request { get; init; } = "implement";
 
   public bool Retried { get; set; }
 
-  public OracleOutcome? Outcome { get; set; }
+  public OracleOutcome? OracleOutcome { get; set; }
 
   public Liveness? LastLiveness { get; set; }
 
@@ -213,61 +213,61 @@ public sealed class RunCtx
 
 public static class OracleRules
 {
-  public static bool IsHollow(OracleOutcome? outcome) => outcome switch
+  public static bool IsHollow(OracleOutcome? oracleOutcome) => oracleOutcome switch
   {
-    OracleDone done => done.Turns <= 1 && !done.HeadMoved,
-    OracleBlocked blocked => blocked.Detail is "" or "tbd" or "none",
+    OracleDone oracleDone => oracleDone.Turns <= 1 && !oracleDone.HeadMoved,
+    OracleBlocked oracleBlocked => oracleBlocked.Detail is "" or "tbd" or "none",
     _ => false,
   };
 }
 
 public static class OracleActions
 {
-  public static void WriteStartLine(RunCtx ctx) => ctx.Log.Add($"start {ctx.LogId}");
+  public static void WriteStartLine(RunCtx runCtx) => runCtx.Log.Add($"start {runCtx.LogId}");
 
-  public static void WriteEndLine(RunCtx ctx) => ctx.Log.Add("end");
+  public static void WriteEndLine(RunCtx runCtx) => runCtx.Log.Add("end");
 
-  public static void WriteMaxTurns(RunCtx ctx, DoActivityFaulted fault) => ctx.Log.Add($"max turns: {fault.Exception.Message}");
+  public static void WriteMaxTurns(RunCtx runCtx, DoActivityFaulted faultDoActivityFaulted) => runCtx.Log.Add($"max turns: {faultDoActivityFaulted.Exception.Message}");
 
-  public static void WriteFailed(RunCtx ctx, DoActivityFaulted fault)
+  public static void WriteFailed(RunCtx runCtx, DoActivityFaulted faultDoActivityFaulted)
   {
-    ctx.Log.Add("failed");
-    ctx.Log.Add($"detail: {fault.Exception.Message}");
+    runCtx.Log.Add("failed");
+    runCtx.Log.Add($"detail: {faultDoActivityFaulted.Exception.Message}");
   }
 
-  public static void RecordBlocked(RunCtx ctx)
+  public static void RecordBlocked(RunCtx runCtx)
   {
-    ctx.BlockedSection = $"## Blocked\n{((OracleBlocked)ctx.Outcome!).Detail}";
-    ctx.Log.Add("blocked");
+    runCtx.BlockedSection = $"## Blocked\n{((OracleBlocked)runCtx.OracleOutcome!).Detail}";
+    runCtx.Log.Add("blocked");
   }
 
-  public static void RecordLiveness(RunCtx ctx, LivenessReport report)
+  public static void RecordLiveness(RunCtx runCtx, LivenessReport livenessReport)
   {
-    ctx.EnterBehavior();
+    runCtx.EnterBehavior();
     Thread.SpinWait(50);
-    ctx.LeaveBehavior();
-    ctx.LastLiveness = report.Value;
-    switch (report.Value)
+    runCtx.LeaveBehavior();
+    runCtx.LastLiveness = livenessReport.ValueLiveness;
+    switch (livenessReport.ValueLiveness)
     {
       case Liveness.Alive:
-        ctx.Log.Add("liveness: alive");
+        runCtx.Log.Add("liveness: alive");
         break;
       case Liveness.Unknown:
-        ctx.Log.Add("liveness warning: probe failed");
+        runCtx.Log.Add("liveness warning: probe failed");
         break;
-      case Liveness.Exited when !ctx.HasWarnedExited:
-        ctx.HasWarnedExited = true;
-        ctx.Log.Add("liveness warning: agent exited without a result");
+      case Liveness.Exited when !runCtx.HasWarnedExited:
+        runCtx.HasWarnedExited = true;
+        runCtx.Log.Add("liveness warning: agent exited without a result");
         break;
     }
   }
 
-  public static void WriteHeartbeat(RunCtx ctx, Heartbeat heartbeat)
+  public static void WriteHeartbeat(RunCtx runCtx, Heartbeat heartbeat)
   {
-    ctx.EnterBehavior();
-    ctx.Log.Add($"heartbeat {heartbeat.Minutes}m");
+    runCtx.EnterBehavior();
+    runCtx.Log.Add($"heartbeat {heartbeat.Minutes}m");
     Thread.SpinWait(50);
-    ctx.LeaveBehavior();
+    runCtx.LeaveBehavior();
   }
 }
 
@@ -278,10 +278,10 @@ public sealed partial class OracleRunMachine
       .Initial(OracleState.Implementing)
       .State(OracleState.Implementing, s => s
         .Entry(OracleActions.WriteStartLine)
-        .Do<OracleOutcome>(static (ctx, ct) => ctx.Launcher.RunAsync(ctx.LogId, ct), static (ctx, outcome) => ctx.Outcome = outcome)
-        .OnCompletion().When(static ctx => ctx.Outcome is OracleDone && !OracleRules.IsHollow(ctx.Outcome)).GoTo(OracleState.Done).Effect(static ctx => ctx.Log.Add("ok")).Done()
-        .OnCompletion().When(static ctx => ctx.Outcome is OracleBlocked && !OracleRules.IsHollow(ctx.Outcome)).GoTo(OracleState.ParkedBlocked).Done()
-        .OnCompletion().When(static ctx => OracleRules.IsHollow(ctx.Outcome) && !ctx.Retried).GoTo(OracleState.Implementing).Effect(static ctx => ctx.Retried = true).Done()
+        .Do<OracleOutcome>(static (ctx, ct) => ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct), static (ctx, outcome) => ctx.OracleOutcome = outcome)
+        .OnCompletion().When(static ctx => ctx.OracleOutcome is OracleDone && !OracleRules.IsHollow(ctx.OracleOutcome)).GoTo(OracleState.Done).Effect(static ctx => ctx.Log.Add("ok")).Done()
+        .OnCompletion().When(static ctx => ctx.OracleOutcome is OracleBlocked && !OracleRules.IsHollow(ctx.OracleOutcome)).GoTo(OracleState.ParkedBlocked).Done()
+        .OnCompletion().When(static ctx => OracleRules.IsHollow(ctx.OracleOutcome) && !ctx.Retried).GoTo(OracleState.Implementing).Effect(static ctx => ctx.Retried = true).Done()
         .OnCompletion().Else().GoTo(OracleState.Failed).Effect(static ctx => ctx.Log.Add("failed: hollow twice")).Done()
         .OnFault<OracleMaxTurnsException>().GoTo(OracleState.Failed).Effect(OracleActions.WriteMaxTurns).Done()
         .OnFault().GoTo(OracleState.Failed).Effect(OracleActions.WriteFailed).Done()
@@ -299,7 +299,7 @@ public sealed partial class OracleRunMachine
 
   internal long ImplementingActivationId => ImplementingActivation;
 
-  internal void PostActivityEnd(ISignal end) => PumpMailbox.PostActivityEnd(end);
+  internal void PostActivityEnd(ISignal endSignal) => PumpMailbox.PostActivityEnd(endSignal);
 
   internal int MaxConcurrentSteps => PumpMailbox.MaxConcurrentStepCount;
 }

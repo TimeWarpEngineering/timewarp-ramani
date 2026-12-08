@@ -46,150 +46,150 @@ public class HumanMergeTrace_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<HumanMergeTrace_Given_>();
 
-  private static HumanMergeMachine NewProcess(HumanMergeMachine previous, MergeCtx context)
+  private static HumanMergeMachine NewProcess(HumanMergeMachine previousHumanMergeMachine, MergeCtx contextMergeCtx)
   {
-    MachineSnapshot snapshot = new(HumanMergeMachine.DefinitionHash, previous.Configuration) { Deferred = previous.Deferred };
-    HumanMergeMachine machine = new();
-    machine.Restore(snapshot, context);
-    TraceCoverageScope.Track(machine);
-    return machine;
+    MachineSnapshot machineSnapshot = new(HumanMergeMachine.DefinitionHash, previousHumanMergeMachine.MachineConfiguration) { Deferred = previousHumanMergeMachine.Deferred };
+    HumanMergeMachine humanMergeMachine = new();
+    humanMergeMachine.Restore(machineSnapshot, contextMergeCtx);
+    TraceCoverageScope.Track(humanMergeMachine);
+    return humanMergeMachine;
   }
 
   public static async Task B1_Normal_Should_ParkThenMergeThroughTheTail()
   {
-    MergeCtx context = new();
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
-    context.RootAwaitsHumanMerge.ShouldBeFalse();
+    MergeCtx contextMergeCtx = new();
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
+    contextMergeCtx.RootAwaitsHumanMerge.ShouldBeFalse();
 
-    walk.Send(new WalkReachedGate());
+    walkHumanMergeMachine.Send(new WalkReachedGate());
 
-    walk.Configuration.ActiveStates.ShouldBe(["AwaitingHumanMerge"]);
-    context.Journal.ShouldBe(["human-merge"]);
-    context.RootAwaitsHumanMerge.ShouldBeTrue();
+    walkHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["AwaitingHumanMerge"]);
+    contextMergeCtx.Journal.ShouldBe(["human-merge"]);
+    contextMergeCtx.RootAwaitsHumanMerge.ShouldBeTrue();
 
-    HumanMergeMachine resume = NewProcess(walk, context);
-    context.Log.Clear();
-    resume.Send(new MergeVerb());
+    HumanMergeMachine resumeHumanMergeMachine = NewProcess(walkHumanMergeMachine, contextMergeCtx);
+    contextMergeCtx.Log.Clear();
+    resumeHumanMergeMachine.Send(new MergeVerb());
 
-    context.Log.ShouldBe(["Merge", "MoveDone", "LandKitchen", "Collect"]);
-    resume.Configuration.ActiveStates.ShouldBe(["Finished"]);
-    resume.IsCompleted.ShouldBeTrue();
-    context.Journal.ShouldBe(["human-merge", "gc"]);
-    context.RootAwaitsHumanMerge.ShouldBeFalse();
+    contextMergeCtx.Log.ShouldBe(["Merge", "MoveDone", "LandKitchen", "Collect"]);
+    resumeHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Finished"]);
+    resumeHumanMergeMachine.IsCompleted.ShouldBeTrue();
+    contextMergeCtx.Journal.ShouldBe(["human-merge", "gc"]);
+    contextMergeCtx.RootAwaitsHumanMerge.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task B2_EarlySignal_Should_BeDeferredUntilTheGateParks()
   {
-    MergeCtx context = new();
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
+    MergeCtx contextMergeCtx = new();
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
 
-    walk.Send(new MergeVerb());
+    walkHumanMergeMachine.Send(new MergeVerb());
 
-    walk.Configuration.ActiveStates.ShouldBe(["Working"]);
-    walk.Deferred.ShouldHaveSingleItem().ShouldBeOfType<MergeVerb>();
-    context.Log.ShouldBeEmpty();
+    walkHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Working"]);
+    walkHumanMergeMachine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<MergeVerb>();
+    contextMergeCtx.Log.ShouldBeEmpty();
 
-    walk.Send(new WalkReachedGate());
+    walkHumanMergeMachine.Send(new WalkReachedGate());
 
-    context.Log.ShouldBe(["RecordPark", "Merge", "MoveDone", "LandKitchen", "Collect"]);
-    walk.Configuration.ActiveStates.ShouldBe(["Finished"]);
-    walk.Deferred.ShouldBeEmpty();
+    contextMergeCtx.Log.ShouldBe(["RecordPark", "Merge", "MoveDone", "LandKitchen", "Collect"]);
+    walkHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Finished"]);
+    walkHumanMergeMachine.Deferred.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task B2_EarlySignal_Should_SurviveAProcessExit()
   {
-    MergeCtx context = new();
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
-    walk.Send(new MergeVerb());
+    MergeCtx contextMergeCtx = new();
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
+    walkHumanMergeMachine.Send(new MergeVerb());
 
-    HumanMergeMachine later = NewProcess(walk, context);
-    later.Send(new WalkReachedGate());
+    HumanMergeMachine laterHumanMergeMachine = NewProcess(walkHumanMergeMachine, contextMergeCtx);
+    laterHumanMergeMachine.Send(new WalkReachedGate());
 
-    later.Configuration.ActiveStates.ShouldBe(["Finished"]);
-    context.Journal.ShouldBe(["human-merge", "gc"]);
+    laterHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Finished"]);
+    contextMergeCtx.Journal.ShouldBe(["human-merge", "gc"]);
     await Task.CompletedTask;
   }
 
   public static async Task B2_EarlySignalWithUnpushedBranch_Should_NotMerge()
   {
-    MergeCtx context = new() { BranchPushed = false };
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
-    walk.Send(new MergeVerb());
+    MergeCtx contextMergeCtx = new() { BranchPushed = false };
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
+    walkHumanMergeMachine.Send(new MergeVerb());
 
-    walk.Send(new WalkReachedGate());
+    walkHumanMergeMachine.Send(new WalkReachedGate());
 
-    walk.Configuration.ActiveStates.ShouldBe(["Refused"]);
-    context.Log.ShouldBe(["ReportRefusal", "unhandled MergeVerb in Refused"]);
-    context.PrMerged.ShouldBeFalse();
+    walkHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Refused"]);
+    contextMergeCtx.Log.ShouldBe(["ReportRefusal", "unhandled MergeVerb in Refused"]);
+    contextMergeCtx.PrMerged.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task B3_DuplicateSignal_Should_BeDiscardedInFinished()
   {
-    MergeCtx context = new();
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
-    walk.Send(new WalkReachedGate());
-    walk.Send(new MergeVerb());
-    context.Log.Clear();
+    MergeCtx contextMergeCtx = new();
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
+    walkHumanMergeMachine.Send(new WalkReachedGate());
+    walkHumanMergeMachine.Send(new MergeVerb());
+    contextMergeCtx.Log.Clear();
 
-    walk.Send(new MergeVerb());
+    walkHumanMergeMachine.Send(new MergeVerb());
 
-    context.Log.ShouldBe(["unhandled MergeVerb in Finished"]);
-    context.Journal.ShouldBe(["human-merge", "gc"]);
-    walk.IsCompleted.ShouldBeTrue();
+    contextMergeCtx.Log.ShouldBe(["unhandled MergeVerb in Finished"]);
+    contextMergeCtx.Journal.ShouldBe(["human-merge", "gc"]);
+    walkHumanMergeMachine.IsCompleted.ShouldBeTrue();
     await Task.CompletedTask;
   }
 
   public static async Task B4_WorktreeMissing_Should_RefuseBeforeMerging()
   {
-    MergeCtx context = new();
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
-    walk.Send(new WalkReachedGate());
+    MergeCtx contextMergeCtx = new();
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
+    walkHumanMergeMachine.Send(new WalkReachedGate());
 
-    MergeCtx rebuilt = new() { ClaimWorktreeExists = false };
-    rebuilt.Journal.AddRange(context.Journal);
-    HumanMergeMachine resume = NewProcess(walk, rebuilt);
-    resume.StepObserver = new Recorder(out List<MachineStep> steps);
-    TraceCoverageScope.Track(resume);
-    resume.Send(new MergeVerb());
+    MergeCtx rebuiltMergeCtx = new() { ClaimWorktreeExists = false };
+    rebuiltMergeCtx.Journal.AddRange(contextMergeCtx.Journal);
+    HumanMergeMachine resumeHumanMergeMachine = NewProcess(walkHumanMergeMachine, rebuiltMergeCtx);
+    resumeHumanMergeMachine.MachineStepObserver = new Recorder(out List<MachineStep> steps);
+    TraceCoverageScope.Track(resumeHumanMergeMachine);
+    resumeHumanMergeMachine.Send(new MergeVerb());
 
-    rebuilt.Log.ShouldBe(["ReportRefusal", "unhandled MergeVerb in Refused"]);
-    rebuilt.PrMerged.ShouldBeFalse();
-    resume.Configuration.ActiveStates.ShouldBe(["Refused"]);
+    rebuiltMergeCtx.Log.ShouldBe(["ReportRefusal", "unhandled MergeVerb in Refused"]);
+    rebuiltMergeCtx.PrMerged.ShouldBeFalse();
+    resumeHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Refused"]);
     steps.ShouldHaveSingleItem().Violations.ShouldBe([new InvariantViolated("AwaitingHumanMerge", "ClaimWorktreeExists")]);
     await Task.CompletedTask;
   }
 
   public static async Task B4_WorktreeMissingButMerged_Should_RunTheTailWithoutReclaiming()
   {
-    MergeCtx context = new();
-    HumanMergeMachine walk = new();
-    TraceCoverageScope.Track(walk);
-    walk.Start(context);
-    walk.Send(new WalkReachedGate());
+    MergeCtx contextMergeCtx = new();
+    HumanMergeMachine walkHumanMergeMachine = new();
+    TraceCoverageScope.Track(walkHumanMergeMachine);
+    walkHumanMergeMachine.Start(contextMergeCtx);
+    walkHumanMergeMachine.Send(new WalkReachedGate());
 
-    MergeCtx rebuilt = new() { ClaimWorktreeExists = false, PrMerged = true };
-    rebuilt.Journal.AddRange(context.Journal);
-    HumanMergeMachine resume = NewProcess(walk, rebuilt);
-    resume.Send(new MergeVerb());
+    MergeCtx rebuiltMergeCtx = new() { ClaimWorktreeExists = false, PrMerged = true };
+    rebuiltMergeCtx.Journal.AddRange(contextMergeCtx.Journal);
+    HumanMergeMachine resumeHumanMergeMachine = NewProcess(walkHumanMergeMachine, rebuiltMergeCtx);
+    resumeHumanMergeMachine.Send(new MergeVerb());
 
-    rebuilt.Log.ShouldBe(["merged elsewhere: no re-claim", "Merge", "MoveDone", "LandKitchen", "Collect", "unhandled MergeVerb in Finished"]);
-    resume.Configuration.ActiveStates.ShouldBe(["Finished"]);
-    rebuilt.Journal.ShouldBe(["human-merge", "gc"]);
+    rebuiltMergeCtx.Log.ShouldBe(["merged elsewhere: no re-claim", "Merge", "MoveDone", "LandKitchen", "Collect", "unhandled MergeVerb in Finished"]);
+    resumeHumanMergeMachine.MachineConfiguration.ActiveStates.ShouldBe(["Finished"]);
+    rebuiltMergeCtx.Journal.ShouldBe(["human-merge", "gc"]);
     await Task.CompletedTask;
   }
 
@@ -202,6 +202,6 @@ public class HumanMergeTrace_Given_
       steps = Steps;
     }
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 }

@@ -37,18 +37,18 @@ public sealed class StepLog
 {
   public List<string> Entries { get; } = [];
 
-  public StepLogMachine? Machine { get; set; }
+  public StepLogMachine? StepLogMachine { get; set; }
 
   public bool SendGoOnEnterB { get; set; }
 
-  public MachineStep? SentFromEntry { get; set; }
+  public MachineStep? SentFromEntryMachineStep { get; set; }
 
-  public void Add(string what) => Entries.Add($"{what} in {Machine?.State}");
+  public void Add(string what) => Entries.Add($"{what} in {StepLogMachine?.State}");
 }
 
 public static class StepActions
 {
-  public static void EnterC(StepLog log) => log.Add("enter C");
+  public static void EnterC(StepLog stepLog) => stepLog.Add("enter C");
 }
 
 public sealed partial class StepLogMachine
@@ -70,7 +70,7 @@ public sealed partial class StepLogMachine
           log.Add("enter B");
           if (log.SendGoOnEnterB)
           {
-            log.SentFromEntry = log.Machine!.Send(new Go());
+            log.SentFromEntryMachineStep = log.StepLogMachine!.Send(new Go());
           }
 
           log.Add("enter B done");
@@ -87,5 +87,5 @@ public sealed partial class StepLogMachine
       .Final(Step.End)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, Step state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, Step step) => Unhandled.Add($"{signal.GetType().Name} in {step}");
 }

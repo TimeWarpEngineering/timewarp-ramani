@@ -24,12 +24,12 @@ namespace TimeWarp.Ramani.UseCases;
 
 public static class UseCaseTrace
 {
-  public static IReadOnlyList<string> Available(UseCaseModelDefinition definition, string actor)
+  public static IReadOnlyList<string> Available(UseCaseModelDefinition useCaseModelDefinition, string actor)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    if (definition.FindActor(actor) is null)
+    ArgumentNullException.ThrowIfNull(useCaseModelDefinition);
+    if (useCaseModelDefinition.FindActor(actor) is null)
     {
-      throw new ArgumentException($"'{actor}' is not an actor of use case model '{definition.Name}'.", nameof(actor));
+      throw new ArgumentException($"'{actor}' is not an actor of use case model '{useCaseModelDefinition.Name}'.", nameof(actor));
     }
 
     HashSet<string> roles = new(StringComparer.Ordinal) { actor };
@@ -38,9 +38,9 @@ public static class UseCaseTrace
     while (pending.Count > 0)
     {
       string current = pending.Dequeue();
-      foreach (Generalization generalization in definition.Generalizations)
+      foreach (Generalization generalization in useCaseModelDefinition.Generalizations)
       {
-        if (generalization.Specific == current && definition.FindActor(generalization.General) is not null && roles.Add(generalization.General))
+        if (generalization.Specific == current && useCaseModelDefinition.FindActor(generalization.General) is not null && roles.Add(generalization.General))
         {
           pending.Enqueue(generalization.General);
         }
@@ -48,7 +48,7 @@ public static class UseCaseTrace
     }
 
     List<string> useCases = [];
-    foreach (Association association in definition.Associations)
+    foreach (Association association in useCaseModelDefinition.Associations)
     {
       if (roles.Contains(association.Actor) && !useCases.Contains(association.UseCase))
       {
@@ -61,53 +61,53 @@ public static class UseCaseTrace
 
   public static IReadOnlyList<string> Play
   (
-    UseCaseModelDefinition definition,
+    UseCaseModelDefinition useCaseModelDefinition,
     string useCase,
     IReadOnlyCollection<string>? conditionsHold = null
   )
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    if (definition.FindUseCase(useCase) is null)
+    ArgumentNullException.ThrowIfNull(useCaseModelDefinition);
+    if (useCaseModelDefinition.FindUseCase(useCase) is null)
     {
-      throw new ArgumentException($"'{useCase}' is not a use case of use case model '{definition.Name}'.", nameof(useCase));
+      throw new ArgumentException($"'{useCase}' is not a use case of use case model '{useCaseModelDefinition.Name}'.", nameof(useCase));
     }
 
     HashSet<string> holds = new(conditionsHold ?? [], StringComparer.Ordinal);
     List<string> trace = [];
-    Run(definition, useCase, holds, trace, new HashSet<string>(StringComparer.Ordinal));
+    Run(useCaseModelDefinition, useCase, holds, trace, new HashSet<string>(StringComparer.Ordinal));
     return trace;
   }
 
-  private static void Run(UseCaseModelDefinition definition, string name, HashSet<string> holds, List<string> trace, HashSet<string> visiting)
+  private static void Run(UseCaseModelDefinition useCaseModelDefinition, string name, HashSet<string> holds, List<string> trace, HashSet<string> visiting)
   {
-    UseCase? useCase = definition.FindUseCase(name);
+    UseCase? useCase = useCaseModelDefinition.FindUseCase(name);
     if (useCase is null || !visiting.Add(name))
     {
       return;
     }
 
     trace.Add(name);
-    foreach (Include include in definition.Includes)
+    foreach (Include include in useCaseModelDefinition.Includes)
     {
       if (include.IncludingCase == name)
       {
-        Run(definition, include.Addition, holds, trace, visiting);
+        Run(useCaseModelDefinition, include.Addition, holds, trace, visiting);
       }
     }
 
     HashSet<Extend> fired = [];
-    foreach (ExtensionPoint point in useCase.ExtensionPoints)
+    foreach (ExtensionPoint extensionPoint in useCase.ExtensionPoints)
     {
-      foreach (Extend extend in definition.Extends)
+      foreach (Extend extend in useCaseModelDefinition.Extends)
       {
-        if (extend.ExtendedCase != name || !extend.ExtensionPoints.Contains(point.Name) || !fired.Add(extend))
+        if (extend.ExtendedCase != name || !extend.ExtensionPoints.Contains(extensionPoint.Name) || !fired.Add(extend))
         {
           continue;
         }
 
         if (extend.Condition is null || holds.Contains(extend.Extension))
         {
-          Run(definition, extend.Extension, holds, trace, visiting);
+          Run(useCaseModelDefinition, extend.Extension, holds, trace, visiting);
         }
       }
     }

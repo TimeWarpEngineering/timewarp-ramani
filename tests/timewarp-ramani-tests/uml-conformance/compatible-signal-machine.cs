@@ -52,5 +52,5 @@ public sealed partial class CompatibleSignalMachine
       .Final(Pairing.End)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, Pairing state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, Pairing pairing) => Unhandled.Add($"{signal.GetType().Name} in {pairing}");
 }

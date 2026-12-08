@@ -15,40 +15,40 @@ public class IncludeExtendCycles_Given_
 
   public static async Task IncludeCycle_Should_FailUc002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Start().Include("a", "b").Include("b", "a").Build()
     );
 
-    exception.Message.ShouldBe("UC002: Use case 'a' reaches itself through include and extend: a -> b -> a.");
+    invalidOperationException.Message.ShouldBe("UC002: Use case 'a' reaches itself through include and extend: a -> b -> a.");
     await Task.CompletedTask;
   }
 
   public static async Task SelfInclude_Should_FailUc002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Start().Include("b", "b").Build()
     );
 
-    exception.Message.ShouldBe("UC002: Use case 'b' reaches itself through include and extend: b -> b.");
+    invalidOperationException.Message.ShouldBe("UC002: Use case 'b' reaches itself through include and extend: b -> b.");
     await Task.CompletedTask;
   }
 
   public static async Task CycleThroughIncludeAndExtend_Should_FailUc002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Start().Include("a", "b").Extend("b", "a", "hook").Build()
     );
 
-    exception.Message.ShouldBe("UC002: Use case 'a' reaches itself through include and extend: a -> b -> a.");
+    invalidOperationException.Message.ShouldBe("UC002: Use case 'a' reaches itself through include and extend: a -> b -> a.");
     await Task.CompletedTask;
   }
 
   public static async Task CycleReportedOnce_Should_ListOneDiagnostic()
   {
-    UseCaseModelDefinition draft = new
+    UseCaseModelDefinition draftUseCaseModelDefinition = new
     (
       "loop",
       [],
@@ -61,7 +61,7 @@ public class IncludeExtendCycles_Given_
       []
     );
 
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draft);
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftUseCaseModelDefinition);
 
     diagnostics.Where(static diagnostic => diagnostic.Id == "UC002").ShouldHaveSingleItem()
       .Message.ShouldContain("a -> b -> c -> a");
@@ -70,14 +70,14 @@ public class IncludeExtendCycles_Given_
 
   public static async Task DiamondInclude_Should_Build()
   {
-    UseCaseModelDefinition definition = SampleModel.Start()
+    UseCaseModelDefinition useCaseModelDefinition = SampleModel.Start()
       .UseCase("c").In("app").Done()
       .Include("a", "b")
       .Include("a", "c")
       .Include("b", "c")
       .Build();
 
-    definition.Diagnostics.ShouldBeEmpty();
+    useCaseModelDefinition.Diagnostics.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

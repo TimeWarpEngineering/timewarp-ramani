@@ -28,26 +28,26 @@ internal sealed class ClassHierarchy
   private readonly Dictionary<string, ModelEnumeration> Enumerations = new(StringComparer.Ordinal);
   private readonly Dictionary<string, string> Parents = new(StringComparer.Ordinal);
 
-  public ClassHierarchy(ClassModelDefinition definition)
+  public ClassHierarchy(ClassModelDefinition classModelDefinition)
   {
-    Definition = definition;
-    foreach (ModelClass modelClass in definition.Classes)
+    ClassModelDefinition = classModelDefinition;
+    foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
       Classes.TryAdd(modelClass.Name, modelClass);
     }
 
-    foreach (ModelEnumeration enumeration in definition.Enumerations)
+    foreach (ModelEnumeration modelEnumeration in classModelDefinition.Enumerations)
     {
-      Enumerations.TryAdd(enumeration.Name, enumeration);
+      Enumerations.TryAdd(modelEnumeration.Name, modelEnumeration);
     }
 
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in classModelDefinition.Generalizations)
     {
       Parents.TryAdd(generalization.Specific, generalization.General);
     }
   }
 
-  public ClassModelDefinition Definition { get; }
+  public ClassModelDefinition ClassModelDefinition { get; }
 
   public ModelClass? Class(string name) => Classes.GetValueOrDefault(name);
 
@@ -76,9 +76,9 @@ internal sealed class ClassHierarchy
     {
       if (Classes.TryGetValue(ancestor, out ModelClass? modelClass))
       {
-        foreach (ModelAttribute attribute in modelClass.Attributes)
+        foreach (ModelAttribute modelAttribute in modelClass.Attributes)
         {
-          attributes.TryAdd(attribute.Name, attribute);
+          attributes.TryAdd(modelAttribute.Name, modelAttribute);
         }
       }
     }
@@ -90,15 +90,15 @@ internal sealed class ClassHierarchy
   {
     foreach (string owner in Ancestry(className))
     {
-      foreach (Association association in Definition.Associations)
+      foreach (Association association in ClassModelDefinition.Associations)
       {
-        if (association.End1.Role == role && association.End1.TypeName == owner)
+        if (association.End1AssociationEnd.Role == role && association.End1AssociationEnd.TypeName == owner)
         {
           isEnd1 = true;
           return association;
         }
 
-        if (association.End2.Role == role && association.End2.TypeName == owner)
+        if (association.End2AssociationEnd.Role == role && association.End2AssociationEnd.TypeName == owner)
         {
           isEnd1 = false;
           return association;

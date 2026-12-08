@@ -29,44 +29,44 @@ internal sealed partial class SequenceDiagramWriter
   private const string FoundLabel = "found";
   private const string LostLabel = "lost";
 
-  private readonly InteractionDefinition Definition;
-  private readonly SequenceDb Db = new();
-  private readonly Bars Activation;
+  private readonly InteractionDefinition InteractionDefinition;
+  private readonly SequenceDb SequenceDb = new();
+  private readonly Bars ActivationBars;
 
-  public SequenceDiagramWriter(InteractionDefinition definition)
+  public SequenceDiagramWriter(InteractionDefinition interactionDefinition)
   {
-    Definition = definition;
-    Activation = new Bars(Db);
+    InteractionDefinition = interactionDefinition;
+    ActivationBars = new Bars(SequenceDb);
   }
 
-  public SequenceDb Write(SequenceDiagramOptions options)
+  public SequenceDb Write(SequenceDiagramOptions sequenceDiagramOptions)
   {
-    if (options.ShowTitle)
+    if (sequenceDiagramOptions.ShowTitle)
     {
-      Db.SetDiagramTitle(Definition.Name);
+      SequenceDb.SetDiagramTitle(InteractionDefinition.Name);
     }
 
-    foreach (Lifeline lifeline in Definition.Lifelines)
+    foreach (Lifeline lifeline in InteractionDefinition.Lifelines)
     {
       string label = lifeline.ClassName ?? lifeline.Name;
       string type = lifeline.IsActor ? "actor" : "participant";
-      Db.AddActor(lifeline.Name, lifeline.Name, new SequenceText(label, null), type);
+      SequenceDb.AddActor(lifeline.Name, lifeline.Name, new SequenceText(label, null), type);
     }
 
     AddEnds();
     WriteScope(enclosing: null);
-    return Db;
+    return SequenceDb;
   }
 
   private void AddEnds()
   {
     HashSet<string> declared = new(StringComparer.Ordinal);
-    foreach (Lifeline lifeline in Definition.Lifelines)
+    foreach (Lifeline lifeline in InteractionDefinition.Lifelines)
     {
       declared.Add(lifeline.Name);
     }
 
-    foreach (Message message in Definition.Messages)
+    foreach (Message message in InteractionDefinition.Messages)
     {
       EnsureEnd(declared, message.Sender is null ? EndId(message, found: true) : null);
       EnsureEnd(declared, message.Receiver is null ? EndId(message, found: false) : null);
@@ -81,12 +81,12 @@ internal sealed partial class SequenceDiagramWriter
     }
 
     string label = name == FoundId ? FoundLabel : name == LostId ? LostLabel : name;
-    Db.AddActor(name, name, new SequenceText(label, null), "participant");
+    SequenceDb.AddActor(name, name, new SequenceText(label, null), "participant");
   }
 
   private string EndId(Message message, bool found)
   {
-    foreach (Gate gate in Definition.Gates)
+    foreach (Gate gate in InteractionDefinition.Gates)
     {
       if (gate.MessageName == message.Name)
       {
@@ -100,59 +100,59 @@ internal sealed partial class SequenceDiagramWriter
   private void WriteScope(string? enclosing)
   {
     List<Piece> pieces = [];
-    for (int index = 0; index < Definition.Messages.Count; index++)
+    for (int index = 0; index < InteractionDefinition.Messages.Count; index++)
     {
-      Message message = Definition.Messages[index];
+      Message message = InteractionDefinition.Messages[index];
       if (message.EnclosingOperand == enclosing)
       {
         pieces.Add(new Piece(message.Order, PieceKind.Message, index));
       }
     }
 
-    for (int index = 0; index < Definition.Fragments.Count; index++)
+    for (int index = 0; index < InteractionDefinition.Fragments.Count; index++)
     {
-      CombinedFragment fragment = Definition.Fragments[index];
-      if (fragment.EnclosingOperand == enclosing)
+      CombinedFragment combinedFragment = InteractionDefinition.Fragments[index];
+      if (combinedFragment.EnclosingOperand == enclosing)
       {
-        pieces.Add(new Piece(fragment.Order, PieceKind.Fragment, index));
+        pieces.Add(new Piece(combinedFragment.Order, PieceKind.Fragment, index));
       }
     }
 
-    for (int index = 0; index < Definition.Uses.Count; index++)
+    for (int index = 0; index < InteractionDefinition.Uses.Count; index++)
     {
-      InteractionUse use = Definition.Uses[index];
-      if (use.EnclosingOperand == enclosing)
+      InteractionUse interactionUse = InteractionDefinition.Uses[index];
+      if (interactionUse.EnclosingOperand == enclosing)
       {
-        pieces.Add(new Piece(use.Order, PieceKind.Use, index));
+        pieces.Add(new Piece(interactionUse.Order, PieceKind.Use, index));
       }
     }
 
-    for (int index = 0; index < Definition.Invariants.Count; index++)
+    for (int index = 0; index < InteractionDefinition.Invariants.Count; index++)
     {
-      StateInvariant invariant = Definition.Invariants[index];
-      if (invariant.EnclosingOperand == enclosing)
+      StateInvariant stateInvariant = InteractionDefinition.Invariants[index];
+      if (stateInvariant.EnclosingOperand == enclosing)
       {
-        pieces.Add(new Piece(invariant.Order, PieceKind.Note, index));
+        pieces.Add(new Piece(stateInvariant.Order, PieceKind.Note, index));
       }
     }
 
     pieces.Sort(static (left, right) => left.Order.CompareTo(right.Order));
     foreach (Piece piece in pieces)
     {
-      switch (piece.Kind)
+      switch (piece.PieceKind)
       {
         case PieceKind.Message:
-          WriteMessage(Definition.Messages[piece.Index]);
+          WriteMessage(InteractionDefinition.Messages[piece.Index]);
           break;
         case PieceKind.Fragment:
-          WriteFragment(Definition.Fragments[piece.Index]);
+          WriteFragment(InteractionDefinition.Fragments[piece.Index]);
           break;
         case PieceKind.Use:
-          WriteUse(Definition.Uses[piece.Index]);
+          WriteUse(InteractionDefinition.Uses[piece.Index]);
           break;
         case PieceKind.Note:
-          StateInvariant note = Definition.Invariants[piece.Index];
-          NoteOver([note.LifelineName], note.Constraint);
+          StateInvariant noteStateInvariant = InteractionDefinition.Invariants[piece.Index];
+          NoteOver([noteStateInvariant.LifelineName], noteStateInvariant.Constraint);
           break;
       }
     }
@@ -160,30 +160,30 @@ internal sealed partial class SequenceDiagramWriter
 
   private void WriteMessage(Message message)
   {
-    if (message.Sort == MessageSort.Create && message.Receiver is not null)
+    if (message.MessageSort == MessageSort.Create && message.Receiver is not null)
     {
-      Db.CreatedActors[message.Receiver] = Db.Messages.Count;
+      SequenceDb.CreatedActors[message.Receiver] = SequenceDb.Messages.Count;
     }
 
-    if (message.Sort == MessageSort.Delete && message.Receiver is not null)
+    if (message.MessageSort == MessageSort.Delete && message.Receiver is not null)
     {
-      Db.DestroyedActors[message.Receiver] = Db.Messages.Count;
+      SequenceDb.DestroyedActors[message.Receiver] = SequenceDb.Messages.Count;
     }
 
     string from = message.Sender ?? EndId(message, found: true);
     string to = message.Receiver ?? EndId(message, found: false);
-    Db.AddSignal(from, to, new SequenceText(message.Name, null), LineType(message));
+    SequenceDb.AddSignal(from, to, new SequenceText(message.Name, null), LineType(message));
     WriteBars(message);
   }
 
   private static int LineType(Message message)
   {
-    if (message.Kind == MessageKind.Lost || message.Sort == MessageSort.Delete)
+    if (message.MessageKind == MessageKind.Lost || message.MessageSort == MessageSort.Delete)
     {
       return SequenceLineType.SolidCross;
     }
 
-    return message.Sort switch
+    return message.MessageSort switch
     {
       MessageSort.Reply => SequenceLineType.Dotted,
       MessageSort.AsynchronousSignal => SequenceLineType.SolidPoint,
@@ -195,57 +195,57 @@ internal sealed partial class SequenceDiagramWriter
   {
     HashSet<string> closed = new(StringComparer.Ordinal);
     HashSet<string> opened = new(StringComparer.Ordinal);
-    foreach (ExecutionSpecification execution in Definition.Executions)
+    foreach (ExecutionSpecification executionSpecification in InteractionDefinition.Executions)
     {
-      if (execution.FinishMessage == message.Name && closed.Add(execution.LifelineName))
+      if (executionSpecification.FinishMessage == message.Name && closed.Add(executionSpecification.LifelineName))
       {
-        Activation.Close(execution.LifelineName);
+        ActivationBars.Close(executionSpecification.LifelineName);
       }
     }
 
-    foreach (ExecutionSpecification execution in Definition.Executions)
+    foreach (ExecutionSpecification executionSpecification in InteractionDefinition.Executions)
     {
-      if (execution.StartMessage == message.Name && opened.Add(execution.LifelineName))
+      if (executionSpecification.StartMessage == message.Name && opened.Add(executionSpecification.LifelineName))
       {
-        Activation.Open(execution.LifelineName);
+        ActivationBars.Open(executionSpecification.LifelineName);
       }
     }
   }
 
-  private void WriteFragment(CombinedFragment fragment)
+  private void WriteFragment(CombinedFragment combinedFragment)
   {
-    switch (fragment.Operator)
+    switch (combinedFragment.InteractionOperator)
     {
       case InteractionOperator.Alt:
-        WriteGuarded(fragment, SequenceLineType.AltStart, SequenceLineType.AltElse, SequenceLineType.AltEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceLineType.AltStart, SequenceLineType.AltElse, SequenceLineType.AltEnd, restore: true);
         break;
       case InteractionOperator.Opt:
-        WriteGuarded(fragment, SequenceLineType.OptStart, SequenceLineType.AltElse, SequenceLineType.OptEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceLineType.OptStart, SequenceLineType.AltElse, SequenceLineType.OptEnd, restore: true);
         break;
       case InteractionOperator.Break:
-        WriteGuarded(fragment, SequenceLineType.BreakStart, SequenceLineType.AltElse, SequenceLineType.BreakEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceLineType.BreakStart, SequenceLineType.AltElse, SequenceLineType.BreakEnd, restore: true);
         break;
       case InteractionOperator.Par:
-        WriteGuarded(fragment, SequenceLineType.ParStart, SequenceLineType.ParAnd, SequenceLineType.ParEnd, restore: false);
+        WriteGuarded(combinedFragment, SequenceLineType.ParStart, SequenceLineType.ParAnd, SequenceLineType.ParEnd, restore: false);
         break;
       case InteractionOperator.Critical:
-        WriteGuarded(fragment, SequenceLineType.CriticalStart, SequenceLineType.CriticalOption, SequenceLineType.CriticalEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceLineType.CriticalStart, SequenceLineType.CriticalOption, SequenceLineType.CriticalEnd, restore: true);
         break;
       case InteractionOperator.Loop:
-        Mark(SequenceLineType.LoopStart, LoopLabel(fragment));
-        foreach (InteractionOperand operand in fragment.Operands)
+        Mark(SequenceLineType.LoopStart, LoopLabel(combinedFragment));
+        foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
         {
-          WriteScope(operand.Name);
+          WriteScope(interactionOperand.Name);
         }
 
         Mark(SequenceLineType.LoopEnd, null);
         break;
       default:
-        Mark(SequenceLineType.RectStart, RectColor(fragment.Operator));
-        NoteOver(NoteTargets(fragment), fragment.Operator.ToString().ToLowerInvariant() + " " + fragment.Name);
-        foreach (InteractionOperand operand in fragment.Operands)
+        Mark(SequenceLineType.RectStart, RectColor(combinedFragment.InteractionOperator));
+        NoteOver(NoteTargets(combinedFragment), combinedFragment.InteractionOperator.ToString().ToLowerInvariant() + " " + combinedFragment.Name);
+        foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
         {
-          WriteScope(operand.Name);
+          WriteScope(interactionOperand.Name);
         }
 
         Mark(SequenceLineType.RectEnd, null);
@@ -253,14 +253,14 @@ internal sealed partial class SequenceDiagramWriter
     }
   }
 
-  private void WriteGuarded(CombinedFragment fragment, int start, int divider, int end, bool restore)
+  private void WriteGuarded(CombinedFragment combinedFragment, int start, int divider, int end, bool restore)
   {
-    List<string>? entry = restore ? Activation.Snapshot() : null;
-    for (int index = 0; index < fragment.Operands.Count; index++)
+    List<string>? entry = restore ? ActivationBars.Snapshot() : null;
+    for (int index = 0; index < combinedFragment.Operands.Count; index++)
     {
-      InteractionOperand operand = fragment.Operands[index];
+      InteractionOperand interactionOperand = combinedFragment.Operands[index];
       int type = index == 0 ? start : divider;
-      string? guard = operand.Guard;
+      string? guard = interactionOperand.Guard;
       if (index > 0 && divider == SequenceLineType.AltElse && string.Equals(guard, "else", StringComparison.Ordinal))
       {
         guard = null;
@@ -269,24 +269,24 @@ internal sealed partial class SequenceDiagramWriter
       Mark(type, string.IsNullOrEmpty(guard) ? null : guard);
       if (entry is not null && index > 0)
       {
-        Activation.Restore(entry);
+        ActivationBars.Restore(entry);
       }
 
-      WriteScope(operand.Name);
+      WriteScope(interactionOperand.Name);
     }
 
     Mark(end, null);
   }
 
-  private static string LoopLabel(CombinedFragment fragment)
+  private static string LoopLabel(CombinedFragment combinedFragment)
   {
-    int minimum = fragment.Minimum ?? 0;
+    int minimum = combinedFragment.Minimum ?? 0;
     string bounds;
-    if (fragment.Maximum is null)
+    if (combinedFragment.Maximum is null)
     {
       bounds = minimum.ToString(CultureInfo.InvariantCulture) + "..*";
     }
-    else if (fragment.Maximum == minimum)
+    else if (combinedFragment.Maximum == minimum)
     {
       bounds = minimum.ToString(CultureInfo.InvariantCulture);
     }
@@ -294,25 +294,25 @@ internal sealed partial class SequenceDiagramWriter
     {
       bounds = minimum.ToString(CultureInfo.InvariantCulture)
         + ".."
-        + fragment.Maximum.Value.ToString(CultureInfo.InvariantCulture);
+        + combinedFragment.Maximum.Value.ToString(CultureInfo.InvariantCulture);
     }
 
-    string? guard = fragment.Operands.Count == 0 ? null : fragment.Operands[0].Guard;
+    string? guard = combinedFragment.Operands.Count == 0 ? null : combinedFragment.Operands[0].Guard;
     return string.IsNullOrEmpty(guard) ? bounds : bounds + " " + guard;
   }
 
-  private static string RectColor(InteractionOperator @operator) => @operator switch
+  private static string RectColor(InteractionOperator interactionOperator) => interactionOperator switch
   {
     InteractionOperator.Neg => "rgb(255, 236, 236)",
     InteractionOperator.Seq or InteractionOperator.Strict => "rgb(236, 244, 255)",
     _ => "rgb(245, 245, 245)",
   };
 
-  private void WriteUse(InteractionUse use)
+  private void WriteUse(InteractionUse interactionUse)
   {
     Mark(SequenceLineType.RectStart, "rgb(245, 245, 245)");
-    IReadOnlyList<string> covered = use.Lifelines.Count > 0 ? use.Lifelines : LifelineNames();
-    NoteOver(Order(covered), "ref " + use.RefersTo);
+    IReadOnlyList<string> covered = interactionUse.Lifelines.Count > 0 ? interactionUse.Lifelines : LifelineNames();
+    NoteOver(Order(covered), "ref " + interactionUse.RefersTo);
     Mark(SequenceLineType.RectEnd, null);
   }
 
@@ -326,15 +326,15 @@ internal sealed partial class SequenceDiagramWriter
     string first = names[0];
     string last = names[^1];
     IReadOnlyList<string> actors = first == last ? [first] : [first, last];
-    Db.AddNote(actors, SequencePlacement.Over, new SequenceText(text, null));
+    SequenceDb.AddNote(actors, SequencePlacement.Over, new SequenceText(text, null));
   }
 
-  private List<string> NoteTargets(CombinedFragment fragment)
+  private List<string> NoteTargets(CombinedFragment combinedFragment)
   {
     List<string> names = [];
-    foreach (InteractionOperand operand in fragment.Operands)
+    foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
     {
-      foreach (string messageName in operand.Messages)
+      foreach (string messageName in interactionOperand.Messages)
       {
         Message? message = FindMessage(messageName);
         AddName(names, message?.Sender);
@@ -344,7 +344,7 @@ internal sealed partial class SequenceDiagramWriter
 
     if (names.Count == 0)
     {
-      foreach (Lifeline lifeline in Definition.Lifelines)
+      foreach (Lifeline lifeline in InteractionDefinition.Lifelines)
       {
         AddName(names, lifeline.Name);
       }
@@ -356,7 +356,7 @@ internal sealed partial class SequenceDiagramWriter
   private List<string> Order(IReadOnlyList<string> covered)
   {
     List<string> ordered = [];
-    foreach (Lifeline lifeline in Definition.Lifelines)
+    foreach (Lifeline lifeline in InteractionDefinition.Lifelines)
     {
       if (covered.Contains(lifeline.Name))
       {
@@ -378,7 +378,7 @@ internal sealed partial class SequenceDiagramWriter
   private List<string> LifelineNames()
   {
     List<string> names = [];
-    foreach (Lifeline lifeline in Definition.Lifelines)
+    foreach (Lifeline lifeline in InteractionDefinition.Lifelines)
     {
       names.Add(lifeline.Name);
     }
@@ -388,7 +388,7 @@ internal sealed partial class SequenceDiagramWriter
 
   private Message? FindMessage(string name)
   {
-    foreach (Message message in Definition.Messages)
+    foreach (Message message in InteractionDefinition.Messages)
     {
       if (message.Name == name)
       {
@@ -409,8 +409,8 @@ internal sealed partial class SequenceDiagramWriter
 
   private void Mark(int type, string? text)
   {
-    SequenceText? message = text is null ? null : new SequenceText(text, null);
-    Db.AddSignal(null, null, message, type);
+    SequenceText? messageSequenceText = text is null ? null : new SequenceText(text, null);
+    SequenceDb.AddSignal(null, null, messageSequenceText, type);
   }
 
   private enum PieceKind
@@ -421,5 +421,5 @@ internal sealed partial class SequenceDiagramWriter
     Note,
   }
 
-  private readonly record struct Piece(int Order, PieceKind Kind, int Index);
+  private readonly record struct Piece(int Order, PieceKind PieceKind, int Index);
 }

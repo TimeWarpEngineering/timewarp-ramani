@@ -20,7 +20,7 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class InstanceBuilder
 {
-  private readonly ObjectModelBuilder Parent;
+  private readonly ObjectModelBuilder ParentObjectModelBuilder;
   private readonly string Name;
   private readonly string ClassName;
   private readonly bool ConfiguredByLambda;
@@ -32,7 +32,7 @@ public sealed class InstanceBuilder
 
   internal InstanceBuilder
   (
-    ObjectModelBuilder parent,
+    ObjectModelBuilder parentObjectModelBuilder,
     string name,
     string className,
     bool configuredByLambda,
@@ -40,7 +40,7 @@ public sealed class InstanceBuilder
     Func<object, IReadOnlyList<InvariantViolation>> violations
   )
   {
-    Parent = parent;
+    ParentObjectModelBuilder = parentObjectModelBuilder;
     Name = name;
     ClassName = className;
     ConfiguredByLambda = configuredByLambda;
@@ -87,14 +87,14 @@ public sealed class InstanceBuilder
     }
 
     Complete();
-    return Parent;
+    return ParentObjectModelBuilder;
   }
 
   internal void Complete()
   {
     RequireOpen();
     Completed = true;
-    Parent.AddInstance(new InstanceSpecification(Name, ClassName, Slots.ToArray(), Materialize, Violations), Links.ToArray());
+    ParentObjectModelBuilder.AddInstance(new InstanceSpecification(Name, ClassName, Slots.ToArray(), Materialize, Violations), Links.ToArray());
   }
 
   private void RequireOpen()

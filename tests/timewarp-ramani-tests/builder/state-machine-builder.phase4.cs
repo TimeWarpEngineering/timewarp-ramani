@@ -30,116 +30,116 @@ public class Phase4_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Phase4_Given_>();
 
-  private static State StateOf(StateMachineDefinition definition, Ph4State id) =>
-    definition.Regions[0].Subvertices.OfType<State>().Single(state => state.Id.Equals(id));
+  private static State StateOf(StateMachineDefinition stateMachineDefinition, Ph4State ph4State) =>
+    stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(state => state.IdEnum.Equals(ph4State));
 
   public static async Task Defer_Twice_Should_Throw()
   {
-    StateBuilder<Ph4State, Ph4Ctx> state = Machine.Named<Ph4State, Ph4Ctx>("twice").State(Ph4State.Idle).Defer<Ph4Work>();
+    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("twice").State(Ph4State.Idle).Defer<Ph4Work>();
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => state.Defer<Ph4Work>());
-    exception.Message.ShouldContain("already defers Ph4Work");
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => stateBuilder.Defer<Ph4Work>());
+    invalidOperationException.Message.ShouldContain("already defers Ph4Work");
     await Task.CompletedTask;
   }
 
   public static async Task Defer_TwoDifferentTypes_Should_Build()
   {
-    StateMachineBuilder<Ph4State, Ph4Ctx> builder = Machine.Named<Ph4State, Ph4Ctx>("two")
+    StateMachineBuilder<Ph4State, Ph4Ctx> stateMachineBuilder = Machine.Named<Ph4State, Ph4Ctx>("two")
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).Defer<Ph4Work>().Defer<Ph4Go>().Done();
 
-    StateOf(builder.Build(), Ph4State.Idle).DeferrableTriggers.Select(static trigger => trigger.SignalType).ShouldBe([typeof(Ph4Work), typeof(Ph4Go)]);
+    StateOf(stateMachineBuilder.Build(), Ph4State.Idle).DeferrableTriggers.Select(static trigger => trigger.SignalType).ShouldBe([typeof(Ph4Work), typeof(Ph4Go)]);
     await Task.CompletedTask;
   }
 
   public static async Task Invariant_DuplicateName_Should_Throw()
   {
-    StateBuilder<Ph4State, Ph4Ctx> state = Machine.Named<Ph4State, Ph4Ctx>("dup").State(Ph4State.Busy).Invariant(static ctx => ctx.Count >= 0, "NonNegative");
+    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("dup").State(Ph4State.Busy).Invariant(static ctx => ctx.Count >= 0, "NonNegative");
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => state.Invariant(static ctx => ctx.Count < 10, "NonNegative"));
-    exception.Message.ShouldContain("already has an invariant named 'NonNegative'");
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => stateBuilder.Invariant(static ctx => ctx.Count < 10, "NonNegative"));
+    invalidOperationException.Message.ShouldContain("already has an invariant named 'NonNegative'");
     await Task.CompletedTask;
   }
 
   public static async Task Invariant_EmptyName_Should_ThrowArgumentException()
   {
-    StateBuilder<Ph4State, Ph4Ctx> state = Machine.Named<Ph4State, Ph4Ctx>("empty").State(Ph4State.Busy);
+    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("empty").State(Ph4State.Busy);
 
-    Should.Throw<ArgumentException>(() => state.Invariant(static ctx => ctx.Count >= 0, string.Empty));
+    Should.Throw<ArgumentException>(() => stateBuilder.Invariant(static ctx => ctx.Count >= 0, string.Empty));
     await Task.CompletedTask;
   }
 
   public static async Task Invariant_NullCondition_Should_ThrowArgumentNullException()
   {
-    StateBuilder<Ph4State, Ph4Ctx> state = Machine.Named<Ph4State, Ph4Ctx>("null").State(Ph4State.Busy);
+    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("null").State(Ph4State.Busy);
 
-    Should.Throw<ArgumentNullException>(() => state.Invariant(null!, "NonNegative"));
+    Should.Throw<ArgumentNullException>(() => stateBuilder.Invariant(null!, "NonNegative"));
     await Task.CompletedTask;
   }
 
   public static async Task OnViolation_Internal_Should_ThrowAtDone()
   {
-    TransitionBuilder<Ph4State, Ph4Ctx, InvariantViolated> violation = Machine.Named<Ph4State, Ph4Ctx>("internal")
+    TransitionBuilder<Ph4State, Ph4Ctx, InvariantViolated> violationTransitionBuilder = Machine.Named<Ph4State, Ph4Ctx>("internal")
       .State(Ph4State.Busy).OnViolation().Internal();
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => violation.Done());
-    exception.Message.ShouldContain("leaves the violated state");
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => violationTransitionBuilder.Done());
+    invalidOperationException.Message.ShouldContain("leaves the violated state");
     await Task.CompletedTask;
   }
 
   public static async Task OnViolation_GoToLocal_Should_ThrowAtDone()
   {
-    TransitionBuilder<Ph4State, Ph4Ctx, InvariantViolated> violation = Machine.Named<Ph4State, Ph4Ctx>("local")
+    TransitionBuilder<Ph4State, Ph4Ctx, InvariantViolated> violationTransitionBuilder = Machine.Named<Ph4State, Ph4Ctx>("local")
       .State(Ph4State.Busy).OnViolation().GoToLocal(Ph4State.Failed);
 
-    Should.Throw<InvalidOperationException>(() => violation.Done()).Message.ShouldContain("leaves the violated state");
+    Should.Throw<InvalidOperationException>(() => violationTransitionBuilder.Done()).Message.ShouldContain("leaves the violated state");
     await Task.CompletedTask;
   }
 
   public static async Task OnViolation_GoToChoice_Should_ThrowAtDone()
   {
-    TransitionBuilder<Ph4State, Ph4Ctx, InvariantViolated> violation = Machine.Named<Ph4State, Ph4Ctx>("choice")
+    TransitionBuilder<Ph4State, Ph4Ctx, InvariantViolated> violationTransitionBuilder = Machine.Named<Ph4State, Ph4Ctx>("choice")
       .State(Ph4State.Busy).OnViolation().GoToChoice("pick");
 
-    Should.Throw<InvalidOperationException>(() => violation.Done()).Message.ShouldContain("leaves the violated state");
+    Should.Throw<InvalidOperationException>(() => violationTransitionBuilder.Done()).Message.ShouldContain("leaves the violated state");
     await Task.CompletedTask;
   }
 
   public static async Task OnCompletion_WithoutATarget_Should_ThrowAtDone()
   {
-    CompletionTransitionBuilder<Ph4State, Ph4Ctx> completion = Machine.Named<Ph4State, Ph4Ctx>("no-target").State(Ph4State.Busy).OnCompletion();
+    CompletionTransitionBuilder<Ph4State, Ph4Ctx> completionTransitionBuilder = Machine.Named<Ph4State, Ph4Ctx>("no-target").State(Ph4State.Busy).OnCompletion();
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => completion.Done());
-    exception.Message.ShouldContain("has no target");
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => completionTransitionBuilder.Done());
+    invalidOperationException.Message.ShouldContain("has no target");
     await Task.CompletedTask;
   }
 
   public static async Task OnCompletion_SecondTarget_Should_Throw()
   {
-    CompletionTransitionBuilder<Ph4State, Ph4Ctx> completion = Machine.Named<Ph4State, Ph4Ctx>("two-targets").State(Ph4State.Busy).OnCompletion().GoTo(Ph4State.Idle);
+    CompletionTransitionBuilder<Ph4State, Ph4Ctx> completionTransitionBuilder = Machine.Named<Ph4State, Ph4Ctx>("two-targets").State(Ph4State.Busy).OnCompletion().GoTo(Ph4State.Idle);
 
-    Should.Throw<InvalidOperationException>(() => completion.GoTo(Ph4State.Failed)).Message.ShouldContain("already targets");
+    Should.Throw<InvalidOperationException>(() => completionTransitionBuilder.GoTo(Ph4State.Failed)).Message.ShouldContain("already targets");
     await Task.CompletedTask;
   }
 
   public static async Task Build_Should_LowerDeferIntoDeferrableTriggers()
   {
-    StateMachineBuilder<Ph4State, Ph4Ctx> builder = Machine.Named<Ph4State, Ph4Ctx>("defer")
+    StateMachineBuilder<Ph4State, Ph4Ctx> stateMachineBuilder = Machine.Named<Ph4State, Ph4Ctx>("defer")
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).Defer<Ph4Work>().On<Ph4Go>().GoTo(Ph4State.Busy).Done().Done()
       .State(Ph4State.Busy).Done();
 
-    StateMachineDefinition definition = builder.Build();
+    StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    Trigger trigger = StateOf(definition, Ph4State.Idle).DeferrableTriggers.ShouldHaveSingleItem();
+    Trigger trigger = StateOf(stateMachineDefinition, Ph4State.Idle).DeferrableTriggers.ShouldHaveSingleItem();
     trigger.SignalType.ShouldBe(typeof(Ph4Work));
-    StateOf(definition, Ph4State.Busy).DeferrableTriggers.ShouldBeEmpty();
+    StateOf(stateMachineDefinition, Ph4State.Busy).DeferrableTriggers.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Build_Should_LowerInvariantIntoStateInvariants()
   {
-    StateMachineBuilder<Ph4State, Ph4Ctx> builder = Machine.Named<Ph4State, Ph4Ctx>("invariant")
+    StateMachineBuilder<Ph4State, Ph4Ctx> stateMachineBuilder = Machine.Named<Ph4State, Ph4Ctx>("invariant")
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).Done()
       .State(Ph4State.Busy)
@@ -147,35 +147,35 @@ public class Phase4_Given_
         .Invariant(static ctx => ctx.Count < 10, "Small")
         .Done();
 
-    StateMachineDefinition definition = builder.Build();
+    StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    StateOf(definition, Ph4State.Idle).Invariants.ShouldBeEmpty();
-    IReadOnlyList<Constraint> invariants = StateOf(definition, Ph4State.Busy).Invariants;
+    StateOf(stateMachineDefinition, Ph4State.Idle).Invariants.ShouldBeEmpty();
+    IReadOnlyList<Constraint> invariants = StateOf(stateMachineDefinition, Ph4State.Busy).Invariants;
     invariants.Select(static invariant => invariant.Name).ShouldBe(["NonNegative", "Small"]);
-    invariants.ShouldAllBe(static invariant => invariant.Specification != null);
+    invariants.ShouldAllBe(static invariant => invariant.SpecificationDelegate != null);
     await Task.CompletedTask;
   }
 
   public static async Task Build_Should_LowerOnCompletionIntoATransitionWithNoTriggers()
   {
-    StateMachineBuilder<Ph4State, Ph4Ctx> builder = Machine.Named<Ph4State, Ph4Ctx>("completion")
+    StateMachineBuilder<Ph4State, Ph4Ctx> stateMachineBuilder = Machine.Named<Ph4State, Ph4Ctx>("completion")
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).OnCompletion().GoTo(Ph4State.Busy).Done().Done()
       .State(Ph4State.Busy).Done();
 
-    StateMachineDefinition definition = builder.Build();
+    StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    Region region = definition.Regions[0];
-    Transition completion = region.Outgoing(StateOf(definition, Ph4State.Idle)).ShouldHaveSingleItem();
-    completion.Triggers.Count.ShouldBe(0);
-    completion.IsCompletion.ShouldBeTrue();
-    completion.Target.ShouldBeSameAs(StateOf(definition, Ph4State.Busy));
+    Region region = stateMachineDefinition.Regions[0];
+    Transition completionTransition = region.Outgoing(StateOf(stateMachineDefinition, Ph4State.Idle)).ShouldHaveSingleItem();
+    completionTransition.Triggers.Count.ShouldBe(0);
+    completionTransition.IsCompletion.ShouldBeTrue();
+    completionTransition.TargetVertex.ShouldBeSameAs(StateOf(stateMachineDefinition, Ph4State.Busy));
     await Task.CompletedTask;
   }
 
   public static async Task Build_Should_LowerOnViolationIntoATransitionOnInvariantViolated()
   {
-    StateMachineBuilder<Ph4State, Ph4Ctx> builder = Machine.Named<Ph4State, Ph4Ctx>("violation")
+    StateMachineBuilder<Ph4State, Ph4Ctx> stateMachineBuilder = Machine.Named<Ph4State, Ph4Ctx>("violation")
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).Done()
       .State(Ph4State.Busy)
@@ -184,13 +184,13 @@ public class Phase4_Given_
         .Done()
       .State(Ph4State.Failed).Done();
 
-    StateMachineDefinition definition = builder.Build();
+    StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    Region region = definition.Regions[0];
-    Transition violation = region.Outgoing(StateOf(definition, Ph4State.Busy)).ShouldHaveSingleItem();
-    violation.Triggers.ShouldHaveSingleItem().SignalType.ShouldBe(typeof(InvariantViolated));
-    violation.IsCompletion.ShouldBeFalse();
-    violation.Target.ShouldBeSameAs(StateOf(definition, Ph4State.Failed));
+    Region region = stateMachineDefinition.Regions[0];
+    Transition violationTransition = region.Outgoing(StateOf(stateMachineDefinition, Ph4State.Busy)).ShouldHaveSingleItem();
+    violationTransition.Triggers.ShouldHaveSingleItem().SignalType.ShouldBe(typeof(InvariantViolated));
+    violationTransition.IsCompletion.ShouldBeFalse();
+    violationTransition.TargetVertex.ShouldBeSameAs(StateOf(stateMachineDefinition, Ph4State.Failed));
     await Task.CompletedTask;
   }
 }

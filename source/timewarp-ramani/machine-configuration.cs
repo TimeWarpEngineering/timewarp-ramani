@@ -56,7 +56,7 @@ namespace TimeWarp.Ramani;
 
 public sealed record MachineConfiguration
 {
-  public static MachineConfiguration Empty { get; } = new([]);
+  public static MachineConfiguration EmptyMachineConfiguration { get; } = new([]);
 
   public MachineConfiguration
   (
@@ -143,23 +143,23 @@ public sealed record MachineConfiguration
 
   public override int GetHashCode()
   {
-    HashCode hash = default;
+    HashCode hashCode = default;
     foreach (string state in ActiveStates)
     {
-      hash.Add(state, StringComparer.Ordinal);
+      hashCode.Add(state, StringComparer.Ordinal);
     }
 
-    foreach (MachineHistorySlot slot in History)
+    foreach (MachineHistorySlot machineHistorySlot in History)
     {
-      hash.Add(slot);
+      hashCode.Add(machineHistorySlot);
     }
 
-    foreach (MachineSubmachineSlot slot in Submachines ?? [])
+    foreach (MachineSubmachineSlot machineSubmachineSlot in Submachines ?? [])
     {
-      hash.Add(slot);
+      hashCode.Add(machineSubmachineSlot);
     }
 
-    return hash.ToHashCode();
+    return hashCode.ToHashCode();
   }
 
   public override string ToString() =>

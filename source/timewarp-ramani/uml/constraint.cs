@@ -34,14 +34,14 @@ public sealed class Constraint
 {
   public const string ElseName = "else";
 
-  internal Constraint(Delegate? specification, bool isElse, string? name = null)
+  internal Constraint(Delegate? specificationDelegate, bool isElse, string? name = null)
   {
     Name = name;
-    Specification = specification;
+    SpecificationDelegate = specificationDelegate;
     IsElse = isElse;
   }
 
-  public Delegate? Specification { get; }
+  public Delegate? SpecificationDelegate { get; }
 
   public bool IsElse { get; }
 

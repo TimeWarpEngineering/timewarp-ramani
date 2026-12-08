@@ -20,9 +20,9 @@ public class StateMachine_Given_
 
   public static async Task StateMachine_region_one_or_more_Should_HoldForABuiltMachine()
   {
-    StateMachineDefinition definition = PowerMachine.Definition();
+    StateMachineDefinition stateMachineDefinition = PowerMachine.Definition();
 
-    definition.Regions.Count.ShouldBeGreaterThanOrEqualTo(1);
+    stateMachineDefinition.Regions.Count.ShouldBeGreaterThanOrEqualTo(1);
     await Task.CompletedTask;
   }
 }

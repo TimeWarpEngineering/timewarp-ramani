@@ -28,7 +28,7 @@ public sealed class CombinedFragment
   internal CombinedFragment
   (
     string name,
-    InteractionOperator @operator,
+    InteractionOperator interactionOperator,
     IReadOnlyList<InteractionOperand> operands,
     int? minimum,
     int? maximum,
@@ -37,7 +37,7 @@ public sealed class CombinedFragment
   )
   {
     Name = name;
-    Operator = @operator;
+    InteractionOperator = interactionOperator;
     Operands = operands;
     Minimum = minimum;
     Maximum = maximum;
@@ -47,7 +47,7 @@ public sealed class CombinedFragment
 
   public string Name { get; }
 
-  public InteractionOperator Operator { get; }
+  public InteractionOperator InteractionOperator { get; }
 
   public IReadOnlyList<InteractionOperand> Operands { get; }
 

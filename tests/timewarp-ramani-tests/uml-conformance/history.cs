@@ -77,118 +77,118 @@ public class History_Given_
 
   private static (NestLogMachine Machine, NestLog Log) Started()
   {
-    NestLogMachine machine = new();
-    NestLog log = new();
-    machine.Start(log);
-    return (machine, log);
+    NestLogMachine nestLogMachine = new();
+    NestLog nestLog = new();
+    nestLogMachine.Start(nestLog);
+    return (nestLogMachine, nestLog);
   }
 
   private static (NestLogMachine Machine, NestLog Log) RestoredAtOut()
   {
-    NestLogMachine machine = new();
-    NestLog log = new();
-    machine.Restore(Nest.Out, log);
-    return (machine, log);
+    NestLogMachine nestLogMachine = new();
+    NestLog nestLog = new();
+    nestLogMachine.Restore(Nest.Out, nestLog);
+    return (nestLogMachine, nestLog);
   }
 
-  private static void Send(NestLogMachine machine, NestLog log, ISignal signal, string[] configuration, string[] entries)
+  private static void Send(NestLogMachine nestLogMachine, NestLog nestLog, ISignal signal, string[] configuration, string[] entries)
   {
-    log.Entries.Clear();
-    machine.Send(signal);
-    machine.Configuration.ActiveStates.ShouldBe(configuration);
-    log.Entries.ShouldBe(entries);
+    nestLog.Entries.Clear();
+    nestLogMachine.Send(signal);
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(configuration);
+    nestLog.Entries.ShouldBe(entries);
   }
 
   public static async Task Shallow_history_entry_Should_RestoreTheDirectSubstateByDefaultEntry()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestNext());
-    machine.Send(new NestLeave());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestNext());
+    nestLogMachine.Send(new NestLeave());
 
-    Send(machine, log, new NestBack(), ["Outer", "A", "A1"], ["exit Out", "enter Outer", "enter A", "enter A1"]);
+    Send(nestLogMachine, nestLog, new NestBack(), ["Outer", "A", "A1"], ["exit Out", "enter Outer", "enter A", "enter A1"]);
     await Task.CompletedTask;
   }
 
   public static async Task Shallow_history_first_entry_Should_TakeTheDefaultHistoryTransition()
   {
-    (NestLogMachine machine, NestLog log) = RestoredAtOut();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = RestoredAtOut();
 
-    Send(machine, log, new NestBack(), ["Outer", "B"], ["exit Out", "enter Outer", "enter B"]);
+    Send(nestLogMachine, nestLog, new NestBack(), ["Outer", "B"], ["exit Out", "enter Outer", "enter B"]);
     await Task.CompletedTask;
   }
 
   public static async Task Shallow_history_after_a_FinalState_Should_TakeTheDefaultHistoryTransition()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestReset());
-    machine.Send(new NestOver());
-    machine.Send(new NestNext());
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "OuterDone"]);
-    machine.Send(new NestLeave());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestReset());
+    nestLogMachine.Send(new NestOver());
+    nestLogMachine.Send(new NestNext());
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "OuterDone"]);
+    nestLogMachine.Send(new NestLeave());
 
-    Send(machine, log, new NestBack(), ["Outer", "B"], ["exit Out", "enter Outer", "enter B"]);
+    Send(nestLogMachine, nestLog, new NestBack(), ["Outer", "B"], ["exit Out", "enter Outer", "enter B"]);
     await Task.CompletedTask;
   }
 
   public static async Task Deep_history_entry_Should_RestoreTheWholeConfiguration()
   {
-    (NestLogMachine machine, NestLog log) = RestoredAtOut();
-    machine.Send(new NestGoDeep());
-    machine.Send(new NestNext());
-    machine.Send(new NestLeave());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = RestoredAtOut();
+    nestLogMachine.Send(new NestGoDeep());
+    nestLogMachine.Send(new NestNext());
+    nestLogMachine.Send(new NestLeave());
 
-    Send(machine, log, new NestBackDeep(), ["Deep", "D1", "D1b"], ["exit Out", "enter Deep", "enter D1", "enter D1b"]);
+    Send(nestLogMachine, nestLog, new NestBackDeep(), ["Deep", "D1", "D1b"], ["exit Out", "enter Deep", "enter D1", "enter D1b"]);
     await Task.CompletedTask;
   }
 
   public static async Task Deep_history_without_default_Should_UseDefaultEntryOnFirstEntry()
   {
-    (NestLogMachine machine, NestLog log) = RestoredAtOut();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = RestoredAtOut();
 
-    Send(machine, log, new NestBackDeep(), ["Deep", "D1", "D1a"], ["exit Out", "enter Deep", "enter D1", "enter D1a"]);
+    Send(nestLogMachine, nestLog, new NestBackDeep(), ["Deep", "D1", "D1a"], ["exit Out", "enter Deep", "enter D1", "enter D1a"]);
     await Task.CompletedTask;
   }
 
   public static async Task Deep_history_after_a_nested_FinalState_Should_GiveThatLevelDefaultEntry()
   {
-    (NestLogMachine machine, NestLog log) = RestoredAtOut();
-    machine.Send(new NestGoDeep());
-    machine.Send(new NestNext());
-    machine.Send(new NestNext());
-    machine.Configuration.ActiveStates.ShouldBe(["Deep", "D1", "D1Done"]);
-    machine.Send(new NestLeave());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = RestoredAtOut();
+    nestLogMachine.Send(new NestGoDeep());
+    nestLogMachine.Send(new NestNext());
+    nestLogMachine.Send(new NestNext());
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Deep", "D1", "D1Done"]);
+    nestLogMachine.Send(new NestLeave());
 
-    Send(machine, log, new NestBackDeep(), ["Deep", "D1", "D1a"], ["exit Out", "enter Deep", "enter D1", "enter D1a"]);
+    Send(nestLogMachine, nestLog, new NestBackDeep(), ["Deep", "D1", "D1a"], ["exit Out", "enter Deep", "enter D1", "enter D1a"]);
     await Task.CompletedTask;
   }
 
   public static async Task History_Should_BeRecordedWhenTheCompositeIsExited()
   {
-    (NestLogMachine machine, _) = Started();
-    machine.Send(new NestNext());
-    machine.Configuration.History.ShouldBeEmpty();
+    (NestLogMachine nestLogMachine, _) = Started();
+    nestLogMachine.Send(new NestNext());
+    nestLogMachine.MachineConfiguration.History.ShouldBeEmpty();
 
-    machine.Send(new NestLeave());
+    nestLogMachine.Send(new NestLeave());
 
-    machine.Configuration.History.ShouldBe([new MachineHistorySlot("Outer", ["A"])]);
+    nestLogMachine.MachineConfiguration.History.ShouldBe([new MachineHistorySlot("Outer", ["A"])]);
     await Task.CompletedTask;
   }
 
   public static async Task History_slots_Should_RoundTripThroughASnapshot()
   {
-    (NestLogMachine first, _) = RestoredAtOut();
-    first.Send(new NestGoDeep());
-    first.Send(new NestNext());
-    first.Send(new NestLeave());
-    MachineSnapshot snapshot = new(NestLogMachine.DefinitionHash, first.Configuration);
-    snapshot.Configuration.History.ShouldBe([new MachineHistorySlot("Deep", ["D1", "D1b"])]);
+    (NestLogMachine firstNestLogMachine, _) = RestoredAtOut();
+    firstNestLogMachine.Send(new NestGoDeep());
+    firstNestLogMachine.Send(new NestNext());
+    firstNestLogMachine.Send(new NestLeave());
+    MachineSnapshot machineSnapshot = new(NestLogMachine.DefinitionHash, firstNestLogMachine.MachineConfiguration);
+    machineSnapshot.MachineConfiguration.History.ShouldBe([new MachineHistorySlot("Deep", ["D1", "D1b"])]);
 
-    NestLogMachine machine = new();
-    NestLog log = new();
-    machine.Restore(snapshot, log);
+    NestLogMachine nestLogMachine = new();
+    NestLog nestLog = new();
+    nestLogMachine.Restore(machineSnapshot, nestLog);
 
-    machine.Configuration.ShouldBe(snapshot.Configuration);
-    Send(machine, log, new NestBackDeep(), ["Deep", "D1", "D1b"], ["exit Out", "enter Deep", "enter D1", "enter D1b"]);
+    nestLogMachine.MachineConfiguration.ShouldBe(machineSnapshot.MachineConfiguration);
+    Send(nestLogMachine, nestLog, new NestBackDeep(), ["Deep", "D1", "D1b"], ["exit Out", "enter Deep", "enter D1", "enter D1b"]);
     await Task.CompletedTask;
   }
 
@@ -207,11 +207,11 @@ public class History_Given_
       new(["Out"], [new MachineHistorySlot("Outer", ["A"]), new MachineHistorySlot("Outer", ["B"])]),
     ];
 
-    foreach (MachineConfiguration configuration in invalid)
+    foreach (MachineConfiguration machineConfiguration in invalid)
     {
-      NestLogMachine machine = new();
-      Should.Throw<MachineConfigurationNotValidException>(() => machine.Restore(new MachineSnapshot(hash, configuration), new NestLog()));
-      machine.IsStarted.ShouldBeFalse();
+      NestLogMachine nestLogMachine = new();
+      Should.Throw<MachineConfigurationNotValidException>(() => nestLogMachine.Restore(new MachineSnapshot(hash, machineConfiguration), new NestLog()));
+      nestLogMachine.IsStarted.ShouldBeFalse();
     }
 
     await Task.CompletedTask;
@@ -219,11 +219,11 @@ public class History_Given_
 
   public static async Task History_only_in_a_composite_State_Should_BeRefusedOnASimpleState()
   {
-    StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("simple-history")
+    StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("simple-history")
       .Initial(Nest.Out)
       .State(Nest.Out, static x => x.History(HistoryKind.Deep));
 
-    Should.Throw<InvalidOperationException>(builder.Build).Message.ShouldContain("only be defined for composite States");
+    Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("only be defined for composite States");
     await Task.CompletedTask;
   }
 
@@ -238,44 +238,44 @@ public class History_Given_
 
   public static async Task Pseudostate_history_vertices_Should_HaveOneDefaultTransitionIntoTheComposite()
   {
-    Region top = NestLogMachine.Definition().Regions[0];
-    Region outer = top.Subvertices.OfType<State>().Single(static s => s.Name == "Outer").Regions[0];
-    Region deep = top.Subvertices.OfType<State>().Single(static s => s.Name == "Deep").Regions[0];
+    Region topRegion = NestLogMachine.Definition().Regions[0];
+    Region outerRegion = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer").Regions[0];
+    Region deepRegion = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Deep").Regions[0];
 
-    Pseudostate shallow = outer.History.ShouldNotBeNull();
-    shallow.Kind.ShouldBe(PseudostateKind.ShallowHistory);
-    outer.Outgoing(shallow).ShouldHaveSingleItem().Target.Name.ShouldBe("B");
-    deep.History.ShouldNotBeNull().Kind.ShouldBe(PseudostateKind.DeepHistory);
-    deep.Outgoing(deep.History).ShouldBeEmpty();
+    Pseudostate shallowPseudostate = outerRegion.HistoryPseudostate.ShouldNotBeNull();
+    shallowPseudostate.PseudostateKind.ShouldBe(PseudostateKind.ShallowHistory);
+    outerRegion.Outgoing(shallowPseudostate).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("B");
+    deepRegion.HistoryPseudostate.ShouldNotBeNull().PseudostateKind.ShouldBe(PseudostateKind.DeepHistory);
+    deepRegion.Outgoing(deepRegion.HistoryPseudostate).ShouldBeEmpty();
 
-    StateMachineBuilder<Nest, NestLog> outside = Machine.Named<Nest, NestLog>("outside-default")
+    StateMachineBuilder<Nest, NestLog> outsideStateMachineBuilder = Machine.Named<Nest, NestLog>("outside-default")
       .Initial(Nest.Outer)
       .State(Nest.Outer, static o => o.Initial(Nest.A).History(HistoryKind.Shallow, @default: Nest.Out).State(Nest.A, static _ => { }))
       .State(Nest.Out, static _ => { });
-    Should.Throw<InvalidOperationException>(outside.Build).Message.ShouldContain("14.2.3.7");
+    Should.Throw<InvalidOperationException>(outsideStateMachineBuilder.Build).Message.ShouldContain("14.2.3.7");
     await Task.CompletedTask;
   }
 
   public static async Task Transition_into_history_Should_RequireTheCompositeToDeclareOne()
   {
-    StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("no-history")
+    StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("no-history")
       .Initial(Nest.Out)
       .State(Nest.Out, static x => x.On<NestBack>().GoToHistory(Nest.Outer).Done())
       .State(Nest.Outer, static o => o.Initial(Nest.A).State(Nest.A, static _ => { }));
 
-    Should.Throw<InvalidOperationException>(builder.Build).Message.ShouldContain("history");
+    Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("history");
     await Task.CompletedTask;
   }
 
   public static async Task Transition_into_history_Should_TargetTheHistoryPseudostateInTheModel()
   {
-    Region top = NestLogMachine.Definition().Regions[0];
-    State @out = top.Subvertices.OfType<State>().Single(static s => s.Name == "Out");
-    Region outer = top.Subvertices.OfType<State>().Single(static s => s.Name == "Outer").Regions[0];
+    Region topRegion = NestLogMachine.Definition().Regions[0];
+    State outState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Out");
+    Region outerRegion = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer").Regions[0];
 
-    Transition back = top.Outgoing(@out).Single(static t => t.Triggers[0].SignalType == typeof(NestBack));
-    back.Target.ShouldBeSameAs(outer.History);
-    back.Kind.ShouldBe(TransitionKind.External);
+    Transition backTransition = topRegion.Outgoing(outState).Single(static t => t.Triggers[0].SignalType == typeof(NestBack));
+    backTransition.TargetVertex.ShouldBeSameAs(outerRegion.HistoryPseudostate);
+    backTransition.TransitionKind.ShouldBe(TransitionKind.External);
     await Task.CompletedTask;
   }
 }

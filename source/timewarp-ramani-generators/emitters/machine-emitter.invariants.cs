@@ -21,13 +21,13 @@ internal static partial class MachineEmitter
   private static void EmitInvariantPump
   (
     Writer writer,
-    MachineModel model,
+    MachineModel machineModel,
     StateModel[] states,
     TransitionModel[] transitions,
     TriggerModel[] triggers,
     string state,
     string nameText,
-    MachineHierarchy? hierarchy
+    MachineHierarchy? machineHierarchy
   )
   {
     const string Violated = "global::TimeWarp.Ramani.InvariantViolated";
@@ -71,21 +71,21 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    StateModel[] withInvariants = states.Where(static s => s.Invariants.Length > 0).ToArray();
+    StateModel[] withInvariants = states.Where(static s => s.InvariantsEquatableArray.Length > 0).ToArray();
     writer.Line("// The first invariant of the state that does not hold, in declaration order; null when all hold.");
     writer.Line($"private string? FirstViolatedInvariantOf({state} state)");
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
-    foreach (StateModel s in withInvariants)
+    foreach (StateModel stateModel in withInvariants)
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
-      InvariantModel[] invariants = s.Invariants.ToArray();
+      InvariantModel[] invariants = stateModel.InvariantsEquatableArray.ToArray();
       for (int i = 0; i < invariants.Length; i++)
       {
         string literal = SymbolDisplay.FormatLiteral(invariants[i].Name, quote: true);
-        writer.Line($"if (!{CallTarget(invariants[i].Condition, InvariantMemberName(s, i))}(MachineContext))");
+        writer.Line($"if (!{CallTarget(invariants[i].ConditionActivityModel, InvariantMemberName(stateModel, i))}(MachineContext))");
         writer.Open();
         writer.Line($"return {literal};");
         writer.Close();
@@ -104,7 +104,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    if (hierarchy is null)
+    if (machineHierarchy is null)
     {
       writer.Line($"private {Violated}? FindActiveViolation(out {state} violated)");
       writer.Open();
@@ -132,7 +132,7 @@ internal static partial class MachineEmitter
     }
 
     string[] handlers = transitions.Where(static t => t.IsViolation).Select(static t => t.Source).Distinct().ToArray();
-    TriggerModel? violatedTrigger = transitions.FirstOrDefault(static t => t.IsViolation) is TransitionModel first ? triggers[first.TriggerId] : null;
+    TriggerModel? violatedTriggerModel = transitions.FirstOrDefault(static t => t.IsViolation) is TransitionModel firstTransitionModel ? triggers[firstTransitionModel.TriggerId] : null;
 
     writer.Line("// An active state's violation: its own .OnViolation() transitions, then its containers' (14.2.3.9.4).");
     writer.Line($"private bool DispatchViolation({state} state, {Violated} signal)");
@@ -141,7 +141,7 @@ internal static partial class MachineEmitter
     {
       writer.Line("return false;");
     }
-    else if (hierarchy is null)
+    else if (machineHierarchy is null)
     {
       writer.Line("switch (state)");
       writer.Open();
@@ -149,7 +149,7 @@ internal static partial class MachineEmitter
       {
         writer.Line($"case {state}.{source}:");
         writer.Indent();
-        writer.Line($"return {FireName(source, violatedTrigger!)}(signal);");
+        writer.Line($"return {FireName(source, violatedTriggerModel!)}(signal);");
         writer.Outdent();
       }
 
@@ -169,7 +169,7 @@ internal static partial class MachineEmitter
       {
         writer.Line($"case {state}.{source}:");
         writer.Indent();
-        writer.Line($"if ({FireName(source, violatedTrigger!)}(signal))");
+        writer.Line($"if ({FireName(source, violatedTriggerModel!)}(signal))");
         writer.Open();
         writer.Line("return true;");
         writer.Close();
@@ -202,7 +202,7 @@ internal static partial class MachineEmitter
       {
         writer.Line($"case {state}.{source}:");
         writer.Indent();
-        writer.Line($"return {FireName(source, violatedTrigger!)}OnEntry(signal);");
+        writer.Line($"return {FireName(source, violatedTriggerModel!)}OnEntry(signal);");
         writer.Outdent();
       }
 
@@ -217,6 +217,6 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static string InvariantMemberName(StateModel state, int index) =>
-    $"{state.Name}Invariant{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+  private static string InvariantMemberName(StateModel stateModel, int index) =>
+    $"{stateModel.Name}Invariant{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 }

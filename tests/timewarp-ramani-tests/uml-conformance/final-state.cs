@@ -37,22 +37,22 @@ public class FinalState_Given_
 
   public static async Task FinalState_no_outgoing_transitions_Should_Hold()
   {
-    (Region region, FinalState final) = BuildFinal();
+    (Region region, FinalState finalState) = BuildFinal();
 
-    region.Outgoing(final).ShouldBeEmpty();
-    region.Incoming(final).ShouldNotBeEmpty();
+    region.Outgoing(finalState).ShouldBeEmpty();
+    region.Incoming(finalState).ShouldNotBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task FinalState_no_entry_behavior_Should_Hold()
   {
-    BuildFinal().Final.Entry.ShouldBeNull();
+    BuildFinal().Final.EntryDelegate.ShouldBeNull();
     await Task.CompletedTask;
   }
 
   public static async Task FinalState_no_exit_behavior_Should_Hold()
   {
-    BuildFinal().Final.Exit.ShouldBeNull();
+    BuildFinal().Final.ExitDelegate.ShouldBeNull();
     await Task.CompletedTask;
   }
 

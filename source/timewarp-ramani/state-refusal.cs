@@ -18,5 +18,5 @@ namespace TimeWarp.Ramani;
 
 public sealed record StateRefusal(Trigger Trigger, string? Reason)
 {
-  public Delegate? ReasonFactory { get; init; }
+  public Delegate? ReasonFactoryDelegate { get; init; }
 }

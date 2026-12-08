@@ -19,41 +19,41 @@ namespace RamaniMachineTests;
 
 internal static class TraceCoverageScope
 {
-  private static readonly AsyncLocal<TraceCoverage?> Current = new();
+  private static readonly AsyncLocal<TraceCoverage?> CurrentAsyncLocal = new();
 
-  public static void Track<TContext>(IRestorableMachine<TContext> machine)
+  public static void Track<TContext>(IRestorableMachine<TContext> restorableMachine)
   {
-    if (Current.Value is TraceCoverage coverage && string.Equals(coverage.Definition.Name, machine.Name, StringComparison.Ordinal))
+    if (CurrentAsyncLocal.Value is TraceCoverage traceCoverage && string.Equals(traceCoverage.StateMachineDefinition.Name, restorableMachine.Name, StringComparison.Ordinal))
     {
-      coverage.Observe(machine);
+      traceCoverage.Observe(restorableMachine);
     }
   }
 
   public static async Task<TraceCoverageReport> RunAsync
   (
-    StateMachineDefinition definition,
-    Type traces,
+    StateMachineDefinition stateMachineDefinition,
+    Type tracesType,
     IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null
   )
   {
-    TraceCoverage coverage = new(definition, submachines);
-    Current.Value = coverage;
+    TraceCoverage traceCoverage = new(stateMachineDefinition, submachines);
+    CurrentAsyncLocal.Value = traceCoverage;
     try
     {
-      IEnumerable<MethodInfo> tests = traces
+      IEnumerable<MethodInfo> tests = tracesType
         .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
         .Where(static method => method.ReturnType == typeof(Task) && method.GetParameters().Length == 0)
         .OrderBy(static method => method.MetadataToken);
-      foreach (MethodInfo test in tests)
+      foreach (MethodInfo testMethodInfo in tests)
       {
-        await ((Task)test.Invoke(null, null)!).ConfigureAwait(false);
+        await ((Task)testMethodInfo.Invoke(null, null)!).ConfigureAwait(false);
       }
     }
     finally
     {
-      Current.Value = null;
+      CurrentAsyncLocal.Value = null;
     }
 
-    return coverage.Report();
+    return traceCoverage.Report();
   }
 }

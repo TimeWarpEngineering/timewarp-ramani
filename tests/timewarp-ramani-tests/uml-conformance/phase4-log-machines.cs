@@ -92,9 +92,9 @@ public sealed partial class DeferLogMachine
       .Final(DeferState.Done)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, DeferState state)
+  partial void OnUnhandled(ISignal signal, DeferState deferState)
   {
-    MachineContext.Log.Add($"discarded {signal.GetType().Name} in {state}");
+    MachineContext.Log.Add($"discarded {signal.GetType().Name} in {deferState}");
     if (MachineContext.ThrowOnUnhandled)
     {
       throw new InvalidOperationException("unhandled hook failed");
@@ -161,7 +161,7 @@ public sealed partial class CompletionLogMachine
       .Final(CompletionState.Stop)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, CompletionState state) => MachineContext.Log.Add($"discarded {signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, CompletionState completionState) => MachineContext.Log.Add($"discarded {signal.GetType().Name} in {completionState}");
 }
 
 public enum LoopState
@@ -248,7 +248,7 @@ public sealed partial class InvariantLogMachine
         .On<InvariantGo>().GoTo(InvariantState.Idle).Done())
       .Build();
 
-  partial void OnUnhandled(ISignal signal, InvariantState state) => MachineContext.Log.Add($"discarded {signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, InvariantState invariantState) => MachineContext.Log.Add($"discarded {signal.GetType().Name} in {invariantState}");
 }
 
 public enum GuardedDeferState
@@ -273,12 +273,12 @@ public sealed class GuardedDeferCtx
 
   public List<string> Log { get; } = [];
 
-  public void TakeJob(GuardedJob job)
+  public void TakeJob(GuardedJob guardedJob)
   {
-    Log.Add($"job {job.Number}");
+    Log.Add($"job {guardedJob.Number}");
     if (ThrowOnJob)
     {
-      throw new InvalidOperationException($"job {job.Number} failed");
+      throw new InvalidOperationException($"job {guardedJob.Number} failed");
     }
   }
 }

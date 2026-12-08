@@ -29,42 +29,42 @@ internal static class GeneratorOperationValidator
   public static void Validate
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     Dictionary<string, ClassModelClass> classes,
     HashSet<string> enumerations,
     Dictionary<string, string> parent
   )
   {
-    Dictionary<string, Dictionary<string, Feature>> features = Features(model, classes);
-    foreach (ClassModelClass modelClass in classes.Values)
+    Dictionary<string, Dictionary<string, Feature>> features = Features(classModelModel, classes);
+    foreach (ClassModelClass classModelClass in classes.Values)
     {
       HashSet<string> own = new(StringComparer.Ordinal);
-      foreach (ClassModelOperation operation in modelClass.Operations)
+      foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
       {
-        string where = modelClass.Name + "." + operation.Name;
-        RequireIdentifier(diagnostics, model, operation.Name, "operation");
-        if (!own.Add(operation.Name))
+        string where = classModelClass.Name + "." + classModelOperation.Name;
+        RequireIdentifier(diagnostics, classModelModel, classModelOperation.Name, "operation");
+        if (!own.Add(classModelOperation.Name))
         {
-          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, "'" + modelClass.Name + "' declares operation '" + operation.Name + "' more than once. Ramani operations are not overloaded"));
+          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, "'" + classModelClass.Name + "' declares operation '" + classModelOperation.Name + "' more than once. Ramani operations are not overloaded"));
         }
         else
         {
-          CheckInheritedName(diagnostics, model, modelClass.Name, operation, features, parent);
+          CheckInheritedName(diagnostics, classModelModel, classModelClass.Name, classModelOperation, features, parent);
         }
 
-        CheckSignature(diagnostics, model, operation, where, classes, enumerations);
+        CheckSignature(diagnostics, classModelModel, classModelOperation, where, classes, enumerations);
         HashSet<string> conditionNames = new(StringComparer.Ordinal);
-        foreach (ClassModelCondition condition in operation.Conditions)
+        foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
         {
-          RequireIdentifier(diagnostics, model, condition.Name, "condition");
-          if (!conditionNames.Add(condition.Name))
+          RequireIdentifier(diagnostics, classModelModel, classModelCondition.Name, "condition");
+          if (!conditionNames.Add(classModelCondition.Name))
           {
-            diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, "operation '" + where + "' has more than one condition named '" + condition.Name + "'"));
+            diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, "operation '" + where + "' has more than one condition named '" + classModelCondition.Name + "'"));
           }
 
-          foreach (ClassModelMemberPath path in condition.References)
+          foreach (ClassModelMemberPath classModelMemberPath in classModelCondition.ReferencesEquatableArray)
           {
-            CheckPath(diagnostics, model, modelClass.Name, where, condition, path, features, classes, parent);
+            CheckPath(diagnostics, classModelModel, classModelClass.Name, where, classModelCondition, classModelMemberPath, features, classes, parent);
           }
         }
       }
@@ -74,14 +74,14 @@ internal static class GeneratorOperationValidator
   private static void CheckInheritedName
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     string className,
-    ClassModelOperation operation,
+    ClassModelOperation classModelOperation,
     Dictionary<string, Dictionary<string, Feature>> features,
     Dictionary<string, string> parent
   )
   {
-    string where = className + "." + operation.Name;
+    string where = className + "." + classModelOperation.Name;
     foreach (string owner in Lineage(className, parent))
     {
       if (!features.TryGetValue(owner, out Dictionary<string, Feature>? members))
@@ -89,18 +89,18 @@ internal static class GeneratorOperationValidator
         continue;
       }
 
-      if (members.TryGetValue(operation.Name, out Feature? feature) && (!feature.IsOperation || owner != className))
+      if (members.TryGetValue(classModelOperation.Name, out Feature? feature) && (!feature.IsOperation || owner != className))
       {
         string detail = feature.IsOperation
           ? "operation '" + where + "' redeclares an operation of '" + owner + "'. Ramani operations are not overridden"
           : "operation '" + where + "' reuses the name of a member of '" + owner + "'";
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, detail));
+        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, detail));
         return;
       }
 
-      if (members.ContainsKey(operation.Name + "Core"))
+      if (members.ContainsKey(classModelOperation.Name + "Core"))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, "operation '" + where + "' is implemented by '" + operation.Name + "Core', which is a member of '" + owner + "'"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, "operation '" + where + "' is implemented by '" + classModelOperation.Name + "Core', which is a member of '" + owner + "'"));
         return;
       }
     }
@@ -109,37 +109,37 @@ internal static class GeneratorOperationValidator
   private static void CheckSignature
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
-    ClassModelOperation operation,
+    ClassModelModel classModelModel,
+    ClassModelOperation classModelOperation,
     string where,
     Dictionary<string, ClassModelClass> classes,
     HashSet<string> enumerations
   )
   {
     HashSet<string> parameterNames = new(StringComparer.Ordinal);
-    foreach (ClassModelParameter parameter in operation.Parameters)
+    foreach (ClassModelParameter classModelParameter in classModelOperation.ParametersEquatableArray)
     {
-      string owner = "parameter '" + parameter.Name + "' of '" + where + "'";
-      RequireIdentifier(diagnostics, model, parameter.Name, "parameter");
-      if (!parameterNames.Add(parameter.Name))
+      string owner = "parameter '" + classModelParameter.Name + "' of '" + where + "'";
+      RequireIdentifier(diagnostics, classModelModel, classModelParameter.Name, "parameter");
+      if (!parameterNames.Add(classModelParameter.Name))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperation, model, "operation '" + where + "' has more than one parameter named '" + parameter.Name + "'"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, "operation '" + where + "' has more than one parameter named '" + classModelParameter.Name + "'"));
       }
 
-      RequireType(diagnostics, model, parameter.TypeName, owner, classes, enumerations);
-      if (!GeneratorModelValidator.IsMultiplicity(parameter.Multiplicity))
+      RequireType(diagnostics, classModelModel, classModelParameter.TypeName, owner, classes, enumerations);
+      if (!GeneratorModelValidator.IsMultiplicity(classModelParameter.Multiplicity))
       {
-        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.Multiplicity, model.Location, model.Name, parameter.Multiplicity, owner));
+        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelParameter.Multiplicity, owner));
       }
     }
 
-    if (operation.ReturnType is string returnType)
+    if (classModelOperation.ReturnType is string returnType)
     {
       string owner = "the return of '" + where + "'";
-      RequireType(diagnostics, model, returnType, owner, classes, enumerations);
-      if (!GeneratorModelValidator.IsMultiplicity(operation.ReturnMultiplicity))
+      RequireType(diagnostics, classModelModel, returnType, owner, classes, enumerations);
+      if (!GeneratorModelValidator.IsMultiplicity(classModelOperation.ReturnMultiplicity))
       {
-        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.Multiplicity, model.Location, model.Name, operation.ReturnMultiplicity, owner));
+        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelOperation.ReturnMultiplicity, owner));
       }
     }
   }
@@ -147,33 +147,33 @@ internal static class GeneratorOperationValidator
   private static void CheckPath
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     string className,
     string where,
-    ClassModelCondition condition,
-    ClassModelMemberPath path,
+    ClassModelCondition classModelCondition,
+    ClassModelMemberPath classModelMemberPath,
     Dictionary<string, Dictionary<string, Feature>> features,
     Dictionary<string, ClassModelClass> classes,
     Dictionary<string, string> parent
   )
   {
     string current = className;
-    string read = path.Parameter;
-    foreach (string member in path.Members)
+    string read = classModelMemberPath.Parameter;
+    foreach (string member in classModelMemberPath.MembersEquatableArray)
     {
       read += "." + member;
       Feature? feature = Find(current, member, features, parent);
       if (feature is null || feature.IsInvariant)
       {
-        string kind = condition.Kind == "Pre" ? "precondition" : "postcondition";
+        string kind = classModelCondition.Kind == "Pre" ? "precondition" : "postcondition";
         diagnostics.Add
         (
           DiagnosticInfo.Create
           (
-            ClassModelDiagnostics.UndeclaredMember,
-            path.Location,
-            model.Name,
-            kind + " '" + condition.Name + "' of '" + where + "' reads '" + read + "', and '" + current + "' declares no attribute, role or operation '" + member + "'"
+            ClassModelDiagnostics.UndeclaredMemberDiagnosticDescriptor,
+            classModelMemberPath.LocationInfo,
+            classModelModel.Name,
+            kind + " '" + classModelCondition.Name + "' of '" + where + "' reads '" + read + "', and '" + current + "' declares no attribute, role or operation '" + member + "'"
           )
         );
         return;
@@ -215,43 +215,43 @@ internal static class GeneratorOperationValidator
     return lineage;
   }
 
-  private static Dictionary<string, Dictionary<string, Feature>> Features(ClassModelModel model, Dictionary<string, ClassModelClass> classes)
+  private static Dictionary<string, Dictionary<string, Feature>> Features(ClassModelModel classModelModel, Dictionary<string, ClassModelClass> classes)
   {
     Dictionary<string, Dictionary<string, Feature>> features = new(StringComparer.Ordinal);
-    foreach (ClassModelClass modelClass in classes.Values)
+    foreach (ClassModelClass classModelClass in classes.Values)
     {
       Dictionary<string, Feature> members = new(StringComparer.Ordinal);
-      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        members[attribute.Name] = new Feature(attribute.TypeName, IsSingle(attribute.Multiplicity), IsOperation: false);
+        members[classModelAttribute.Name] = new Feature(classModelAttribute.TypeName, IsSingle(classModelAttribute.Multiplicity), IsOperation: false);
       }
 
-      foreach (ClassModelInvariant invariant in modelClass.Invariants)
+      foreach (ClassModelInvariant classModelInvariant in classModelClass.InvariantsEquatableArray)
       {
-        members[invariant.Name] = new Feature(null, IsSingle: false, IsOperation: false, IsInvariant: true);
+        members[classModelInvariant.Name] = new Feature(null, IsSingle: false, IsOperation: false, IsInvariant: true);
       }
 
-      foreach (ClassModelOperation operation in modelClass.Operations)
+      foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
       {
-        if (!members.ContainsKey(operation.Name))
+        if (!members.ContainsKey(classModelOperation.Name))
         {
-          members[operation.Name] = new Feature(operation.ReturnType, IsSingle(operation.ReturnMultiplicity), IsOperation: true);
+          members[classModelOperation.Name] = new Feature(classModelOperation.ReturnType, IsSingle(classModelOperation.ReturnMultiplicity), IsOperation: true);
         }
       }
 
-      features[modelClass.Name] = members;
+      features[classModelClass.Name] = members;
     }
 
-    foreach (ClassModelAssociation association in model.Associations)
+    foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
     {
-      if (features.TryGetValue(association.Type1, out Dictionary<string, Feature>? first))
+      if (features.TryGetValue(classModelAssociation.Type1, out Dictionary<string, Feature>? first))
       {
-        first[association.Role1] = new Feature(association.Type2, IsSingle(association.Multiplicity1), IsOperation: false);
+        first[classModelAssociation.Role1] = new Feature(classModelAssociation.Type2, IsSingle(classModelAssociation.Multiplicity1), IsOperation: false);
       }
 
-      if (features.TryGetValue(association.Type2, out Dictionary<string, Feature>? second))
+      if (features.TryGetValue(classModelAssociation.Type2, out Dictionary<string, Feature>? second))
       {
-        second[association.Role2] = new Feature(association.Type1, IsSingle(association.Multiplicity2), IsOperation: false);
+        second[classModelAssociation.Role2] = new Feature(classModelAssociation.Type1, IsSingle(classModelAssociation.Multiplicity2), IsOperation: false);
       }
     }
 
@@ -275,7 +275,7 @@ internal static class GeneratorOperationValidator
   private static void RequireType
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     string typeName,
     string owner,
     Dictionary<string, ClassModelClass> classes,
@@ -288,19 +288,19 @@ internal static class GeneratorOperationValidator
       return;
     }
 
-    diagnostics.Add(Detail(ClassModelDiagnostics.UnresolvedType, model, owner + " has type '" + typeName + "', which is not a classifier of the model or a known C# type"));
+    diagnostics.Add(Detail(ClassModelDiagnostics.UnresolvedTypeDiagnosticDescriptor, classModelModel, owner + " has type '" + typeName + "', which is not a classifier of the model or a known C# type"));
   }
 
-  private static void RequireIdentifier(List<DiagnosticInfo> diagnostics, ClassModelModel model, string name, string kind)
+  private static void RequireIdentifier(List<DiagnosticInfo> diagnostics, ClassModelModel classModelModel, string name, string kind)
   {
     if (!CSharpNames.IsIdentifier(name))
     {
-      diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, kind + " '" + name + "' is not a C# identifier"));
+      diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, kind + " '" + name + "' is not a C# identifier"));
     }
   }
 
-  private static DiagnosticInfo Detail(DiagnosticDescriptor descriptor, ClassModelModel model, string detail) =>
-    DiagnosticInfo.Create(descriptor, model.Location, model.Name, detail);
+  private static DiagnosticInfo Detail(DiagnosticDescriptor diagnosticDescriptor, ClassModelModel classModelModel, string detail) =>
+    DiagnosticInfo.Create(diagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, detail);
 
   private sealed record Feature(string? TypeName, bool IsSingle, bool IsOperation, bool IsInvariant = false);
 }

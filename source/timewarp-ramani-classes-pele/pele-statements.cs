@@ -22,10 +22,10 @@ internal static class PeleStatements
 
   public static string Text(string text)
   {
-    StringBuilder escaped = new(text.Length);
+    StringBuilder escapedStringBuilder = new(text.Length);
     foreach (char character in text.Trim())
     {
-      escaped.Append
+      escapedStringBuilder.Append
       (
         character switch
         {
@@ -43,6 +43,6 @@ internal static class PeleStatements
       );
     }
 
-    return escaped.ToString().Trim();
+    return escapedStringBuilder.ToString().Trim();
   }
 }

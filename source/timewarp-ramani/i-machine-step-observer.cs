@@ -12,5 +12,5 @@ namespace TimeWarp.Ramani;
 
 public interface IMachineStepObserver
 {
-  void OnStep(MachineStep step);
+  void OnStep(MachineStep machineStep);
 }

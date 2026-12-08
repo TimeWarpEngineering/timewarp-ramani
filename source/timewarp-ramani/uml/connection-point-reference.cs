@@ -29,17 +29,17 @@ namespace TimeWarp.Ramani.Uml;
 
 public sealed class ConnectionPointReference : Vertex
 {
-  internal ConnectionPointReference(string name, PseudostateKind kind, State owner, Delegate? guard = null)
+  internal ConnectionPointReference(string name, PseudostateKind pseudostateKind, State ownerState, Delegate? guardDelegate = null)
     : base(name)
   {
-    Kind = kind;
-    Owner = owner;
-    Guard = guard;
+    PseudostateKind = pseudostateKind;
+    OwnerState = ownerState;
+    GuardDelegate = guardDelegate;
   }
 
-  public PseudostateKind Kind { get; }
+  public PseudostateKind PseudostateKind { get; }
 
-  public State Owner { get; }
+  public State OwnerState { get; }
 
-  public Delegate? Guard { get; }
+  public Delegate? GuardDelegate { get; }
 }

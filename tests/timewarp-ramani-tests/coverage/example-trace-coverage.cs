@@ -26,13 +26,13 @@ public class ExampleTraceCoverage_Given_
 
   private static async Task<string[]> LinesAsync
   (
-    StateMachineDefinition definition,
-    Type traces,
+    StateMachineDefinition stateMachineDefinition,
+    Type tracesType,
     IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null
   )
   {
-    TraceCoverageReport report = await TraceCoverageScope.RunAsync(definition, traces, submachines);
-    return [.. report.Lines];
+    TraceCoverageReport traceCoverageReport = await TraceCoverageScope.RunAsync(stateMachineDefinition, tracesType, submachines);
+    return [.. traceCoverageReport.Lines];
   }
 
   public static async Task TaskPhase_Should_ReportItsGaps() =>

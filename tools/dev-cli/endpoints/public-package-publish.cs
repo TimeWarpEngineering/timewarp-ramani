@@ -61,23 +61,23 @@ internal static class PublicPackagePublish
     List<PackableProject> selected = [];
     foreach (string packageId in NuGetOrgPackageIds)
     {
-      PackableProject? project = null;
-      foreach (PackableProject candidate in projects)
+      PackableProject? packableProject = null;
+      foreach (PackableProject candidatePackableProject in projects)
       {
-        if (string.Equals(candidate.PackageId, packageId, StringComparison.Ordinal))
+        if (string.Equals(candidatePackableProject.PackageId, packageId, StringComparison.Ordinal))
         {
-          project = candidate;
+          packableProject = candidatePackableProject;
           break;
         }
       }
 
-      if (project is null)
+      if (packableProject is null)
       {
         throw new InvalidOperationException(
           $"Public package {packageId} is not in the packable set ({string.Join(", ", projects.Select(candidate => candidate.PackageId))}).");
       }
 
-      selected.Add(project);
+      selected.Add(packableProject);
     }
 
     return selected;
@@ -119,66 +119,66 @@ internal static class PublicPackagePublish
     ArgumentException.ThrowIfNullOrEmpty(nupkgPath);
     AssertNuGetOrgPush(packageId, NuGetOrgSource);
 
-    using ZipArchive archive = ZipFile.OpenRead(nupkgPath);
+    using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
     string? analyzerEntryName = AnalyzerEntryName(packageId);
 
-    if (analyzerEntryName is not null && !ContainsEntry(archive, analyzerEntryName))
+    if (analyzerEntryName is not null && !ContainsEntry(zipArchive, analyzerEntryName))
     {
       throw new InvalidOperationException($"{packageId} is missing {analyzerEntryName}.");
     }
 
-    if (!ContainsEntry(archive, "readme.md"))
+    if (!ContainsEntry(zipArchive, "readme.md"))
     {
       throw new InvalidOperationException($"{packageId} is missing readme.md.");
     }
 
-    ZipArchiveEntry? nuspecEntry = null;
-    foreach (ZipArchiveEntry entry in archive.Entries)
+    ZipArchiveEntry? nuspecZipArchiveEntry = null;
+    foreach (ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
     {
-      if (entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase))
+      if (zipArchiveEntry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase))
       {
-        nuspecEntry = entry;
+        nuspecZipArchiveEntry = zipArchiveEntry;
         break;
       }
     }
 
-    if (nuspecEntry is null)
+    if (nuspecZipArchiveEntry is null)
     {
       throw new InvalidOperationException($"{packageId} nupkg has no nuspec.");
     }
 
-    using Stream stream = nuspecEntry.Open();
-    XDocument document = XDocument.Load(stream);
-    XNamespace ns = document.Root?.Name.Namespace ?? XNamespace.None;
+    using Stream stream = nuspecZipArchiveEntry.Open();
+    XDocument xDocument = XDocument.Load(stream);
+    XNamespace nsXNamespace = xDocument.Root?.Name.Namespace ?? XNamespace.None;
 
-    string license = document.Descendants(ns + "license").FirstOrDefault()?.Value.Trim() ?? "";
+    string license = xDocument.Descendants(nsXNamespace + "license").FirstOrDefault()?.Value.Trim() ?? "";
     if (!string.Equals(license, "Unlicense", StringComparison.Ordinal))
     {
       throw new InvalidOperationException($"{packageId} license is '{license}'. Expected Unlicense.");
     }
 
-    string repositoryUrl = document.Descendants(ns + "repository").FirstOrDefault()?.Attribute("url")?.Value ?? "";
+    string repositoryUrl = xDocument.Descendants(nsXNamespace + "repository").FirstOrDefault()?.Attribute("url")?.Value ?? "";
     if (!repositoryUrl.Contains(RepositoryUrlPrefix, StringComparison.Ordinal))
     {
       throw new InvalidOperationException($"{packageId} repository url is '{repositoryUrl}'.");
     }
 
-    string releaseNotes = document.Descendants(ns + "releaseNotes").FirstOrDefault()?.Value.Trim() ?? "";
+    string releaseNotes = xDocument.Descendants(nsXNamespace + "releaseNotes").FirstOrDefault()?.Value.Trim() ?? "";
     if (!releaseNotes.Contains($"{RepositoryUrlPrefix}/releases/tag/v", StringComparison.Ordinal))
     {
       throw new InvalidOperationException($"{packageId} is missing the release notes link.");
     }
 
-    string nuspecText = document.ToString();
+    string nuspecText = xDocument.ToString();
     if (nuspecText.Contains("nuget.pkg.github.com", StringComparison.OrdinalIgnoreCase))
     {
       throw new InvalidOperationException($"{packageId} nuspec names the GitHub Packages feed.");
     }
 
     bool hasBuilder = false;
-    foreach (XElement dependency in document.Descendants(ns + "dependency"))
+    foreach (XElement dependencyXElement in xDocument.Descendants(nsXNamespace + "dependency"))
     {
-      string dependencyId = dependency.Attribute("id")?.Value ?? "";
+      string dependencyId = dependencyXElement.Attribute("id")?.Value ?? "";
       if (string.Equals(dependencyId, AllowedDependencyId, StringComparison.Ordinal))
       {
         hasBuilder = true;
@@ -203,11 +203,11 @@ internal static class PublicPackagePublish
     _ => throw new InvalidOperationException($"No analyzer is packed for {packageId}.")
   };
 
-  private static bool ContainsEntry(ZipArchive archive, string entryName)
+  private static bool ContainsEntry(ZipArchive zipArchive, string entryName)
   {
-    foreach (ZipArchiveEntry entry in archive.Entries)
+    foreach (ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
     {
-      string fullName = entry.FullName.Replace('\\', '/');
+      string fullName = zipArchiveEntry.FullName.Replace('\\', '/');
       if (string.Equals(fullName, entryName, StringComparison.OrdinalIgnoreCase))
       {
         return true;

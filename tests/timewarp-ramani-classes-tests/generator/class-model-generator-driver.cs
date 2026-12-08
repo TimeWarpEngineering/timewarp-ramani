@@ -27,15 +27,15 @@ namespace TimeWarp.Ramani.Classes.Tests;
 
 internal sealed record ClassModelGeneratorRun
 (
-  GeneratorDriverRunResult RunResult,
+  GeneratorDriverRunResult GeneratorDriverRunResult,
   ImmutableArray<Diagnostic> GeneratorDiagnostics,
   ImmutableArray<Diagnostic> CompilationDiagnostics,
   Compilation Compilation
 )
 {
-  public ImmutableArray<GeneratedSourceResult> GeneratedSources => RunResult.Results.Single().GeneratedSources;
+  public ImmutableArray<GeneratedSourceResult> GeneratedSources => GeneratorDriverRunResult.Results.Single().GeneratedSources;
 
-  public Exception? Exception => RunResult.Results.Single().Exception;
+  public Exception? Exception => GeneratorDriverRunResult.Results.Single().Exception;
 
   public string[] GeneratorDiagnosticIds => GeneratorDiagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
 }
@@ -62,12 +62,12 @@ internal static class ClassModelGeneratorDriver
       global using System;
       global using TimeWarp.Ramani.Classes;
       """;
-    CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
-    SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, filePath);
-    SyntaxTree usings = CSharpSyntaxTree.ParseText(GlobalUsings, parseOptions, "global-usings.cs");
+    CSharpParseOptions cSharpParseOptions = new(LanguageVersion.Latest);
+    SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, filePath);
+    SyntaxTree usingsSyntaxTree = CSharpSyntaxTree.ParseText(GlobalUsings, cSharpParseOptions, "global-usings.cs");
     IEnumerable<SyntaxTree> partialTrees = partials.Select
     (
-      (partial, index) => CSharpSyntaxTree.ParseText(partial, parseOptions, "partial-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".cs")
+      (partial, index) => CSharpSyntaxTree.ParseText(partial, cSharpParseOptions, "partial-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".cs")
     );
 
     HashSet<string> paths = new(StringComparer.Ordinal);
@@ -80,42 +80,42 @@ internal static class ClassModelGeneratorDriver
     paths.Add(typeof(ClassModel).Assembly.Location);
     paths.Add(typeof(TimeWarp.Builder.IBuilder<>).Assembly.Location);
 
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation cSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "ClassModelGeneratorTestInput_" + Guid.NewGuid().ToString("N"),
-      syntaxTrees: [tree, usings, .. partialTrees],
+      syntaxTrees: [syntaxTree, usingsSyntaxTree, .. partialTrees],
       references: paths.Select(static path => MetadataReference.CreateFromFile(path)),
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create
     (
       generators: [new ClassModelGenerator().AsSourceGenerator()],
-      parseOptions: parseOptions
+      parseOptions: cSharpParseOptions
     );
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
-    return new ClassModelGeneratorRun(driver.GetRunResult(), generatorDiagnostics, output.GetDiagnostics(), output);
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
+    return new ClassModelGeneratorRun(generatorDriver.GetRunResult(), generatorDiagnostics, outputCompilation.GetDiagnostics(), outputCompilation);
   }
 
-  public static int Invoke(ClassModelGeneratorRun run, string typeName, string methodName)
+  public static int Invoke(ClassModelGeneratorRun classModelGeneratorRun, string typeName, string methodName)
   {
-    if (!LoadedAssemblies.TryGetValue(run.Compilation, out Assembly? assembly))
+    if (!LoadedAssemblies.TryGetValue(classModelGeneratorRun.Compilation, out Assembly? assembly))
     {
-      using MemoryStream pe = new();
-      EmitResult emit = run.Compilation.Emit(pe);
-      if (!emit.Success)
+      using MemoryStream peMemoryStream = new();
+      EmitResult emitResult = classModelGeneratorRun.Compilation.Emit(peMemoryStream);
+      if (!emitResult.Success)
       {
-        throw new InvalidOperationException(string.Join('\n', emit.Diagnostics));
+        throw new InvalidOperationException(string.Join('\n', emitResult.Diagnostics));
       }
 
-      pe.Position = 0;
-      assembly = AssemblyLoadContext.Default.LoadFromStream(pe);
-      LoadedAssemblies[run.Compilation] = assembly;
+      peMemoryStream.Position = 0;
+      assembly = AssemblyLoadContext.Default.LoadFromStream(peMemoryStream);
+      LoadedAssemblies[classModelGeneratorRun.Compilation] = assembly;
     }
 
     Type type = assembly.GetType(typeName) ?? throw new InvalidOperationException("Missing type '" + typeName + "'.");
-    MethodInfo method = type.GetMethod(methodName) ?? throw new InvalidOperationException("Missing method '" + methodName + "'.");
-    object? result = method.Invoke(null, null);
+    MethodInfo methodInfo = type.GetMethod(methodName) ?? throw new InvalidOperationException("Missing method '" + methodName + "'.");
+    object? result = methodInfo.Invoke(null, null);
     return (int)result!;
   }
 
@@ -123,11 +123,11 @@ internal static class ClassModelGeneratorDriver
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {
-      for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+      for (DirectoryInfo? directoryInfo = new(start); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-ramani.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-ramani.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
       }
     }

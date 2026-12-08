@@ -11,4 +11,4 @@
 
 namespace TimeWarp.Ramani.Generators;
 
-internal sealed record InvariantModel(string Name, ActivityModel Condition, LocationInfo Location);
+internal sealed record InvariantModel(string Name, ActivityModel ConditionActivityModel, LocationInfo LocationInfo);

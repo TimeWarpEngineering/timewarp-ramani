@@ -20,41 +20,41 @@ public class ClassifierConformance_Given_
 
   public static async Task RecordOfAnotherModel_Should_FailOm001()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition())
         .Instance<Team>("blues", static team => team.Slot("Name", "Blues"))
         .Build()
     );
 
-    exception.Message.ShouldStartWith("OM001");
-    exception.Message.ShouldContain("'Team', which is not a class in model 'ledger'");
+    invalidOperationException.Message.ShouldStartWith("OM001");
+    invalidOperationException.Message.ShouldContain("'Team', which is not a class in model 'ledger'");
     await Task.CompletedTask;
   }
 
   public static async Task EnumerationName_Should_FailOm001()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition()).Instance<Stray>("side").Done().Build()
     );
 
-    exception.Message.ShouldStartWith("OM001");
-    exception.Message.ShouldContain("an enumeration in");
+    invalidOperationException.Message.ShouldStartWith("OM001");
+    invalidOperationException.Message.ShouldContain("an enumeration in");
     await Task.CompletedTask;
   }
 
   public static async Task AbstractClass_Should_FailOm002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition())
         .Instance<Account>("account", static account => account.Slot("Code", "1000"))
         .Build()
     );
 
-    exception.Message.ShouldStartWith("OM002");
-    exception.Message.ShouldContain("abstract class 'Account'");
+    invalidOperationException.Message.ShouldStartWith("OM002");
+    invalidOperationException.Message.ShouldContain("abstract class 'Account'");
     await Task.CompletedTask;
   }
 
@@ -73,7 +73,7 @@ public class ClassifierConformance_Given_
   {
     static string IModelRecord<Stray>.ClassName => "EntrySide";
 
-    static Stray IModelRecord<Stray>.Materialize(InstanceReader reader) => new();
+    static Stray IModelRecord<Stray>.Materialize(InstanceReader instanceReader) => new();
 
     static IReadOnlyList<InvariantViolation> IModelRecord<Stray>.Violations(Stray record) => [];
   }

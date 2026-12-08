@@ -107,7 +107,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
   where TState : struct, Enum
   where TSignal : ISignal
 {
-  private readonly StateBuilder<TState, TContext> Parent;
+  private readonly StateBuilder<TState, TContext> ParentStateBuilder;
   private TState? Target;
   private bool IsInternal;
   private bool IsLocal;
@@ -120,9 +120,9 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
   private bool IsElse;
   private readonly Type? FaultType;
 
-  internal TransitionBuilder(StateBuilder<TState, TContext> parent, Type? faultType = null)
+  internal TransitionBuilder(StateBuilder<TState, TContext> parentStateBuilder, Type? faultType = null)
   {
-    Parent = parent;
+    ParentStateBuilder = parentStateBuilder;
     FaultType = faultType;
   }
 
@@ -253,7 +253,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
       );
     }
 
-    Parent.AddTransition
+    ParentStateBuilder.AddTransition
     (
       new TransitionDeclaration<TState>(typeof(TSignal), Target, IsInternal, PseudostateName, PseudostateKind, EffectBehavior, GuardCondition, IsElse)
       {
@@ -263,7 +263,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
         ExitPointName = ExitPointName,
       }
     );
-    return Parent;
+    return ParentStateBuilder;
   }
 
   private void ThrowIfTargetSet()

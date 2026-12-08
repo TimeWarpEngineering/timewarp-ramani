@@ -32,254 +32,254 @@ public class ClaimTrace_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ClaimTrace_Given_>();
 
-  private static readonly ClaimIdentity A = new("alice", "m1", "100");
-  private static readonly ClaimIdentity B = new("alice", "m1", "200");
-  private static readonly ClaimIdentity C = new("bob", "m1", "300");
-  private static readonly ClaimIdentity D = new("alice", "m2", "100");
-  private static readonly HostFacts Host = new("m1", ProcessId: 999, LivePids: [200, 300, 999]);
+  private static readonly ClaimIdentity AClaimIdentity = new("alice", "m1", "100");
+  private static readonly ClaimIdentity BClaimIdentity = new("alice", "m1", "200");
+  private static readonly ClaimIdentity CClaimIdentity = new("bob", "m1", "300");
+  private static readonly ClaimIdentity DClaimIdentity = new("alice", "m2", "100");
+  private static readonly HostFacts HostFacts = new("m1", ProcessId: 999, LivePids: [200, 300, 999]);
 
   private static (ClaimMachine Machine, ClaimContext Context) Free()
   {
-    ClaimMachine machine = new();
-    ClaimContext context = new();
-    TraceCoverageScope.Track(machine);
-    machine.Start(context);
-    machine.State.ShouldBe(ClaimState.Free);
-    return (machine, context);
+    ClaimMachine claimMachine = new();
+    ClaimContext claimContext = new();
+    TraceCoverageScope.Track(claimMachine);
+    claimMachine.Start(claimContext);
+    claimMachine.State.ShouldBe(ClaimState.Free);
+    return (claimMachine, claimContext);
   }
 
-  private static (ClaimMachine Machine, ClaimContext Context) ClaimedBy(ClaimIdentity holder)
+  private static (ClaimMachine Machine, ClaimContext Context) ClaimedBy(ClaimIdentity holderClaimIdentity)
   {
-    ClaimMachine machine = new();
-    ClaimContext context = new() { Record = new ClaimRecord(holder, "wt-original", "task/original", AcquiredAt: 1), Clock = 1 };
-    machine.Restore(ClaimState.Claimed, context);
-    TraceCoverageScope.Track(machine);
-    return (machine, context);
+    ClaimMachine claimMachine = new();
+    ClaimContext claimContext = new() { ClaimRecord = new ClaimRecord(holderClaimIdentity, "wt-original", "task/original", AcquiredAt: 1), Clock = 1 };
+    claimMachine.Restore(ClaimState.Claimed, claimContext);
+    TraceCoverageScope.Track(claimMachine);
+    return (claimMachine, claimContext);
   }
 
-  private static void Step(ClaimMachine machine, ISignal signal, ClaimState expected)
+  private static void Step(ClaimMachine claimMachine, ISignal signal, ClaimState expectedClaimState)
   {
-    machine.Send(signal);
-    machine.State.ShouldBe(expected);
+    claimMachine.Send(signal);
+    claimMachine.State.ShouldBe(expectedClaimState);
   }
 
   public static async Task Trace1_Should_ReserveAFreeIdWhenNoKitchenExists()
   {
-    (ClaimMachine machine, ClaimContext context) = Free();
+    (ClaimMachine claimMachine, ClaimContext claimContext) = Free();
 
-    Step(machine, new Reserve(KitchenExists: false), ClaimState.Reserved);
+    Step(claimMachine, new Reserve(KitchenExists: false), ClaimState.Reserved);
 
-    context.StubPresent.ShouldBeTrue();
-    context.Refusals.ShouldBeEmpty();
+    claimContext.StubPresent.ShouldBeTrue();
+    claimContext.Refusals.ShouldBeEmpty();
 
-    (ClaimMachine refused, ClaimContext refusedContext) = Free();
-    Step(refused, new Reserve(KitchenExists: true), ClaimState.Free);
-    refusedContext.Refusals.ShouldBe(["A kitchen already exists for task 060-004."]);
+    (ClaimMachine refusedClaimMachine, ClaimContext refusedClaimContext) = Free();
+    Step(refusedClaimMachine, new Reserve(KitchenExists: true), ClaimState.Free);
+    refusedClaimContext.Refusals.ShouldBe(["A kitchen already exists for task 060-004."]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace2_Should_ClaimAReservedIdAndDropTheStub()
   {
-    (ClaimMachine machine, ClaimContext context) = Free();
-    Step(machine, new Reserve(KitchenExists: false), ClaimState.Reserved);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = Free();
+    Step(claimMachine, new Reserve(KitchenExists: false), ClaimState.Reserved);
 
-    Step(machine, new Claim(A, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Claim(AClaimIdentity, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Record.ShouldBe(new ClaimRecord(A, "wt-a", "task/a", AcquiredAt: 1));
-    context.StubPresent.ShouldBeFalse();
-    context.Log.ShouldBe(["enter Claimed"]);
+    claimContext.ClaimRecord.ShouldBe(new ClaimRecord(AClaimIdentity, "wt-a", "task/a", AcquiredAt: 1));
+    claimContext.StubPresent.ShouldBeFalse();
+    claimContext.Log.ShouldBe(["enter Claimed"]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace3_Should_ReportAlreadyHeldForTheSameSessionWithoutAWrite()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(A);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(AClaimIdentity);
 
-    Step(machine, new Claim(A, "wt-other", "task/other", Host), ClaimState.Claimed);
+    Step(claimMachine, new Claim(AClaimIdentity, "wt-other", "task/other", HostFacts), ClaimState.Claimed);
 
-    context.AlreadyHeld.ShouldBeTrue();
-    context.Writes.ShouldBe(0);
-    context.Record!.Worktree.ShouldBe("wt-original");
-    context.Log.ShouldBeEmpty();
+    claimContext.AlreadyHeld.ShouldBeTrue();
+    claimContext.Writes.ShouldBe(0);
+    claimContext.ClaimRecord!.Worktree.ShouldBe("wt-original");
+    claimContext.Log.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace4_Should_ResumeAClaimWhoseSessionPidIsDead()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(A);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(AClaimIdentity);
 
-    Step(machine, new Claim(B, "wt-other", "task/other", Host), ClaimState.Claimed);
+    Step(claimMachine, new Claim(BClaimIdentity, "wt-other", "task/other", HostFacts), ClaimState.Claimed);
 
-    context.Record.ShouldBe(new ClaimRecord(B, "wt-original", "task/original", AcquiredAt: 1));
-    context.AlreadyHeld.ShouldBeTrue();
-    context.Writes.ShouldBe(1);
-    context.Log.ShouldBeEmpty();
-    context.Refusals.ShouldBeEmpty();
+    claimContext.ClaimRecord.ShouldBe(new ClaimRecord(BClaimIdentity, "wt-original", "task/original", AcquiredAt: 1));
+    claimContext.AlreadyHeld.ShouldBeTrue();
+    claimContext.Writes.ShouldBe(1);
+    claimContext.Log.ShouldBeEmpty();
+    claimContext.Refusals.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace5_Should_RefuseWhenTheHoldersPidIsAlive()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(B);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(BClaimIdentity);
 
-    Step(machine, new Claim(A, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Claim(AClaimIdentity, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Refusals.ShouldHaveSingleItem().ShouldContain("pid 200 is alive on this machine");
-    context.Record!.Identity.ShouldBe(B);
+    claimContext.Refusals.ShouldHaveSingleItem().ShouldContain("pid 200 is alive on this machine");
+    claimContext.ClaimRecord!.ClaimIdentity.ShouldBe(BClaimIdentity);
     await Task.CompletedTask;
   }
 
   public static async Task Trace6_Should_RefuseAForeignHolderWithTheShortText()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(C);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(CClaimIdentity);
 
-    Step(machine, new Claim(A, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Claim(AClaimIdentity, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Refusals.ShouldBe(["Task 060-004 is claimed by bob on m1 (session 300)."]);
+    claimContext.Refusals.ShouldBe(["Task 060-004 is claimed by bob on m1 (session 300)."]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace7_Should_RefuseANamedSessionAndPointAtSteal()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(new ClaimIdentity("alice", "m1", "x1"));
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(new ClaimIdentity("alice", "m1", "x1"));
 
-    Step(machine, new Claim(A, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Claim(AClaimIdentity, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Refusals.ShouldHaveSingleItem().ShouldContain("Override only with: ganda kanban steal");
+    claimContext.Refusals.ShouldHaveSingleItem().ShouldContain("Override only with: ganda kanban steal");
     await Task.CompletedTask;
   }
 
   public static async Task Trace8_Should_RefuseStealingFromALivePidWithoutForce()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(B);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(BClaimIdentity);
 
-    Step(machine, new Steal(A, Force: false, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Steal(AClaimIdentity, Force: false, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Refusals.ShouldHaveSingleItem().ShouldContain("pid 200 is alive on this machine");
-    context.Record!.Identity.ShouldBe(B);
-    context.Log.ShouldBeEmpty();
+    claimContext.Refusals.ShouldHaveSingleItem().ShouldContain("pid 200 is alive on this machine");
+    claimContext.ClaimRecord!.ClaimIdentity.ShouldBe(BClaimIdentity);
+    claimContext.Log.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace9_Should_StealWithForceAsAnExternalSelfTransition()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(B);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(BClaimIdentity);
 
-    Step(machine, new Steal(A, Force: true, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Steal(AClaimIdentity, Force: true, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Record.ShouldBe(new ClaimRecord(A, "wt-a", "task/a", AcquiredAt: 2));
-    context.Log.ShouldBe(["exit Claimed", "enter Claimed"]);
+    claimContext.ClaimRecord.ShouldBe(new ClaimRecord(AClaimIdentity, "wt-a", "task/a", AcquiredAt: 2));
+    claimContext.Log.ShouldBe(["exit Claimed", "enter Claimed"]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace10_Should_StealFromADeadPid()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(A);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(AClaimIdentity);
 
-    Step(machine, new Steal(C, Force: false, "wt-c", "task/c", Host), ClaimState.Claimed);
+    Step(claimMachine, new Steal(CClaimIdentity, Force: false, "wt-c", "task/c", HostFacts), ClaimState.Claimed);
 
-    context.Record!.Identity.ShouldBe(C);
+    claimContext.ClaimRecord!.ClaimIdentity.ShouldBe(CClaimIdentity);
     await Task.CompletedTask;
   }
 
   public static async Task Trace11_Should_StealAClaimFromAnotherMachine()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(D);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(DClaimIdentity);
 
-    Step(machine, new Steal(A, Force: false, "wt-a", "task/a", Host), ClaimState.Claimed);
+    Step(claimMachine, new Steal(AClaimIdentity, Force: false, "wt-a", "task/a", HostFacts), ClaimState.Claimed);
 
-    context.Record!.Identity.ShouldBe(A);
+    claimContext.ClaimRecord!.ClaimIdentity.ShouldBe(AClaimIdentity);
     await Task.CompletedTask;
   }
 
   public static async Task Trace12_Should_UpdateTheLocationForTheHolder()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(A);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(AClaimIdentity);
 
-    Step(machine, new UpdateLocation(A, "wt-new", "task/new", Host), ClaimState.Claimed);
+    Step(claimMachine, new UpdateLocation(AClaimIdentity, "wt-new", "task/new", HostFacts), ClaimState.Claimed);
 
-    context.Record.ShouldBe(new ClaimRecord(A, "wt-new", "task/new", AcquiredAt: 1));
-    context.Log.ShouldBeEmpty();
+    claimContext.ClaimRecord.ShouldBe(new ClaimRecord(AClaimIdentity, "wt-new", "task/new", AcquiredAt: 1));
+    claimContext.Log.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace13_Should_RefuseUpdateLocationForAForeignHolder()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(C);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(CClaimIdentity);
 
-    Step(machine, new UpdateLocation(A, "wt-new", "task/new", Host), ClaimState.Claimed);
+    Step(claimMachine, new UpdateLocation(AClaimIdentity, "wt-new", "task/new", HostFacts), ClaimState.Claimed);
 
-    context.Refusals.ShouldBe(["Task 060-004 is claimed by bob on m1 (session 300)."]);
-    context.Record!.Worktree.ShouldBe("wt-original");
+    claimContext.Refusals.ShouldBe(["Task 060-004 is claimed by bob on m1 (session 300)."]);
+    claimContext.ClaimRecord!.Worktree.ShouldBe("wt-original");
     await Task.CompletedTask;
   }
 
   public static async Task Trace14_Should_RefuseUpdateLocationWhenNotClaimed()
   {
-    (ClaimMachine machine, ClaimContext context) = Free();
+    (ClaimMachine claimMachine, ClaimContext claimContext) = Free();
 
-    Step(machine, new UpdateLocation(A, "wt-new", "task/new", Host), ClaimState.Free);
+    Step(claimMachine, new UpdateLocation(AClaimIdentity, "wt-new", "task/new", HostFacts), ClaimState.Free);
 
-    context.Refusals.ShouldBe(["Task 060-004 is not claimed."]);
+    claimContext.Refusals.ShouldBe(["Task 060-004 is not claimed."]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace15_Should_ReleaseAnyClaim()
   {
-    (ClaimMachine machine, ClaimContext context) = ClaimedBy(C);
+    (ClaimMachine claimMachine, ClaimContext claimContext) = ClaimedBy(CClaimIdentity);
 
-    Step(machine, new Release(), ClaimState.Free);
+    Step(claimMachine, new Release(), ClaimState.Free);
 
-    context.Record.ShouldBeNull();
-    context.Log.ShouldBe(["exit Claimed"]);
+    claimContext.ClaimRecord.ShouldBeNull();
+    claimContext.Log.ShouldBe(["exit Claimed"]);
 
-    int writes = context.Writes;
-    Step(machine, new Release(), ClaimState.Free);
-    context.Writes.ShouldBe(writes);
-    machine.Discarded.ShouldBeEmpty();
+    int writes = claimContext.Writes;
+    Step(claimMachine, new Release(), ClaimState.Free);
+    claimContext.Writes.ShouldBe(writes);
+    claimMachine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task RemainingRows_Should_MatchTheTable()
   {
-    (ClaimMachine allocate, ClaimContext allocateContext) = Free();
-    Step(allocate, new AllocateAndClaim(A, "wt-a", "task/a", KitchenExists: false), ClaimState.Claimed);
-    allocateContext.Record!.Identity.ShouldBe(A);
+    (ClaimMachine allocateClaimMachine, ClaimContext allocateClaimContext) = Free();
+    Step(allocateClaimMachine, new AllocateAndClaim(AClaimIdentity, "wt-a", "task/a", KitchenExists: false), ClaimState.Claimed);
+    allocateClaimContext.ClaimRecord!.ClaimIdentity.ShouldBe(AClaimIdentity);
 
-    (ClaimMachine allocateRefused, ClaimContext allocateRefusedContext) = Free();
-    Step(allocateRefused, new AllocateAndClaim(A, "wt-a", "task/a", KitchenExists: true), ClaimState.Free);
-    allocateRefusedContext.Refusals.ShouldHaveSingleItem();
+    (ClaimMachine allocateRefusedClaimMachine, ClaimContext allocateRefusedClaimContext) = Free();
+    Step(allocateRefusedClaimMachine, new AllocateAndClaim(AClaimIdentity, "wt-a", "task/a", KitchenExists: true), ClaimState.Free);
+    allocateRefusedClaimContext.Refusals.ShouldHaveSingleItem();
 
-    (ClaimMachine reserved, ClaimContext reservedContext) = Free();
-    Step(reserved, new Reserve(KitchenExists: false), ClaimState.Reserved);
-    Step(reserved, new UpdateLocation(A, "wt", "b", Host), ClaimState.Reserved);
-    Step(reserved, new Release(), ClaimState.Free);
-    reservedContext.StubPresent.ShouldBeFalse();
-    reservedContext.Refusals.ShouldBe(["Task 060-004 is not claimed."]);
+    (ClaimMachine reservedClaimMachine, ClaimContext reservedClaimContext) = Free();
+    Step(reservedClaimMachine, new Reserve(KitchenExists: false), ClaimState.Reserved);
+    Step(reservedClaimMachine, new UpdateLocation(AClaimIdentity, "wt", "b", HostFacts), ClaimState.Reserved);
+    Step(reservedClaimMachine, new Release(), ClaimState.Free);
+    reservedClaimContext.StubPresent.ShouldBeFalse();
+    reservedClaimContext.Refusals.ShouldBe(["Task 060-004 is not claimed."]);
 
-    (ClaimMachine stealFree, ClaimContext stealFreeContext) = Free();
-    Step(stealFree, new Steal(C, Force: false, "wt-c", "task/c", Host), ClaimState.Claimed);
-    stealFreeContext.Record!.Identity.ShouldBe(C);
+    (ClaimMachine stealFreeClaimMachine, ClaimContext stealFreeClaimContext) = Free();
+    Step(stealFreeClaimMachine, new Steal(CClaimIdentity, Force: false, "wt-c", "task/c", HostFacts), ClaimState.Claimed);
+    stealFreeClaimContext.ClaimRecord!.ClaimIdentity.ShouldBe(CClaimIdentity);
     await Task.CompletedTask;
   }
 
   public static async Task Guards_Should_MatchGandaOnTheExampleIdentities()
   {
-    ClaimRecord heldByA = new(A, "wt", "b", 1);
-    ClaimRecord heldByB = new(B, "wt", "b", 1);
+    ClaimRecord heldByAClaimRecord = new(AClaimIdentity, "wt", "b", 1);
+    ClaimRecord heldByBClaimRecord = new(BClaimIdentity, "wt", "b", 1);
 
-    ClaimGuards.IsHeldBy(heldByA, B).ShouldBeTrue();
-    ClaimGuards.IsHeldBy(heldByA, C).ShouldBeFalse();
-    ClaimGuards.IsHeldBy(heldByA, D).ShouldBeFalse();
-    ClaimGuards.IsHeldBySession(heldByA, A).ShouldBeTrue();
-    ClaimGuards.IsHeldBySession(heldByA, B).ShouldBeFalse();
-    ClaimGuards.IsDeadPidOnThisMachine(heldByA, Host).ShouldBeTrue();
-    ClaimGuards.IsDeadPidOnThisMachine(heldByB, Host).ShouldBeFalse();
-    ClaimGuards.IsDeadPidOnThisMachine(new ClaimRecord(D, "wt", "b", 1), Host).ShouldBeFalse();
-    ClaimGuards.MayResume(heldByA, B, Host).ShouldBeTrue();
-    ClaimGuards.MayResume(heldByB, A, Host).ShouldBeFalse();
-    ClaimGuards.LiveStealRefusal(new ClaimContext { Record = heldByB }, new Steal(B, Force: false, "wt", "b", Host)).ShouldBeNull();
-    ClaimGuards.LiveStealRefusal(new ClaimContext { Record = new ClaimRecord(new ClaimIdentity("alice", "m1", "999"), "wt", "b", 1) }, new Steal(C, Force: false, "wt", "b", Host))
+    ClaimGuards.IsHeldBy(heldByAClaimRecord, BClaimIdentity).ShouldBeTrue();
+    ClaimGuards.IsHeldBy(heldByAClaimRecord, CClaimIdentity).ShouldBeFalse();
+    ClaimGuards.IsHeldBy(heldByAClaimRecord, DClaimIdentity).ShouldBeFalse();
+    ClaimGuards.IsHeldBySession(heldByAClaimRecord, AClaimIdentity).ShouldBeTrue();
+    ClaimGuards.IsHeldBySession(heldByAClaimRecord, BClaimIdentity).ShouldBeFalse();
+    ClaimGuards.IsDeadPidOnThisMachine(heldByAClaimRecord, HostFacts).ShouldBeTrue();
+    ClaimGuards.IsDeadPidOnThisMachine(heldByBClaimRecord, HostFacts).ShouldBeFalse();
+    ClaimGuards.IsDeadPidOnThisMachine(new ClaimRecord(DClaimIdentity, "wt", "b", 1), HostFacts).ShouldBeFalse();
+    ClaimGuards.MayResume(heldByAClaimRecord, BClaimIdentity, HostFacts).ShouldBeTrue();
+    ClaimGuards.MayResume(heldByBClaimRecord, AClaimIdentity, HostFacts).ShouldBeFalse();
+    ClaimGuards.LiveStealRefusal(new ClaimContext { ClaimRecord = heldByBClaimRecord }, new Steal(BClaimIdentity, Force: false, "wt", "b", HostFacts)).ShouldBeNull();
+    ClaimGuards.LiveStealRefusal(new ClaimContext { ClaimRecord = new ClaimRecord(new ClaimIdentity("alice", "m1", "999"), "wt", "b", 1) }, new Steal(CClaimIdentity, Force: false, "wt", "b", HostFacts))
       .ShouldBeNull();
     await Task.CompletedTask;
   }

@@ -80,5 +80,5 @@ public sealed class StateMachineDefinition
 
   public IReadOnlyList<Type> DeclaredSignals { get; internal init; } = [];
 
-  public Delegate? RefuseOthers { get; internal init; }
+  public Delegate? RefuseOthersDelegate { get; internal init; }
 }

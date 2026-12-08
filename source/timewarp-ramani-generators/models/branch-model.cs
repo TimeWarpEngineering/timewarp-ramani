@@ -8,4 +8,4 @@
 
 namespace TimeWarp.Ramani.Generators;
 
-internal sealed record BranchModel(ActivityModel? Guard, bool IsElse, string Target, LocationInfo Location);
+internal sealed record BranchModel(ActivityModel? GuardActivityModel, bool IsElse, string Target, LocationInfo LocationInfo);

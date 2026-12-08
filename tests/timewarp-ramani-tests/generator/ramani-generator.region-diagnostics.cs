@@ -99,12 +99,12 @@ public class RegionDiagnostics_Given_
 
   public static async Task CleanOrthogonalMachine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("// TimeWarp.Ramani.Generators: orthogonal machine dispatch.");
     text.ShouldContain("private static readonly int[] TopRegions = new int[] { 1, 2 };");
     text.ShouldContain("ExitRegion(2);");
@@ -115,16 +115,16 @@ public class RegionDiagnostics_Given_
   {
     string chain = With(".State(S.A1, s => s.On<Go>().GoTo(S.A2).Done())", ".State(S.A1, s => s.On<Go>().GoTo(S.A2).Done().On<Back>().GoTo(S.B2).Done())");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM011");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM011");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldBe
     (
       "Machine 'm': the transition from 'A1' on Back targets 'B2' in region 'b' of orthogonal state 'Top', but its source is in " +
       "region 'a'; a transition into another orthogonal region needs a fork pseudostate (UML 2.5.1 14.2.3.7), which Ramani does not support yet"
     );
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -135,16 +135,16 @@ public class RegionDiagnostics_Given_
     const string Claim = ".State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.Claimed).Done())";
     source.ShouldContain(Claim);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run
     (
       source.Replace(Claim, ".State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.InProgress).Done())", StringComparison.Ordinal),
       path,
       "global using System; global using System.Collections.Generic; global using System.Linq; global using TimeWarp.Ramani;"
     );
 
-    Diagnostic crossRegion = run.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM011");
-    Message(crossRegion).ShouldContain("targets 'InProgress' in region 'board' of orthogonal state 'Task', but its source is in region 'claim'");
-    run.GeneratedSources.ShouldBeEmpty();
+    Diagnostic crossRegionDiagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM011");
+    Message(crossRegionDiagnostic).ShouldContain("targets 'InProgress' in region 'board' of orthogonal state 'Task', but its source is in region 'claim'");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -152,9 +152,9 @@ public class RegionDiagnostics_Given_
   {
     string chain = With(".Initial(S.B1)", string.Empty);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM004");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM004");
     Message(diagnostic).ShouldContain("region 'b' of state 'Top'");
     diagnostic.Location.SourceTree.ShouldNotBeNull().ToString().Substring(diagnostic.Location.SourceSpan.Start, 10).ShouldBe("Region(\"b\"");
     await Task.CompletedTask;
@@ -165,11 +165,11 @@ public class RegionDiagnostics_Given_
     string chain = With(".State(S.B2, s => s.On<Go>().GoTo(S.BDone).Done())", ".State(S.B2, s => s.On<Go>().GoTo(S.B1).Done())")
       .Replace(".Final(S.BDone)", string.Empty, StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM016");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM016");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -177,9 +177,9 @@ public class RegionDiagnostics_Given_
   {
     string chain = With(".State(S.Top, t => t", ".State(S.Top, t => t\n            .Initial(S.C).State(S.C, static _ => { })");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM023")).ShouldContain("declares named regions and also substates or an initial pseudostate of its own");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM023")).ShouldContain("declares named regions and also substates or an initial pseudostate of its own");
     await Task.CompletedTask;
   }
 
@@ -187,9 +187,9 @@ public class RegionDiagnostics_Given_
   {
     string chain = With(".Region(\"b\", b => b", ".Region(\"a\", b => b");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM023")).ShouldContain("declares region 'a' twice");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM023")).ShouldContain("declares region 'a' twice");
     await Task.CompletedTask;
   }
 
@@ -202,13 +202,13 @@ public class RegionDiagnostics_Given_
       "          .State(S.C, c => c.Initial(S.C1).History(HistoryKind.Shallow, @default: S.C1).On<Go>().GoTo(S.Out).Done().State(S.C1, static _ => { }))"
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldBe
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldBe
     (
       "Machine 'm': the machine has orthogonal state 'Top' and a history pseudostate in 'C'; history is not supported beside orthogonal regions yet (060-010 scope)"
     );
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -221,9 +221,9 @@ public class RegionDiagnostics_Given_
       "          .Choice(\"pick\").When(static (ctx, _) => ctx.Count > 0, S.B2).Else(S.Top).Done()"
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldContain("choice 'pick'; choice and junction are not supported beside orthogonal regions yet");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldContain("choice 'pick'; choice and junction are not supported beside orthogonal regions yet");
     await Task.CompletedTask;
   }
 
@@ -231,9 +231,9 @@ public class RegionDiagnostics_Given_
   {
     string chain = With(".State(S.Out, o => o.On<Back>()", ".State(S.Out, o => o.Do(static (ctx, ct) => Task.CompletedTask).On<Back>()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldContain("a doActivity in 'Out'");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldContain("a doActivity in 'Out'");
     await Task.CompletedTask;
   }
 
@@ -241,9 +241,9 @@ public class RegionDiagnostics_Given_
   {
     string chain = With(".Initial(S.Top)\n", ".Initial(S.Top)\n          .EntryPoint(\"back\", S.Out)\n");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldContain("a machine with orthogonal regions cannot be a submachine yet");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldContain("a machine with orthogonal regions cannot be a submachine yet");
     await Task.CompletedTask;
   }
 }

@@ -14,28 +14,28 @@ namespace TimeWarp.Ramani.Classes.Pele;
 
 public static class RamaniObjectDiagram
 {
-  public static StateDb ToStateDb(ObjectModelDefinition definition, ObjectDiagramOptions? options = null)
+  public static StateDb ToStateDb(ObjectModelDefinition objectModelDefinition, ObjectDiagramOptions? objectDiagramOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    options ??= new ObjectDiagramOptions();
-    StateDb db = new();
-    db.SetRootDoc(new ObjectDiagramWriter(definition).Write(options));
-    if (options.ShowTitle)
+    ArgumentNullException.ThrowIfNull(objectModelDefinition);
+    objectDiagramOptions ??= new ObjectDiagramOptions();
+    StateDb stateDb = new();
+    stateDb.SetRootDoc(new ObjectDiagramWriter(objectModelDefinition).Write(objectDiagramOptions));
+    if (objectDiagramOptions.ShowTitle)
     {
-      db.Title = PeleStatements.Text(options.Title ?? definition.ClassModel.Name + " objects");
+      stateDb.Title = PeleStatements.Text(objectDiagramOptions.Title ?? objectModelDefinition.ClassModelDefinition.Name + " objects");
     }
 
-    return db;
+    return stateDb;
   }
 
   public static RenderResult Render
   (
-    ObjectModelDefinition definition,
-    ObjectDiagramOptions? options = null,
+    ObjectModelDefinition objectModelDefinition,
+    ObjectDiagramOptions? objectDiagramOptions = null,
     RenderOptions? renderOptions = null
   )
   {
-    StateDb db = ToStateDb(definition, options);
-    return PeleRenderer.RenderState(db, RamaniClassDiagram.PinFont(renderOptions));
+    StateDb stateDb = ToStateDb(objectModelDefinition, objectDiagramOptions);
+    return PeleRenderer.RenderState(stateDb, RamaniClassDiagram.PinFont(renderOptions));
   }
 }

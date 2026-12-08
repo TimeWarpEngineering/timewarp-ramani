@@ -63,12 +63,12 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
   (
     string importing,
     string imported,
-    PackageImportVisibility visibility = PackageImportVisibility.Public
+    PackageImportVisibility packageImportVisibility = PackageImportVisibility.Public
   )
   {
     ArgumentException.ThrowIfNullOrEmpty(importing);
     ArgumentException.ThrowIfNullOrEmpty(imported);
-    Imports.Add(new PackageImport(importing, imported, visibility));
+    Imports.Add(new PackageImport(importing, imported, packageImportVisibility));
     return this;
   }
 
@@ -99,13 +99,13 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     PackageMerge[] merges = Merges.ToArray();
     Dependency[] dependencies = Dependencies.ToArray();
     string[] isolatedParents = IsolatedParents.ToArray();
-    PackageModelDefinition draft = new(Name, packages, imports, merges, dependencies, isolatedParents, []);
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draft);
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    PackageModelDefinition draftPackageModelDefinition = new(Name, packages, imports, merges, dependencies, isolatedParents, []);
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftPackageModelDefinition);
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
-        throw new InvalidOperationException(diagnostic.Message);
+        throw new InvalidOperationException(conformanceDiagnostic.Message);
       }
     }
 

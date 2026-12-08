@@ -138,10 +138,10 @@ stateDiagram-v2
   public global::System.Collections.Generic.IReadOnlyList<global::RamaniExamples.TaskStores.TaskStore> ActiveStates => ActiveStateList();
 
   /// <summary>Gets or sets the observer told about each completed run-to-completion step (060-005).</summary>
-  public global::TimeWarp.Ramani.IMachineStepObserver? StepObserver { get; set; }
+  public global::TimeWarp.Ramani.IMachineStepObserver? MachineStepObserver { get; set; }
 
   /// <summary>Gets the active state configuration, every region's states included; empty before Start or Restore (UML 2.5.1 14.2.3.1).</summary>
-  public global::TimeWarp.Ramani.MachineConfiguration Configuration => IsStarted ? new global::TimeWarp.Ramani.MachineConfiguration(ActiveStateNames()) : global::TimeWarp.Ramani.MachineConfiguration.Empty;
+  public global::TimeWarp.Ramani.MachineConfiguration MachineConfiguration => IsStarted ? new global::TimeWarp.Ramani.MachineConfiguration(ActiveStateNames()) : global::TimeWarp.Ramani.MachineConfiguration.EmptyMachineConfiguration;
 
   string global::TimeWarp.Ramani.IRestorableMachine<global::RamaniExamples.TaskStores.TaskFacts>.Name => MachineName;
 
@@ -198,10 +198,10 @@ stateDiagram-v2
 
     if (snapshot.Deferred.Count != 0)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "the machine defers no signal, but the snapshot holds deferred signals");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "the machine defers no signal, but the snapshot holds deferred signals");
     }
 
-    global::TimeWarp.Ramani.MachineConfiguration configuration = snapshot.Configuration;
+    global::TimeWarp.Ramani.MachineConfiguration configuration = snapshot.MachineConfiguration;
     if (configuration.History.Count != 0)
     {
       throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, configuration, "the machine has no history pseudostate");
@@ -553,13 +553,13 @@ stateDiagram-v2
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
-    if (StepObserver is null && !required)
+    if (MachineStepObserver is null && !required)
     {
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration);
-    StepObserver?.OnStep(step);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    MachineStepObserver?.OnStep(step);
     return step;
   }
 
@@ -663,7 +663,7 @@ stateDiagram-v2
   {
     if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskStores.TaskFacts>> handler)
     {
-      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskStores.TaskFacts>(signal, Configuration, MachineContext));
+      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskStores.TaskFacts>(signal, MachineConfiguration, MachineContext));
     }
   }
 

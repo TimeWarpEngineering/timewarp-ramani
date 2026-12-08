@@ -16,6 +16,6 @@ internal sealed record MachineExtraction
   string? TypeKey,
   string FilePath,
   int Position,
-  MachineModel? Model,
-  EquatableArray<DiagnosticInfo> Diagnostics
+  MachineModel? MachineModel,
+  EquatableArray<DiagnosticInfo> DiagnosticsEquatableArray
 );

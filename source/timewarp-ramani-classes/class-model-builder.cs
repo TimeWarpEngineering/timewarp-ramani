@@ -74,9 +74,9 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
   {
     ArgumentNullException.ThrowIfNull(configure);
     RequireClassifier(name);
-    EnumerationBuilder enumeration = new(this, name, configuredByLambda: true);
-    configure(enumeration);
-    AddEnumeration(enumeration.Complete());
+    EnumerationBuilder enumerationBuilder = new(this, name, configuredByLambda: true);
+    configure(enumerationBuilder);
+    AddEnumeration(enumerationBuilder.Complete());
     return this;
   }
 
@@ -124,21 +124,21 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     IReadOnlyList<ModelEnumeration> enumerations = Enumerations.ToArray();
     IReadOnlyList<Association> associations = Associations.ToArray();
     IReadOnlyList<Generalization> generalizations = Generalizations.ToArray();
-    ClassModelDefinition draft = new(Name, classes, enumerations, associations, generalizations, []);
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draft);
-    ConformanceDiagnostic? error = null;
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    ClassModelDefinition draftClassModelDefinition = new(Name, classes, enumerations, associations, generalizations, []);
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftClassModelDefinition);
+    ConformanceDiagnostic? errorConformanceDiagnostic = null;
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
-        error = diagnostic;
+        errorConformanceDiagnostic = conformanceDiagnostic;
         break;
       }
     }
 
-    if (error is not null)
+    if (errorConformanceDiagnostic is not null)
     {
-      throw new InvalidOperationException(error.Message);
+      throw new InvalidOperationException(errorConformanceDiagnostic.Message);
     }
 
     return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, diagnostics.ToArray());
@@ -146,7 +146,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
 
   internal void AddClass(ModelClass modelClass) => Classes.Add(modelClass);
 
-  internal void AddEnumeration(ModelEnumeration enumeration) => Enumerations.Add(enumeration);
+  internal void AddEnumeration(ModelEnumeration modelEnumeration) => Enumerations.Add(modelEnumeration);
 
   private ClassBuilder StartClass(string name, bool isAbstract)
   {
@@ -158,15 +158,15 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
   {
     ArgumentNullException.ThrowIfNull(configure);
     RequireClassifier(name);
-    ClassBuilder modelClass = new(this, name, isAbstract, configuredByLambda: true);
-    configure(modelClass);
-    AddClass(modelClass.Complete());
+    ClassBuilder modelClassBuilder = new(this, name, isAbstract, configuredByLambda: true);
+    configure(modelClassBuilder);
+    AddClass(modelClassBuilder.Complete());
     return this;
   }
 
   private ClassModelBuilder AddAssociation
   (
-    AggregationKind kind,
+    AggregationKind aggregationKind,
     string type1,
     string role1,
     string multiplicity1,
@@ -190,7 +190,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     (
       new Association
       (
-        kind,
+        aggregationKind,
         new AssociationEnd(type1, role1, multiplicity1),
         new AssociationEnd(type2, role2, multiplicity2)
       )
@@ -214,9 +214,9 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
       }
     }
 
-    foreach (ModelEnumeration enumeration in Enumerations)
+    foreach (ModelEnumeration modelEnumeration in Enumerations)
     {
-      if (enumeration.Name == name)
+      if (modelEnumeration.Name == name)
       {
         throw new InvalidOperationException($"Model '{Name}': classifier '{name}' is already declared.");
       }

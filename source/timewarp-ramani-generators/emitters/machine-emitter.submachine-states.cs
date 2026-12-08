@@ -36,24 +36,24 @@ internal static partial class MachineEmitter
 
   private const string NotValidType = "global::TimeWarp.Ramani.MachineConfigurationNotValidException";
 
-  private static void EmitSubmachineFields(Writer writer, MachineModel model)
+  private static void EmitSubmachineFields(Writer writer, MachineModel machineModel)
   {
-    if (model.HasSubmachineProtocol)
+    if (machineModel.HasSubmachineProtocol)
     {
       writer.Line("private SubmachineResult? SubmachineExit;");
     }
 
-    foreach (StateModel s in model.States.Where(static s => s.IsSubmachineState))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static s => s.IsSubmachineState))
     {
-      string type = s.Submachine!.TypeName;
-      writer.Line($"private readonly {type} {s.Name}Submachine = new();");
-      writer.Line($"private {type}.SubmachineResult {s.Name}SubmachineResult;");
+      string type = stateModel.SubmachineModel!.TypeName;
+      writer.Line($"private readonly {type} {stateModel.Name}Submachine = new();");
+      writer.Line($"private {type}.SubmachineResult {stateModel.Name}SubmachineResult;");
     }
   }
 
-  private static void EmitSubmachineSendCheck(Writer writer, MachineModel model, string nameText)
+  private static void EmitSubmachineSendCheck(Writer writer, MachineModel machineModel, string nameText)
   {
-    if (!model.HasSubmachineProtocol)
+    if (!machineModel.HasSubmachineProtocol)
     {
       return;
     }
@@ -65,28 +65,28 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static void EmitRestoreSubmachines(Writer writer, MachineModel model, string configuration, string leaf, string context)
+  private static void EmitRestoreSubmachines(Writer writer, MachineModel machineModel, string configuration, string leaf, string context)
   {
-    StateModel[] submachineStates = model.States.Where(static s => s.IsSubmachineState).ToArray();
+    StateModel[] submachineStates = machineModel.StatesEquatableArray.Where(static s => s.IsSubmachineState).ToArray();
     if (submachineStates.Length == 0)
     {
       return;
     }
 
-    string state = model.StateTypeName;
-    foreach (StateModel s in submachineStates)
+    string state = machineModel.StateTypeName;
+    foreach (StateModel stateModel in submachineStates)
     {
-      writer.Line($"{SubmachineSlotType}? {Camel(s.Name)}SubmachineSlot = null;");
+      writer.Line($"{SubmachineSlotType}? {Camel(stateModel.Name)}SubmachineSlot = null;");
     }
 
     writer.Line($"foreach ({SubmachineSlotType} slot in {configuration}.Submachines ?? global::System.Array.Empty<{SubmachineSlotType}>())");
     writer.Open();
     writer.Line("switch (slot.State)");
     writer.Open();
-    foreach (StateModel s in submachineStates)
+    foreach (StateModel stateModel in submachineStates)
     {
-      string local = $"{Camel(s.Name)}SubmachineSlot";
-      writer.Line($"case \"{s.Name}\" when {leaf} == {state}.{s.Name} && {local} is null:");
+      string local = $"{Camel(stateModel.Name)}SubmachineSlot";
+      writer.Line($"case \"{stateModel.Name}\" when {leaf} == {state}.{stateModel.Name} && {local} is null:");
       writer.Indent();
       writer.Line($"{local} = slot;");
       writer.Line("break;");
@@ -100,25 +100,25 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Close();
     writer.Blank();
-    foreach (StateModel s in submachineStates)
+    foreach (StateModel stateModel in submachineStates)
     {
-      string local = $"{Camel(s.Name)}SubmachineSlot";
-      writer.Line($"if ({leaf} == {state}.{s.Name} && {local} is null)");
+      string local = $"{Camel(stateModel.Name)}SubmachineSlot";
+      writer.Line($"if ({leaf} == {state}.{stateModel.Name} && {local} is null)");
       writer.Open();
-      writer.Line($"throw new {NotValidType}(MachineName, {configuration}, \"submachine state '{s.Name}' is active, but the configuration holds no configuration of its submachine\");");
+      writer.Line($"throw new {NotValidType}(MachineName, {configuration}, \"submachine state '{stateModel.Name}' is active, but the configuration holds no configuration of its submachine\");");
       writer.Close();
       writer.Blank();
       writer.Line($"if ({local} is not null)");
       writer.Open();
-      writer.Line($"{s.Name}Submachine.RestoreAsSubmachine({local}.Configuration, {context});");
+      writer.Line($"{stateModel.Name}Submachine.RestoreAsSubmachine({local}.MachineConfiguration, {context});");
       writer.Close();
       writer.Blank();
     }
   }
 
-  private static void EmitSubmachineStates(Writer writer, MachineModel model, string state, string nameText)
+  private static void EmitSubmachineStates(Writer writer, MachineModel machineModel, string state, string nameText)
   {
-    StateModel[] submachineStates = model.States.Where(static s => s.IsSubmachineState).ToArray();
+    StateModel[] submachineStates = machineModel.StatesEquatableArray.Where(static s => s.IsSubmachineState).ToArray();
     if (submachineStates.Length == 0)
     {
       return;
@@ -130,11 +130,11 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
-    foreach (StateModel s in submachineStates)
+    foreach (StateModel stateModel in submachineStates)
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
-      writer.Line($"return Take{s.Name}Submachine({s.Name}Submachine.DispatchAsSubmachine(signal), out refusal);");
+      writer.Line($"return Take{stateModel.Name}Submachine({stateModel.Name}Submachine.DispatchAsSubmachine(signal), out refusal);");
       writer.Outdent();
     }
 
@@ -147,19 +147,19 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    foreach (StateModel s in submachineStates)
+    foreach (StateModel stateModel in submachineStates)
     {
-      string resultType = $"{s.Submachine!.TypeName}.SubmachineResult";
-      writer.Line($"private bool Take{s.Name}Submachine({resultType} result, out string? refusal)");
+      string resultType = $"{stateModel.SubmachineModel!.TypeName}.SubmachineResult";
+      writer.Line($"private bool Take{stateModel.Name}Submachine({resultType} result, out string? refusal)");
       writer.Open();
       writer.Line($"if (result == {resultType}.Refused)");
       writer.Open();
-      writer.Line($"refusal = {s.Name}Submachine.SubmachineRefusal ?? string.Empty;");
+      writer.Line($"refusal = {stateModel.Name}Submachine.SubmachineRefusal ?? string.Empty;");
       writer.Line("return true;");
       writer.Close();
       writer.Blank();
       writer.Line("refusal = null;");
-      writer.Line($"return Settle{s.Name}Submachine(result);");
+      writer.Line($"return Settle{stateModel.Name}Submachine(result);");
       writer.Close();
       writer.Blank();
     }
@@ -167,11 +167,11 @@ internal static partial class MachineEmitter
     writer.Line($"private {SubmachineSlotType}[]? SubmachineSlots()");
     writer.Open();
     writer.Line($"global::System.Collections.Generic.List<{SubmachineSlotType}>? slots = null;");
-    foreach (StateModel s in submachineStates)
+    foreach (StateModel stateModel in submachineStates)
     {
-      writer.Line($"if ({s.Name}Submachine.IsSubmachine && IsActive({state}.{s.Name}))");
+      writer.Line($"if ({stateModel.Name}Submachine.IsSubmachine && IsActive({state}.{stateModel.Name}))");
       writer.Open();
-      writer.Line($"(slots ??= new()).Add(new {SubmachineSlotType}(\"{s.Name}\", {s.Name}Submachine.Configuration));");
+      writer.Line($"(slots ??= new()).Add(new {SubmachineSlotType}(\"{stateModel.Name}\", {stateModel.Name}Submachine.MachineConfiguration));");
       writer.Close();
       writer.Blank();
     }
@@ -180,23 +180,23 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    foreach (StateModel s in submachineStates)
+    foreach (StateModel stateModel in submachineStates)
     {
-      SubmachineModel submachine = s.Submachine!;
-      string resultType = $"{submachine.TypeName}.SubmachineResult";
-      EntryReferenceModel[] references = submachine.Entries.ToArray();
-      writer.Line($"// Enters the submachine of {s.Name}: through the entry point whose reference guard holds, else the");
+      SubmachineModel submachineModel = stateModel.SubmachineModel!;
+      string resultType = $"{submachineModel.TypeName}.SubmachineResult";
+      EntryReferenceModel[] references = submachineModel.EntriesEquatableArray.ToArray();
+      writer.Line($"// Enters the submachine of {stateModel.Name}: through the entry point whose reference guard holds, else the");
       writer.Line("// unguarded reference, else by default entry (UML 2.5.1 14.2.3.4.7, 14.2.3.5).");
-      writer.Line($"private void EnterSubmachine_{s.Name}()");
+      writer.Line($"private void EnterSubmachine_{stateModel.Name}()");
       writer.Open();
       List<int> guarded = [];
       int unguarded = -1;
       for (int i = 0; i < references.Length; i++)
       {
-        if (references[i].Guard is ActivityModel guard)
+        if (references[i].GuardActivityModel is ActivityModel guardActivityModel)
         {
           guarded.Add(i);
-          writer.Line($"bool enabled{i} = {CallTarget(guard, EntryGuardName(s, i))}(MachineContext);");
+          writer.Line($"bool enabled{i} = {CallTarget(guardActivityModel, EntryGuardName(stateModel, i))}(MachineContext);");
         }
         else
         {
@@ -208,27 +208,27 @@ internal static partial class MachineEmitter
       {
         writer.Line($"if ({string.Join(" + ", guarded.Select(static i => $"(enabled{i} ? 1 : 0)"))} > 1)");
         writer.Open();
-        writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': in submachine state '{s.Name}', more than one entry reference guard holds. Guards of entry references must be mutually exclusive; Ramani fails fast instead of choosing arbitrarily (UML 2.5.1 14.2.3.9.4).\");");
+        writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': in submachine state '{stateModel.Name}', more than one entry reference guard holds. Guards of entry references must be mutually exclusive; Ramani fails fast instead of choosing arbitrarily (UML 2.5.1 14.2.3.9.4).\");");
         writer.Close();
         writer.Blank();
       }
 
       string fallback = unguarded >= 0
-        ? $"{s.Name}Submachine.EnterVia_{references[unguarded].Name}(MachineContext)"
-        : $"{s.Name}Submachine.EnterDefault(MachineContext)";
+        ? $"{stateModel.Name}Submachine.EnterVia_{references[unguarded].Name}(MachineContext)"
+        : $"{stateModel.Name}Submachine.EnterDefault(MachineContext)";
       string choice = fallback;
       for (int g = guarded.Count - 1; g >= 0; g--)
       {
         int i = guarded[g];
-        choice = $"enabled{i} ? {s.Name}Submachine.EnterVia_{references[i].Name}(MachineContext) : {choice}";
+        choice = $"enabled{i} ? {stateModel.Name}Submachine.EnterVia_{references[i].Name}(MachineContext) : {choice}";
       }
 
       writer.Line($"{resultType} result = {choice};");
-      writer.Line($"Settle{s.Name}Submachine(result);");
+      writer.Line($"Settle{stateModel.Name}Submachine(result);");
       writer.Close();
       writer.Blank();
 
-      writer.Line($"private bool Settle{s.Name}Submachine({resultType} result)");
+      writer.Line($"private bool Settle{stateModel.Name}Submachine({resultType} result)");
       writer.Open();
       writer.Line("switch (result)");
       writer.Open();
@@ -242,40 +242,40 @@ internal static partial class MachineEmitter
       writer.Outdent();
       writer.Line("default:");
       writer.Indent();
-      writer.Line($"{s.Name}SubmachineResult = result;");
-      writer.Line($"CompletionPool.Enqueue({state}.{s.Name});");
+      writer.Line($"{stateModel.Name}SubmachineResult = result;");
+      writer.Line($"CompletionPool.Enqueue({state}.{stateModel.Name});");
       writer.Line("return true;");
       writer.Outdent();
       writer.Close();
       writer.Close();
       writer.Blank();
 
-      bool hasCompletion = model.Transitions.Any(transition => transition.IsCompletion && transition.Source == s.Name);
-      HashSet<string> bound = new(model.Transitions.Where(transition => transition.Source == s.Name && transition.IsViaExit).Select(static transition => transition.ViaExitPoint!), StringComparer.Ordinal);
-      writer.Line($"// The submachine of {s.Name} left through an exit point: the transition bound to it (14.2.3.5). Or it");
+      bool hasCompletion = machineModel.TransitionsEquatableArray.Any(transition => transition.IsCompletion && transition.Source == stateModel.Name);
+      HashSet<string> bound = new(machineModel.TransitionsEquatableArray.Where(transition => transition.Source == stateModel.Name && transition.IsViaExit).Select(static transition => transition.ViaExitPoint!), StringComparer.Ordinal);
+      writer.Line($"// The submachine of {stateModel.Name} left through an exit point: the transition bound to it (14.2.3.5). Or it");
       writer.Line("// completed: the submachine state's completion transitions (14.2.3.4.7, 14.2.3.8.3).");
-      writer.Line($"private void Fire{s.Name}Submachine()");
+      writer.Line($"private void Fire{stateModel.Name}Submachine()");
       writer.Open();
-      writer.Line($"{resultType} result = {s.Name}SubmachineResult;");
-      writer.Line($"{s.Name}SubmachineResult = default;");
+      writer.Line($"{resultType} result = {stateModel.Name}SubmachineResult;");
+      writer.Line($"{stateModel.Name}SubmachineResult = default;");
       writer.Line("switch (result)");
       writer.Open();
-      foreach (string exitPoint in submachine.ExitPoints)
+      foreach (string exitPoint in submachineModel.ExitPointsEquatableArray)
       {
         writer.Line($"case {resultType}.ExitedVia_{exitPoint}:");
         writer.Indent();
         if (bound.Contains(exitPoint))
         {
-          writer.Line($"if (!Fire{s.Name}ExitVia_{exitPoint}())");
+          writer.Line($"if (!Fire{stateModel.Name}ExitVia_{exitPoint}())");
           writer.Open();
-          writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': the submachine of state '{s.Name}' left through exit point '{exitPoint}', but no transition bound to it with .ViaExit is enabled (UML 2.5.1 14.2.3.5).\");");
+          writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': the submachine of state '{stateModel.Name}' left through exit point '{exitPoint}', but no transition bound to it with .ViaExit is enabled (UML 2.5.1 14.2.3.5).\");");
           writer.Close();
           writer.Blank();
           writer.Line("return;");
         }
         else
         {
-          writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': the submachine of state '{s.Name}' left through exit point '{exitPoint}', which has no .ViaExit binding, so the transition has nowhere to go (SM018).\");");
+          writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': the submachine of state '{stateModel.Name}' left through exit point '{exitPoint}', which has no .ViaExit binding, so the transition has nowhere to go (SM018).\");");
         }
 
         writer.Outdent();
@@ -285,7 +285,7 @@ internal static partial class MachineEmitter
       writer.Indent();
       if (hasCompletion)
       {
-        writer.Line($"Fire{s.Name}Completion();");
+        writer.Line($"Fire{stateModel.Name}Completion();");
       }
 
       writer.Line("return;");
@@ -296,6 +296,6 @@ internal static partial class MachineEmitter
     }
   }
 
-  private static string EntryGuardName(StateModel state, int index) =>
-    $"{state.Name}EntryGuard{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+  private static string EntryGuardName(StateModel stateModel, int index) =>
+    $"{stateModel.Name}EntryGuard{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 }

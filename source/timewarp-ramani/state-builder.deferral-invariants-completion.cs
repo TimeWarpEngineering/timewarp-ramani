@@ -139,9 +139,9 @@ public sealed partial class StateBuilder<TState, TContext>
     ArgumentNullException.ThrowIfNull(condition);
     ArgumentException.ThrowIfNullOrEmpty(name);
     ThrowIfSubmachineScope("a state invariant");
-    foreach (InvariantDeclaration<TContext> existing in InvariantDeclarations)
+    foreach (InvariantDeclaration<TContext> existingInvariantDeclaration in InvariantDeclarations)
     {
-      if (existing.Name == name)
+      if (existingInvariantDeclaration.Name == name)
       {
         throw new InvalidOperationException
         (

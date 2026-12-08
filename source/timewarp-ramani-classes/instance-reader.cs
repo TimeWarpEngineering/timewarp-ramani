@@ -26,18 +26,18 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class InstanceReader
 {
-  private readonly ObjectMaterializer Materializer;
-  private readonly InstanceSpecification Instance;
+  private readonly ObjectMaterializer ObjectMaterializer;
+  private readonly InstanceSpecification InstanceSpecification;
   private readonly bool IsShell;
 
-  internal InstanceReader(ObjectMaterializer materializer, InstanceSpecification instance, bool isShell)
+  internal InstanceReader(ObjectMaterializer objectMaterializer, InstanceSpecification instanceSpecification, bool isShell)
   {
-    Materializer = materializer;
-    Instance = instance;
+    ObjectMaterializer = objectMaterializer;
+    InstanceSpecification = instanceSpecification;
     IsShell = isShell;
   }
 
-  public string InstanceName => Instance.Name;
+  public string InstanceName => InstanceSpecification.Name;
 
   public T Value<T>(string feature)
   {
@@ -54,7 +54,7 @@ public sealed class InstanceReader
       return default!;
     }
 
-    IReadOnlyList<string> targets = Materializer.Targets(Instance.Name, feature);
+    IReadOnlyList<string> targets = ObjectMaterializer.Targets(InstanceSpecification.Name, feature);
     return targets.Count == 0 ? default! : (T)Reference(targets[0], Shelled(feature))!;
   }
 
@@ -79,7 +79,7 @@ public sealed class InstanceReader
       return [];
     }
 
-    IReadOnlyList<string> targets = Materializer.Targets(Instance.Name, feature);
+    IReadOnlyList<string> targets = ObjectMaterializer.Targets(InstanceSpecification.Name, feature);
     bool shelled = Shelled(feature);
     List<T> records = [];
     foreach (string target in targets)
@@ -95,7 +95,7 @@ public sealed class InstanceReader
 
   private Slot? FindSlot(string feature)
   {
-    foreach (Slot slot in Instance.Slots)
+    foreach (Slot slot in InstanceSpecification.Slots)
     {
       if (slot.AttributeName == feature)
       {
@@ -106,11 +106,11 @@ public sealed class InstanceReader
     return null;
   }
 
-  private bool Shelled(string role) => IsShell || Materializer.IsBack(Instance.Name, role);
+  private bool Shelled(string role) => IsShell || ObjectMaterializer.IsBack(InstanceSpecification.Name, role);
 
   private object? Resolve(object value) =>
-    value is InstanceValue reference ? Reference(reference.InstanceName, IsShell) : value;
+    value is InstanceValue referenceInstanceValue ? Reference(referenceInstanceValue.InstanceName, IsShell) : value;
 
   private object? Reference(string name, bool asShell) =>
-    asShell && Materializer.IsBuildingShell(name) ? null : Materializer.Resolve(name, asShell);
+    asShell && ObjectMaterializer.IsBuildingShell(name) ? null : ObjectMaterializer.Resolve(name, asShell);
 }

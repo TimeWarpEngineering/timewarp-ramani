@@ -12,7 +12,7 @@ public class Reply_Given_
 
   public static async Task ReplyToASignal_Should_FailIn002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Signal("ping", "a", "b")
@@ -20,14 +20,14 @@ public class Reply_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN002");
-    exception.Message.ShouldContain("pong");
+    invalidOperationException.Message.ShouldContain("IN002");
+    invalidOperationException.Message.ShouldContain("pong");
     await Task.CompletedTask;
   }
 
   public static async Task ReplyOnDifferentLifelines_Should_FailIn002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => Interaction.Named("sample")
         .Lifeline("a")
@@ -38,8 +38,8 @@ public class Reply_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN002");
-    exception.Message.ShouldContain("ask");
+    invalidOperationException.Message.ShouldContain("IN002");
+    invalidOperationException.Message.ShouldContain("ask");
     await Task.CompletedTask;
   }
 }

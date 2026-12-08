@@ -24,11 +24,11 @@ public class ClassDiagram_Given_
 
   public static async Task Definition_Should_RenderTheSvgAsMarkup()
   {
-    ClassModelDefinition definition = Pair();
+    ClassModelDefinition classModelDefinition = Pair();
 
-    string html = await Render(new Dictionary<string, object?> { [nameof(ClassDiagram.Definition)] = definition });
+    string html = await Render(new Dictionary<string, object?> { [nameof(ClassDiagram.Definition)] = classModelDefinition });
 
-    string svg = RamaniClassDiagram.Render(definition).Svg;
+    string svg = RamaniClassDiagram.Render(classModelDefinition).Svg;
     html.ShouldContain(svg);
     html.ShouldStartWith("<div class=\"ramani-class-diagram\"");
     html.ShouldContain("style=\"--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;\"");
@@ -77,16 +77,16 @@ public class ClassDiagram_Given_
 
   private static async Task<string> Render(Dictionary<string, object?> parameters)
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    ILoggerFactory loggerFactory = provider.GetRequiredService<ILoggerFactory>();
-    await using HtmlRenderer renderer = new(provider, loggerFactory);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
+    ServiceCollection servicesServiceCollection = new();
+    servicesServiceCollection.AddLogging();
+    await using ServiceProvider serviceProvider = servicesServiceCollection.BuildServiceProvider();
+    ILoggerFactory loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, loggerFactory);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent root =
-        await renderer.RenderComponentAsync<ClassDiagram>(ParameterView.FromDictionary(parameters));
-      return root.ToHtmlString();
+      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent rootHtmlRootComponent =
+        await htmlRenderer.RenderComponentAsync<ClassDiagram>(ParameterView.FromDictionary(parameters));
+      return rootHtmlRootComponent.ToHtmlString();
     });
   }
 }

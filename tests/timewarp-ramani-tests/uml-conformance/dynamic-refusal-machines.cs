@@ -61,9 +61,9 @@ public sealed partial class DynGateMachine
         .Done()
       .Build();
 
-  private static string PokeReason(DynamicRefusalLog log) => $"poke not allowed for {log.TaskId}";
+  private static string PokeReason(DynamicRefusalLog dynamicRefusalLog) => $"poke not allowed for {dynamicRefusalLog.TaskId}";
 
-  partial void OnUnhandled(ISignal signal, DynGate state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, DynGate dynGate) => Unhandled.Add($"{signal.GetType().Name} in {dynGate}");
 }
 
 public enum DynNest
@@ -107,7 +107,7 @@ public sealed partial class DynNestMachine
         .On<DnNext>().GoTo(DynNest.Outer).Done())
       .Build();
 
-  partial void OnUnhandled(ISignal signal, DynNest state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, DynNest dynNest) => Unhandled.Add($"{signal.GetType().Name} in {dynNest}");
 }
 
 public enum DynOrtho

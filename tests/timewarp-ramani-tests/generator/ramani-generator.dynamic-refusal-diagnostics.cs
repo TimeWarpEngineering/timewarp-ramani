@@ -95,31 +95,31 @@ public class DynamicRefusalDiagnostics_Given_
 
   public static async Task ExhaustiveMachine_DecidedByDynamicRefusals_Should_GenerateWithNoDiagnostic()
   {
-    RamaniGeneratorRun run = Run(Clean);
+    RamaniGeneratorRun ramaniGeneratorRun = Run(Clean);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string generated = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string generated = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     generated.ShouldContain("BusyReason(MachineContext)");
     await Task.CompletedTask;
   }
 
   public static async Task RemovingADynamicRefusal_Should_LeaveThePairUndecided()
   {
-    RamaniGeneratorRun run = Run(With(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty));
-    Message(run.GeneratorDiagnostics.Single(static d => d.Id == "SM027")).ShouldContain("state 'Idle' does not decide Stop");
+    RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty));
+    Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM027")).ShouldContain("state 'Idle' does not decide Stop");
 
-    RamaniGeneratorRun warn = Run(With(".Exhaustive()", string.Empty).Replace(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty, StringComparison.Ordinal));
-    Message(warn.GeneratorDiagnostics.ShouldHaveSingleItem()).ShouldContain("state 'Idle' does not decide Stop");
+    RamaniGeneratorRun warnRamaniGeneratorRun = Run(With(".Exhaustive()", string.Empty).Replace(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty, StringComparison.Ordinal));
+    Message(warnRamaniGeneratorRun.GeneratorDiagnostics.ShouldHaveSingleItem()).ShouldContain("state 'Idle' does not decide Stop");
     await Task.CompletedTask;
   }
 
   public static async Task DynamicRefusalBehindAnUnguardedTransition_Should_WarnSM030()
   {
-    RamaniGeneratorRun run = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(static ctx => \"dead\")"));
+    RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(static ctx => \"dead\")"));
 
-    Diagnostic diagnostic = run.GeneratorDiagnostics.Single(static d => d.Id == "SM030");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM030");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldContain("state 'Idle' refuses Go but handles Go with an unguarded transition");
     await Task.CompletedTask;
@@ -136,9 +136,9 @@ public class DynamicRefusalDiagnostics_Given_
     ];
     foreach (string chain in sm023)
     {
-      RamaniGeneratorRun run = Run(chain);
-      run.GeneratorDiagnosticIds.ShouldContain("SM023", chain);
-      run.GeneratedSources.ShouldBeEmpty();
+      RamaniGeneratorRun ramaniGeneratorRun = Run(chain);
+      ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldContain("SM023", chain);
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     string capturing = Machine(Clean).Replace
@@ -182,9 +182,9 @@ public class DynamicRefusalDiagnostics_Given_
 
   private static string HashOf(string chain)
   {
-    RamaniGeneratorRun run = Run(chain);
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    return run.Constant("Demo.M", "DefinitionHash");
+    RamaniGeneratorRun ramaniGeneratorRun = Run(chain);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    return ramaniGeneratorRun.Constant("Demo.M", "DefinitionHash");
   }
 }

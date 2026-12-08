@@ -3,7 +3,7 @@
 // initial and final states, and the region rules checked at the end of the chain.
 #endregion
 #region Design
-// Phase 5: `.Region(name, r =>...)` on a state builder declares a named region, read
+// Phase 5: `.Region(name, r => ...)` on a state builder declares a named region, read
 // through the seventh builder type, RegionBuilder (Initial, State with a configure lambda, Final). The
 // region lambda is walked like a state lambda, with a region cursor beside the state cursor; each
 // state declared in it records the region's index (StateModel.RegionIndex), and the owning state lists
@@ -30,158 +30,158 @@ namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  private void DispatchNamedRegion(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchNamedRegion(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    if (arguments.Count != 2)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    if (argumentsSeparatedSyntaxList.Count != 2)
     {
-      Unreadable(location, "'Region' needs a region name and a configure lambda");
+      Unreadable(locationInfo, "'Region' needs a region name and a configure lambda");
       IsStopped = true;
       return;
     }
 
-    string? name = ReadConstantName(arguments[0].Expression, "the region name");
-    if (name is not null && state.Regions.Any(region => region.Name == name))
+    string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "the region name");
+    if (name is not null && pendingState.Regions.Any(region => region.Name == name))
     {
       IllFormed
       (
-        location,
-        $"state '{state.Name}' declares region '{name}' twice " +
+        locationInfo,
+        $"state '{pendingState.Name}' declares region '{name}' twice " +
         "(UML 2.5.1 7.8.10 members_distinguishable: all the members of a Namespace are distinguishable)"
       );
     }
 
-    PendingRegion pending = new(name, state.Regions.Count, location);
-    state.Regions.Add(pending);
-    if (ConfigureChain(arguments[1].Expression) is not List<InvocationExpressionSyntax> calls)
+    PendingRegion pendingRegion = new(name, pendingState.Regions.Count, locationInfo);
+    pendingState.Regions.Add(pendingRegion);
+    if (ConfigureChain(argumentsSeparatedSyntaxList[1].Expression) is not List<InvocationExpressionSyntax> calls)
     {
       IsStopped = true;
       return;
     }
 
-    PendingRegion? savedRegion = CurrentRegion;
+    PendingRegion? savedPendingRegion = CurrentPendingRegion;
     string? savedPrevious = PreviousCall;
-    CurrentRegion = pending;
+    CurrentPendingRegion = pendingRegion;
     PreviousCall = null;
-    foreach (InvocationExpressionSyntax inner in calls)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
     {
       CancellationToken.ThrowIfCancellationRequested();
-      Dispatch(inner);
+      Dispatch(invocationExpressionSyntax);
       if (IsStopped)
       {
         return;
       }
     }
 
-    CurrentRegion = savedRegion;
+    CurrentPendingRegion = savedPendingRegion;
     PreviousCall = savedPrevious;
   }
 
-  private void DispatchNamedRegionInitial(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchNamedRegionInitial(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (CurrentRegion is not PendingRegion region || ReadState(call) is not (string name, _))
+    if (CurrentPendingRegion is not PendingRegion pendingRegion || ReadState(callInvocationExpressionSyntax) is not (string name, _))
     {
       return;
     }
 
-    if (region.Initial is not null)
+    if (pendingRegion.Initial is not null)
     {
       IllFormed
       (
-        location,
-        $"region '{region.Name}' of state '{CurrentState?.Name}' already has an initial pseudostate targeting '{region.Initial}' " +
+        locationInfo,
+        $"region '{pendingRegion.Name}' of state '{CurrentPendingState?.Name}' already has an initial pseudostate targeting '{pendingRegion.Initial}' " +
         "(UML 2.5.1 14.5.8.6 initial_vertex: at most one initial Vertex)"
       );
       return;
     }
 
-    region.Initial = name;
-    region.InitialLocation = location;
+    pendingRegion.Initial = name;
+    pendingRegion.InitialLocationInfo = locationInfo;
   }
 
-  private void DispatchNamedRegionFinal(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchNamedRegionFinal(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState parent = CurrentState ?? PendingState.Unreadable(location);
-    PendingRegion region = CurrentRegion ?? new PendingRegion(null, 0, location);
-    region.SubstateCount++;
-    if (ReadState(call) is (string name, string value) && parent.Name is not null && !parent.IsUnderUnreadable && region.Name is not null)
+    PendingState parentPendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    PendingRegion pendingRegion = CurrentPendingRegion ?? new PendingRegion(null, 0, locationInfo);
+    pendingRegion.SubstateCount++;
+    if (ReadState(callInvocationExpressionSyntax) is (string name, string value) && parentPendingState.Name is not null && !parentPendingState.IsUnderUnreadable && pendingRegion.Name is not null)
     {
-      AddState(new StateModel(name, value, IsFinal: true, Entry: null, Exit: null, location) { Parent = parent.Name, RegionIndex = region.Index }, NextOrder++);
+      AddState(new StateModel(name, value, IsFinal: true, EntryActivityModel: null, ExitActivityModel: null, locationInfo) { Parent = parentPendingState.Name, RegionIndex = pendingRegion.Index }, NextOrder++);
     }
   }
 
-  private void DispatchRegionInitial(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchRegionInitial(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    if (ReadState(call) is not (string name, _))
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    if (ReadState(callInvocationExpressionSyntax) is not (string name, _))
     {
       return;
     }
 
-    if (state.Initial is not null)
+    if (pendingState.Initial is not null)
     {
       IllFormed
       (
-        location,
-        $"the region of state '{state.Name}' already has an initial pseudostate targeting '{state.Initial}' " +
+        locationInfo,
+        $"the region of state '{pendingState.Name}' already has an initial pseudostate targeting '{pendingState.Initial}' " +
         "(UML 2.5.1 14.5.8.6 initial_vertex: at most one initial Vertex)"
       );
       return;
     }
 
-    state.Initial = name;
-    state.InitialLocation = location;
+    pendingState.Initial = name;
+    pendingState.InitialLocationInfo = locationInfo;
   }
 
-  private void DispatchRegionFinal(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchRegionFinal(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState parent = CurrentState ?? PendingState.Unreadable(location);
-    parent.SubstateCount++;
-    if (ReadState(call) is (string name, string value) && parent.Name is not null && !parent.IsUnderUnreadable)
+    PendingState parentPendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    parentPendingState.SubstateCount++;
+    if (ReadState(callInvocationExpressionSyntax) is (string name, string value) && parentPendingState.Name is not null && !parentPendingState.IsUnderUnreadable)
     {
-      AddState(new StateModel(name, value, IsFinal: true, Entry: null, Exit: null, location) { Parent = parent.Name }, NextOrder++);
+      AddState(new StateModel(name, value, IsFinal: true, EntryActivityModel: null, ExitActivityModel: null, locationInfo) { Parent = parentPendingState.Name }, NextOrder++);
     }
   }
 
   private void CheckRegions(Dictionary<string, StateModel> byName)
   {
-    foreach (StateModel state in byName.Values.Where(static state => state.IsComposite))
+    foreach (StateModel stateModel in byName.Values.Where(static state => state.IsComposite))
     {
-      string?[] initials = state.RegionInitials();
+      string?[] initials = stateModel.RegionInitials();
       for (int index = 0; index < initials.Length; index++)
       {
-        if (initials[index] is not string initial || !RegionInitials.TryGetValue((state.Name, index), out LocationInfo? found) || found is not LocationInfo initialLocation)
+        if (initials[index] is not string initial || !RegionInitials.TryGetValue((stateModel.Name, index), out LocationInfo? locationInfo) || locationInfo is not LocationInfo initialLocationInfo)
         {
           continue;
         }
 
-        string owner = state.Regions.Length > 0 ? $"region '{state.RegionName(index)}' of '{state.Name}'" : $"'{state.Name}'";
-        if (!byName.TryGetValue(initial, out StateModel? target))
+        string owner = stateModel.RegionsEquatableArray.Length > 0 ? $"region '{stateModel.RegionName(index)}' of '{stateModel.Name}'" : $"'{stateModel.Name}'";
+        if (!byName.TryGetValue(initial, out StateModel? targetStateModel))
         {
           IllFormed
           (
-            initialLocation,
+            initialLocationInfo,
             $"the initial pseudostate of {owner} targets '{initial}', which is not a declared state (UML 2.5.1 14.5.11.8 transition_vertices)"
           );
         }
-        else if (target.Parent != state.Name || target.RegionIndex != index)
+        else if (targetStateModel.Parent != stateModel.Name || targetStateModel.RegionIndex != index)
         {
           IllFormed
           (
-            initialLocation,
+            initialLocationInfo,
             $"the initial pseudostate of {owner} targets '{initial}', which is not a direct substate of it " +
             "(Ramani: the initial transition targets a direct substate of its own region, UML 2.5.1 14.2.3.4.5 default entry)"
           );
         }
       }
 
-      if (state.History is { Default: string @default } history && !IsInside(byName, @default, state.Name))
+      if (stateModel.HistoryModel is { Default: string @default } historyModel && !IsInside(byName, @default, stateModel.Name))
       {
         IllFormed
         (
-          history.Location,
-          $"the default history transition of '{state.Name}' targets '{@default}', which is not a state inside it " +
+          historyModel.LocationInfo,
+          $"the default history transition of '{stateModel.Name}' targets '{@default}', which is not a state inside it " +
           "(UML 2.5.1 14.2.3.7: the default history transition terminates on a substate of the composite State)"
         );
       }
@@ -190,7 +190,7 @@ internal sealed partial class MachineInterpreter
 
   private static bool IsInside(Dictionary<string, StateModel> byName, string state, string ancestor)
   {
-    string? current = byName.TryGetValue(state, out StateModel? model) ? model.Parent : null;
+    string? current = byName.TryGetValue(state, out StateModel? stateModel) ? stateModel.Parent : null;
     while (current is not null)
     {
       if (current == ancestor)
@@ -198,7 +198,7 @@ internal sealed partial class MachineInterpreter
         return true;
       }
 
-      current = byName.TryGetValue(current, out StateModel? parent) ? parent.Parent : null;
+      current = byName.TryGetValue(current, out StateModel? parentStateModel) ? parentStateModel.Parent : null;
     }
 
     return false;

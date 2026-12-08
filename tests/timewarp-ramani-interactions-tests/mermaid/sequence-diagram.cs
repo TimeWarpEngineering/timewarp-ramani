@@ -25,7 +25,7 @@ public class SequenceDiagram_Given_
 
   public static async Task FoundAndLostNames_Should_StayOffADeclaredLifeline()
   {
-    InteractionDefinition definition = Interaction.Named("ends")
+    InteractionDefinition interactionDefinition = Interaction.Named("ends")
       .Lifeline("Found")
       .Lifeline("Lost")
       .Lifeline("b")
@@ -33,7 +33,7 @@ public class SequenceDiagram_Given_
       .Lost("g", "b")
       .Build();
 
-    string text = SequenceDiagram.Emit(definition);
+    string text = SequenceDiagram.Emit(interactionDefinition);
     ActivationBalance.Require(text);
     text.ShouldContain("participant Found");
     text.ShouldContain("participant Lost");
@@ -59,9 +59,9 @@ public class SequenceDiagram_Given_
 
   public static async Task SequentialOperands_Should_KeepABarAcrossTheBoundary()
   {
-    foreach (InteractionOperator @operator in new[] { InteractionOperator.Seq, InteractionOperator.Strict, InteractionOperator.Par })
+    foreach (InteractionOperator interactionOperator in new[] { InteractionOperator.Seq, InteractionOperator.Strict, InteractionOperator.Par })
     {
-      string text = SequenceDiagram.Emit(Span(@operator));
+      string text = SequenceDiagram.Emit(Span(interactionOperator));
       ActivationBalance.Require(text);
       int activate = text.IndexOf("activate b", StringComparison.Ordinal);
       int reply = text.IndexOf("b-->>a: r1", StringComparison.Ordinal);
@@ -76,9 +76,9 @@ public class SequenceDiagram_Given_
 
   public static async Task AlternativeOperands_Should_RestoreTheEntryCounts()
   {
-    foreach (InteractionOperator @operator in new[] { InteractionOperator.Alt, InteractionOperator.Critical })
+    foreach (InteractionOperator interactionOperator in new[] { InteractionOperator.Alt, InteractionOperator.Critical })
     {
-      string text = SequenceDiagram.Emit(Span(@operator));
+      string text = SequenceDiagram.Emit(Span(interactionOperator));
       ActivationBalance.Require(text);
       int activate = text.IndexOf("activate b", StringComparison.Ordinal);
       int deactivate = text.IndexOf("deactivate b", StringComparison.Ordinal);
@@ -122,21 +122,21 @@ public class SequenceDiagram_Given_
       .Reply("r1", "b", "a", "c1")
       .Build();
 
-  private static InteractionDefinition Span(InteractionOperator @operator)
+  private static InteractionDefinition Span(InteractionOperator interactionOperator)
   {
-    string? firstGuard = Guard(@operator, first: true);
-    string? secondGuard = Guard(@operator, first: false);
+    string? firstGuard = Guard(interactionOperator, first: true);
+    string? secondGuard = Guard(interactionOperator, first: false);
     return Interaction.Named("span")
       .Lifeline("a")
       .Lifeline("b")
-      .Fragment(@operator, "boundary", boundary => boundary
+      .Fragment(interactionOperator, "boundary", boundary => boundary
         .Operand("first", firstGuard, static first => first.Call("c1", "a", "b"))
         .Operand("second", secondGuard, static second => second.Reply("r1", "b", "a", "c1")))
       .Build();
   }
 
-  private static string? Guard(InteractionOperator @operator, bool first) =>
-    @operator is InteractionOperator.Alt or InteractionOperator.Opt or InteractionOperator.Break
+  private static string? Guard(InteractionOperator interactionOperator, bool first) =>
+    interactionOperator is InteractionOperator.Alt or InteractionOperator.Opt or InteractionOperator.Break
       ? first ? "yes" : "no"
       : null;
 }

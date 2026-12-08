@@ -42,68 +42,68 @@ public sealed class MachineFileJournal : IJournal
     return File.WriteAllBytesAsync(Path, Serialize(), cancellationToken);
   }
 
-  private static string Key(JournalEntry entry) => $"{entry.NestPath}\u001f{entry.NodeId}";
+  private static string Key(JournalEntry journalEntry) => $"{journalEntry.NestPath}\u001f{journalEntry.NodeId}";
 
   private byte[] Serialize()
   {
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter writer = new(stream, new JsonWriterOptions { Indented = true }))
+    using MemoryStream memoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream, new JsonWriterOptions { Indented = true }))
     {
-      writer.WriteStartArray();
-      foreach (JournalEntry entry in Stored)
+      utf8JsonWriter.WriteStartArray();
+      foreach (JournalEntry journalEntry in Stored)
       {
-        writer.WriteStartObject();
-        writer.WriteNumber("eventId", entry.EventId);
-        if (entry.Timestamp is DateTimeOffset timestamp)
+        utf8JsonWriter.WriteStartObject();
+        utf8JsonWriter.WriteNumber("eventId", journalEntry.EventId);
+        if (journalEntry.Timestamp is DateTimeOffset timestamp)
         {
-          writer.WriteString("timestamp", timestamp);
+          utf8JsonWriter.WriteString("timestamp", timestamp);
         }
 
-        writer.WriteString("nodeId", entry.NodeId);
-        writer.WriteString("kind", entry.Kind.ToString());
-        writer.WriteString("nestPath", entry.NestPath);
-        if (entry.ResultHash is not null)
+        utf8JsonWriter.WriteString("nodeId", journalEntry.NodeId);
+        utf8JsonWriter.WriteString("kind", journalEntry.Kind.ToString());
+        utf8JsonWriter.WriteString("nestPath", journalEntry.NestPath);
+        if (journalEntry.ResultHash is not null)
         {
-          writer.WriteString("resultHash", entry.ResultHash);
+          utf8JsonWriter.WriteString("resultHash", journalEntry.ResultHash);
         }
 
-        if (entry.PreviousEntryHash is not null)
+        if (journalEntry.PreviousEntryHash is not null)
         {
-          writer.WriteString("previousEntryHash", entry.PreviousEntryHash);
+          utf8JsonWriter.WriteString("previousEntryHash", journalEntry.PreviousEntryHash);
         }
 
-        if (entry.Result is MachineStepResult step)
+        if (journalEntry.Result is MachineStepResult stepMachineStepResult)
         {
-          writer.WriteString("resultType", "machine-step");
-          writer.WritePropertyName("result");
-          JsonSerializer.Serialize(writer, step, MachineJournalJsonContext.Default.MachineStepResult);
+          utf8JsonWriter.WriteString("resultType", "machine-step");
+          utf8JsonWriter.WritePropertyName("result");
+          JsonSerializer.Serialize(utf8JsonWriter, stepMachineStepResult, MachineJournalJsonContext.Default.MachineStepResult);
         }
-        else if (entry.Result is JsonElement element)
+        else if (journalEntry.Result is JsonElement element)
         {
-          writer.WriteString("resultType", "machine-step");
-          writer.WritePropertyName("result");
-          element.WriteTo(writer);
+          utf8JsonWriter.WriteString("resultType", "machine-step");
+          utf8JsonWriter.WritePropertyName("result");
+          element.WriteTo(utf8JsonWriter);
         }
-        else if (entry.Result is not null)
+        else if (journalEntry.Result is not null)
         {
-          throw new NotSupportedException($"Result type {entry.Result.GetType().Name} is not tagged in this test journal.");
+          throw new NotSupportedException($"Result type {journalEntry.Result.GetType().Name} is not tagged in this test journal.");
         }
 
-        writer.WriteEndObject();
+        utf8JsonWriter.WriteEndObject();
       }
 
-      writer.WriteEndArray();
+      utf8JsonWriter.WriteEndArray();
     }
 
-    return stream.ToArray();
+    return memoryStream.ToArray();
   }
 
   private void Load()
   {
-    using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(Path));
-    foreach (JsonElement record in document.RootElement.EnumerateArray())
+    using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllBytes(Path));
+    foreach (JsonElement record in jsonDocument.RootElement.EnumerateArray())
     {
-      JournalEntry entry = new()
+      JournalEntry journalEntry = new()
       {
         EventId = record.GetProperty("eventId").GetInt32(),
         Timestamp = record.TryGetProperty("timestamp", out JsonElement timestamp) ? timestamp.GetDateTimeOffset() : null,
@@ -114,8 +114,8 @@ public sealed class MachineFileJournal : IJournal
         PreviousEntryHash = record.TryGetProperty("previousEntryHash", out JsonElement previous) ? previous.GetString() : null,
         Result = record.TryGetProperty("result", out JsonElement result) ? result.Clone() : null,
       };
-      Keys.Add(Key(entry));
-      Stored.Add(entry);
+      Keys.Add(Key(journalEntry));
+      Stored.Add(journalEntry);
     }
   }
 }

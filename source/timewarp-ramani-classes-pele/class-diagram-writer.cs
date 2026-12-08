@@ -35,86 +35,86 @@ namespace TimeWarp.Ramani.Classes.Pele;
 
 internal sealed class ClassDiagramWriter
 {
-  private readonly ClassModelDefinition Definition;
+  private readonly ClassModelDefinition ClassModelDefinition;
 
-  public ClassDiagramWriter(ClassModelDefinition definition)
+  public ClassDiagramWriter(ClassModelDefinition classModelDefinition)
   {
-    Definition = definition;
+    ClassModelDefinition = classModelDefinition;
   }
 
-  public ClassDb Write(ClassDiagramOptions options)
+  public ClassDb Write(ClassDiagramOptions classDiagramOptions)
   {
-    ClassDb db = new();
-    if (options.Direction.Length > 0)
+    ClassDb classDb = new();
+    if (classDiagramOptions.Direction.Length > 0)
     {
-      db.SetDirection(options.Direction);
+      classDb.SetDirection(classDiagramOptions.Direction);
     }
 
-    foreach (ModelEnumeration enumeration in Definition.Enumerations)
+    foreach (ModelEnumeration modelEnumeration in ClassModelDefinition.Enumerations)
     {
-      ClassNode node = Declare(db, enumeration.Name);
-      node.Annotations.Add("enumeration");
-      foreach (string literal in enumeration.Literals)
+      ClassNode classNode = Declare(classDb, modelEnumeration.Name);
+      classNode.Annotations.Add("enumeration");
+      foreach (string literal in modelEnumeration.Literals)
       {
-        node.Members.Add(Line(literal));
+        classNode.Members.Add(Line(literal));
       }
     }
 
-    foreach (ModelClass modelClass in Definition.Classes)
+    foreach (ModelClass modelClass in ClassModelDefinition.Classes)
     {
-      ClassNode node = Declare(db, modelClass.Name);
+      ClassNode classNode = Declare(classDb, modelClass.Name);
       if (modelClass.IsAbstract)
       {
-        node.Annotations.Add("abstract");
+        classNode.Annotations.Add("abstract");
       }
 
-      foreach (ModelAttribute attribute in modelClass.Attributes)
+      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
-        node.Members.Add(Line(attribute.Name + " : " + attribute.TypeName + " [" + attribute.Multiplicity + "]"));
+        classNode.Members.Add(Line(modelAttribute.Name + " : " + modelAttribute.TypeName + " [" + modelAttribute.Multiplicity + "]"));
       }
 
-      foreach (Association association in Definition.Associations)
+      foreach (Association association in ClassModelDefinition.Associations)
       {
-        if (association.End1.TypeName == modelClass.Name)
+        if (association.End1AssociationEnd.TypeName == modelClass.Name)
         {
-          node.Members.Add(Line(association.End1.Role + " : " + association.End2.TypeName + " [" + association.End1.Multiplicity + "]"));
+          classNode.Members.Add(Line(association.End1AssociationEnd.Role + " : " + association.End2AssociationEnd.TypeName + " [" + association.End1AssociationEnd.Multiplicity + "]"));
         }
 
-        if (association.End2.TypeName == modelClass.Name)
+        if (association.End2AssociationEnd.TypeName == modelClass.Name)
         {
-          node.Members.Add(Line(association.End2.Role + " : " + association.End1.TypeName + " [" + association.End2.Multiplicity + "]"));
+          classNode.Members.Add(Line(association.End2AssociationEnd.Role + " : " + association.End1AssociationEnd.TypeName + " [" + association.End2AssociationEnd.Multiplicity + "]"));
         }
       }
 
-      foreach (ModelOperation operation in modelClass.Operations)
+      foreach (ModelOperation modelOperation in modelClass.Operations)
       {
-        node.Methods.Add(Line(Signature(operation)));
+        classNode.Methods.Add(Line(Signature(modelOperation)));
       }
 
-      foreach (ClassInvariant invariant in modelClass.Invariants)
+      foreach (ClassInvariant classInvariant in modelClass.Invariants)
       {
-        node.Methods.Add(Line("inv " + invariant.Name));
+        classNode.Methods.Add(Line("inv " + classInvariant.Name));
       }
 
-      foreach (ModelOperation operation in modelClass.Operations)
+      foreach (ModelOperation modelOperation in modelClass.Operations)
       {
-        foreach (OperationCondition condition in operation.Preconditions)
+        foreach (OperationCondition operationCondition in modelOperation.Preconditions)
         {
-          node.Methods.Add(Line("pre " + operation.Name + "." + condition.Name));
+          classNode.Methods.Add(Line("pre " + modelOperation.Name + "." + operationCondition.Name));
         }
 
-        foreach (OperationCondition condition in operation.Postconditions)
+        foreach (OperationCondition operationCondition in modelOperation.Postconditions)
         {
-          node.Methods.Add(Line("post " + operation.Name + "." + condition.Name));
+          classNode.Methods.Add(Line("post " + modelOperation.Name + "." + operationCondition.Name));
         }
       }
     }
 
-    foreach (Generalization generalization in Definition.Generalizations)
+    foreach (Generalization generalization in ClassModelDefinition.Generalizations)
     {
-      if (db.Classes.ContainsKey(generalization.Specific) && db.Classes.ContainsKey(generalization.General))
+      if (classDb.Classes.ContainsKey(generalization.Specific) && classDb.Classes.ContainsKey(generalization.General))
       {
-        db.AddRelation
+        classDb.AddRelation
         (
           new ClassRelation
           {
@@ -131,30 +131,30 @@ internal sealed class ClassDiagramWriter
       }
     }
 
-    foreach (Association association in Definition.Associations)
+    foreach (Association association in ClassModelDefinition.Associations)
     {
-      if (!db.Classes.ContainsKey(association.End1.TypeName) || !db.Classes.ContainsKey(association.End2.TypeName))
+      if (!classDb.Classes.ContainsKey(association.End1AssociationEnd.TypeName) || !classDb.Classes.ContainsKey(association.End2AssociationEnd.TypeName))
       {
         continue;
       }
 
-      RelationEnd whole = association.Kind switch
+      RelationEnd wholeRelationEnd = association.AggregationKind switch
       {
         AggregationKind.Composite => new RelationEnd(ClassDb.RelationComposition),
         AggregationKind.Shared => new RelationEnd(ClassDb.RelationAggregation),
         _ => RelationEnd.None,
       };
-      db.AddRelation
+      classDb.AddRelation
       (
         new ClassRelation
         {
-          Id1 = association.End1.TypeName,
-          Id2 = association.End2.TypeName,
-          RelationTitle1 = association.End2.Role + " " + association.End2.Multiplicity,
-          RelationTitle2 = association.End1.Role + " " + association.End1.Multiplicity,
+          Id1 = association.End1AssociationEnd.TypeName,
+          Id2 = association.End2AssociationEnd.TypeName,
+          RelationTitle1 = association.End2AssociationEnd.Role + " " + association.End2AssociationEnd.Multiplicity,
+          RelationTitle2 = association.End1AssociationEnd.Role + " " + association.End1AssociationEnd.Multiplicity,
           Relation = new ClassRelationEnds
           {
-            Type1 = whole,
+            Type1 = wholeRelationEnd,
             Type2 = RelationEnd.None,
             LineType = ClassDb.LineSolid,
           },
@@ -162,49 +162,49 @@ internal sealed class ClassDiagramWriter
       );
     }
 
-    return db;
+    return classDb;
   }
 
-  internal static string Signature(ModelOperation operation)
+  internal static string Signature(ModelOperation modelOperation)
   {
-    StringBuilder text = new();
-    text.Append(operation.Name).Append('(');
-    text.AppendJoin(", ", operation.Parameters.Select(static parameter => parameter.Name + " : " + parameter.TypeName + " [" + parameter.Multiplicity + "]"));
-    text.Append(')');
-    if (operation.ReturnTypeName is string returnType)
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(modelOperation.Name).Append('(');
+    stringBuilder.AppendJoin(", ", modelOperation.Parameters.Select(static parameter => parameter.Name + " : " + parameter.TypeName + " [" + parameter.Multiplicity + "]"));
+    stringBuilder.Append(')');
+    if (modelOperation.ReturnTypeName is string returnType)
     {
-      text.Append(" : ").Append(returnType).Append(" [").Append(operation.ReturnMultiplicity).Append(']');
+      stringBuilder.Append(" : ").Append(returnType).Append(" [").Append(modelOperation.ReturnMultiplicity).Append(']');
     }
 
     List<string> marker = [];
-    if (operation.Preconditions.Count > 0)
+    if (modelOperation.Preconditions.Count > 0)
     {
       marker.Add("pre");
     }
 
-    if (operation.Postconditions.Count > 0)
+    if (modelOperation.Postconditions.Count > 0)
     {
       marker.Add("post");
     }
 
-    if (operation.IsGuarded && marker.Count > 0)
+    if (modelOperation.IsGuarded && marker.Count > 0)
     {
       marker.Add("guarded");
     }
 
     if (marker.Count > 0)
     {
-      text.Append(" {").AppendJoin(", ", marker).Append('}');
+      stringBuilder.Append(" {").AppendJoin(", ", marker).Append('}');
     }
 
-    return text.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static ClassNode Declare(ClassDb db, string name)
+  private static ClassNode Declare(ClassDb classDb, string name)
   {
-    db.AddClass(name);
-    db.SetClassLabel(name, PeleStatements.Text(name));
-    return db.Classes[name];
+    classDb.AddClass(name);
+    classDb.SetClassLabel(name, PeleStatements.Text(name));
+    return classDb.Classes[name];
   }
 
   private static ClassMember Line(string text) => new("", "attribute") { Id = text };

@@ -12,7 +12,7 @@ public class Operands_Given_
 
   public static async Task SharedMessage_Should_FailIn005()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Call("m", "a", "b")
@@ -22,14 +22,14 @@ public class Operands_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN005");
-    exception.Message.ShouldContain("m");
+    invalidOperationException.Message.ShouldContain("IN005");
+    invalidOperationException.Message.ShouldContain("m");
     await Task.CompletedTask;
   }
 
   public static async Task AltWithoutGuard_Should_FailIn006()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Alt("choice", static alt => alt
@@ -37,8 +37,8 @@ public class Operands_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN006");
-    exception.Message.ShouldContain("left");
+    invalidOperationException.Message.ShouldContain("IN006");
+    invalidOperationException.Message.ShouldContain("left");
     await Task.CompletedTask;
   }
 }

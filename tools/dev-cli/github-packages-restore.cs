@@ -30,15 +30,15 @@ internal static class GitHubPackagesRestore
 
     try
     {
-      CommandOutput token = await Gh.Auth().Token()
+      CommandOutput tokenCommandOutput = await Gh.Auth().Token()
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      string value = FirstLine(token.Stdout);
-      if (token.Success && value.Length > 0)
+      string value = FirstLine(tokenCommandOutput.Stdout);
+      if (tokenCommandOutput.Success && value.Length > 0)
         Environment.SetEnvironmentVariable(CredentialsVariable, "Username=gh;Password=" + value);
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
     }
   }

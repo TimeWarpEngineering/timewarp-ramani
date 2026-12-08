@@ -69,164 +69,164 @@ public class StateInvariant_Given_
   {
     public List<MachineStep> Steps { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 
-  private static (InvariantLogMachine Machine, InvariantCtx Context, StepRecorder Steps) Started(InvariantCtx? context = null)
+  private static (InvariantLogMachine Machine, InvariantCtx Context, StepRecorder Steps) Started(InvariantCtx? contextInvariantCtx = null)
   {
-    InvariantLogMachine machine = new();
-    context ??= new InvariantCtx();
-    StepRecorder steps = new();
-    machine.StepObserver = steps;
-    machine.Start(context);
-    return (machine, context, steps);
+    InvariantLogMachine invariantLogMachine = new();
+    contextInvariantCtx ??= new InvariantCtx();
+    StepRecorder stepsStepRecorder = new();
+    invariantLogMachine.MachineStepObserver = stepsStepRecorder;
+    invariantLogMachine.Start(contextInvariantCtx);
+    return (invariantLogMachine, contextInvariantCtx, stepsStepRecorder);
   }
 
   public static async Task Invariant_Should_BeCheckedBeforeTheEntryBehavior()
   {
-    (InvariantLogMachine machine, InvariantCtx context, StepRecorder steps) = Started(new InvariantCtx { Allowed = false });
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, StepRecorder stepsStepRecorder) = Started(new InvariantCtx { Allowed = false });
 
-    machine.Send(new InvariantGo());
+    invariantLogMachine.Send(new InvariantGo());
 
-    context.Log.ShouldBe(["handled Guarded.Allowed", "entry Refused"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Refused"]);
-    steps.Steps[^1].Violations.ShouldBe([new InvariantViolated("Guarded", "Allowed")]);
+    contextInvariantCtx.Log.ShouldBe(["handled Guarded.Allowed", "entry Refused"]);
+    invariantLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Refused"]);
+    stepsStepRecorder.Steps[^1].Violations.ShouldBe([new InvariantViolated("Guarded", "Allowed")]);
     await Task.CompletedTask;
   }
 
   public static async Task SeveralInvariants_Should_BeCheckedInDeclarationOrder()
   {
-    (InvariantLogMachine machine, InvariantCtx context, _) = Started(new InvariantCtx { Second = false });
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, _) = Started(new InvariantCtx { Second = false });
 
-    machine.Send(new InvariantGo());
+    invariantLogMachine.Send(new InvariantGo());
 
-    context.Log.ShouldBe(["held Guarded.Second", "entry Hold"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Hold"]);
+    contextInvariantCtx.Log.ShouldBe(["held Guarded.Second", "entry Hold"]);
+    invariantLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Hold"]);
     await Task.CompletedTask;
   }
 
   public static async Task Invariant_Should_BeCheckedAtTheEndOfAStep()
   {
-    (InvariantLogMachine machine, InvariantCtx context, StepRecorder steps) = Started();
-    machine.Send(new InvariantGo());
-    context.Log.Clear();
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, StepRecorder stepsStepRecorder) = Started();
+    invariantLogMachine.Send(new InvariantGo());
+    contextInvariantCtx.Log.Clear();
 
-    machine.Send(new InvariantPoke());
+    invariantLogMachine.Send(new InvariantPoke());
 
-    context.Log.ShouldBe(["exit Inner", "exit Guarded", "held Inner.Healthy", "entry Hold"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Hold"]);
-    steps.Steps[^1].Signal.ShouldBeOfType<InvariantPoke>();
-    steps.Steps[^1].Violations.ShouldBe([new InvariantViolated("Inner", "Healthy")]);
+    contextInvariantCtx.Log.ShouldBe(["exit Inner", "exit Guarded", "held Inner.Healthy", "entry Hold"]);
+    invariantLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Hold"]);
+    stepsStepRecorder.Steps[^1].Signal.ShouldBeOfType<InvariantPoke>();
+    stepsStepRecorder.Steps[^1].Violations.ShouldBe([new InvariantViolated("Inner", "Healthy")]);
     await Task.CompletedTask;
   }
 
   public static async Task Invariant_Should_BeCheckedBeforeTheSignalIsDispatched()
   {
-    (InvariantLogMachine machine, InvariantCtx context, _) = Started();
-    machine.Send(new InvariantGo());
-    context.Log.Clear();
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, _) = Started();
+    invariantLogMachine.Send(new InvariantGo());
+    contextInvariantCtx.Log.Clear();
 
-    context.Allowed = false;
-    machine.Send(new InvariantPoke());
+    contextInvariantCtx.Allowed = false;
+    invariantLogMachine.Send(new InvariantPoke());
 
-    context.Log.ShouldBe(["exit Inner", "exit Guarded", "handled Guarded.Allowed", "entry Refused", "discarded InvariantPoke in Refused"]);
-    context.Pokes.ShouldBe(0);
+    contextInvariantCtx.Log.ShouldBe(["exit Inner", "exit Guarded", "handled Guarded.Allowed", "entry Refused", "discarded InvariantPoke in Refused"]);
+    contextInvariantCtx.Pokes.ShouldBe(0);
     await Task.CompletedTask;
   }
 
   public static async Task ContainerViolation_Should_BeHandledBeforeItsSubstates()
   {
-    (InvariantLogMachine machine, InvariantCtx context, StepRecorder steps) = Started();
-    machine.Send(new InvariantGo());
-    context.Allowed = false;
-    context.Healthy = false;
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, StepRecorder stepsStepRecorder) = Started();
+    invariantLogMachine.Send(new InvariantGo());
+    contextInvariantCtx.Allowed = false;
+    contextInvariantCtx.Healthy = false;
 
-    machine.Send(new InvariantPoke());
+    invariantLogMachine.Send(new InvariantPoke());
 
-    steps.Steps[^1].Violations.ShouldBe([new InvariantViolated("Guarded", "Allowed")]);
-    machine.Configuration.ActiveStates.ShouldBe(["Refused"]);
+    stepsStepRecorder.Steps[^1].Violations.ShouldBe([new InvariantViolated("Guarded", "Allowed")]);
+    invariantLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Refused"]);
     await Task.CompletedTask;
   }
 
   public static async Task UnhandledViolationOnEntry_Should_ThrowATypedException()
   {
-    (InvariantLogMachine machine, InvariantCtx context, _) = Started(new InvariantCtx { Allowed = false });
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, _) = Started(new InvariantCtx { Allowed = false });
 
-    MachineInvariantViolatedException violation = Should.Throw<MachineInvariantViolatedException>(() => machine.Send(new InvariantBreak()));
+    MachineInvariantViolatedException violationMachineInvariantViolatedException = Should.Throw<MachineInvariantViolatedException>(() => invariantLogMachine.Send(new InvariantBreak()));
 
-    violation.MachineName.ShouldBe("invariant-log");
-    violation.State.ShouldBe("Bare");
-    violation.Invariant.ShouldBe("BareAllowed");
-    violation.IsOnEntry.ShouldBeTrue();
-    context.Log.ShouldNotContain("entry Bare");
+    violationMachineInvariantViolatedException.MachineName.ShouldBe("invariant-log");
+    violationMachineInvariantViolatedException.State.ShouldBe("Bare");
+    violationMachineInvariantViolatedException.Invariant.ShouldBe("BareAllowed");
+    violationMachineInvariantViolatedException.IsOnEntry.ShouldBeTrue();
+    contextInvariantCtx.Log.ShouldNotContain("entry Bare");
     await Task.CompletedTask;
   }
 
   public static async Task UnhandledViolationWhileActive_Should_ThrowATypedException()
   {
-    (InvariantLogMachine machine, InvariantCtx context, _) = Started();
-    machine.Send(new InvariantBreak());
-    context.Allowed = false;
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, _) = Started();
+    invariantLogMachine.Send(new InvariantBreak());
+    contextInvariantCtx.Allowed = false;
 
-    MachineInvariantViolatedException violation = Should.Throw<MachineInvariantViolatedException>(() => machine.Send(new InvariantGo()));
+    MachineInvariantViolatedException violationMachineInvariantViolatedException = Should.Throw<MachineInvariantViolatedException>(() => invariantLogMachine.Send(new InvariantGo()));
 
-    violation.State.ShouldBe("Bare");
-    violation.IsOnEntry.ShouldBeFalse();
-    machine.Configuration.ActiveStates.ShouldBe(["Bare"]);
+    violationMachineInvariantViolatedException.State.ShouldBe("Bare");
+    violationMachineInvariantViolatedException.IsOnEntry.ShouldBeFalse();
+    invariantLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Bare"]);
     await Task.CompletedTask;
   }
 
   public static async Task ViolationOnEntry_Should_UseOnlyTheStatesOwnHandlers()
   {
-    (InvariantLogMachine machine, InvariantCtx context, _) = Started(new InvariantCtx { Healthy = false });
+    (InvariantLogMachine invariantLogMachine, InvariantCtx contextInvariantCtx, _) = Started(new InvariantCtx { Healthy = false });
 
-    MachineInvariantViolatedException violation = Should.Throw<MachineInvariantViolatedException>(() => machine.Send(new InvariantGo()));
+    MachineInvariantViolatedException violationMachineInvariantViolatedException = Should.Throw<MachineInvariantViolatedException>(() => invariantLogMachine.Send(new InvariantGo()));
 
-    violation.State.ShouldBe("Inner");
-    violation.IsOnEntry.ShouldBeTrue();
-    context.Log.ShouldBe(["entry Guarded"]);
+    violationMachineInvariantViolatedException.State.ShouldBe("Inner");
+    violationMachineInvariantViolatedException.IsOnEntry.ShouldBeTrue();
+    contextInvariantCtx.Log.ShouldBe(["entry Guarded"]);
     await Task.CompletedTask;
   }
 
   public static async Task InitialStateViolation_Should_LeaveTheMachineNotStarted()
   {
-    GuardedDeferMachine machine = new();
-    GuardedDeferCtx context = new() { WaitOk = false };
+    GuardedDeferMachine guardedDeferMachine = new();
+    GuardedDeferCtx contextGuardedDeferCtx = new() { WaitOk = false };
 
-    MachineInvariantViolatedException violation = Should.Throw<MachineInvariantViolatedException>(() => machine.Start(context));
+    MachineInvariantViolatedException violationMachineInvariantViolatedException = Should.Throw<MachineInvariantViolatedException>(() => guardedDeferMachine.Start(contextGuardedDeferCtx));
 
-    violation.Message.ShouldContain("WaitOk");
-    machine.IsStarted.ShouldBeFalse();
-    machine.Configuration.ActiveStates.ShouldBeEmpty();
-    context.WaitOk = true;
-    machine.Start(context);
-    machine.Configuration.ActiveStates.ShouldBe(["Wait"]);
+    violationMachineInvariantViolatedException.Message.ShouldContain("WaitOk");
+    guardedDeferMachine.IsStarted.ShouldBeFalse();
+    guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBeEmpty();
+    contextGuardedDeferCtx.WaitOk = true;
+    guardedDeferMachine.Start(contextGuardedDeferCtx);
+    guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Wait"]);
     await Task.CompletedTask;
   }
 
   public static async Task EntryThatBreaksAContainerInvariant_Should_StillComplete()
   {
-    EntryBreakMachine machine = new();
-    EntryBreakCtx context = new();
-    StepRecorder steps = new();
-    machine.StepObserver = steps;
-    machine.Start(context);
+    EntryBreakMachine entryBreakMachine = new();
+    EntryBreakCtx contextEntryBreakCtx = new();
+    StepRecorder stepsStepRecorder = new();
+    entryBreakMachine.MachineStepObserver = stepsStepRecorder;
+    entryBreakMachine.Start(contextEntryBreakCtx);
 
-    machine.Send(new EntryBreakGo());
+    entryBreakMachine.Send(new EntryBreakGo());
 
-    context.Log.ShouldBe(["entry Second", "completion Second", "entry Third", "handled Box.BoxOk", "entry Out"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Out"]);
-    steps.Steps[^1].Violations.ShouldBe([new InvariantViolated("Box", "BoxOk")]);
+    contextEntryBreakCtx.Log.ShouldBe(["entry Second", "completion Second", "entry Third", "handled Box.BoxOk", "entry Out"]);
+    entryBreakMachine.MachineConfiguration.ActiveStates.ShouldBe(["Out"]);
+    stepsStepRecorder.Steps[^1].Violations.ShouldBe([new InvariantViolated("Box", "BoxOk")]);
     await Task.CompletedTask;
   }
 
   public static async Task State_stateInvariant_Should_ListTheNamedConditions()
   {
-    Region top = InvariantLogMachine.Definition().Regions[0];
-    State guarded = top.Subvertices.OfType<State>().Single(state => state.Name == "Guarded");
+    Region topRegion = InvariantLogMachine.Definition().Regions[0];
+    State guardedState = topRegion.Subvertices.OfType<State>().Single(state => state.Name == "Guarded");
 
-    guarded.Invariants.Select(static invariant => invariant.Name).ShouldBe(["Allowed", "Second"]);
-    guarded.Invariants.ShouldAllBe(static invariant => invariant.Specification != null && !invariant.IsElse);
+    guardedState.Invariants.Select(static invariant => invariant.Name).ShouldBe(["Allowed", "Second"]);
+    guardedState.Invariants.ShouldAllBe(static invariant => invariant.SpecificationDelegate != null && !invariant.IsElse);
     await Task.CompletedTask;
   }
 }

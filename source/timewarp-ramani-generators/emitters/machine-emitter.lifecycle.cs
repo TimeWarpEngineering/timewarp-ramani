@@ -43,14 +43,14 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitStart(Writer writer, MachineModel model, string context, MachineHierarchy? hierarchy)
+  private static void EmitStart(Writer writer, MachineModel machineModel, string context, MachineHierarchy? machineHierarchy)
   {
     writer.Line("/// <summary>");
     writer.Line("/// Binds the context object and runs the initial transition: the initial state is entered and");
     writer.Line("/// its entry behavior runs (UML 2.5.1 14.2.3.9.1). Signals sent meanwhile are dispatched after.");
     writer.Line("/// </summary>");
     writer.Line("/// <param name=\"context\">The context object passed to every behavior.</param>");
-    if (model.HasDoActivities)
+    if (machineModel.HasDoActivities)
     {
       writer.Line($"public void Start({context} context)");
       writer.Open();
@@ -74,25 +74,25 @@ internal static partial class MachineEmitter
     writer.Line("ThrowIfStarted();");
     writer.Line("MachineContext = context;");
     writer.Line("IsStarted = true;");
-    if (!model.HasDoActivities)
+    if (!machineModel.HasDoActivities)
     {
       writer.Line("IsInStep = true;");
     }
 
     writer.Line("try");
     writer.Open();
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("StepViolations.Clear();");
     }
 
-    writer.Line($"Enter_{model.InitialState}();");
-    if (hierarchy is not null && hierarchy[model.InitialState!].IsComposite)
+    writer.Line($"Enter_{machineModel.InitialState}();");
+    if (machineHierarchy is not null && machineHierarchy[machineModel.InitialState!].IsComposite)
     {
-      writer.Line($"EnterInitial_{model.InitialState}();");
+      writer.Line($"EnterInitial_{machineModel.InitialState}();");
     }
 
-    if (model.HasRunToCompletionPump)
+    if (machineModel.HasRunToCompletionPump)
     {
       writer.Line("SettleStepEnd();");
     }
@@ -100,9 +100,9 @@ internal static partial class MachineEmitter
     writer.Line($"NotifyStep(null, {OutcomeType}.Started);");
     writer.Line("DispatchEventPool();");
     writer.Close();
-    if (model.HasRunToCompletionPump)
+    if (machineModel.HasRunToCompletionPump)
     {
-      EmitAbortFinally(writer, model.HasInvariants ? "if (!HasEnteredState)" : null, hasStepFlag: !model.HasDoActivities);
+      EmitAbortFinally(writer, machineModel.HasInvariants ? "if (!HasEnteredState)" : null, hasStepFlag: !machineModel.HasDoActivities);
     }
     else
     {
@@ -112,20 +112,20 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static void EmitRestorableSurface(Writer writer, string context, MachineHierarchy? hierarchy, bool hasHistory, bool hasSubmachines)
+  private static void EmitRestorableSurface(Writer writer, string context, MachineHierarchy? machineHierarchy, bool hasHistory, bool hasSubmachines)
   {
     writer.Line("/// <summary>Gets or sets the observer told about each completed run-to-completion step (060-005).</summary>");
-    writer.Line("public global::TimeWarp.Ramani.IMachineStepObserver? StepObserver { get; set; }");
+    writer.Line("public global::TimeWarp.Ramani.IMachineStepObserver? MachineStepObserver { get; set; }");
     writer.Blank();
     writer.Line("/// <summary>Gets the active state configuration; empty before Start or Restore (UML 2.5.1 14.2.3.1).</summary>");
-    string activeStates = hierarchy is null ? "new string[] { StateNameOf(State) }" : "ActiveStatesOf(State)";
+    string activeStates = machineHierarchy is null ? "new string[] { StateNameOf(State) }" : "ActiveStatesOf(State)";
     string history = hasHistory ? ", HistorySlots()" : string.Empty;
     if (hasSubmachines)
     {
       history += ", submachines: SubmachineSlots()";
     }
 
-    writer.Line($"public {ConfigurationType} Configuration => IsStarted ? new {ConfigurationType}({activeStates}{history}) : {ConfigurationType}.Empty;");
+    writer.Line($"public {ConfigurationType} MachineConfiguration => IsStarted ? new {ConfigurationType}({activeStates}{history}) : {ConfigurationType}.EmptyMachineConfiguration;");
     writer.Blank();
     writer.Line($"string {RestorableType}<{context}>.Name => MachineName;");
     writer.Blank();
@@ -136,12 +136,12 @@ internal static partial class MachineEmitter
   private static void EmitRestoreSnapshot
   (
     Writer writer,
-    MachineModel model,
+    MachineModel machineModel,
     StateModel[] states,
     string state,
     string context,
     string nameText,
-    MachineHierarchy? hierarchy,
+    MachineHierarchy? machineHierarchy,
     StateModel[] histories
   )
   {
@@ -162,35 +162,35 @@ internal static partial class MachineEmitter
     writer.Line("throw new global::TimeWarp.Ramani.MachineDefinitionChangedException(MachineName, snapshot.DefinitionHash, DefinitionHash);");
     writer.Close();
     writer.Blank();
-    EmitRestoreDeferredChecks(writer, model, nameText);
-    if (hierarchy is null)
+    EmitRestoreDeferredChecks(writer, machineModel, nameText);
+    if (machineHierarchy is null)
     {
-      writer.Line("if (snapshot.Configuration.ActiveStates.Count != 1)");
+      writer.Line("if (snapshot.MachineConfiguration.ActiveStates.Count != 1)");
       writer.Open();
-      writer.Line("throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, \"a flat machine has exactly one active state\");");
+      writer.Line("throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, \"a flat machine has exactly one active state\");");
       writer.Close();
       writer.Blank();
-      writer.Line("if (!TryStateOf(snapshot.Configuration.ActiveStates[0], out " + state + " state))");
+      writer.Line("if (!TryStateOf(snapshot.MachineConfiguration.ActiveStates[0], out " + state + " state))");
       writer.Open();
-      writer.Line($"throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, \"'\" + snapshot.Configuration.ActiveStates[0] + \"' is not a state of machine '{nameText}'\");");
+      writer.Line($"throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, \"'\" + snapshot.MachineConfiguration.ActiveStates[0] + \"' is not a state of machine '{nameText}'\");");
       writer.Close();
       writer.Blank();
-      writer.Line("if (snapshot.Configuration.History.Count != 0)");
+      writer.Line("if (snapshot.MachineConfiguration.History.Count != 0)");
       writer.Open();
-      writer.Line("throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, \"the machine has no history pseudostate\");");
+      writer.Line("throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, \"the machine has no history pseudostate\");");
       writer.Close();
       writer.Blank();
-      EmitRestoreSubmachines(writer, model, "snapshot.Configuration", "state", "context");
+      EmitRestoreSubmachines(writer, machineModel, "snapshot.MachineConfiguration", "state", "context");
       writer.Line("MachineContext = context;");
       writer.Line("State = state;");
-      EmitRestoreDeferred(writer, model);
-      EmitRestoreTail(writer, model);
+      EmitRestoreDeferred(writer, machineModel);
+      EmitRestoreTail(writer, machineModel);
       writer.Close();
       writer.Blank();
     }
     else
     {
-      EmitRestoreHierarchy(writer, model, state, nameText, histories);
+      EmitRestoreHierarchy(writer, machineModel, state, nameText, histories);
     }
 
     EmitStateNames(writer, states, state, nameText);
@@ -200,9 +200,9 @@ internal static partial class MachineEmitter
   {
     writer.Line($"private static string StateNameOf({state} state) => state switch");
     writer.Open();
-    foreach (StateModel s in states)
+    foreach (StateModel stateModel in states)
     {
-      writer.Line($"{state}.{s.Name} => \"{s.Name}\",");
+      writer.Line($"{state}.{stateModel.Name} => \"{stateModel.Name}\",");
     }
 
     writer.Line($"_ => throw new global::System.ArgumentOutOfRangeException(nameof(state), state, \"Not a state of machine '{nameText}'.\"),");
@@ -213,11 +213,11 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (name)");
     writer.Open();
-    foreach (StateModel s in states)
+    foreach (StateModel stateModel in states)
     {
-      writer.Line($"case \"{s.Name}\":");
+      writer.Line($"case \"{stateModel.Name}\":");
       writer.Indent();
-      writer.Line($"state = {state}.{s.Name};");
+      writer.Line($"state = {state}.{stateModel.Name};");
       writer.Line("return true;");
       writer.Outdent();
     }
@@ -232,7 +232,7 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static void EmitRestore(Writer writer, MachineModel model, StateModel[] states, string state, string context, string nameText)
+  private static void EmitRestore(Writer writer, MachineModel machineModel, StateModel[] states, string state, string context, string nameText)
   {
     writer.Line("/// <summary>");
     writer.Line("/// Binds the context object and makes <paramref name=\"state\"/> the active state without running");
@@ -246,9 +246,9 @@ internal static partial class MachineEmitter
     writer.Line("switch (state)");
     writer.Open();
     StateModel[] restorable = states.Where(static s => !s.IsComposite && !s.IsSubmachineState).ToArray();
-    foreach (StateModel s in restorable)
+    foreach (StateModel stateModel in restorable)
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
     }
 
     if (restorable.Length > 0)
@@ -262,29 +262,29 @@ internal static partial class MachineEmitter
     writer.Indent();
     string notRestorable = restorable.Length == states.Length
       ? "Not a state"
-      : model.HasSubmachineStates ? "Not a simple or final state (restore a submachine state with Restore(snapshot, context))" : "Not a simple or final state";
+      : machineModel.HasSubmachineStates ? "Not a simple or final state (restore a submachine state with Restore(snapshot, context))" : "Not a simple or final state";
     writer.Line($"throw new global::System.ArgumentOutOfRangeException(nameof(state), state, \"{notRestorable} of machine '{nameText}'.\");");
     writer.Outdent();
     writer.Close();
     writer.Blank();
     writer.Line("MachineContext = context;");
     writer.Line("State = state;");
-    EmitRestoreTail(writer, model);
+    EmitRestoreTail(writer, machineModel);
     writer.Close();
     writer.Blank();
   }
 
-  private static void EmitRestoreTail(Writer writer, MachineModel model)
+  private static void EmitRestoreTail(Writer writer, MachineModel machineModel)
   {
     writer.Line("IsStarted = true;");
-    if (model.HasDoActivities)
+    if (machineModel.HasDoActivities)
     {
       writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
       writer.Line("ResumeActivities();");
     }
   }
 
-  private static void EmitSend(Writer writer, MachineModel model, string nameText)
+  private static void EmitSend(Writer writer, MachineModel machineModel, string nameText)
   {
     writer.Line("/// <summary>");
     writer.Line("/// Sends a signal. It is dispatched now, or after the current step when sent from a behavior");
@@ -303,7 +303,7 @@ internal static partial class MachineEmitter
     writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is not started. Call Start or Restore first.\");");
     writer.Close();
     writer.Blank();
-    EmitSubmachineSendCheck(writer, model, nameText);
+    EmitSubmachineSendCheck(writer, machineModel, nameText);
     writer.Line("if (IsInStep)");
     writer.Open();
     EmitEnqueuePooled(writer, linked: false, "signal", "null", "false");
@@ -319,7 +319,7 @@ internal static partial class MachineEmitter
     EmitCatchClearFinally(writer);
     writer.Close();
     writer.Blank();
-    EmitExplicitInterfaceSend(writer, model.ContextTypeName);
+    EmitExplicitInterfaceSend(writer, machineModel.ContextTypeName);
 
     writer.Line("private void ThrowIfStarted()");
     writer.Open();
@@ -338,7 +338,7 @@ internal static partial class MachineEmitter
     writer.Line("PooledSignal pooled = EventPool.Dequeue();");
     writer.Line("try");
     writer.Open();
-    string outcome = model.DispatchReturnsOutcome
+    string outcome = machineModel.DispatchReturnsOutcome
       ? "Dispatch(pooled.Signal)"
       : $"Dispatch(pooled.Signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored";
     writer.Line($"{StepType}? step = NotifyStep(pooled.Signal, {outcome}, pooled.ReturnsStep || pooled.Waiter is not null);");
@@ -358,6 +358,6 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    EmitNotifyStep(writer, model);
+    EmitNotifyStep(writer, machineModel);
   }
 }

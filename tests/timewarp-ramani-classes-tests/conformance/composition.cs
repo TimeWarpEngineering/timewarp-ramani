@@ -19,7 +19,7 @@ public class Composition_Given_
 
   public static async Task PartOfTwoComposites_Should_FailCm002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ClassModel.Named("bad")
         .Class("Entry").Done()
@@ -30,18 +30,18 @@ public class Composition_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("CM002");
-    exception.Message.ShouldContain("Line");
-    exception.Message.ShouldContain("stricter than UML");
+    invalidOperationException.Message.ShouldContain("CM002");
+    invalidOperationException.Message.ShouldContain("Line");
+    invalidOperationException.Message.ShouldContain("stricter than UML");
     await Task.CompletedTask;
   }
 
   public static async Task ManyOwners_Should_FailCm002()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => ManyOwners.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => ManyOwners.Define());
 
-    exception.Message.ShouldContain("CM002");
-    exception.Message.ShouldContain("Owners");
+    invalidOperationException.Message.ShouldContain("CM002");
+    invalidOperationException.Message.ShouldContain("Owners");
     await Task.CompletedTask;
   }
 

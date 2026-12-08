@@ -16,12 +16,12 @@ internal sealed partial class SequenceDiagramWriter
 {
   private sealed class Bars
   {
-    private readonly SequenceDb Db;
+    private readonly SequenceDb SequenceDb;
     private readonly List<string> Active = [];
 
-    public Bars(SequenceDb db)
+    public Bars(SequenceDb sequenceDb)
     {
-      Db = db;
+      SequenceDb = sequenceDb;
     }
 
     public void Close(string lifeline)
@@ -31,13 +31,13 @@ internal sealed partial class SequenceDiagramWriter
         return;
       }
 
-      Db.AddSignal(lifeline, null, null, SequenceLineType.ActiveEnd);
+      SequenceDb.AddSignal(lifeline, null, null, SequenceLineType.ActiveEnd);
     }
 
     public void Open(string lifeline)
     {
       Active.Add(lifeline);
-      Db.AddSignal(lifeline, null, null, SequenceLineType.ActiveStart);
+      SequenceDb.AddSignal(lifeline, null, null, SequenceLineType.ActiveStart);
     }
 
     public List<string> Snapshot() => new(Active);

@@ -13,20 +13,20 @@ namespace TimeWarp.Ramani.Interactions;
 
 public sealed class FragmentBuilder
 {
-  private readonly InteractionBuilder Parent;
+  private readonly InteractionBuilder ParentInteractionBuilder;
   private readonly string Name;
   private bool Completed;
 
-  internal FragmentBuilder(InteractionBuilder parent, string name)
+  internal FragmentBuilder(InteractionBuilder parentInteractionBuilder, string name)
   {
-    Parent = parent;
+    ParentInteractionBuilder = parentInteractionBuilder;
     Name = name;
   }
 
   public FragmentBuilder Operand(string name, string? guard, Action<OperandBuilder> configure)
   {
     RequireOpen();
-    Parent.OpenOperand(Name, name, guard, configure);
+    ParentInteractionBuilder.OpenOperand(Name, name, guard, configure);
     return this;
   }
 

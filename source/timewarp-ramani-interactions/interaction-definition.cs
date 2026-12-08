@@ -53,7 +53,7 @@ public sealed class InteractionDefinition
   internal InteractionDefinition
   (
     string name,
-    ClassModelDefinition? classModel,
+    ClassModelDefinition? classModelDefinition,
     IReadOnlyList<Lifeline> lifelines,
     IReadOnlyList<Message> messages,
     IReadOnlyList<MessageOccurrence> occurrences,
@@ -67,7 +67,7 @@ public sealed class InteractionDefinition
   )
   {
     Name = name;
-    ClassModel = classModel;
+    ClassModelDefinition = classModelDefinition;
     Lifelines = lifelines;
     Messages = messages;
     Occurrences = occurrences;
@@ -82,7 +82,7 @@ public sealed class InteractionDefinition
 
   public string Name { get; }
 
-  public ClassModelDefinition? ClassModel { get; }
+  public ClassModelDefinition? ClassModelDefinition { get; }
 
   public IReadOnlyList<Lifeline> Lifelines { get; }
 

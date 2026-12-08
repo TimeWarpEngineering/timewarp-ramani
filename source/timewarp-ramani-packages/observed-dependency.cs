@@ -4,4 +4,4 @@
 
 namespace TimeWarp.Ramani.Packages;
 
-public readonly record struct ObservedDependency(string From, string To, ObservedDependencyKind Kind = ObservedDependencyKind.Reference);
+public readonly record struct ObservedDependency(string From, string To, ObservedDependencyKind ObservedDependencyKind = ObservedDependencyKind.Reference);

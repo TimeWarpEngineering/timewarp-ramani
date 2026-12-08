@@ -23,13 +23,13 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
 {
-  private readonly ClassModelDefinition Model;
+  private readonly ClassModelDefinition ModelClassModelDefinition;
   private readonly List<InstanceSpecification> Instances = [];
   private readonly List<(string Source, string Role, string Target)> Links = [];
 
-  internal ObjectModelBuilder(ClassModelDefinition model)
+  internal ObjectModelBuilder(ClassModelDefinition classModelDefinition)
   {
-    Model = model;
+    ModelClassModelDefinition = classModelDefinition;
   }
 
   public InstanceBuilder Instance<T>(string name) where T : class, IModelRecord<T>
@@ -42,9 +42,9 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
   {
     ArgumentNullException.ThrowIfNull(configure);
     RequireName(name);
-    InstanceBuilder instance = Start<T>(name, configuredByLambda: true);
-    configure(instance);
-    instance.Complete();
+    InstanceBuilder instanceBuilder = Start<T>(name, configuredByLambda: true);
+    configure(instanceBuilder);
+    instanceBuilder.Complete();
     return this;
   }
 
@@ -52,25 +52,25 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
   {
     IReadOnlyList<InstanceSpecification> instances = Instances.ToArray();
     IReadOnlyList<InstanceLink> links = ResolveLinks(instances);
-    ObjectModelDefinition draft = new(Model, instances, links, []);
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = ObjectModelValidator.Validate(draft);
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    ObjectModelDefinition draftObjectModelDefinition = new(ModelClassModelDefinition, instances, links, []);
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = ObjectModelValidator.Validate(draftObjectModelDefinition);
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error && diagnostic.Id != ObjectModelValidator.InvariantId)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error && conformanceDiagnostic.Id != ObjectModelValidator.InvariantId)
       {
-        throw new InvalidOperationException(diagnostic.Message);
+        throw new InvalidOperationException(conformanceDiagnostic.Message);
       }
     }
 
-    return new ObjectModelDefinition(Model, instances, links, diagnostics.ToArray());
+    return new ObjectModelDefinition(ModelClassModelDefinition, instances, links, diagnostics.ToArray());
   }
 
-  internal void AddInstance(InstanceSpecification instance, IReadOnlyList<(string Role, string Target)> links)
+  internal void AddInstance(InstanceSpecification instanceSpecification, IReadOnlyList<(string Role, string Target)> links)
   {
-    Instances.Add(instance);
+    Instances.Add(instanceSpecification);
     foreach ((string role, string target) in links)
     {
-      Links.Add((instance.Name, role, target));
+      Links.Add((instanceSpecification.Name, role, target));
     }
   }
 
@@ -87,17 +87,17 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
 
   private IReadOnlyList<InstanceLink> ResolveLinks(IReadOnlyList<InstanceSpecification> instances)
   {
-    ClassHierarchy hierarchy = new(Model);
+    ClassHierarchy classHierarchy = new(ModelClassModelDefinition);
     Dictionary<string, string> classes = new(StringComparer.Ordinal);
-    foreach (InstanceSpecification instance in instances)
+    foreach (InstanceSpecification instanceSpecification in instances)
     {
-      classes[instance.Name] = instance.ClassName;
+      classes[instanceSpecification.Name] = instanceSpecification.ClassName;
     }
 
     List<InstanceLink> resolved = [];
     foreach ((string source, string role, string target) in Links)
     {
-      Association? association = hierarchy.FindEnd(classes[source], role, out bool isEnd1);
+      Association? association = classHierarchy.FindEnd(classes[source], role, out bool isEnd1);
       resolved.Add(new InstanceLink(source, role, target, association, isEnd1));
     }
 
@@ -107,11 +107,11 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
   private void RequireName(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    foreach (InstanceSpecification instance in Instances)
+    foreach (InstanceSpecification instanceSpecification in Instances)
     {
-      if (instance.Name == name)
+      if (instanceSpecification.Name == name)
       {
-        throw new InvalidOperationException($"Object model of '{Model.Name}': instance '{name}' is already declared.");
+        throw new InvalidOperationException($"Object model of '{ModelClassModelDefinition.Name}': instance '{name}' is already declared.");
       }
     }
   }

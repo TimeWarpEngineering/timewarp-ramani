@@ -11,17 +11,17 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class ObjectGraph
 {
-  private readonly ObjectMaterializer Materializer;
+  private readonly ObjectMaterializer ObjectMaterializer;
 
-  internal ObjectGraph(ObjectMaterializer materializer)
+  internal ObjectGraph(ObjectMaterializer objectMaterializer)
   {
-    Materializer = materializer;
+    ObjectMaterializer = objectMaterializer;
   }
 
   public T Get<T>(string instanceName) where T : class
   {
     ArgumentException.ThrowIfNullOrEmpty(instanceName);
-    object record = Materializer.Resolve(instanceName, asShell: false);
+    object record = ObjectMaterializer.Resolve(instanceName, asShell: false);
     return record as T
       ?? throw new InvalidOperationException($"Instance '{instanceName}' is a '{record.GetType().Name}', not a '{typeof(T).Name}'.");
   }

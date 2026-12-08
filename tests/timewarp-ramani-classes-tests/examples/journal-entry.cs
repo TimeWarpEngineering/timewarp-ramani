@@ -20,25 +20,25 @@ public partial record JournalEntry
   {
     Dictionary<string, Account> posted = new(StringComparer.Ordinal);
     List<JournalLine> lines = new(Lines.Count);
-    foreach (JournalLine line in Lines)
+    foreach (JournalLine journalLine in Lines)
     {
-      string code = line.Account.Code;
+      string code = journalLine.Account.Code;
       if (!posted.TryGetValue(code, out Account? account))
       {
         decimal moved = Lines.Where(other => other.Account.Code == code).Sum(Signed);
-        account = line.Account with { Balance = line.Account.Balance + moved };
+        account = journalLine.Account with { Balance = journalLine.Account.Balance + moved };
         posted.Add(code, account);
       }
 
-      lines.Add(line with { Account = account });
+      lines.Add(journalLine with { Account = account });
     }
 
     return this with { Status = EntryStatus.Posted, Lines = lines };
   }
 
-  private static decimal Signed(JournalLine line)
+  private static decimal Signed(JournalLine journalLine)
   {
-    decimal amount = line.Amount.Amount * line.FxRate;
-    return line.Side == EntrySide.Debit ? amount : -amount;
+    decimal amount = journalLine.Amount.Amount * journalLine.FxRate;
+    return journalLine.Side == EntrySide.Debit ? amount : -amount;
   }
 }

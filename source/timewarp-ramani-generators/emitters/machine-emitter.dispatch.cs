@@ -68,11 +68,11 @@ internal static partial class MachineEmitter
     writer.Line("/// <returns>The handled signal types, in declaration order; empty for a final state.</returns>");
     writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsHandledIn({state} state) => state switch");
     writer.Open();
-    foreach (StateModel s in states)
+    foreach (StateModel stateModel in states)
     {
-      if (transitions.Any(transition => transition.Source == s.Name && transition.IsSignalRow))
+      if (transitions.Any(transition => transition.Source == stateModel.Name && transition.IsSignalRow))
       {
-        writer.Line($"{state}.{s.Name} => {s.Name}HandledSignals,");
+        writer.Line($"{state}.{stateModel.Name} => {stateModel.Name}HandledSignals,");
       }
     }
 
@@ -93,17 +93,17 @@ internal static partial class MachineEmitter
 
     Dictionary<string, StateModel> byName = states.ToDictionary(static s => s.Name);
     List<StateModel> listed = [];
-    foreach (StateModel s in states)
+    foreach (StateModel stateModel in states)
     {
-      string[] types = EffectiveSignalTypes(s.Name, byName, transitions, triggers);
+      string[] types = EffectiveSignalTypes(stateModel.Name, byName, transitions, triggers);
       if (types.Length == 0)
       {
         continue;
       }
 
-      listed.Add(s);
+      listed.Add(stateModel);
       string joined = string.Join(", ", types.Select(static type => $"typeof({type})"));
-      writer.Line($"private static readonly global::System.Type[] {s.Name}EffectiveSignals = new global::System.Type[] {{ {joined} }};");
+      writer.Line($"private static readonly global::System.Type[] {stateModel.Name}EffectiveSignals = new global::System.Type[] {{ {joined} }};");
     }
 
     if (listed.Count > 0)
@@ -114,9 +114,9 @@ internal static partial class MachineEmitter
     EmitSignalsEffectiveInDoc(writer);
     writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn({state} state) => state switch");
     writer.Open();
-    foreach (StateModel s in listed)
+    foreach (StateModel stateModel in listed)
     {
-      writer.Line($"{state}.{s.Name} => {s.Name}EffectiveSignals,");
+      writer.Line($"{state}.{stateModel.Name} => {stateModel.Name}EffectiveSignals,");
     }
 
     writer.Line("_ => global::System.Array.Empty<global::System.Type>(),");
@@ -161,25 +161,25 @@ internal static partial class MachineEmitter
       .Select(transition => triggers[transition.TriggerId].SignalTypeName)
       .Distinct();
 
-  private static void EmitDispatch(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? hierarchy)
+  private static void EmitDispatch(Writer writer, MachineModel machineModel, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? machineHierarchy)
   {
     TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
-    bool isPump = model.DispatchReturnsOutcome;
-    bool hasExplicitRefusals = HasExplicitRefusals(model);
+    bool isPump = machineModel.DispatchReturnsOutcome;
+    bool hasExplicitRefusals = HasExplicitRefusals(machineModel);
     string taken = isPump ? $"return {OutcomeType}.Taken;" : "return true;";
     writer.Line(isPump ? $"private {OutcomeType} Dispatch({SignalType} signal)" : $"private bool Dispatch({SignalType} signal)");
     writer.Open();
-    if (signalRows.Length > 0 || model.HasDeferrals || model.HasSubmachineStates || hasExplicitRefusals)
+    if (signalRows.Length > 0 || machineModel.HasDeferrals || machineModel.HasSubmachineStates || hasExplicitRefusals)
     {
-      if (hierarchy is not null)
+      if (machineHierarchy is not null)
       {
         writer.Line($"for ({state}? level = State; level is {state} source; level = ParentOf(source))");
         writer.Open();
       }
 
-      if (model.HasSubmachineStates)
+      if (machineModel.HasSubmachineStates)
       {
-        writer.Line($"if (DispatchSubmachine({(hierarchy is null ? "State" : "source")}, signal, out string? submachineRefusal))");
+        writer.Line($"if (DispatchSubmachine({(machineHierarchy is null ? "State" : "source")}, signal, out string? submachineRefusal))");
         writer.Open();
         writer.Line($"return submachineRefusal is string submachineReason ? Refuse(signal, submachineReason) : {OutcomeType}.Taken;");
         writer.Close();
@@ -193,22 +193,22 @@ internal static partial class MachineEmitter
       {
         writer.Line("for (int signalId = SignalIdOf(signal); signalId >= 0; signalId = NextSignalIdOf(signal, signalId))");
         writer.Open();
-        writer.Line(hierarchy is null ? "switch (State, signalId)" : "switch (source, signalId)");
+        writer.Line(machineHierarchy is null ? "switch (State, signalId)" : "switch (source, signalId)");
         writer.Open();
-        foreach (IGrouping<(string Source, int TriggerId), TransitionModel> group in Groups(signalRows))
+        foreach (IGrouping<(string Source, int TriggerId), TransitionModel> groupGrouping in Groups(signalRows))
         {
-          TriggerModel trigger = triggers[group.Key.TriggerId];
-          TransitionModel[] rows = group.ToArray();
-          writer.Line($"case ({state}.{group.Key.Source}, {trigger.ConstName}):");
+          TriggerModel triggerModel = triggers[groupGrouping.Key.TriggerId];
+          TransitionModel[] rows = groupGrouping.ToArray();
+          writer.Line($"case ({state}.{groupGrouping.Key.Source}, {triggerModel.ConstName}):");
           writer.Indent();
           if (IsInline(rows))
           {
-            EmitFireRow(writer, model, rows, 0, trigger, targetVariable: null, hierarchy, $"({trigger.SignalTypeName})signal");
+            EmitFireRow(writer, machineModel, rows, 0, triggerModel, targetVariable: null, machineHierarchy, $"({triggerModel.SignalTypeName})signal");
             writer.Line(taken);
           }
           else
           {
-            writer.Line($"if ({FireName(group.Key.Source, trigger)}(({trigger.SignalTypeName})signal))");
+            writer.Line($"if ({FireName(groupGrouping.Key.Source, triggerModel)}(({triggerModel.SignalTypeName})signal))");
             writer.Open();
             writer.Line(taken);
             writer.Close();
@@ -225,25 +225,25 @@ internal static partial class MachineEmitter
 
       if (hasExplicitRefusals)
       {
-        if (signalRows.Length > 0 || model.HasSubmachineStates)
+        if (signalRows.Length > 0 || machineModel.HasSubmachineStates)
         {
           writer.Blank();
         }
 
-        writer.Line($"if (ExplicitRefusalOf({(hierarchy is null ? "State" : "source")}, signal) is string refusal)");
+        writer.Line($"if (ExplicitRefusalOf({(machineHierarchy is null ? "State" : "source")}, signal) is string refusal)");
         writer.Open();
         writer.Line("return Refuse(signal, refusal);");
         writer.Close();
       }
 
-      if (model.HasDeferrals)
+      if (machineModel.HasDeferrals)
       {
         if (signalRows.Length > 0 || hasExplicitRefusals)
         {
           writer.Blank();
         }
 
-        string level = hierarchy is null ? "State" : "source";
+        string level = machineHierarchy is null ? "State" : "source";
         writer.Line($"if (Defers({level}, signal))");
         writer.Open();
         writer.Line($"Defer(signal, {level});");
@@ -251,7 +251,7 @@ internal static partial class MachineEmitter
         writer.Close();
       }
 
-      if (hierarchy is not null)
+      if (machineHierarchy is not null)
       {
         writer.Close();
       }
@@ -259,7 +259,7 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.HasRefuseOthers)
+    if (machineModel.HasRefuseOthers)
     {
       writer.Line("if (DefaultRefusalOf(State, signal) is string otherwise)");
       writer.Open();
@@ -268,32 +268,32 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.MachineRefuseOthers is ActivityModel machineWide)
+    if (machineModel.MachineRefuseOthersActivityModel is ActivityModel machineWideActivityModel)
     {
-      writer.Line(MachineRefusal(machineWide, "State"));
+      writer.Line(MachineRefusal(machineWideActivityModel, "State"));
       writer.Close();
       writer.Blank();
       return;
     }
 
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("ReleasedInFlight = null;");
     }
 
-    if (model.HasSubmachineProtocol)
+    if (machineModel.HasSubmachineProtocol)
     {
       writer.Line("if (!IsSubmachine)");
       writer.Open();
       writer.Line("OnUnhandled(signal, State);");
-      writer.Line(IgnoredEvent(model));
+      writer.Line(IgnoredEvent(machineModel));
       writer.Close();
       writer.Blank();
     }
     else
     {
       writer.Line("OnUnhandled(signal, State);");
-      writer.Line(IgnoredEvent(model));
+      writer.Line(IgnoredEvent(machineModel));
     }
 
     writer.Line(isPump ? $"return {OutcomeType}.Ignored;" : "return false;");
@@ -312,20 +312,20 @@ internal static partial class MachineEmitter
   private static bool IsInline(TransitionModel[] rows) =>
     rows.Length == 1
     && rows[0].IsSignalRow
-    && rows[0] is { Guard: null, IsElse: false }
-    && rows[0].TargetKind != TransitionTargetKind.Junction;
+    && rows[0] is { GuardActivityModel: null, IsElse: false }
+    && rows[0].TransitionTargetKind != TransitionTargetKind.Junction;
 
-  private static string SignalStem(TriggerModel trigger) => trigger.ConstName.Substring(0, trigger.ConstName.Length - "SignalId".Length);
+  private static string SignalStem(TriggerModel triggerModel) => triggerModel.ConstName.Substring(0, triggerModel.ConstName.Length - "SignalId".Length);
 
-  private static string FireName(string source, TriggerModel trigger) => $"Fire{source}On{SignalStem(trigger)}";
+  private static string FireName(string source, TriggerModel triggerModel) => $"Fire{source}On{SignalStem(triggerModel)}";
 
-  private static string MemberName(TransitionModel[] rows, int index, TriggerModel trigger, string role) =>
-    $"{rows[index].Source}On{SignalStem(trigger)}{role}{(rows.Length > 1 ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}";
+  private static string MemberName(TransitionModel[] rows, int index, TriggerModel triggerModel, string role) =>
+    $"{rows[index].Source}On{SignalStem(triggerModel)}{role}{(rows.Length > 1 ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}";
 
-  private static string? EffectCall(TransitionModel[] rows, int i, TriggerModel? trigger, string signal) => rows[i].Effect switch
+  private static string? EffectCall(TransitionModel[] rows, int i, TriggerModel? triggerModel, string signal) => rows[i].EffectActivityModel switch
   {
-    ActivityModel effect when trigger is null => $"{CallTarget(effect, CompletionMemberName(rows, i, "Effect"))}(MachineContext);",
-    ActivityModel effect => $"{CallTarget(effect, MemberName(rows, i, trigger, "Effect"))}(MachineContext, {signal});",
+    ActivityModel effectActivityModel when triggerModel is null => $"{CallTarget(effectActivityModel, CompletionMemberName(rows, i, "Effect"))}(MachineContext);",
+    ActivityModel effectActivityModel => $"{CallTarget(effectActivityModel, MemberName(rows, i, triggerModel, "Effect"))}(MachineContext, {signal});",
     _ => null,
   };
 
@@ -333,6 +333,6 @@ internal static partial class MachineEmitter
     $"{rows[index].Source}{(rows[index].ViaExitPoint is string exitPoint ? "ExitVia_" + exitPoint : "Completion")}{role}" +
     $"{(rows.Length > 1 ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}";
 
-  private static string CompletionFireName(TransitionModel row) =>
-    row.ViaExitPoint is string exitPoint ? $"Fire{row.Source}ExitVia_{exitPoint}" : $"Fire{row.Source}Completion";
+  private static string CompletionFireName(TransitionModel rowTransitionModel) =>
+    rowTransitionModel.ViaExitPoint is string exitPoint ? $"Fire{rowTransitionModel.Source}ExitVia_{exitPoint}" : $"Fire{rowTransitionModel.Source}Completion";
 }

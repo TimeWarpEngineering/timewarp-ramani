@@ -57,25 +57,25 @@ internal static partial class MachineEmitter
 {
   private const string RefusalReasonMember = $"Reason = outcome == {OutcomeType}.Refused ? StepRefusal : null";
 
-  private static bool HasExplicitRefusals(MachineModel model) => model.States.Any(static state => state.Refusals.Length > 0);
+  private static bool HasExplicitRefusals(MachineModel machineModel) => machineModel.StatesEquatableArray.Any(static state => state.RefusalsEquatableArray.Length > 0);
 
-  private static string IgnoredEvent(MachineModel model) => "RaiseIgnored(signal);";
+  private static string IgnoredEvent(MachineModel machineModel) => "RaiseIgnored(signal);";
 
-  private static void EmitRefusalSurface(Writer writer, MachineModel model, string state, bool isHierarchical)
+  private static void EmitRefusalSurface(Writer writer, MachineModel machineModel, string state, bool isHierarchical)
   {
-    string context = model.ContextTypeName;
-    StateModel[] states = model.States.ToArray();
+    string context = machineModel.ContextTypeName;
+    StateModel[] states = machineModel.StatesEquatableArray.ToArray();
     writer.Line("/// <summary>Raised when a dispatched signal is ignored: no transition, deferral or refusal of any active state decided it (UML 2.5.1 14.2.3.9.1).</summary>");
     writer.Line($"public event global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<{context}>>? SignalIgnored;");
     writer.Blank();
     writer.Line("/// <summary>Raised when a dispatched signal is refused by a Refuse or RefuseOthers row; the payload carries the reason.</summary>");
-    if (!model.HasRefuseStep)
+    if (!machineModel.HasRefuseStep)
     {
       writer.Line("#pragma warning disable CS0067");
     }
 
     writer.Line($"public event global::System.Action<global::TimeWarp.Ramani.RefusedSignal<{context}>>? SignalRefused;");
-    if (!model.HasRefuseStep)
+    if (!machineModel.HasRefuseStep)
     {
       writer.Line("#pragma warning restore CS0067");
     }
@@ -86,16 +86,16 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<{context}>> handler)");
     writer.Open();
-    writer.Line($"handler(new global::TimeWarp.Ramani.IgnoredSignal<{context}>(signal, Configuration, MachineContext));");
+    writer.Line($"handler(new global::TimeWarp.Ramani.IgnoredSignal<{context}>(signal, MachineConfiguration, MachineContext));");
     writer.Close();
     writer.Close();
     writer.Blank();
 
-    StateModel[] refusing = states.Where(static s => s.Refusals.Length > 0).ToArray();
-    foreach (StateModel s in refusing)
+    StateModel[] refusing = states.Where(static s => s.RefusalsEquatableArray.Length > 0).ToArray();
+    foreach (StateModel stateModel in refusing)
     {
-      string types = string.Join(", ", s.Refusals.Select(static refusal => $"typeof({refusal.SignalTypeName})"));
-      writer.Line($"private static readonly global::System.Type[] {s.Name}RefusedSignals = new global::System.Type[] {{ {types} }};");
+      string types = string.Join(", ", stateModel.RefusalsEquatableArray.Select(static refusal => $"typeof({refusal.SignalTypeName})"));
+      writer.Line($"private static readonly global::System.Type[] {stateModel.Name}RefusedSignals = new global::System.Type[] {{ {types} }};");
     }
 
     if (refusing.Length > 0)
@@ -108,16 +108,16 @@ internal static partial class MachineEmitter
     writer.Line("/// <returns>The refused signal types, in declaration order.</returns>");
     writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsRefusedIn({state} state) => state switch");
     writer.Open();
-    foreach (StateModel s in refusing)
+    foreach (StateModel stateModel in refusing)
     {
-      writer.Line($"{state}.{s.Name} => {s.Name}RefusedSignals,");
+      writer.Line($"{state}.{stateModel.Name} => {stateModel.Name}RefusedSignals,");
     }
 
     writer.Line("_ => global::System.Array.Empty<global::System.Type>(),");
     writer.Close(";");
     writer.Blank();
 
-    string[] others = states.Where(static s => s.RefuseOthers is not null).Select(s => $"{state}.{s.Name}").ToArray();
+    string[] others = states.Where(static s => s.RefuseOthersActivityModel is not null).Select(s => $"{state}.{s.Name}").ToArray();
     writer.Line("/// <summary>Returns whether <paramref name=\"state\"/> declares RefuseOthers, so it refuses every signal nothing else decides.</summary>");
     writer.Line("/// <param name=\"state\">The state.</param>");
     writer.Line("/// <returns>True when the state refuses others.</returns>");
@@ -127,10 +127,10 @@ internal static partial class MachineEmitter
     writer.Blank();
 
     writer.Line("/// <summary>Gets whether the machine declares a machine-wide RefuseOthers, so it refuses every signal no active state decides (task 012).</summary>");
-    writer.Line($"public static bool MachineRefusesOthers => {(model.MachineRefuseOthers is null ? "false" : "true")};");
+    writer.Line($"public static bool MachineRefusesOthers => {(machineModel.MachineRefuseOthersActivityModel is null ? "false" : "true")};");
     writer.Blank();
 
-    if (!model.HasRefuseStep)
+    if (!machineModel.HasRefuseStep)
     {
       return;
     }
@@ -139,18 +139,18 @@ internal static partial class MachineEmitter
     writer.Blank();
     writer.Line($"private {OutcomeType} Refuse({SignalType} signal, string reason)");
     writer.Open();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("ReleasedInFlight = null;");
     }
 
     writer.Line("StepRefusal = reason;");
     string handlerType = $"global::System.Action<global::TimeWarp.Ramani.RefusedSignal<{context}>>";
-    writer.Line(model.HasSubmachineProtocol
+    writer.Line(machineModel.HasSubmachineProtocol
       ? $"if (!IsSubmachine && SignalRefused is {handlerType} handler)"
       : $"if (SignalRefused is {handlerType} handler)");
     writer.Open();
-    writer.Line($"handler(new global::TimeWarp.Ramani.RefusedSignal<{context}>(signal, Configuration, MachineContext, reason));");
+    writer.Line($"handler(new global::TimeWarp.Ramani.RefusedSignal<{context}>(signal, MachineConfiguration, MachineContext, reason));");
     writer.Close();
     writer.Blank();
 
@@ -160,18 +160,18 @@ internal static partial class MachineEmitter
 
     if (refusing.Length > 0)
     {
-      bool hasDynamicRefusal = refusing.Any(static s => s.Refusals.Any(static refusal => refusal.ReasonFactory is not null));
+      bool hasDynamicRefusal = refusing.Any(static s => s.RefusalsEquatableArray.Any(static refusal => refusal.ReasonFactoryActivityModel is not null));
       writer.Line("// The explicit refusal of one state (not its containers), most specific type first.");
       writer.Line($"{(hasDynamicRefusal ? "private" : "private static")} string? ExplicitRefusalOf({state} state, {SignalType} signal) => state switch");
       writer.Open();
-      foreach (StateModel s in refusing)
+      foreach (StateModel stateModel in refusing)
       {
-        IEnumerable<string> arms = s.Refusals
+        IEnumerable<string> arms = stateModel.RefusalsEquatableArray
           .Select(static (refusal, index) => (Refusal: refusal, Index: index))
           .OrderByDescending(static pair => pair.Refusal.Rank)
           .ThenBy(static pair => pair.Index)
-          .Select(pair => RefusalArm(s, pair.Refusal, pair.Index));
-        writer.Line($"{state}.{s.Name} => signal switch {{ {string.Join(", ", arms)}, _ => null }},");
+          .Select(pair => RefusalArm(stateModel, pair.Refusal, pair.Index));
+        writer.Line($"{state}.{stateModel.Name} => signal switch {{ {string.Join(", ", arms)}, _ => null }},");
       }
 
       writer.Line("_ => null,");
@@ -179,22 +179,22 @@ internal static partial class MachineEmitter
       writer.Blank();
       if (hasDynamicRefusal)
       {
-        foreach (StateModel s in refusing)
+        foreach (StateModel stateModel in refusing)
         {
-          for (int index = 0; index < s.Refusals.Length; index++)
+          for (int index = 0; index < stateModel.RefusalsEquatableArray.Length; index++)
           {
-            EmitBehaviorMethod(writer, s.Refusals[index].ReasonFactory, ExplicitRefusalFactoryName(s, index), [context], "string");
+            EmitBehaviorMethod(writer, stateModel.RefusalsEquatableArray[index].ReasonFactoryActivityModel, ExplicitRefusalFactoryName(stateModel, index), [context], "string");
           }
         }
       }
     }
 
-    if (model.MachineRefuseOthers is ActivityModel machineWide)
+    if (machineModel.MachineRefuseOthersActivityModel is ActivityModel machineWideActivityModel)
     {
-      EmitBehaviorMethod(writer, machineWide, MachineRefusalReasonName, [context, state, SignalType], "string");
+      EmitBehaviorMethod(writer, machineWideActivityModel, MachineRefusalReasonName, [context, state, SignalType], "string");
     }
 
-    StateModel[] defaults = states.Where(static s => s.RefuseOthers is not null).ToArray();
+    StateModel[] defaults = states.Where(static s => s.RefuseOthersActivityModel is not null).ToArray();
     if (defaults.Length == 0)
     {
       return;
@@ -209,11 +209,11 @@ internal static partial class MachineEmitter
       writer.Open();
       writer.Line("switch (source)");
       writer.Open();
-      foreach (StateModel s in defaults)
+      foreach (StateModel stateModel in defaults)
       {
-        writer.Line($"case {state}.{s.Name}:");
+        writer.Line($"case {state}.{stateModel.Name}:");
         writer.Indent();
-        writer.Line($"return {CallTarget(s.RefuseOthers!, RefusalReasonName(s))}(MachineContext, signal);");
+        writer.Line($"return {CallTarget(stateModel.RefuseOthersActivityModel!, RefusalReasonName(stateModel))}(MachineContext, signal);");
         writer.Outdent();
       }
 
@@ -227,9 +227,9 @@ internal static partial class MachineEmitter
     {
       writer.Line($"private string? DefaultRefusalOf({state} state, {SignalType} signal) => state switch");
       writer.Open();
-      foreach (StateModel s in defaults)
+      foreach (StateModel stateModel in defaults)
       {
-        writer.Line($"{state}.{s.Name} => {CallTarget(s.RefuseOthers!, RefusalReasonName(s))}(MachineContext, signal),");
+        writer.Line($"{state}.{stateModel.Name} => {CallTarget(stateModel.RefuseOthersActivityModel!, RefusalReasonName(stateModel))}(MachineContext, signal),");
       }
 
       writer.Line("_ => null,");
@@ -237,24 +237,24 @@ internal static partial class MachineEmitter
     }
 
     writer.Blank();
-    foreach (StateModel s in defaults)
+    foreach (StateModel stateModel in defaults)
     {
-      EmitBehaviorMethod(writer, s.RefuseOthers, RefusalReasonName(s), [context, SignalType], "string");
+      EmitBehaviorMethod(writer, stateModel.RefuseOthersActivityModel, RefusalReasonName(stateModel), [context, SignalType], "string");
     }
   }
 
-  private static string RefusalReasonName(StateModel state) => $"{state.Name}RefusalReason";
+  private static string RefusalReasonName(StateModel stateModel) => $"{stateModel.Name}RefusalReason";
 
-  private static string ExplicitRefusalFactoryName(StateModel state, int index) =>
-    $"{state.Name}ExplicitRefusal{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+  private static string ExplicitRefusalFactoryName(StateModel stateModel, int index) =>
+    $"{stateModel.Name}ExplicitRefusal{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
-  private static string RefusalArm(StateModel state, RefusalModel refusal, int index) =>
-    refusal.ReasonFactory is ActivityModel factory
-      ? $"{refusal.SignalTypeName} => {CallTarget(factory, ExplicitRefusalFactoryName(state, index))}(MachineContext)"
-      : $"{refusal.SignalTypeName} => {SymbolDisplay.FormatLiteral(refusal.Reason!, quote: true)}";
+  private static string RefusalArm(StateModel stateModel, RefusalModel refusalModel, int index) =>
+    refusalModel.ReasonFactoryActivityModel is ActivityModel factoryActivityModel
+      ? $"{refusalModel.SignalTypeName} => {CallTarget(factoryActivityModel, ExplicitRefusalFactoryName(stateModel, index))}(MachineContext)"
+      : $"{refusalModel.SignalTypeName} => {SymbolDisplay.FormatLiteral(refusalModel.Reason!, quote: true)}";
 
   private const string MachineRefusalReasonName = "MachineRefusalReason";
 
-  private static string MachineRefusal(ActivityModel machineWide, string leaf) =>
-    $"return Refuse(signal, {CallTarget(machineWide, MachineRefusalReasonName)}(MachineContext, {leaf}, signal));";
+  private static string MachineRefusal(ActivityModel machineWideActivityModel, string leaf) =>
+    $"return Refuse(signal, {CallTarget(machineWideActivityModel, MachineRefusalReasonName)}(MachineContext, {leaf}, signal));";
 }

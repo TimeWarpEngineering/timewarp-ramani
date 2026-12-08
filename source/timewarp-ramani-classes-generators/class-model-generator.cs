@@ -23,7 +23,7 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<ClassModelExtraction> models = context.SyntaxProvider
+    IncrementalValuesProvider<ClassModelExtraction> modelsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
         predicate: static (node, cancellationToken) => ClassModelChainLocator.IsPotentialMatch(node, cancellationToken),
@@ -32,29 +32,29 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
       .Where(static extraction => extraction is not null)
       .Select(static (extraction, _) => extraction!);
 
-    IncrementalValueProvider<ImmutableArray<ClassModelResult>> results = models
+    IncrementalValueProvider<ImmutableArray<ClassModelResult>> resultsIncrementalValueProvider = modelsIncrementalValuesProvider
       .Collect()
       .Select(static (extractions, _) => Resolve(extractions));
 
-    context.RegisterSourceOutput(results, static (productionContext, modelResults) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (productionContext, modelResults) =>
     {
-      foreach (ClassModelResult result in modelResults)
+      foreach (ClassModelResult classModelResult in modelResults)
       {
-        if (result.Model is ClassModelModel model)
+        if (classModelResult.ClassModelModel is ClassModelModel classModelModel)
         {
-          productionContext.AddSource(model.HintName, ClassModelEmitter.Emit(model));
+          productionContext.AddSource(classModelModel.HintName, ClassModelEmitter.Emit(classModelModel));
         }
       }
     });
 
-    context.RegisterSourceOutput(results.Combine(context.CompilationProvider), static (productionContext, input) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (productionContext, input) =>
     {
       (ImmutableArray<ClassModelResult> modelResults, Compilation compilation) = input;
-      foreach (ClassModelResult result in modelResults)
+      foreach (ClassModelResult classModelResult in modelResults)
       {
-        foreach (DiagnosticInfo diagnostic in result.Diagnostics)
+        foreach (DiagnosticInfo diagnosticInfo in classModelResult.DiagnosticsEquatableArray)
         {
-          productionContext.ReportDiagnostic(ClassModelDiagnostics.Create(diagnostic, compilation));
+          productionContext.ReportDiagnostic(ClassModelDiagnostics.Create(diagnosticInfo, compilation));
         }
       }
     });
@@ -68,37 +68,37 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
       .OrderBy(static extraction => extraction.FilePath, StringComparer.Ordinal)
       .ThenBy(static extraction => extraction.Position);
 
-    foreach (ClassModelExtraction extraction in ordered)
+    foreach (ClassModelExtraction classModelExtraction in ordered)
     {
       List<DiagnosticInfo> diagnostics = [];
-      foreach (DiagnosticInfo diagnostic in extraction.Diagnostics)
+      foreach (DiagnosticInfo diagnosticInfo in classModelExtraction.DiagnosticsEquatableArray)
       {
-        diagnostics.Add(diagnostic);
+        diagnostics.Add(diagnosticInfo);
       }
 
-      ClassModelModel? model = extraction.Model;
-      if (extraction.TypeKey is string typeKey && model is not null && !typeKeys.Add(typeKey))
+      ClassModelModel? classModelModel = classModelExtraction.ClassModelModel;
+      if (classModelExtraction.TypeKey is string typeKey && classModelModel is not null && !typeKeys.Add(typeKey))
       {
         diagnostics.Clear();
         diagnostics.Add
         (
           DiagnosticInfo.Create
           (
-            ClassModelDiagnostics.NotGenerated,
-            model.Location,
+            ClassModelDiagnostics.NotGeneratedDiagnosticDescriptor,
+            classModelModel.LocationInfo,
             "'" + typeKey + "' already has a class model chain"
           )
         );
-        model = null;
+        classModelModel = null;
       }
 
-      if (model is not null && !HasError(diagnostics))
+      if (classModelModel is not null && !HasError(diagnostics))
       {
-        diagnostics.AddRange(GeneratorModelValidator.Validate(model));
+        diagnostics.AddRange(GeneratorModelValidator.Validate(classModelModel));
       }
 
-      ClassModelModel? emitted = HasError(diagnostics) ? null : model;
-      results.Add(new ClassModelResult(emitted, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray())));
+      ClassModelModel? emittedClassModelModel = HasError(diagnostics) ? null : classModelModel;
+      results.Add(new ClassModelResult(emittedClassModelModel, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray())));
     }
 
     return results.ToImmutableArray();
@@ -106,9 +106,9 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
 
   private static bool HasError(List<DiagnosticInfo> diagnostics)
   {
-    foreach (DiagnosticInfo diagnostic in diagnostics)
+    foreach (DiagnosticInfo diagnosticInfo in diagnostics)
     {
-      if (diagnostic.Id != "CM004" && diagnostic.Id != "CM011")
+      if (diagnosticInfo.Id != "CM004" && diagnosticInfo.Id != "CM011")
       {
         return true;
       }
@@ -117,5 +117,5 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
     return false;
   }
 
-  private sealed record ClassModelResult(ClassModelModel? Model, EquatableArray<DiagnosticInfo> Diagnostics);
+  private sealed record ClassModelResult(ClassModelModel? ClassModelModel, EquatableArray<DiagnosticInfo> DiagnosticsEquatableArray);
 }

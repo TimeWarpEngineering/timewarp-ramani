@@ -108,9 +108,9 @@ public sealed partial class StateBuilder<TState, TContext>
   {
     ArgumentNullException.ThrowIfNull(configure);
     ThrowIfSubmachine("a substate");
-    StateBuilder<TState, TContext> substate = new(Parent, id, isConfiguredByLambda: true, typeof(TMachine));
-    configure(substate);
-    AddSubstate(substate.Complete());
+    StateBuilder<TState, TContext> substateStateBuilder = new(ParentStateMachineBuilder, id, isConfiguredByLambda: true, typeof(TMachine));
+    configure(substateStateBuilder);
+    AddSubstate(substateStateBuilder.Complete());
     return this;
   }
 
@@ -132,9 +132,9 @@ public sealed partial class StateBuilder<TState, TContext>
     ArgumentException.ThrowIfNullOrEmpty(exitPoint);
     ArgumentNullException.ThrowIfNull(bind);
     ThrowIfNotSubmachine();
-    ExitTransitionBuilder<TState, TContext> transition = new(exitPoint);
-    bind(transition);
-    Transitions.Add(transition.Complete());
+    ExitTransitionBuilder<TState, TContext> transitionExitTransitionBuilder = new(exitPoint);
+    bind(transitionExitTransitionBuilder);
+    Transitions.Add(transitionExitTransitionBuilder.Complete());
     return this;
   }
 
@@ -142,9 +142,9 @@ public sealed partial class StateBuilder<TState, TContext>
   {
     ArgumentException.ThrowIfNullOrEmpty(entryPoint);
     ThrowIfNotSubmachine();
-    foreach (EntryReferenceDeclaration<TContext> existing in EntryReferences)
+    foreach (EntryReferenceDeclaration<TContext> existingEntryReferenceDeclaration in EntryReferences)
     {
-      if (existing.Name == entryPoint)
+      if (existingEntryReferenceDeclaration.Name == entryPoint)
       {
         throw new InvalidOperationException
         (
@@ -153,11 +153,11 @@ public sealed partial class StateBuilder<TState, TContext>
         );
       }
 
-      if (guard is null && existing.Guard is null)
+      if (guard is null && existingEntryReferenceDeclaration.Guard is null)
       {
         throw new InvalidOperationException
         (
-          $"Submachine state '{Id}' already has the unguarded entry reference '{existing.Name}'; '{entryPoint}' would overlap it. " +
+          $"Submachine state '{Id}' already has the unguarded entry reference '{existingEntryReferenceDeclaration.Name}'; '{entryPoint}' would overlap it. " +
           "Guard one of them: Ramani fails fast instead of choosing arbitrarily (UML 2.5.1 14.2.3.9.4)."
         );
       }

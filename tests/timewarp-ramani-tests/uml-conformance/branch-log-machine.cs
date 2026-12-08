@@ -88,5 +88,5 @@ public sealed partial class BranchLogMachine
         .Done()
       .Build();
 
-  partial void OnUnhandled(ISignal signal, Branch state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, Branch branch) => Unhandled.Add($"{signal.GetType().Name} in {branch}");
 }

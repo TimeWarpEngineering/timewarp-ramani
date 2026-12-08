@@ -40,13 +40,13 @@ public sealed class ContractViolationException : InvalidOperationException
   {
   }
 
-  public ContractViolationException(string className, string operationName, string conditionName, ConditionKind kind)
-    : base(Describe(className, operationName, conditionName, kind))
+  public ContractViolationException(string className, string operationName, string conditionName, ConditionKind conditionKind)
+    : base(Describe(className, operationName, conditionName, conditionKind))
   {
     ClassName = className;
     OperationName = operationName;
     ConditionName = conditionName;
-    Kind = kind;
+    ConditionKind = conditionKind;
   }
 
   public string ClassName { get; } = "";
@@ -55,11 +55,11 @@ public sealed class ContractViolationException : InvalidOperationException
 
   public string ConditionName { get; } = "";
 
-  public ConditionKind Kind { get; }
+  public ConditionKind ConditionKind { get; }
 
-  private static string Describe(string className, string operationName, string conditionName, ConditionKind kind)
+  private static string Describe(string className, string operationName, string conditionName, ConditionKind conditionKind)
   {
-    string role = kind == ConditionKind.Precondition ? "precondition" : "postcondition";
+    string role = conditionKind == ConditionKind.Precondition ? "precondition" : "postcondition";
     return $"{className}.{operationName}: {role} '{conditionName}' does not hold.";
   }
 }

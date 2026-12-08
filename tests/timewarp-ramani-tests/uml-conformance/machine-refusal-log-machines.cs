@@ -64,7 +64,7 @@ public sealed partial class BayMachine
       .Build();
 
 #pragma warning disable SM031
-  partial void OnUnhandled(ISignal signal, Bay state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, Bay bay) => Unhandled.Add($"{signal.GetType().Name} in {bay}");
 #pragma warning restore SM031
 }
 
@@ -99,7 +99,7 @@ public sealed partial class KioskMachine
 
 public static class KioskReasons
 {
-  public static string NotHere(RefusalLog log, Kiosk state, ISignal signal) => $"{signal.GetType().Name}: not while {state}";
+  public static string NotHere(RefusalLog refusalLog, Kiosk kiosk, ISignal signal) => $"{signal.GetType().Name}: not while {kiosk}";
 }
 
 public enum SplitBay

@@ -83,16 +83,16 @@ public sealed partial class StateBuilder<TState, TContext>
   {
     ArgumentNullException.ThrowIfNull(reason);
     ThrowIfAlreadyRefusedOrDeferred<TSignal>();
-    RefusalDeclarations.Add(new StateRefusal(new Trigger(typeof(TSignal)), Reason: null) { ReasonFactory = reason });
+    RefusalDeclarations.Add(new StateRefusal(new Trigger(typeof(TSignal)), Reason: null) { ReasonFactoryDelegate = reason });
     return this;
   }
 
   private void ThrowIfAlreadyRefusedOrDeferred<TSignal>()
     where TSignal : ISignal
   {
-    foreach (StateRefusal existing in RefusalDeclarations)
+    foreach (StateRefusal existingStateRefusal in RefusalDeclarations)
     {
-      if (existing.Trigger.SignalType == typeof(TSignal))
+      if (existingStateRefusal.Trigger.SignalType == typeof(TSignal))
       {
         throw new InvalidOperationException($"State '{Id}' already refuses {typeof(TSignal).Name}. A state lists each refused signal type once.");
       }
@@ -121,9 +121,9 @@ public sealed partial class StateBuilder<TState, TContext>
 
   private void ThrowIfRefused(Type signalType)
   {
-    foreach (StateRefusal existing in RefusalDeclarations)
+    foreach (StateRefusal existingStateRefusal in RefusalDeclarations)
     {
-      if (existing.Trigger.SignalType == signalType)
+      if (existingStateRefusal.Trigger.SignalType == signalType)
       {
         throw new InvalidOperationException
         (

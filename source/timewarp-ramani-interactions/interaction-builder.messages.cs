@@ -49,8 +49,8 @@ public sealed partial class InteractionBuilder
     string name,
     string? sender,
     string? receiver,
-    MessageSort sort,
-    MessageKind kind,
+    MessageSort messageSort,
+    MessageKind messageKind,
     string? replyTo,
     string? enclosingOperand
   )
@@ -77,7 +77,7 @@ public sealed partial class InteractionBuilder
       throw new InvalidOperationException($"Message '{name}' is already declared.");
     }
 
-    Messages.Add(new Message(name, sender, receiver, sort, kind, replyTo, NextOrder++, enclosingOperand));
+    Messages.Add(new Message(name, sender, receiver, messageSort, messageKind, replyTo, NextOrder++, enclosingOperand));
     if (enclosingOperand is not null)
     {
       Cover(enclosingOperand, name);

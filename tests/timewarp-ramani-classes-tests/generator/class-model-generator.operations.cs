@@ -69,7 +69,7 @@ public class ClassModelGeneratorOperations_Given_
           new Counter { Value = 5, Limit = 5 }.Grow(1);
           return 0;
         }
-        catch (ContractViolationException violation) when (violation.ConditionName == "BelowLimit" && violation.Kind == ConditionKind.Precondition)
+        catch (ContractViolationException violation) when (violation.ConditionName == "BelowLimit" && violation.ConditionKind == ConditionKind.Precondition)
         {
           return 1;
         }
@@ -82,7 +82,7 @@ public class ClassModelGeneratorOperations_Given_
           new Counter { Value = 1, Limit = 5 }.Grow(-1);
           return 0;
         }
-        catch (ContractViolationException violation) when (violation.ConditionName == "Grew" && violation.Kind == ConditionKind.Postcondition)
+        catch (ContractViolationException violation) when (violation.ConditionName == "Grew" && violation.ConditionKind == ConditionKind.Postcondition)
         {
           return 1;
         }
@@ -118,11 +118,11 @@ public class ClassModelGeneratorOperations_Given_
 
   public static async Task CounterModel_Should_EmitTheSignaturesAndTheGuard()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(CounterModel, "", CounterBodies);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(CounterModel, "", CounterBodies);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBeEmpty();
-    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     source.ShouldContain("public Counter Grow(int by)\n  {");
     source.ShouldContain("global::TimeWarp.Ramani.Classes.ContractGuard.Require(((global::System.Func<Counter, bool>)(static c => c.Value < c.Limit))(this), \"Counter\", \"Grow\", \"BelowLimit\");");
     source.ShouldContain("Counter ramaniResult = GrowCore(by);");
@@ -134,150 +134,150 @@ public class ClassModelGeneratorOperations_Given_
     source.ShouldContain("public void Reset(IReadOnlyList<Mode> modes) => ResetCore(modes);");
     source.ShouldContain("private partial void ResetCore(IReadOnlyList<Mode> modes);");
     source.ShouldContain("public int Bump() => BumpCore();");
-    run.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
+    classModelGeneratorRun.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task GuardedOperation_Should_NameTheFailingCondition()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(CounterModel, "", CounterBodies);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(CounterModel, "", CounterBodies);
 
-    ClassModelGeneratorDriver.Invoke(run, "Probe.Checks", "Grow").ShouldBe(3);
-    ClassModelGeneratorDriver.Invoke(run, "Probe.Checks", "BelowLimit").ShouldBe(1);
-    ClassModelGeneratorDriver.Invoke(run, "Probe.Checks", "Grew").ShouldBe(1);
-    ClassModelGeneratorDriver.Invoke(run, "Probe.Checks", "Step").ShouldBe(2);
-    ClassModelGeneratorDriver.Invoke(run, "Probe.Checks", "Definition").ShouldBe(4);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "Probe.Checks", "Grow").ShouldBe(3);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "Probe.Checks", "BelowLimit").ShouldBe(1);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "Probe.Checks", "Grew").ShouldBe(1);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "Probe.Checks", "Step").ShouldBe(2);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "Probe.Checks", "Definition").ShouldBe(4);
     await Task.CompletedTask;
   }
 
   public static async Task UndeclaredMember_Should_ReportCm012AndEmitNothing()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run
     (
       Model(".Pre(\"Ready\", static w => w.IsReady)")
     );
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
       .ShouldContain("precondition 'Ready' of 'Widget.Spin' reads 'w.IsReady', and 'Widget' declares no attribute, role or operation 'IsReady'");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task UndeclaredMemberThroughARole_Should_ReportCm012()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run
     (
       Model(".Post(\"Kept\", static (before, after) => after.Owner.Label == before.Owner.Name)")
     );
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
       .ShouldContain("postcondition 'Kept' of 'Widget.Spin' reads 'after.Owner.Label', and 'Gadget' declares no attribute, role or operation 'Label'");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task UndeclaredMemberThroughAOneToOneRole_Should_ReportCm012()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Pre(\"Made\", static w => w.Maker.Label.Length > 0)"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Pre(\"Made\", static w => w.Maker.Label.Length > 0)"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
       .ShouldContain("precondition 'Made' of 'Widget.Spin' reads 'w.Maker.Label', and 'Gadget' declares no attribute, role or operation 'Label'");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task InvariantName_Should_ReportCm012()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Pre(\"Ready\", static w => w.Positive)"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Pre(\"Ready\", static w => w.Positive)"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM012"]);
     await Task.CompletedTask;
   }
 
   public static async Task DeclaredMembers_Should_Emit()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run
     (
       Model(".Pre(\"Ready\", static w => w.Size > 0 && w.Owner.Name.Length > 0 && w.Parts.Count == 0 && w.Spin is not null)"),
       "",
       "namespace Probe; public partial record Widget { private partial void SpinCore() { } }"
     );
 
-    run.GeneratorDiagnosticIds.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
     await Task.CompletedTask;
   }
 
   public static async Task NestedLambdaShadowingTheParameter_Should_NotBeChecked()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run
     (
       Model(".Pre(\"Ready\", static w => w.Parts.All(static w => w.Name.Length > 0))"),
       "",
       "namespace Probe; public partial record Widget { private partial void SpinCore() { } }"
     );
 
-    run.GeneratorDiagnosticIds.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task DuplicateOperation_Should_ReportCm008()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Guarded()).Operation<Widget>(\"Spin\", static spin => spin.Guarded()"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Guarded()).Operation<Widget>(\"Spin\", static spin => spin.Guarded()"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM008"]);
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM008"]);
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task OperationNamedLikeAnAttribute_Should_ReportCm008()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Guarded()).Operation<Widget>(\"Size\", static size => size.Guarded()"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Guarded()).Operation<Widget>(\"Size\", static size => size.Guarded()"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM008"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("operation 'Widget.Size' reuses the name of a member of 'Widget'");
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM008"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("operation 'Widget.Size' reuses the name of a member of 'Widget'");
     await Task.CompletedTask;
   }
 
   public static async Task OperationNamedLikeACoreMethod_Should_ReportCm008()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Guarded()).Operation<Widget>(\"SpinCore\", static core => core.Guarded()"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Guarded()).Operation<Widget>(\"SpinCore\", static core => core.Guarded()"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM008"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM008"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
       .ShouldContain("operation 'Widget.Spin' is implemented by 'SpinCore', which is a member of 'Widget'");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task UnknownParameterType_Should_ReportCm009()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Parameter(\"part\", \"Sprocket\").Returns(\"Kilograms\")"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Parameter(\"part\", \"Sprocket\").Returns(\"Kilograms\")"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM009", "CM009"]);
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM009", "CM009"]);
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task CapturingLambda_Should_ReportCm010()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Pre(\"Ready\", w => w.Size > 0)"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Pre(\"Ready\", w => w.Size > 0)"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("must be static");
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("must be static");
     await Task.CompletedTask;
   }
 
   public static async Task MethodGroupPredicate_Should_ReportCm010()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Model(".Pre(\"Ready\", Rules.Ready)"));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Model(".Pre(\"Ready\", Rules.Ready)"));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("must be an inline lambda");
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("must be an inline lambda");
     await Task.CompletedTask;
   }
 
@@ -294,12 +294,12 @@ public class ClassModelGeneratorOperations_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)
       .ShouldContain("Operation<Gadget> on class 'Widget' must name that class's record, Operation<Widget>");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 

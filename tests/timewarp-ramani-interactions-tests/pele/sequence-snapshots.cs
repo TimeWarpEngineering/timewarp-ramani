@@ -45,49 +45,49 @@ internal static class SequenceSnapshots
     received.ShouldBe(verified, $"Output differs from the snapshot. Review {receivedPath} and copy it over {verifiedPath} to accept.");
   }
 
-  public static string Dump(SequenceDb db)
+  public static string Dump(SequenceDb sequenceDb)
   {
-    StringBuilder text = new();
-    if (db.Title is { } title)
+    StringBuilder stringBuilder = new();
+    if (sequenceDb.Title is { } title)
     {
-      text.Append("title ").Append(title).Append('\n');
+      stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (KeyValuePair<string, SequenceActor> actor in db.Actors)
+    foreach (KeyValuePair<string, SequenceActor> actorKeyValuePair in sequenceDb.Actors)
     {
-      text.Append("actor ").Append(actor.Key).Append(" \"").Append(actor.Value.Description).Append("\" ")
-        .Append(actor.Value.Type).Append('\n');
+      stringBuilder.Append("actor ").Append(actorKeyValuePair.Key).Append(" \"").Append(actorKeyValuePair.Value.Description).Append("\" ")
+        .Append(actorKeyValuePair.Value.Type).Append('\n');
     }
 
-    foreach (KeyValuePair<string, int> created in db.CreatedActors)
+    foreach (KeyValuePair<string, int> createdKeyValuePair in sequenceDb.CreatedActors)
     {
-      text.Append("create ").Append(created.Key).Append(" at ")
-        .Append(created.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+      stringBuilder.Append("create ").Append(createdKeyValuePair.Key).Append(" at ")
+        .Append(createdKeyValuePair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
     }
 
-    foreach (KeyValuePair<string, int> destroyed in db.DestroyedActors)
+    foreach (KeyValuePair<string, int> destroyedKeyValuePair in sequenceDb.DestroyedActors)
     {
-      text.Append("destroy ").Append(destroyed.Key).Append(" at ")
-        .Append(destroyed.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+      stringBuilder.Append("destroy ").Append(destroyedKeyValuePair.Key).Append(" at ")
+        .Append(destroyedKeyValuePair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
     }
 
-    foreach (SequenceMessage message in db.Messages)
+    foreach (SequenceMessage sequenceMessage in sequenceDb.Messages)
     {
-      text.Append(message.Id).Append(' ').Append(NameOf(message.Type));
-      if (message.From is not null || message.To is not null)
+      stringBuilder.Append(sequenceMessage.Id).Append(' ').Append(NameOf(sequenceMessage.Type));
+      if (sequenceMessage.From is not null || sequenceMessage.To is not null)
       {
-        text.Append(' ').Append(message.From ?? "-").Append(" -> ").Append(message.To ?? "-");
+        stringBuilder.Append(' ').Append(sequenceMessage.From ?? "-").Append(" -> ").Append(sequenceMessage.To ?? "-");
       }
 
-      if (!string.IsNullOrEmpty(message.Message))
+      if (!string.IsNullOrEmpty(sequenceMessage.Message))
       {
-        text.Append(" \"").Append(message.Message).Append('"');
+        stringBuilder.Append(" \"").Append(sequenceMessage.Message).Append('"');
       }
 
-      text.Append('\n');
+      stringBuilder.Append('\n');
     }
 
-    return text.ToString();
+    return stringBuilder.ToString();
   }
 
   private static string NameOf(int? type) => type switch
@@ -123,11 +123,11 @@ internal static class SequenceSnapshots
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {
-      for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+      for (DirectoryInfo? directoryInfo = new(start); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-ramani.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-ramani.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
       }
     }

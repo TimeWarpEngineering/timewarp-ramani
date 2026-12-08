@@ -11,15 +11,15 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class EnumerationBuilder
 {
-  private readonly ClassModelBuilder Parent;
+  private readonly ClassModelBuilder ParentClassModelBuilder;
   private readonly string Name;
   private readonly bool ConfiguredByLambda;
   private readonly List<string> Literals = [];
   private bool Completed;
 
-  internal EnumerationBuilder(ClassModelBuilder parent, string name, bool configuredByLambda)
+  internal EnumerationBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool configuredByLambda)
   {
-    Parent = parent;
+    ParentClassModelBuilder = parentClassModelBuilder;
     Name = name;
     ConfiguredByLambda = configuredByLambda;
   }
@@ -56,8 +56,8 @@ public sealed class EnumerationBuilder
       );
     }
 
-    Parent.AddEnumeration(Complete());
-    return Parent;
+    ParentClassModelBuilder.AddEnumeration(Complete());
+    return ParentClassModelBuilder;
   }
 
   internal ModelEnumeration Complete()

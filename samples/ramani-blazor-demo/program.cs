@@ -19,9 +19,9 @@ public static class Program
 {
   public static async System.Threading.Tasks.Task Main(string[] args)
   {
-    WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.RootComponents.Add<Components.App>("#app");
-    builder.RootComponents.Add<HeadOutlet>("head::after");
-    await builder.Build().RunAsync();
+    WebAssemblyHostBuilder webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
+    webAssemblyHostBuilder.RootComponents.Add<Components.App>("#app");
+    webAssemblyHostBuilder.RootComponents.Add<HeadOutlet>("head::after");
+    await webAssemblyHostBuilder.Build().RunAsync();
   }
 }

@@ -26,11 +26,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM002");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM002");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -48,11 +48,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM002");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM002");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -70,11 +70,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
     await Task.CompletedTask;
   }
 
@@ -93,11 +93,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.Count(static diagnostic => diagnostic.Id == "CM003").ShouldBe(1);
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnostics.Count(static diagnostic => diagnostic.Id == "CM003").ShouldBe(1);
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -113,11 +113,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM004");
-    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM004");
+    string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     source.ShouldContain("abstract partial record Ghost");
     await Task.CompletedTask;
   }
@@ -134,11 +134,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM007");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM007");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -155,11 +155,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM007");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM007");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -177,12 +177,12 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBe(["CM007"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Child' redeclares 'Name', which it inherits from 'Base'");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM007"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Child' redeclares 'Name', which it inherits from 'Base'");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -203,12 +203,12 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBe(["CM007"]);
-    run.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM007"]);
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Child' redeclares 'Owner', which it inherits from 'Base'");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -229,15 +229,15 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBeEmpty();
-    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     source.ShouldContain("Name = reader.Value<string?>(\"Name\"),");
     source.ShouldContain("Owner = reader.Value<Holder?>(\"Owner\"),");
     source.ShouldContain("Keeper = reader.Value<Holder?>(\"Keeper\"),");
-    run.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
+    classModelGeneratorRun.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -261,12 +261,12 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratedSources.Length.ShouldBe(2);
-    run.GeneratedSources[0].HintName.ShouldNotBe(run.GeneratedSources[1].HintName);
-    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratedSources.Length.ShouldBe(2);
+    classModelGeneratorRun.GeneratedSources[0].HintName.ShouldNotBe(classModelGeneratorRun.GeneratedSources[1].HintName);
+    classModelGeneratorRun.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
     await Task.CompletedTask;
   }
 
@@ -287,17 +287,17 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
-    string[] hints = run.GeneratedSources.Select(static source => source.HintName).ToArray();
-    string emitted = string.Join('\n', run.GeneratedSources.Select(static source => source.SourceText.ToString()));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+    string[] hints = classModelGeneratorRun.GeneratedSources.Select(static source => source.HintName).ToArray();
+    string emitted = string.Join('\n', classModelGeneratorRun.GeneratedSources.Select(static source => source.SourceText.ToString()));
 
-    run.Exception.ShouldBeNull();
+    classModelGeneratorRun.Exception.ShouldBeNull();
     hints.Length.ShouldBe(2);
     hints.ShouldContain("_0041_002E_0042_002Ex.g.cs");
     hints.ShouldContain("_0041___0042_002Ex.g.cs");
     emitted.ShouldContain("record One");
     emitted.ShouldContain("record Two");
-    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    classModelGeneratorRun.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
     await Task.CompletedTask;
   }
 
@@ -318,18 +318,18 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
-    string[] hints = run.GeneratedSources.Select(static source => source.HintName).ToArray();
-    string emitted = string.Join('\n', run.GeneratedSources.Select(static source => source.SourceText.ToString()));
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+    string[] hints = classModelGeneratorRun.GeneratedSources.Select(static source => source.HintName).ToArray();
+    string emitted = string.Join('\n', classModelGeneratorRun.GeneratedSources.Select(static source => source.SourceText.ToString()));
 
-    run.Exception.ShouldBeNull();
+    classModelGeneratorRun.Exception.ShouldBeNull();
     hints.Length.ShouldBe(2);
     hints.ShouldContain("_0041_002E_0046oo_002Ex.g.cs");
     hints.ShouldContain("_0041_002Efoo_002Ex.g.cs");
     hints[0].Equals(hints[1], StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
     emitted.ShouldContain("record Upper");
     emitted.ShouldContain("record Lower");
-    run.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
+    classModelGeneratorRun.CompilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS8785");
     await Task.CompletedTask;
   }
 
@@ -344,11 +344,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM010");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM010");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -364,11 +364,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM010");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM010");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -389,11 +389,11 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM010");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM010");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -423,15 +423,15 @@ public class ClassModelGeneratorDiagnostics_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
-    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+    string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
 
-    run.Exception.ShouldBeNull();
+    classModelGeneratorRun.Exception.ShouldBeNull();
     source.ShouldContain("public virtual IReadOnlyList<InvariantViolation> Violations()");
     source.ShouldContain("public override IReadOnlyList<InvariantViolation> Violations()");
     source.ShouldContain("base.Violations()");
-    ClassModelGeneratorDriver.Invoke(run, "HierarchyProbe", "ThroughChild").ShouldBe(1);
-    ClassModelGeneratorDriver.Invoke(run, "HierarchyProbe", "ThroughBase").ShouldBe(1);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "HierarchyProbe", "ThroughChild").ShouldBe(1);
+    ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "HierarchyProbe", "ThroughBase").ShouldBe(1);
     await Task.CompletedTask;
   }
 }

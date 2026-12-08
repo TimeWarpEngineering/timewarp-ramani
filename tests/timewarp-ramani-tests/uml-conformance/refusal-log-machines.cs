@@ -56,7 +56,7 @@ public sealed partial class GateLogMachine
         .Done()
       .Build();
 
-  partial void OnUnhandled(ISignal signal, GateState state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, GateState gateState) => Unhandled.Add($"{signal.GetType().Name} in {gateState}");
 }
 
 public enum RefusalNest
@@ -98,7 +98,7 @@ public sealed partial class RefusalNestMachine
         .On<RnNext>().GoTo(RefusalNest.Outer).Done())
       .Build();
 
-  partial void OnUnhandled(ISignal signal, RefusalNest state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, RefusalNest refusalNest) => Unhandled.Add($"{signal.GetType().Name} in {refusalNest}");
 }
 
 public enum RefusalOrtho

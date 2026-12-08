@@ -16,30 +16,30 @@ namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  private void DispatchHistory(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchHistory(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    bool? isDeep = arguments.Count is 1 or 2 ? ReadHistoryKind(arguments[0].Expression) : null;
-    if (arguments.Count is not (1 or 2))
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    bool? isDeep = argumentsSeparatedSyntaxList.Count is 1 or 2 ? ReadHistoryKind(argumentsSeparatedSyntaxList[0].Expression) : null;
+    if (argumentsSeparatedSyntaxList.Count is not (1 or 2))
     {
-      Unreadable(location, "'History' needs a HistoryKind and an optional default state");
+      Unreadable(locationInfo, "'History' needs a HistoryKind and an optional default state");
     }
 
     string? @default = null;
     bool readable = isDeep is not null;
-    if (arguments.Count == 2 && !IsNullLiteral(arguments[1].Expression))
+    if (argumentsSeparatedSyntaxList.Count == 2 && !IsNullLiteral(argumentsSeparatedSyntaxList[1].Expression))
     {
-      @default = ReadStateExpression(arguments[1].Expression)?.Name;
+      @default = ReadStateExpression(argumentsSeparatedSyntaxList[1].Expression)?.Name;
       readable &= @default is not null;
     }
 
-    if (state.History is not null || state.HasUnreadableHistory)
+    if (pendingState.HistoryModel is not null || pendingState.HasUnreadableHistory)
     {
       IllFormed
       (
-        location,
-        $"the region of state '{state.Name}' already has a history pseudostate (Ramani allows one per Region; " +
+        locationInfo,
+        $"the region of state '{pendingState.Name}' already has a history pseudostate (Ramani allows one per Region; " +
         "UML 2.5.1 14.5.8.6 allows at most one of each kind)"
       );
       return;
@@ -47,113 +47,113 @@ internal sealed partial class MachineInterpreter
 
     if (!readable)
     {
-      state.HasUnreadableHistory = true;
+      pendingState.HasUnreadableHistory = true;
       return;
     }
 
-    state.History = new HistoryModel(isDeep!.Value, @default, location);
+    pendingState.HistoryModel = new HistoryModel(isDeep!.Value, @default, locationInfo);
   }
 
-  private bool? ReadHistoryKind(ExpressionSyntax argument)
+  private bool? ReadHistoryKind(ExpressionSyntax argumentExpressionSyntax)
   {
-    if (SemanticModel.GetSymbolInfo(argument, CancellationToken).Symbol is IFieldSymbol { HasConstantValue: true, ContainingType: { Name: "HistoryKind" } type } field
-      && type.ContainingNamespace?.ToDisplayString() == RamaniNamespace)
+    if (SemanticModel.GetSymbolInfo(argumentExpressionSyntax, CancellationToken).Symbol is IFieldSymbol { HasConstantValue: true, ContainingType: { Name: "HistoryKind" } typeNamedTypeSymbol } fieldSymbol
+      && typeNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == RamaniNamespace)
     {
-      return field.Name == "Deep";
+      return fieldSymbol.Name == "Deep";
     }
 
-    Unreadable(LocationInfo.From(argument), $"the history kind '{argument}' must be HistoryKind.Shallow or HistoryKind.Deep");
+    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the history kind '{argumentExpressionSyntax}' must be HistoryKind.Shallow or HistoryKind.Deep");
     return null;
   }
 
-  private static bool IsNullLiteral(ExpressionSyntax expression) =>
-    expression is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.NullLiteralExpression)
-    || expression is DefaultExpressionSyntax
-    || expression is LiteralExpressionSyntax defaultLiteral && defaultLiteral.IsKind(SyntaxKind.DefaultLiteralExpression);
+  private static bool IsNullLiteral(ExpressionSyntax expressionSyntax) =>
+    expressionSyntax is LiteralExpressionSyntax literalExpressionSyntax && literalExpressionSyntax.IsKind(SyntaxKind.NullLiteralExpression)
+    || expressionSyntax is DefaultExpressionSyntax
+    || expressionSyntax is LiteralExpressionSyntax defaultLiteralExpressionSyntax && defaultLiteralExpressionSyntax.IsKind(SyntaxKind.DefaultLiteralExpression);
 
-  private void DispatchPseudostate(InvocationExpressionSyntax call, LocationInfo location, bool isChoice)
+  private void DispatchPseudostate(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, bool isChoice)
   {
-    string? name = ReadName(call);
+    string? name = ReadName(callInvocationExpressionSyntax);
     string? identifier = name is null ? null : IdentifierOf(name);
     if (name is not null && identifier is null)
     {
-      Unreadable(location, $"the pseudostate name \"{name}\" has no letter or digit to build a C# identifier from");
+      Unreadable(locationInfo, $"the pseudostate name \"{name}\" has no letter or digit to build a C# identifier from");
     }
 
-    CurrentPseudostate = new PendingPseudostate(identifier is null ? null : name, identifier ?? string.Empty, isChoice, location);
+    CurrentPendingPseudostate = new PendingPseudostate(identifier is null ? null : name, identifier ?? string.Empty, isChoice, locationInfo);
   }
 
-  private void DispatchBranch(InvocationExpressionSyntax call, LocationInfo location, bool isElse)
+  private void DispatchBranch(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, bool isElse)
   {
-    PendingPseudostate pseudostate = CurrentPseudostate ?? new PendingPseudostate(null, string.Empty, isChoice: true, location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
+    PendingPseudostate pendingPseudostate = CurrentPendingPseudostate ?? new PendingPseudostate(null, string.Empty, isChoice: true, locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
     int expected = isElse ? 1 : 2;
-    if (arguments.Count != expected)
+    if (argumentsSeparatedSyntaxList.Count != expected)
     {
-      Unreadable(location, $"'{MethodName(call)}' on a {(pseudostate.IsChoice ? "choice" : "junction")} needs {expected} argument(s)");
-      pseudostate.IsReadable = false;
+      Unreadable(locationInfo, $"'{MethodName(callInvocationExpressionSyntax)}' on a {(pendingPseudostate.IsChoice ? "choice" : "junction")} needs {expected} argument(s)");
+      pendingPseudostate.IsReadable = false;
       return;
     }
 
-    ActivityModel? guard = isElse ? null : ReadActivity(arguments[0].Expression, ActivityRole.Guard);
-    (string Name, string Value)? target = ReadStateExpression(arguments[expected - 1].Expression);
-    if (isElse && pseudostate.Branches.Any(static branch => branch.IsElse))
+    ActivityModel? guardActivityModel = isElse ? null : ReadActivity(argumentsSeparatedSyntaxList[0].Expression, ActivityRole.Guard);
+    (string Name, string Value)? target = ReadStateExpression(argumentsSeparatedSyntaxList[expected - 1].Expression);
+    if (isElse && pendingPseudostate.Branches.Any(static branch => branch.IsElse))
     {
       IllFormed
       (
-        location,
-        $"{pseudostate.KindName} '{pseudostate.Name}' already has an else transition (UML 2.5.1 14.2.3.7: the else guard " +
+        locationInfo,
+        $"{pendingPseudostate.KindName} '{pendingPseudostate.Name}' already has an else transition (UML 2.5.1 14.2.3.7: the else guard " +
         "may be defined for at most one outgoing Transition)"
       );
       return;
     }
 
-    if (target is null || (!isElse && guard is null))
+    if (target is null || (!isElse && guardActivityModel is null))
     {
-      pseudostate.IsReadable = false;
+      pendingPseudostate.IsReadable = false;
       return;
     }
 
-    pseudostate.Branches.Add(new BranchModel(guard, isElse, target.Value.Name, location));
+    pendingPseudostate.Branches.Add(new BranchModel(guardActivityModel, isElse, target.Value.Name, locationInfo));
   }
 
   private void DispatchPseudostateDone()
   {
-    if (CurrentPseudostate is not PendingPseudostate pseudostate)
+    if (CurrentPendingPseudostate is not PendingPseudostate pendingPseudostate)
     {
       return;
     }
 
-    CurrentPseudostate = null;
-    if (pseudostate.Name is null)
+    CurrentPendingPseudostate = null;
+    if (pendingPseudostate.Name is null)
     {
       return;
     }
 
-    if (!pseudostate.IsReadable)
+    if (!pendingPseudostate.IsReadable)
     {
-      UnreadablePseudostates.Add(pseudostate.Name);
+      UnreadablePseudostates.Add(pendingPseudostate.Name);
       return;
     }
 
-    if (Pseudostates.Any(existing => existing.Name == pseudostate.Name))
+    if (Pseudostates.Any(existing => existing.Name == pendingPseudostate.Name))
     {
       IllFormed
       (
-        pseudostate.Location,
-        $"the vertex name '{pseudostate.Name}' is declared twice " +
+        pendingPseudostate.LocationInfo,
+        $"the vertex name '{pendingPseudostate.Name}' is declared twice " +
         "(UML 2.5.1 7.8.10 members_distinguishable: all the members of a Namespace are distinguishable)"
       );
       return;
     }
 
-    if (Pseudostates.FirstOrDefault(existing => existing.Identifier == pseudostate.Identifier) is PseudostateModel clash)
+    if (Pseudostates.FirstOrDefault(existing => existing.Identifier == pendingPseudostate.Identifier) is PseudostateModel clashPseudostateModel)
     {
       Unreadable
       (
-        pseudostate.Location,
-        $"the pseudostate names \"{clash.Name}\" and \"{pseudostate.Name}\" both become the C# identifier " +
-        $"'{pseudostate.Identifier}' in generated code; rename one"
+        pendingPseudostate.LocationInfo,
+        $"the pseudostate names \"{clashPseudostateModel.Name}\" and \"{pendingPseudostate.Name}\" both become the C# identifier " +
+        $"'{pendingPseudostate.Identifier}' in generated code; rename one"
       );
       return;
     }
@@ -162,48 +162,48 @@ internal sealed partial class MachineInterpreter
     (
       new PseudostateModel
       (
-        pseudostate.Name,
-        pseudostate.Identifier,
-        pseudostate.IsChoice,
-        new EquatableArray<BranchModel>(pseudostate.Branches.ToImmutableArray()),
-        pseudostate.Location
+        pendingPseudostate.Name,
+        pendingPseudostate.Identifier,
+        pendingPseudostate.IsChoice,
+        new EquatableArray<BranchModel>(pendingPseudostate.Branches.ToImmutableArray()),
+        pendingPseudostate.LocationInfo
       )
     );
   }
 
   private void CheckPseudostates(HashSet<string> declaredStates, HashSet<string> entered)
   {
-    foreach (PseudostateModel pseudostate in Pseudostates)
+    foreach (PseudostateModel pseudostateModel in Pseudostates)
     {
-      if (declaredStates.Contains(pseudostate.Name))
+      if (declaredStates.Contains(pseudostateModel.Name))
       {
         IllFormed
         (
-          pseudostate.Location,
-          $"the vertex name '{pseudostate.Name}' is declared twice " +
+          pseudostateModel.LocationInfo,
+          $"the vertex name '{pseudostateModel.Name}' is declared twice " +
           "(UML 2.5.1 7.8.10 members_distinguishable: all the members of a Namespace are distinguishable)"
         );
       }
 
-      if (pseudostate.Branches.Length == 0 || !entered.Contains(pseudostate.Name))
+      if (pseudostateModel.BranchesEquatableArray.Length == 0 || !entered.Contains(pseudostateModel.Name))
       {
-        string rule = pseudostate.IsChoice ? "choice_vertex" : "junction_vertex";
+        string rule = pseudostateModel.IsChoice ? "choice_vertex" : "junction_vertex";
         IllFormed
         (
-          pseudostate.Location,
-          $"{pseudostate.KindName} '{pseudostate.Name}' needs at least one incoming and one outgoing transition " +
+          pseudostateModel.LocationInfo,
+          $"{pseudostateModel.KindName} '{pseudostateModel.Name}' needs at least one incoming and one outgoing transition " +
           $"(UML 2.5.1 14.5.6.7 {rule})"
         );
       }
 
-      foreach (BranchModel branch in pseudostate.Branches)
+      foreach (BranchModel branchModel in pseudostateModel.BranchesEquatableArray)
       {
-        if (!declaredStates.Contains(branch.Target))
+        if (!declaredStates.Contains(branchModel.Target))
         {
           IllFormed
           (
-            branch.Location,
-            $"{pseudostate.KindName} '{pseudostate.Name}' targets '{branch.Target}', which is not a declared state " +
+            branchModel.LocationInfo,
+            $"{pseudostateModel.KindName} '{pseudostateModel.Name}' targets '{branchModel.Target}', which is not a declared state " +
             "(UML 2.5.1 14.5.11.8 transition_vertices)"
           );
         }

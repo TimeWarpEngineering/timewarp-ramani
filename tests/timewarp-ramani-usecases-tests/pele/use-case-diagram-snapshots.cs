@@ -20,8 +20,8 @@ public class UseCaseDiagramSnapshots_Given_
 
   public static async Task Ledger_Should_MatchTheSnapshots()
   {
-    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel model = RamaniUseCaseDiagram.ToUseCaseModel(LedgerUseCases.Definition());
-    await UseCaseSnapshots.Match(UseCaseSnapshots.Dump(model), "ledger-use-cases.model", "txt");
+    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel = RamaniUseCaseDiagram.ToUseCaseModel(LedgerUseCases.Definition());
+    await UseCaseSnapshots.Match(UseCaseSnapshots.Dump(useCaseModel), "ledger-use-cases.model", "txt");
     await UseCaseSnapshots.Match(RamaniUseCaseDiagram.Render(LedgerUseCases.Definition()).Svg + "\n", "ledger-use-cases", "svg");
   }
 }

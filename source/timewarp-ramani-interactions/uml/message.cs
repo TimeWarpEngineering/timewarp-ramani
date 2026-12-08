@@ -37,8 +37,8 @@ public sealed class Message
     string name,
     string? sender,
     string? receiver,
-    MessageSort sort,
-    MessageKind kind,
+    MessageSort messageSort,
+    MessageKind messageKind,
     string? replyTo,
     int order,
     string? enclosingOperand
@@ -47,8 +47,8 @@ public sealed class Message
     Name = name;
     Sender = sender;
     Receiver = receiver;
-    Sort = sort;
-    Kind = kind;
+    MessageSort = messageSort;
+    MessageKind = messageKind;
     ReplyTo = replyTo;
     Order = order;
     EnclosingOperand = enclosingOperand;
@@ -60,9 +60,9 @@ public sealed class Message
 
   public string? Receiver { get; }
 
-  public MessageSort Sort { get; }
+  public MessageSort MessageSort { get; }
 
-  public MessageKind Kind { get; }
+  public MessageKind MessageKind { get; }
 
   public string? ReplyTo { get; }
 

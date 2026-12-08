@@ -105,9 +105,9 @@ public sealed partial class TaskPhaseMachine
       .Build();
 #pragma warning restore SM001, SM010, SM028
 
-  partial void OnUnhandled(ISignal signal, TaskPhase state)
+  partial void OnUnhandled(ISignal signal, TaskPhase taskPhase)
   {
-    string legal = string.Join(", ", SignalsHandledIn(state).Select(static type => type.Name));
-    Discarded.Add($"{state} + {signal.GetType().Name} (legal: {legal})");
+    string legal = string.Join(", ", SignalsHandledIn(taskPhase).Select(static type => type.Name));
+    Discarded.Add($"{taskPhase} + {signal.GetType().Name} (legal: {legal})");
   }
 }

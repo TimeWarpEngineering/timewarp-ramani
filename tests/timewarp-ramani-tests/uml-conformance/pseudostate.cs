@@ -27,8 +27,8 @@ public class Pseudostate_Given_
   {
     Region region = PowerMachine.Definition().Regions[0];
 
-    region.Initial.Kind.ShouldBe(PseudostateKind.Initial);
-    region.Outgoing(region.Initial).Count.ShouldBe(1);
+    region.InitialPseudostate.PseudostateKind.ShouldBe(PseudostateKind.Initial);
+    region.Outgoing(region.InitialPseudostate).Count.ShouldBe(1);
     await Task.CompletedTask;
   }
 
@@ -36,7 +36,7 @@ public class Pseudostate_Given_
   {
     Region region = PowerMachine.Definition().Regions[0];
 
-    region.Outgoing(region.Initial).Single().Triggers.ShouldBeEmpty();
+    region.Outgoing(region.InitialPseudostate).Single().Triggers.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

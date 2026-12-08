@@ -1,8 +1,8 @@
 #region Purpose
 // Nested fluent builder for one State: `.State(id).Entry(..).Exit(..).On<T>().GoTo(..).Done().Done()`,
 // or `.State(id, s => s.Initial(..).State(..).History(..))` for a composite state, and
-// `.Defer<T>()`, `.Invariant(ctx =>.., name)`, `.OnViolation()` and `.OnCompletion()`,
-// and `.Do(...)` and `.OnFault<TException>()`, and `.Submachine<T>(id, s =>...)`,
+// `.Defer<T>()`, `.Invariant(ctx => .., name)`, `.OnViolation()` and `.OnCompletion()`,
+// and `.Do(...)` and `.OnFault<TException>()`, and `.Submachine<T>(id, s => ...)`,
 // `.ViaEntry(...)` and `.ViaExit(...)` for submachine states, and (task 008) `.Refuse<T>(reason)` and
 // `.RefuseOthers(reason)` (decisions in state-builder.refusals.cs).
 #endregion
@@ -45,7 +45,7 @@
 // in state-builder.deferral-invariants-completion.cs, the doActivity and fault policy
 // in state-builder.do-activity.cs, submachine states in state-builder.submachine.cs.
 //
-// Phase 5: orthogonal regions. `.Region(name, r =>...)` declares a named region (RegionBuilder
+// Phase 5: orthogonal regions. `.Region(name, r => ...)` declares a named region (RegionBuilder
 // Design for the surface). The run-to-completion decisions (one transition per region in one step, the
 // conflict and priority rule, firing order, deferral beside a region that takes the event, completion
 // when every region is final, invariants over the whole configuration) are in the orthogonal emitter's
@@ -92,7 +92,7 @@ namespace TimeWarp.Ramani;
 public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<StateMachineBuilder<TState, TContext>>
   where TState : struct, Enum
 {
-  private readonly StateMachineBuilder<TState, TContext> Parent;
+  private readonly StateMachineBuilder<TState, TContext> ParentStateMachineBuilder;
   private readonly TState Id;
   private readonly bool IsConfiguredByLambda;
   private readonly List<TransitionDeclaration<TState>> Transitions = [];
@@ -100,7 +100,7 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
   private Action<TContext>? EntryBehavior;
   private Action<TContext>? ExitBehavior;
   private TState? InitialTarget;
-  private HistoryKind? HistoryPseudostate;
+  private HistoryKind? HistoryPseudostateHistoryKind;
   private TState? HistoryDefault;
   private readonly List<Type> DeferredTypes = [];
   private readonly List<InvariantDeclaration<TContext>> InvariantDeclarations = [];
@@ -110,12 +110,12 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
   private readonly List<RegionDeclaration<TState, TContext>> RegionDeclarations = [];
   private int OpenTransitions;
 
-  internal StateBuilder(StateMachineBuilder<TState, TContext> parent, TState id, bool isConfiguredByLambda = false, Type? submachine = null)
+  internal StateBuilder(StateMachineBuilder<TState, TContext> parentStateMachineBuilder, TState id, bool isConfiguredByLambda = false, Type? submachineType = null)
   {
-    Parent = parent;
+    ParentStateMachineBuilder = parentStateMachineBuilder;
     Id = id;
     IsConfiguredByLambda = isConfiguredByLambda;
-    SubmachineType = submachine;
+    SubmachineType = submachineType;
   }
 
   public StateBuilder<TState, TContext> Entry(Action<TContext> behavior)
@@ -168,9 +168,9 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
   {
     ArgumentNullException.ThrowIfNull(configure);
     ThrowIfSubmachine("a substate");
-    StateBuilder<TState, TContext> substate = new(Parent, id, isConfiguredByLambda: true);
-    configure(substate);
-    AddSubstate(substate.Complete());
+    StateBuilder<TState, TContext> substateStateBuilder = new(ParentStateMachineBuilder, id, isConfiguredByLambda: true);
+    configure(substateStateBuilder);
+    AddSubstate(substateStateBuilder.Complete());
     return this;
   }
 
@@ -179,9 +179,9 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentNullException.ThrowIfNull(configure);
     ThrowIfSubmachine("a region");
-    foreach (RegionDeclaration<TState, TContext> existing in RegionDeclarations)
+    foreach (RegionDeclaration<TState, TContext> existingRegionDeclaration in RegionDeclarations)
     {
-      if (existing.Name == name)
+      if (existingRegionDeclaration.Name == name)
       {
         throw new InvalidOperationException
         (
@@ -191,9 +191,9 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
       }
     }
 
-    RegionBuilder<TState, TContext> region = new(Parent, Id, name);
-    configure(region);
-    RegionDeclarations.Add(region.Complete());
+    RegionBuilder<TState, TContext> regionBuilder = new(ParentStateMachineBuilder, Id, name);
+    configure(regionBuilder);
+    RegionDeclarations.Add(regionBuilder.Complete());
     return this;
   }
 
@@ -204,19 +204,19 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
     return this;
   }
 
-  public StateBuilder<TState, TContext> History(HistoryKind kind, TState? @default = null)
+  public StateBuilder<TState, TContext> History(HistoryKind historyKind, TState? @default = null)
   {
     ThrowIfSubmachine("a history pseudostate");
-    if (HistoryPseudostate is not null)
+    if (HistoryPseudostateHistoryKind is not null)
     {
       throw new InvalidOperationException
       (
-        $"State '{Id}': the region already has a {HistoryPseudostate} history pseudostate. Ramani allows one history " +
+        $"State '{Id}': the region already has a {HistoryPseudostateHistoryKind} history pseudostate. Ramani allows one history " +
         "pseudostate per Region (UML 2.5.1 14.5.8.6 allows at most one of each kind)."
       );
     }
 
-    HistoryPseudostate = kind;
+    HistoryPseudostateHistoryKind = historyKind;
     HistoryDefault = @default;
     return this;
   }
@@ -238,14 +238,14 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
       );
     }
 
-    Parent.AddState(Complete());
-    return Parent;
+    ParentStateMachineBuilder.AddState(Complete());
+    return ParentStateMachineBuilder;
   }
 
-  internal void AddTransition(TransitionDeclaration<TState> transition)
+  internal void AddTransition(TransitionDeclaration<TState> transitionDeclaration)
   {
     OpenTransitions--;
-    Transitions.Add(transition);
+    Transitions.Add(transitionDeclaration);
   }
 
   internal StateDeclaration<TState, TContext> Complete()
@@ -263,33 +263,33 @@ public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<Stat
     {
       Substates = Substates.ToArray(),
       Initial = InitialTarget,
-      History = HistoryPseudostate,
+      HistoryKind = HistoryPseudostateHistoryKind,
       HistoryDefault = HistoryDefault,
       Deferred = DeferredTypes.ToArray(),
       Refusals = RefusalDeclarations.ToArray(),
       RefuseOthers = RefuseOthersReason,
       Invariants = InvariantDeclarations.ToArray(),
-      DoActivity = DoActivityDeclaration,
-      Submachine = SubmachineType,
+      DoActivityDeclaration = DoActivityDeclaration,
+      SubmachineType = SubmachineType,
       Entries = EntryReferences.ToArray(),
       Regions = RegionDeclarations.ToArray(),
     };
   }
 
-  private void AddSubstate(StateDeclaration<TState, TContext> declaration)
+  private void AddSubstate(StateDeclaration<TState, TContext> stateDeclaration)
   {
-    foreach (StateDeclaration<TState, TContext> existing in Substates)
+    foreach (StateDeclaration<TState, TContext> existingStateDeclaration in Substates)
     {
-      if (EqualityComparer<TState>.Default.Equals(existing.Id, declaration.Id))
+      if (EqualityComparer<TState>.Default.Equals(existingStateDeclaration.Id, stateDeclaration.Id))
       {
         throw new InvalidOperationException
         (
-          $"State '{Id}': substate '{declaration.Id}' is declared twice. " +
+          $"State '{Id}': substate '{stateDeclaration.Id}' is declared twice. " +
           "All the members of a Namespace are distinguishable (UML 2.5.1 7.8.10 members_distinguishable)."
         );
       }
     }
 
-    Substates.Add(declaration);
+    Substates.Add(stateDeclaration);
   }
 }

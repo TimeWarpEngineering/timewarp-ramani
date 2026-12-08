@@ -18,152 +18,152 @@ using TimeWarp.Ramani.Classes;
 
 internal static class GeneratorModelValidator
 {
-  public static List<DiagnosticInfo> Validate(ClassModelModel model)
+  public static List<DiagnosticInfo> Validate(ClassModelModel classModelModel)
   {
     List<DiagnosticInfo> diagnostics = [];
-    CheckNames(model, diagnostics);
+    CheckNames(classModelModel, diagnostics);
     Dictionary<string, ClassModelClass> classes = new(StringComparer.Ordinal);
-    foreach (ClassModelClass modelClass in model.Classes)
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      if (classes.ContainsKey(modelClass.Name))
+      if (classes.ContainsKey(classModelClass.Name))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, "class '" + modelClass.Name + "' is declared more than once"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "class '" + classModelClass.Name + "' is declared more than once"));
         continue;
       }
 
-      classes.Add(modelClass.Name, modelClass);
+      classes.Add(classModelClass.Name, classModelClass);
     }
 
     HashSet<string> enumerations = new(StringComparer.Ordinal);
-    foreach (ClassModelEnum enumeration in model.Enumerations)
+    foreach (ClassModelEnum enumerationClassModelEnum in classModelModel.EnumerationsEquatableArray)
     {
-      if (!enumerations.Add(enumeration.Name) || classes.ContainsKey(enumeration.Name))
+      if (!enumerations.Add(enumerationClassModelEnum.Name) || classes.ContainsKey(enumerationClassModelEnum.Name))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, "enumeration '" + enumeration.Name + "' reuses a classifier name"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "enumeration '" + enumerationClassModelEnum.Name + "' reuses a classifier name"));
       }
     }
 
-    foreach (ClassModelClass modelClass in model.Classes)
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        if (!IsMultiplicity(attribute.Multiplicity))
+        if (!IsMultiplicity(classModelAttribute.Multiplicity))
         {
-          diagnostics.Add(Multiplicity(model, attribute.Multiplicity, modelClass.Name + "." + attribute.Name));
+          diagnostics.Add(Multiplicity(classModelModel, classModelAttribute.Multiplicity, classModelClass.Name + "." + classModelAttribute.Name));
         }
       }
     }
 
     Dictionary<string, int> parts = new(StringComparer.Ordinal);
     Dictionary<string, HashSet<string>> members = new(StringComparer.Ordinal);
-    foreach (ClassModelClass modelClass in classes.Values)
+    foreach (ClassModelClass classModelClass in classes.Values)
     {
       HashSet<string> names = new(StringComparer.Ordinal);
-      members[modelClass.Name] = names;
-      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      members[classModelClass.Name] = names;
+      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        AddMember(diagnostics, model, names, modelClass.Name, attribute.Name);
+        AddMember(diagnostics, classModelModel, names, classModelClass.Name, classModelAttribute.Name);
       }
 
-      foreach (ClassModelInvariant invariant in modelClass.Invariants)
+      foreach (ClassModelInvariant classModelInvariant in classModelClass.InvariantsEquatableArray)
       {
-        AddMember(diagnostics, model, names, modelClass.Name, invariant.Name);
+        AddMember(diagnostics, classModelModel, names, classModelClass.Name, classModelInvariant.Name);
       }
     }
 
-    foreach (ClassModelAssociation association in model.Associations)
+    foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
     {
-      if (!IsMultiplicity(association.Multiplicity1))
+      if (!IsMultiplicity(classModelAssociation.Multiplicity1))
       {
-        diagnostics.Add(Multiplicity(model, association.Multiplicity1, association.Type1 + "." + association.Role1));
+        diagnostics.Add(Multiplicity(classModelModel, classModelAssociation.Multiplicity1, classModelAssociation.Type1 + "." + classModelAssociation.Role1));
       }
 
-      if (!IsMultiplicity(association.Multiplicity2))
+      if (!IsMultiplicity(classModelAssociation.Multiplicity2))
       {
-        diagnostics.Add(Multiplicity(model, association.Multiplicity2, association.Type2 + "." + association.Role2));
+        diagnostics.Add(Multiplicity(classModelModel, classModelAssociation.Multiplicity2, classModelAssociation.Type2 + "." + classModelAssociation.Role2));
       }
 
-      RequireClass(diagnostics, model, classes, enumerations, association.Type1);
-      RequireClass(diagnostics, model, classes, enumerations, association.Type2);
-      if (members.TryGetValue(association.Type1, out HashSet<string>? first))
+      RequireClass(diagnostics, classModelModel, classes, enumerations, classModelAssociation.Type1);
+      RequireClass(diagnostics, classModelModel, classes, enumerations, classModelAssociation.Type2);
+      if (members.TryGetValue(classModelAssociation.Type1, out HashSet<string>? first))
       {
-        AddMember(diagnostics, model, first, association.Type1, association.Role1);
+        AddMember(diagnostics, classModelModel, first, classModelAssociation.Type1, classModelAssociation.Role1);
       }
 
-      if (members.TryGetValue(association.Type2, out HashSet<string>? second))
+      if (members.TryGetValue(classModelAssociation.Type2, out HashSet<string>? second))
       {
-        AddMember(diagnostics, model, second, association.Type2, association.Role2);
+        AddMember(diagnostics, classModelModel, second, classModelAssociation.Type2, classModelAssociation.Role2);
       }
 
-      if (association.Kind == "Composite")
+      if (classModelAssociation.Kind == "Composite")
       {
-        if (IsMultiplicity(association.Multiplicity2) && OwnerEndAllowsMany(association.Multiplicity2))
+        if (IsMultiplicity(classModelAssociation.Multiplicity2) && OwnerEndAllowsMany(classModelAssociation.Multiplicity2))
         {
           diagnostics.Add
           (
             Detail
             (
-              ClassModelDiagnostics.CompositeOwner,
-              model,
-              "the part-to-whole end '" + association.Type2 + "." + association.Role2 + "' has multiplicity '" + association.Multiplicity2 + "'. Its upper bound must be at most 1 (UML 2.5.1 Property::multiplicity_of_composite)"
+              ClassModelDiagnostics.CompositeOwnerDiagnosticDescriptor,
+              classModelModel,
+              "the part-to-whole end '" + classModelAssociation.Type2 + "." + classModelAssociation.Role2 + "' has multiplicity '" + classModelAssociation.Multiplicity2 + "'. Its upper bound must be at most 1 (UML 2.5.1 Property::multiplicity_of_composite)"
             )
           );
         }
 
-        parts.TryGetValue(association.Type2, out int count);
-        parts[association.Type2] = count + 1;
+        parts.TryGetValue(classModelAssociation.Type2, out int count);
+        parts[classModelAssociation.Type2] = count + 1;
       }
     }
 
-    foreach (KeyValuePair<string, int> part in parts)
+    foreach (KeyValuePair<string, int> partKeyValuePair in parts)
     {
-      if (part.Value > 1)
+      if (partKeyValuePair.Value > 1)
       {
         diagnostics.Add
         (
           Detail
           (
-            ClassModelDiagnostics.CompositeOwner,
-            model,
-            "'" + part.Key + "' is the part of " + part.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1"
+            ClassModelDiagnostics.CompositeOwnerDiagnosticDescriptor,
+            classModelModel,
+            "'" + partKeyValuePair.Key + "' is the part of " + partKeyValuePair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1"
           )
         );
       }
     }
 
     Dictionary<string, string> parent = new(StringComparer.Ordinal);
-    foreach (ClassModelGeneralization generalization in model.Generalizations)
+    foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)
     {
-      if (!classes.ContainsKey(generalization.Specific) || !classes.ContainsKey(generalization.General))
+      if (!classes.ContainsKey(classModelGeneralization.Specific) || !classes.ContainsKey(classModelGeneralization.General))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.UnknownClassifier, model, "generalization '" + generalization.Specific + "' → '" + generalization.General + "' must name declared classes"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.UnknownClassifierDiagnosticDescriptor, classModelModel, "generalization '" + classModelGeneralization.Specific + "' → '" + classModelGeneralization.General + "' must name declared classes"));
         continue;
       }
 
-      if (parent.ContainsKey(generalization.Specific))
+      if (parent.ContainsKey(classModelGeneralization.Specific))
       {
-        diagnostics.Add(Detail(ClassModelDiagnostics.MultipleGenerals, model, "'" + generalization.Specific + "' specializes more than one general. A generated record has one general"));
+        diagnostics.Add(Detail(ClassModelDiagnostics.MultipleGeneralsDiagnosticDescriptor, classModelModel, "'" + classModelGeneralization.Specific + "' specializes more than one general. A generated record has one general"));
         continue;
       }
 
-      parent.Add(generalization.Specific, generalization.General);
+      parent.Add(classModelGeneralization.Specific, classModelGeneralization.General);
     }
 
-    ReportCycles(diagnostics, model, parent);
-    ReportInheritedMembers(diagnostics, model, classes, parent);
-    GeneratorOperationValidator.Validate(diagnostics, model, classes, enumerations, parent);
+    ReportCycles(diagnostics, classModelModel, parent);
+    ReportInheritedMembers(diagnostics, classModelModel, classes, parent);
+    GeneratorOperationValidator.Validate(diagnostics, classModelModel, classes, enumerations, parent);
 
     HashSet<string> generals = new(StringComparer.Ordinal);
-    foreach (ClassModelGeneralization generalization in model.Generalizations)
+    foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)
     {
-      generals.Add(generalization.General);
+      generals.Add(classModelGeneralization.General);
     }
 
-    foreach (ClassModelClass modelClass in model.Classes)
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      if (modelClass.IsAbstract && !generals.Contains(modelClass.Name))
+      if (classModelClass.IsAbstract && !generals.Contains(classModelClass.Name))
       {
-        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.AbstractLeaf, model.Location, model.Name, modelClass.Name));
+        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.AbstractLeafDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelClass.Name));
       }
     }
 
@@ -173,53 +173,53 @@ internal static class GeneratorModelValidator
   private static void ReportInheritedMembers
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     Dictionary<string, ClassModelClass> classes,
     Dictionary<string, string> parent
   )
   {
     Dictionary<string, List<string>> features = new(StringComparer.Ordinal);
-    foreach (ClassModelClass modelClass in classes.Values)
+    foreach (ClassModelClass classModelClass in classes.Values)
     {
       List<string> names = [];
-      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        names.Add(attribute.Name);
+        names.Add(classModelAttribute.Name);
       }
 
-      features[modelClass.Name] = names;
+      features[classModelClass.Name] = names;
     }
 
-    foreach (ClassModelAssociation association in model.Associations)
+    foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
     {
-      if (features.TryGetValue(association.Type1, out List<string>? first))
+      if (features.TryGetValue(classModelAssociation.Type1, out List<string>? first))
       {
-        first.Add(association.Role1);
+        first.Add(classModelAssociation.Role1);
       }
 
-      if (features.TryGetValue(association.Type2, out List<string>? second))
+      if (features.TryGetValue(classModelAssociation.Type2, out List<string>? second))
       {
-        second.Add(association.Role2);
+        second.Add(classModelAssociation.Role2);
       }
     }
 
-    foreach (KeyValuePair<string, List<string>> owner in features)
+    foreach (KeyValuePair<string, List<string>> ownerKeyValuePair in features)
     {
       HashSet<string> reported = new(StringComparer.Ordinal);
-      foreach (string member in owner.Value)
+      foreach (string member in ownerKeyValuePair.Value)
       {
         if (!reported.Add(member))
         {
           continue;
         }
 
-        HashSet<string> seen = new(StringComparer.Ordinal) { owner.Key };
-        string current = owner.Key;
+        HashSet<string> seen = new(StringComparer.Ordinal) { ownerKeyValuePair.Key };
+        string current = ownerKeyValuePair.Key;
         while (parent.TryGetValue(current, out string? general) && seen.Add(general))
         {
           if (features.TryGetValue(general, out List<string>? inherited) && inherited.Contains(member))
           {
-            diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, "'" + owner.Key + "' redeclares '" + member + "', which it inherits from '" + general + "'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10)"));
+            diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "'" + ownerKeyValuePair.Key + "' redeclares '" + member + "', which it inherits from '" + general + "'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10)"));
             break;
           }
 
@@ -232,7 +232,7 @@ internal static class GeneratorModelValidator
   private static void RequireClass
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     Dictionary<string, ClassModelClass> classes,
     HashSet<string> enumerations,
     string typeName
@@ -244,13 +244,13 @@ internal static class GeneratorModelValidator
     }
 
     string kind = enumerations.Contains(typeName) ? "an enumeration" : "not a declared class";
-    diagnostics.Add(Detail(ClassModelDiagnostics.UnknownClassifier, model, "association end '" + typeName + "' is " + kind));
+    diagnostics.Add(Detail(ClassModelDiagnostics.UnknownClassifierDiagnosticDescriptor, classModelModel, "association end '" + typeName + "' is " + kind));
   }
 
   private static void AddMember
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     HashSet<string> names,
     string owner,
     string member
@@ -258,15 +258,15 @@ internal static class GeneratorModelValidator
   {
     if (!names.Add(member))
     {
-      diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, "'" + owner + "' already has a member named '" + member + "'"));
+      diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "'" + owner + "' already has a member named '" + member + "'"));
     }
   }
 
-  private static DiagnosticInfo Multiplicity(ClassModelModel model, string multiplicity, string owner) =>
-    DiagnosticInfo.Create(ClassModelDiagnostics.Multiplicity, model.Location, model.Name, multiplicity, owner);
+  private static DiagnosticInfo Multiplicity(ClassModelModel classModelModel, string multiplicity, string owner) =>
+    DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, multiplicity, owner);
 
-  private static DiagnosticInfo Detail(DiagnosticDescriptor descriptor, ClassModelModel model, string detail) =>
-    DiagnosticInfo.Create(descriptor, model.Location, model.Name, detail);
+  private static DiagnosticInfo Detail(DiagnosticDescriptor diagnosticDescriptor, ClassModelModel classModelModel, string detail) =>
+    DiagnosticInfo.Create(diagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, detail);
 
   internal static bool IsMultiplicity(string text)
   {
@@ -325,42 +325,42 @@ internal static class GeneratorModelValidator
     return int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _);
   }
 
-  private static void CheckNames(ClassModelModel model, List<DiagnosticInfo> diagnostics)
+  private static void CheckNames(ClassModelModel classModelModel, List<DiagnosticInfo> diagnostics)
   {
-    foreach (ClassModelClass modelClass in model.Classes)
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      RequireIdentifier(diagnostics, model, modelClass.Name, "class");
-      foreach (ClassModelAttribute attribute in modelClass.Attributes)
+      RequireIdentifier(diagnostics, classModelModel, classModelClass.Name, "class");
+      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        RequireIdentifier(diagnostics, model, attribute.Name, "attribute");
+        RequireIdentifier(diagnostics, classModelModel, classModelAttribute.Name, "attribute");
       }
 
-      foreach (ClassModelInvariant invariant in modelClass.Invariants)
+      foreach (ClassModelInvariant classModelInvariant in classModelClass.InvariantsEquatableArray)
       {
-        RequireIdentifier(diagnostics, model, invariant.Name, "invariant");
-      }
-    }
-
-    foreach (ClassModelEnum enumeration in model.Enumerations)
-    {
-      RequireIdentifier(diagnostics, model, enumeration.Name, "enumeration");
-      foreach (string literal in enumeration.Literals)
-      {
-        RequireIdentifier(diagnostics, model, literal, "literal");
+        RequireIdentifier(diagnostics, classModelModel, classModelInvariant.Name, "invariant");
       }
     }
 
-    foreach (ClassModelAssociation association in model.Associations)
+    foreach (ClassModelEnum enumerationClassModelEnum in classModelModel.EnumerationsEquatableArray)
     {
-      RequireIdentifier(diagnostics, model, association.Role1, "role");
-      RequireIdentifier(diagnostics, model, association.Role2, "role");
+      RequireIdentifier(diagnostics, classModelModel, enumerationClassModelEnum.Name, "enumeration");
+      foreach (string literal in enumerationClassModelEnum.LiteralsEquatableArray)
+      {
+        RequireIdentifier(diagnostics, classModelModel, literal, "literal");
+      }
+    }
+
+    foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
+    {
+      RequireIdentifier(diagnostics, classModelModel, classModelAssociation.Role1, "role");
+      RequireIdentifier(diagnostics, classModelModel, classModelAssociation.Role2, "role");
     }
   }
 
   private static void RequireIdentifier
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     string name,
     string kind
   )
@@ -370,7 +370,7 @@ internal static class GeneratorModelValidator
       return;
     }
 
-    diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMember, model, kind + " '" + name + "' is not a C# identifier"));
+    diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, kind + " '" + name + "' is not a C# identifier"));
   }
 
   private static bool OwnerEndAllowsMany(string text)
@@ -399,7 +399,7 @@ internal static class GeneratorModelValidator
   private static void ReportCycles
   (
     List<DiagnosticInfo> diagnostics,
-    ClassModelModel model,
+    ClassModelModel classModelModel,
     Dictionary<string, string> parent
   )
   {
@@ -424,7 +424,7 @@ internal static class GeneratorModelValidator
 
           if (fresh)
           {
-            diagnostics.Add(Detail(ClassModelDiagnostics.GeneralizationCycle, model, "generalization cycle through '" + path[found] + "'"));
+            diagnostics.Add(Detail(ClassModelDiagnostics.GeneralizationCycleDiagnosticDescriptor, classModelModel, "generalization cycle through '" + path[found] + "'"));
           }
 
           break;

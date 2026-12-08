@@ -19,16 +19,16 @@ namespace TimeWarp.Ramani.Classes.Uml;
 
 public sealed class Association
 {
-  internal Association(AggregationKind kind, AssociationEnd end1, AssociationEnd end2)
+  internal Association(AggregationKind aggregationKind, AssociationEnd end1AssociationEnd, AssociationEnd end2AssociationEnd)
   {
-    Kind = kind;
-    End1 = end1;
-    End2 = end2;
+    AggregationKind = aggregationKind;
+    End1AssociationEnd = end1AssociationEnd;
+    End2AssociationEnd = end2AssociationEnd;
   }
 
-  public AggregationKind Kind { get; }
+  public AggregationKind AggregationKind { get; }
 
-  public AssociationEnd End1 { get; }
+  public AssociationEnd End1AssociationEnd { get; }
 
-  public AssociationEnd End2 { get; }
+  public AssociationEnd End2AssociationEnd { get; }
 }

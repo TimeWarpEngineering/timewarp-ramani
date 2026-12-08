@@ -45,35 +45,35 @@ public sealed class Transition
 {
   internal Transition
   (
-    Vertex source,
-    Vertex target,
-    TransitionKind kind,
+    Vertex sourceVertex,
+    Vertex targetVertex,
+    TransitionKind transitionKind,
     IReadOnlyList<Trigger> triggers,
-    Delegate? effect = null,
-    Constraint? guard = null
+    Delegate? effectDelegate = null,
+    Constraint? guardConstraint = null
   )
   {
-    Source = source;
-    Target = target;
-    Kind = kind;
+    SourceVertex = sourceVertex;
+    TargetVertex = targetVertex;
+    TransitionKind = transitionKind;
     Triggers = triggers;
-    Effect = effect;
-    Guard = guard;
+    EffectDelegate = effectDelegate;
+    GuardConstraint = guardConstraint;
   }
 
-  public Vertex Source { get; }
+  public Vertex SourceVertex { get; }
 
-  public Vertex Target { get; }
+  public Vertex TargetVertex { get; }
 
-  public TransitionKind Kind { get; }
+  public TransitionKind TransitionKind { get; }
 
   public IReadOnlyList<Trigger> Triggers { get; }
 
-  public Delegate? Effect { get; }
+  public Delegate? EffectDelegate { get; }
 
-  public Constraint? Guard { get; }
+  public Constraint? GuardConstraint { get; }
 
-  public bool IsCompletion => Triggers.Count == 0 && Source is State;
+  public bool IsCompletion => Triggers.Count == 0 && SourceVertex is State;
 
   public Type? FaultType { get; internal init; }
 }

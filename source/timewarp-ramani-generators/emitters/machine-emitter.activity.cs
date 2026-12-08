@@ -52,9 +52,9 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitActivitySend(Writer writer, MachineModel model, string nameText)
+  private static void EmitActivitySend(Writer writer, MachineModel machineModel, string nameText)
   {
-    bool linked = model.HasDeferrals;
+    bool linked = machineModel.HasDeferrals;
     writer.Line("/// <summary>");
     writer.Line("/// Sends a signal through the event pump: it runs in its own run-to-completion step on the pump, after the");
     writer.Line("/// items already queued (UML 2.5.1 14.2.3.9.1). Safe from any thread; returns before the step runs. From a");
@@ -112,16 +112,16 @@ internal static partial class MachineEmitter
   private static void EmitActivityPump
   (
     Writer writer,
-    MachineModel model,
+    MachineModel machineModel,
     StateModel[] states,
     TransitionModel[] transitions,
     string state,
     string nameText,
-    MachineHierarchy? hierarchy
+    MachineHierarchy? machineHierarchy
   )
   {
-    StateModel[] doStates = states.Where(static s => s.DoActivity is not null).ToArray();
-    string context = model.ContextTypeName;
+    StateModel[] doStates = states.Where(static s => s.DoActivityModel is not null).ToArray();
+    string context = machineModel.ContextTypeName;
     const string Completed = "global::TimeWarp.Ramani.DoActivityCompleted";
     const string Faulted = "global::TimeWarp.Ramani.DoActivityFaulted";
 
@@ -172,7 +172,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Line("else");
     writer.Open();
-    EmitEnqueuePooled(writer, model.HasDeferrals, "item", "null", "true");
+    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "item", "null", "true");
     writer.Line("step = DispatchEventPool();");
     writer.Close();
     writer.Close();
@@ -200,12 +200,12 @@ internal static partial class MachineEmitter
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line($"{state} before = State;");
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("StepViolations.Clear();");
     }
@@ -225,7 +225,7 @@ internal static partial class MachineEmitter
     writer.Blank();
     writer.Line("SettleStepEnd();");
     writer.Line($"{StepType}? step = NotifyStep(end, outcome);");
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("if (State != before && DeferredPool.Count > 0)");
       writer.Open();
@@ -247,9 +247,9 @@ internal static partial class MachineEmitter
 
     writer.Line("private long ActivationOf(string state) => state switch");
     writer.Open();
-    foreach (StateModel s in doStates)
+    foreach (StateModel stateModel in doStates)
     {
-      writer.Line($"\"{s.Name}\" => {s.Name}Activation,");
+      writer.Line($"\"{stateModel.Name}\" => {stateModel.Name}Activation,");
     }
 
     writer.Line("_ => 0,");
@@ -265,32 +265,32 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (completed.State)");
     writer.Open();
-    foreach (StateModel s in doStates)
+    foreach (StateModel stateModel in doStates)
     {
-      DoActivityModel doActivity = s.DoActivity!;
-      writer.Line($"case \"{s.Name}\":");
+      DoActivityModel doActivityModel = stateModel.DoActivityModel!;
+      writer.Line($"case \"{stateModel.Name}\":");
       writer.Indent();
-      writer.Line($"{s.Name}Activation = 0;");
-      if (doActivity.ResultTypeName is string resultType && doActivity.Result is ActivityModel result)
+      writer.Line($"{stateModel.Name}Activation = 0;");
+      if (doActivityModel.ResultTypeName is string resultType && doActivityModel.ResultActivityModel is ActivityModel activityModel)
       {
-        writer.Line($"{CallTarget(result, $"{s.Name}DoResult")}(MachineContext, ({resultType})completed.Result!);");
+        writer.Line($"{CallTarget(activityModel, $"{stateModel.Name}DoResult")}(MachineContext, ({resultType})completed.Result!);");
       }
 
-      if (s.IsComposite)
+      if (stateModel.IsComposite)
       {
-        writer.Line($"{s.Name}IsDoDone = true;");
-        string[] finals = states.Where(other => other.IsFinal && other.Parent == s.Name).Select(other => $"{state}.{other.Name}").ToArray();
-        if (hasCompletion(s.Name) && finals.Length > 0)
+        writer.Line($"{stateModel.Name}IsDoDone = true;");
+        string[] finals = states.Where(other => other.IsFinal && other.Parent == stateModel.Name).Select(other => $"{state}.{other.Name}").ToArray();
+        if (hasCompletion(stateModel.Name) && finals.Length > 0)
         {
           writer.Line($"if (State is {string.Join(" or ", finals)})");
           writer.Open();
-          writer.Line($"CompletionPool.Enqueue({state}.{s.Name});");
+          writer.Line($"CompletionPool.Enqueue({state}.{stateModel.Name});");
           writer.Close();
         }
       }
-      else if (hasCompletion(s.Name))
+      else if (hasCompletion(stateModel.Name))
       {
-        writer.Line($"CompletionPool.Enqueue({state}.{s.Name});");
+        writer.Line($"CompletionPool.Enqueue({state}.{stateModel.Name});");
       }
 
       writer.Line($"return {OutcomeType}.Taken;");
@@ -304,18 +304,18 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (faultedState)");
     writer.Open();
-    foreach (StateModel s in doStates)
+    foreach (StateModel stateModel in doStates)
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
-      writer.Line($"{s.Name}Activation = 0;");
+      writer.Line($"{stateModel.Name}Activation = 0;");
       writer.Line("break;");
       writer.Outdent();
     }
 
     writer.Close();
     writer.Blank();
-    if (model.HasFaults)
+    if (machineModel.HasFaults)
     {
       writer.Line("if (DispatchFault(faultedState, faulted))");
       writer.Open();
@@ -331,14 +331,14 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    if (model.HasFaults)
+    if (machineModel.HasFaults)
     {
       string[] faultSources = transitions.Where(static t => t.IsFault).Select(static t => t.Source).Distinct().ToArray();
-      TriggerModel faultTrigger = model.Triggers.ToArray()[transitions.First(static t => t.IsFault).TriggerId];
+      TriggerModel faultTriggerModel = machineModel.TriggersEquatableArray.ToArray()[transitions.First(static t => t.IsFault).TriggerId];
       writer.Line("// A doActivity fault: the owning state's fault transitions, then its containers' (14.2.3.9.4 priority).");
       writer.Line($"private bool DispatchFault({state} state, {Faulted} signal)");
       writer.Open();
-      if (hierarchy is not null)
+      if (machineHierarchy is not null)
       {
         writer.Line($"for ({state}? level = state; level is {state} source; level = ParentOf(source))");
         writer.Open();
@@ -354,7 +354,7 @@ internal static partial class MachineEmitter
       {
         writer.Line($"case {state}.{source}:");
         writer.Indent();
-        writer.Line($"if ({FireName(source, faultTrigger)}(signal))");
+        writer.Line($"if ({FireName(source, faultTriggerModel)}(signal))");
         writer.Open();
         writer.Line("return true;");
         writer.Close();
@@ -364,7 +364,7 @@ internal static partial class MachineEmitter
       }
 
       writer.Close();
-      if (hierarchy is not null)
+      if (machineHierarchy is not null)
       {
         writer.Close();
       }
@@ -380,11 +380,11 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("PumpMailbox.RunExclusive(() =>");
     writer.Open();
-    foreach (StateModel s in doStates)
+    foreach (StateModel stateModel in doStates)
     {
-      writer.Line($"if (IsActive({state}.{s.Name}))");
+      writer.Line($"if (IsActive({state}.{stateModel.Name}))");
       writer.Open();
-      writer.Line($"Start{s.Name}Activity();");
+      writer.Line($"Start{stateModel.Name}Activity();");
       writer.Close();
     }
 
@@ -392,34 +392,34 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    foreach (StateModel s in doStates)
+    foreach (StateModel stateModel in doStates)
     {
-      DoActivityModel doActivity = s.DoActivity!;
-      string name = SymbolDisplay.FormatLiteral(s.Name, quote: true);
-      writer.Line($"private void Start{s.Name}Activity()");
+      DoActivityModel doActivityModel = stateModel.DoActivityModel!;
+      string name = SymbolDisplay.FormatLiteral(stateModel.Name, quote: true);
+      writer.Line($"private void Start{stateModel.Name}Activity()");
       writer.Open();
       writer.Line("long activation = ++LastActivation;");
-      writer.Line($"{s.Name}Activation = activation;");
-      if (s.IsComposite)
+      writer.Line($"{stateModel.Name}Activation = activation;");
+      if (stateModel.IsComposite)
       {
-        writer.Line($"{s.Name}IsDoDone = false;");
+        writer.Line($"{stateModel.Name}IsDoDone = false;");
       }
 
       writer.Line("global::System.Threading.CancellationTokenSource cancellation = global::System.Threading.CancellationTokenSource.CreateLinkedTokenSource(HostCancellation);");
-      writer.Line($"{s.Name}Cancellation = cancellation;");
+      writer.Line($"{stateModel.Name}Cancellation = cancellation;");
       writer.Line($"{context} context = MachineContext;");
       writer.Line($"{CancellationTokenType} token = cancellation.Token;");
-      writer.Line($"{s.Name}Activity = {TaskType}.Run(() => Run{s.Name}Activity(context, activation, token));");
+      writer.Line($"{stateModel.Name}Activity = {TaskType}.Run(() => Run{stateModel.Name}Activity(context, activation, token));");
       writer.Close();
       writer.Blank();
 
       writer.Line($"// Runs on the thread pool, beside the state; it only posts to the pump (never runs a transition here).");
-      writer.Line($"private async {TaskType} Run{s.Name}Activity({context} context, long activation, {CancellationTokenType} cancellationToken)");
+      writer.Line($"private async {TaskType} Run{stateModel.Name}Activity({context} context, long activation, {CancellationTokenType} cancellationToken)");
       writer.Open();
       writer.Line("try");
       writer.Open();
-      string call = $"{CallTarget(doActivity.Activity, $"{s.Name}DoActivity")}(context, cancellationToken)";
-      if (doActivity.ResultTypeName is string resultType)
+      string call = $"{CallTarget(doActivityModel.ActivityModel, $"{stateModel.Name}DoActivity")}(context, cancellationToken)";
+      if (doActivityModel.ResultTypeName is string resultType)
       {
         writer.Line($"{resultType} result = await {call}.ConfigureAwait(false);");
         writer.Line($"PumpMailbox.PostActivityEnd(new {Completed}({name}, activation, result));");
@@ -442,19 +442,19 @@ internal static partial class MachineEmitter
       writer.Close();
       writer.Blank();
 
-      writer.Line($"private void Abort{s.Name}Activity()");
+      writer.Line($"private void Abort{stateModel.Name}Activity()");
       writer.Open();
-      writer.Line($"{s.Name}Activation = 0;");
-      writer.Line($"{TaskType}? activity = {s.Name}Activity;");
-      writer.Line($"{s.Name}Activity = null;");
+      writer.Line($"{stateModel.Name}Activation = 0;");
+      writer.Line($"{TaskType}? activity = {stateModel.Name}Activity;");
+      writer.Line($"{stateModel.Name}Activity = null;");
       writer.Line("if (activity is not null)");
       writer.Open();
       writer.Line("PumpMailbox.TrackUnwinding(activity);");
       writer.Close();
       writer.Blank();
-      writer.Line($"if ({s.Name}Cancellation is global::System.Threading.CancellationTokenSource cancellation)");
+      writer.Line($"if ({stateModel.Name}Cancellation is global::System.Threading.CancellationTokenSource cancellation)");
       writer.Open();
-      writer.Line($"{s.Name}Cancellation = null;");
+      writer.Line($"{stateModel.Name}Cancellation = null;");
       writer.Line("// Callbacks run off the pump. The source is disposed only after the activity has unwound: its");
       writer.Line("// catch filter reads the token, and a disposed source would turn an own-cancel into a fault.");
       writer.Line($"{TaskType} cancelled = cancellation.CancelAsync();");

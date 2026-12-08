@@ -58,77 +58,77 @@ public sealed partial class RamaniGenerator
   private static void ResolveSubmachines(List<Resolved> resolved)
   {
     Dictionary<string, Resolved> byType = new(StringComparer.Ordinal);
-    foreach (Resolved entry in resolved)
+    foreach (Resolved entryResolved in resolved)
     {
-      if (entry.TypeKey is string typeKey && entry.Model is not null && !byType.ContainsKey(typeKey))
+      if (entryResolved.TypeKey is string typeKey && entryResolved.MachineModel is not null && !byType.ContainsKey(typeKey))
       {
-        byType.Add(typeKey, entry);
+        byType.Add(typeKey, entryResolved);
       }
     }
 
     HashSet<string> unread = new(resolved.Where(entry => entry.TypeKey is not null && !byType.ContainsKey(entry.TypeKey)).Select(static entry => entry.TypeKey!), StringComparer.Ordinal);
 
     HashSet<string> used = new(StringComparer.Ordinal);
-    foreach (Resolved entry in resolved)
+    foreach (Resolved entryResolved in resolved)
     {
-      if (entry.Model is not MachineModel model)
+      if (entryResolved.MachineModel is not MachineModel machineModel)
       {
         continue;
       }
 
-      foreach (StateModel state in model.States)
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {
-        if (state.Submachine is not SubmachineModel submachine || unread.Contains(submachine.TypeName))
+        if (stateModel.SubmachineModel is not SubmachineModel submachineModel || unread.Contains(submachineModel.TypeName))
         {
           continue;
         }
 
-        if (!byType.TryGetValue(submachine.TypeName, out Resolved? child) || child.Model is not MachineModel childModel)
+        if (!byType.TryGetValue(submachineModel.TypeName, out Resolved? childResolved) || childResolved.MachineModel is not MachineModel childMachineModel)
         {
-          entry.Diagnostics.Add
+          entryResolved.Diagnostics.Add
           (
             DiagnosticInfo.Create
             (
-              RamaniDiagnostics.UnknownConnectionPoint,
-              submachine.Location,
-              model.MachineName,
-              $"submachine state '{state.Name}' refers to '{submachine.TypeName}', which has no Ramani machine chain in this compilation, " +
+              RamaniDiagnostics.UnknownConnectionPointDiagnosticDescriptor,
+              submachineModel.LocationInfo,
+              machineModel.MachineName,
+              $"submachine state '{stateModel.Name}' refers to '{submachineModel.TypeName}', which has no Ramani machine chain in this compilation, " +
               "so it declares no entry or exit point"
             )
           );
           continue;
         }
 
-        used.Add(submachine.TypeName);
-        if (childModel.ContextTypeName != model.ContextTypeName)
+        used.Add(submachineModel.TypeName);
+        if (childMachineModel.ContextTypeName != machineModel.ContextTypeName)
         {
-          entry.Diagnostics.Add
+          entryResolved.Diagnostics.Add
           (
             DiagnosticInfo.Create
             (
-              RamaniDiagnostics.IllFormedMachine,
-              submachine.Location,
-              model.MachineName,
-              $"the submachine '{childModel.MachineName}' of state '{state.Name}' runs over context {childModel.ContextTypeName}, not " +
-              $"{model.ContextTypeName}; a submachine shares its containing machine's context object (Build throws)"
+              RamaniDiagnostics.IllFormedMachineDiagnosticDescriptor,
+              submachineModel.LocationInfo,
+              machineModel.MachineName,
+              $"the submachine '{childMachineModel.MachineName}' of state '{stateModel.Name}' runs over context {childMachineModel.ContextTypeName}, not " +
+              $"{machineModel.ContextTypeName}; a submachine shares its containing machine's context object (Build throws)"
             )
           );
         }
 
-        string[] entryPoints = childModel.ConnectionPoints.Where(static point => point.IsEntry).Select(static point => point.Name).ToArray();
-        string[] exitPoints = childModel.ConnectionPoints.Where(static point => !point.IsEntry).Select(static point => point.Name).ToArray();
-        foreach (EntryReferenceModel reference in submachine.Entries)
+        string[] entryPoints = childMachineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry).Select(static point => point.Name).ToArray();
+        string[] exitPoints = childMachineModel.ConnectionPointsEquatableArray.Where(static point => !point.IsEntry).Select(static point => point.Name).ToArray();
+        foreach (EntryReferenceModel referenceEntryReferenceModel in submachineModel.EntriesEquatableArray)
         {
-          if (!entryPoints.Contains(reference.Name, StringComparer.Ordinal))
+          if (!entryPoints.Contains(referenceEntryReferenceModel.Name, StringComparer.Ordinal))
           {
-            entry.Diagnostics.Add
+            entryResolved.Diagnostics.Add
             (
               DiagnosticInfo.Create
               (
-                RamaniDiagnostics.UnknownConnectionPoint,
-                reference.Location,
-                model.MachineName,
-                $"submachine state '{state.Name}' enters through '{reference.Name}', which is not an entry point of '{childModel.MachineName}' " +
+                RamaniDiagnostics.UnknownConnectionPointDiagnosticDescriptor,
+                referenceEntryReferenceModel.LocationInfo,
+                machineModel.MachineName,
+                $"submachine state '{stateModel.Name}' enters through '{referenceEntryReferenceModel.Name}', which is not an entry point of '{childMachineModel.MachineName}' " +
                 $"(its entry points: {List(entryPoints)})"
               )
             );
@@ -136,19 +136,19 @@ public sealed partial class RamaniGenerator
         }
 
         HashSet<string> bound = new(StringComparer.Ordinal);
-        foreach (TransitionModel binding in model.Transitions.Where(transition => transition.Source == state.Name && transition.IsViaExit))
+        foreach (TransitionModel bindingTransitionModel in machineModel.TransitionsEquatableArray.Where(transition => transition.Source == stateModel.Name && transition.IsViaExit))
         {
-          bound.Add(binding.ViaExitPoint!);
-          if (!exitPoints.Contains(binding.ViaExitPoint!, StringComparer.Ordinal))
+          bound.Add(bindingTransitionModel.ViaExitPoint!);
+          if (!exitPoints.Contains(bindingTransitionModel.ViaExitPoint!, StringComparer.Ordinal))
           {
-            entry.Diagnostics.Add
+            entryResolved.Diagnostics.Add
             (
               DiagnosticInfo.Create
               (
-                RamaniDiagnostics.UnknownConnectionPoint,
-                binding.Location,
-                model.MachineName,
-                $"submachine state '{state.Name}' binds '{binding.ViaExitPoint}', which is not an exit point of '{childModel.MachineName}' " +
+                RamaniDiagnostics.UnknownConnectionPointDiagnosticDescriptor,
+                bindingTransitionModel.LocationInfo,
+                machineModel.MachineName,
+                $"submachine state '{stateModel.Name}' binds '{bindingTransitionModel.ViaExitPoint}', which is not an exit point of '{childMachineModel.MachineName}' " +
                 $"(its exit points: {List(exitPoints)})"
               )
             );
@@ -157,92 +157,92 @@ public sealed partial class RamaniGenerator
 
         foreach (string exitPoint in exitPoints.Where(point => !bound.Contains(point)))
         {
-          entry.Diagnostics.Add
+          entryResolved.Diagnostics.Add
           (
-            DiagnosticInfo.Create(RamaniDiagnostics.UnboundExitPoint, state.Location, model.MachineName, state.Name, exitPoint, childModel.MachineName)
+            DiagnosticInfo.Create(RamaniDiagnostics.UnboundExitPointDiagnosticDescriptor, stateModel.LocationInfo, machineModel.MachineName, stateModel.Name, exitPoint, childMachineModel.MachineName)
           );
         }
       }
     }
 
     ReportRecursion(resolved, byType);
-    foreach (Resolved entry in resolved)
+    foreach (Resolved entryResolved in resolved)
     {
-      if (entry.Model is not MachineModel model)
+      if (entryResolved.MachineModel is not MachineModel machineModel)
       {
         continue;
       }
 
-      bool isSubmachine = entry.TypeKey is string typeKey && used.Contains(typeKey);
-      if (isSubmachine != model.IsSubmachine)
+      bool isSubmachine = entryResolved.TypeKey is string typeKey && used.Contains(typeKey);
+      if (isSubmachine != machineModel.IsSubmachine)
       {
-        entry.Model = model = model with { IsSubmachine = isSubmachine };
+        entryResolved.MachineModel = machineModel = machineModel with { IsSubmachine = isSubmachine };
       }
 
-      if (model.HasSubmachineProtocol)
+      if (machineModel.HasSubmachineProtocol)
       {
-        string role = model.IsSubmachine ? "is used as a submachine" : "declares entry or exit points";
-        ReportScope(entry, model, model.HasDeferrals, $"the machine {role} and defers signals; deferral inside a submachine is not supported yet");
-        ReportScope(entry, model, model.HasInvariants, $"the machine {role} and has state invariants; invariants inside a submachine are not supported yet");
-        ReportScope(entry, model, model.HasDoActivities, $"the machine {role} and has a doActivity; a doActivity inside a submachine is not supported yet");
+        string role = machineModel.IsSubmachine ? "is used as a submachine" : "declares entry or exit points";
+        ReportScope(entryResolved, machineModel, machineModel.HasDeferrals, $"the machine {role} and defers signals; deferral inside a submachine is not supported yet");
+        ReportScope(entryResolved, machineModel, machineModel.HasInvariants, $"the machine {role} and has state invariants; invariants inside a submachine are not supported yet");
+        ReportScope(entryResolved, machineModel, machineModel.HasDoActivities, $"the machine {role} and has a doActivity; a doActivity inside a submachine is not supported yet");
       }
 
-      if (model.IsSubmachine && model.HasOrthogonalStates)
+      if (machineModel.IsSubmachine && machineModel.HasOrthogonalStates)
       {
-        entry.Diagnostics.Add
+        entryResolved.Diagnostics.Add
         (
           DiagnosticInfo.Create
           (
-            RamaniDiagnostics.OrthogonalScope,
-            model.Location,
-            model.MachineName,
+            RamaniDiagnostics.OrthogonalScopeDiagnosticDescriptor,
+            machineModel.LocationInfo,
+            machineModel.MachineName,
             "the machine is used as a submachine and has an orthogonal state; a machine with orthogonal regions cannot be a submachine yet"
           )
         );
       }
 
-      if (model.HasSubmachineStates)
+      if (machineModel.HasSubmachineStates)
       {
-        ReportScope(entry, model, model.HasDeferrals, "the machine has a submachine state and defers signals; deferral beside a submachine is not supported yet");
-        ReportScope(entry, model, model.HasDoActivities, "the machine has a submachine state and a doActivity; a doActivity beside a submachine is not supported yet");
-        ReportDeepHistory(entry, model);
+        ReportScope(entryResolved, machineModel, machineModel.HasDeferrals, "the machine has a submachine state and defers signals; deferral beside a submachine is not supported yet");
+        ReportScope(entryResolved, machineModel, machineModel.HasDoActivities, "the machine has a submachine state and a doActivity; a doActivity beside a submachine is not supported yet");
+        ReportDeepHistory(entryResolved, machineModel);
       }
     }
 
     ReportFailedSubmachines(resolved, unread);
 
     HashSet<Resolved> done = [];
-    foreach (Resolved entry in resolved)
+    foreach (Resolved entryResolved in resolved)
     {
-      Complete(entry, byType, done, []);
+      Complete(entryResolved, byType, done, []);
     }
   }
 
-  private static void ReportScope(Resolved entry, MachineModel model, bool condition, string message)
+  private static void ReportScope(Resolved entryResolved, MachineModel machineModel, bool condition, string message)
   {
     if (condition)
     {
-      entry.Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.SubmachineScope, model.Location, model.MachineName, message));
+      entryResolved.Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.SubmachineScopeDiagnosticDescriptor, machineModel.LocationInfo, machineModel.MachineName, message));
     }
   }
 
-  private static void ReportDeepHistory(Resolved entry, MachineModel model)
+  private static void ReportDeepHistory(Resolved entryResolved, MachineModel machineModel)
   {
     Dictionary<string, StateModel> byName = new(StringComparer.Ordinal);
-    foreach (StateModel state in model.States)
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray)
     {
-      byName[state.Name] = state;
+      byName[stateModel.Name] = stateModel;
     }
 
-    foreach (StateModel composite in model.States)
+    foreach (StateModel compositeStateModel in machineModel.StatesEquatableArray)
     {
-      if (composite.History is not HistoryModel { IsDeep: true } history)
+      if (compositeStateModel.HistoryModel is not HistoryModel { IsDeep: true } historyModel)
       {
         continue;
       }
 
-      string[] remembered = model.States
-        .Where(state => state.Submachine is not null && IsBelow(state, composite.Name, byName))
+      string[] remembered = machineModel.StatesEquatableArray
+        .Where(state => state.SubmachineModel is not null && IsBelow(state, compositeStateModel.Name, byName))
         .Select(static state => state.Name)
         .ToArray();
       if (remembered.Length == 0)
@@ -250,14 +250,14 @@ public sealed partial class RamaniGenerator
         continue;
       }
 
-      entry.Diagnostics.Add
+      entryResolved.Diagnostics.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.SubmachineScope,
-          history.Location,
-          model.MachineName,
-          $"the deep history of '{composite.Name}' can remember the submachine state {string.Join(", ", remembered.Select(static name => $"'{name}'"))}; " +
+          RamaniDiagnostics.SubmachineScopeDiagnosticDescriptor,
+          historyModel.LocationInfo,
+          machineModel.MachineName,
+          $"the deep history of '{compositeStateModel.Name}' can remember the submachine state {string.Join(", ", remembered.Select(static name => $"'{name}'"))}; " +
           "restoring the submachine's configuration from deep history is not supported yet (UML 2.5.1 14.2.3.4.5, 14.2.3.4.7). Use HistoryKind.Shallow, " +
           "which enters the submachine by default entry"
         )
@@ -265,9 +265,9 @@ public sealed partial class RamaniGenerator
     }
   }
 
-  private static bool IsBelow(StateModel state, string composite, Dictionary<string, StateModel> byName)
+  private static bool IsBelow(StateModel stateModel, string composite, Dictionary<string, StateModel> byName)
   {
-    string? parent = state.Parent;
+    string? parent = stateModel.Parent;
     HashSet<string> seen = new(StringComparer.Ordinal);
     while (parent is not null && seen.Add(parent))
     {
@@ -276,7 +276,7 @@ public sealed partial class RamaniGenerator
         return true;
       }
 
-      parent = byName.TryGetValue(parent, out StateModel? next) ? next.Parent : null;
+      parent = byName.TryGetValue(parent, out StateModel? nextStateModel) ? nextStateModel.Parent : null;
     }
 
     return false;
@@ -285,9 +285,9 @@ public sealed partial class RamaniGenerator
   private static void ReportFailedSubmachines(List<Resolved> resolved, HashSet<string> unread)
   {
     HashSet<string> failed = new(unread, StringComparer.Ordinal);
-    foreach (Resolved entry in resolved)
+    foreach (Resolved entryResolved in resolved)
     {
-      if (entry.TypeKey is string typeKey && entry.Model is not null && HasError(entry.Diagnostics))
+      if (entryResolved.TypeKey is string typeKey && entryResolved.MachineModel is not null && HasError(entryResolved.Diagnostics))
       {
         failed.Add(typeKey);
       }
@@ -297,29 +297,29 @@ public sealed partial class RamaniGenerator
     while (changed)
     {
       changed = false;
-      foreach (Resolved entry in resolved)
+      foreach (Resolved entryResolved in resolved)
       {
-        if (entry.Model is not MachineModel model || HasError(entry.Diagnostics))
+        if (entryResolved.MachineModel is not MachineModel machineModel || HasError(entryResolved.Diagnostics))
         {
           continue;
         }
 
-        foreach (StateModel state in model.States)
+        foreach (StateModel stateModel in machineModel.StatesEquatableArray)
         {
-          if (state.Submachine is SubmachineModel submachine && failed.Contains(submachine.TypeName))
+          if (stateModel.SubmachineModel is SubmachineModel submachineModel && failed.Contains(submachineModel.TypeName))
           {
-            entry.Diagnostics.Add
+            entryResolved.Diagnostics.Add
             (
               DiagnosticInfo.Create
               (
-                RamaniDiagnostics.NotGenerated,
-                submachine.Location,
-                $"the submachine '{submachine.TypeName}' of state '{state.Name}' in machine '{model.MachineName}' has errors and is not generated; " +
+                RamaniDiagnostics.NotGeneratedDiagnosticDescriptor,
+                submachineModel.LocationInfo,
+                $"the submachine '{submachineModel.TypeName}' of state '{stateModel.Name}' in machine '{machineModel.MachineName}' has errors and is not generated; " +
                 "fix its diagnostics first"
               )
             );
-            entry.Model = null;
-            if (entry.TypeKey is string typeKey)
+            entryResolved.MachineModel = null;
+            if (entryResolved.TypeKey is string typeKey)
             {
               failed.Add(typeKey);
             }
@@ -334,19 +334,19 @@ public sealed partial class RamaniGenerator
 
   private static void ReportRecursion(List<Resolved> resolved, Dictionary<string, Resolved> byType)
   {
-    foreach (Resolved entry in resolved)
+    foreach (Resolved entryResolved in resolved)
     {
-      if (entry.Model is not MachineModel model || entry.TypeKey is not string start)
+      if (entryResolved.MachineModel is not MachineModel machineModel || entryResolved.TypeKey is not string start)
       {
         continue;
       }
 
-      foreach (StateModel state in model.States.Where(static state => state.Submachine is not null))
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static state => state.SubmachineModel is not null))
       {
-        if (PathBack(state.Submachine!.TypeName, start, byType, [start]) is List<string> path)
+        if (PathBack(stateModel.SubmachineModel!.TypeName, start, byType, [start]) is List<string> path)
         {
-          string chain = string.Join(" -> ", path.Select(type => byType.TryGetValue(type, out Resolved? on) ? on.Model!.MachineName : type));
-          entry.Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.SubmachineRecursion, state.Submachine.Location, model.MachineName, state.Name, chain));
+          string chain = string.Join(" -> ", path.Select(type => byType.TryGetValue(type, out Resolved? onResolved) ? onResolved.MachineModel!.MachineName : type));
+          entryResolved.Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.SubmachineRecursionDiagnosticDescriptor, stateModel.SubmachineModel.LocationInfo, machineModel.MachineName, stateModel.Name, chain));
         }
       }
     }
@@ -359,15 +359,15 @@ public sealed partial class RamaniGenerator
       return [.. path, from];
     }
 
-    if (path.Contains(from, StringComparer.Ordinal) || !byType.TryGetValue(from, out Resolved? next) || next.Model is not MachineModel model)
+    if (path.Contains(from, StringComparer.Ordinal) || !byType.TryGetValue(from, out Resolved? nextResolved) || nextResolved.MachineModel is not MachineModel machineModel)
     {
       return null;
     }
 
     path.Add(from);
-    foreach (StateModel state in model.States.Where(static state => state.Submachine is not null))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static state => state.SubmachineModel is not null))
     {
-      if (PathBack(state.Submachine!.TypeName, start, byType, path) is List<string> found)
+      if (PathBack(stateModel.SubmachineModel!.TypeName, start, byType, path) is List<string> found)
       {
         return found;
       }
@@ -377,46 +377,46 @@ public sealed partial class RamaniGenerator
     return null;
   }
 
-  private static void Complete(Resolved entry, Dictionary<string, Resolved> byType, HashSet<Resolved> done, HashSet<Resolved> visiting)
+  private static void Complete(Resolved entryResolved, Dictionary<string, Resolved> byType, HashSet<Resolved> done, HashSet<Resolved> visiting)
   {
-    if (entry.Model is not MachineModel model || done.Contains(entry) || !visiting.Add(entry))
+    if (entryResolved.MachineModel is not MachineModel machineModel || done.Contains(entryResolved) || !visiting.Add(entryResolved))
     {
       return;
     }
 
-    if (model.HasSubmachineStates)
+    if (machineModel.HasSubmachineStates)
     {
-      ImmutableArray<StateModel>.Builder states = ImmutableArray.CreateBuilder<StateModel>();
-      foreach (StateModel state in model.States)
+      ImmutableArray<StateModel>.Builder statesBuilder = ImmutableArray.CreateBuilder<StateModel>();
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {
-        if (state.Submachine is SubmachineModel submachine && byType.TryGetValue(submachine.TypeName, out Resolved? child) && child.Model is not null)
+        if (stateModel.SubmachineModel is SubmachineModel submachineModel && byType.TryGetValue(submachineModel.TypeName, out Resolved? childResolved) && childResolved.MachineModel is not null)
         {
-          Complete(child, byType, done, visiting);
-          MachineModel childModel = child.Model!;
-          states.Add
+          Complete(childResolved, byType, done, visiting);
+          MachineModel childMachineModel = childResolved.MachineModel!;
+          statesBuilder.Add
           (
-            state with
+            stateModel with
             {
-              Submachine = submachine with
+              SubmachineModel = submachineModel with
               {
-                DefinitionHash = visiting.Contains(child) ? null : MachineDefinitionHash.Compute(childModel),
-                EntryPoints = new EquatableArray<string>(childModel.ConnectionPoints.Where(static point => point.IsEntry).Select(static point => point.Name).ToImmutableArray()),
-                ExitPoints = new EquatableArray<string>(childModel.ConnectionPoints.Where(static point => !point.IsEntry).Select(static point => point.Name).ToImmutableArray()),
+                DefinitionHash = visiting.Contains(childResolved) ? null : MachineDefinitionHash.Compute(childMachineModel),
+                EntryPointsEquatableArray = new EquatableArray<string>(childMachineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry).Select(static point => point.Name).ToImmutableArray()),
+                ExitPointsEquatableArray = new EquatableArray<string>(childMachineModel.ConnectionPointsEquatableArray.Where(static point => !point.IsEntry).Select(static point => point.Name).ToImmutableArray()),
               },
             }
           );
         }
         else
         {
-          states.Add(state);
+          statesBuilder.Add(stateModel);
         }
       }
 
-      entry.Model = model with { States = new EquatableArray<StateModel>(states.ToImmutable()) };
+      entryResolved.MachineModel = machineModel with { StatesEquatableArray = new EquatableArray<StateModel>(statesBuilder.ToImmutable()) };
     }
 
-    visiting.Remove(entry);
-    done.Add(entry);
+    visiting.Remove(entryResolved);
+    done.Add(entryResolved);
   }
 
   private static string List(string[] names) => names.Length == 0 ? "none" : string.Join(", ", names);

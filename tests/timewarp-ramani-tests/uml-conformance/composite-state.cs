@@ -16,7 +16,7 @@
 // Vertex has the Region that contains it.
 //
 // Default_entry_Should_EnterTheCompositeThenEachInitialSubstate:
-// UML 2.5.1 14.2.3.4.5 Default entry: "a composite State... is entered... the initial Transition
+// UML 2.5.1 14.2.3.4.5 Default entry: "a composite State ... is entered ... the initial Transition
 // of its Region is taken": entry runs on the composite, then on the initial substate, recursively.
 //
 // Active_state_configuration_Should_ListTheCompositeChainOutermostFirst:
@@ -28,7 +28,7 @@
 // States first, outermost first, and their initial Transitions are not taken.
 //
 // Exiting_a_State_Should_ExitInnermostFirst:
-// UML 2.5.1 14.2.3.4.6 Exiting a State: "the exit Behavior of the innermost active state... is
+// UML 2.5.1 14.2.3.4.6 Exiting a State: "the exit Behavior of the innermost active state ... is
 // executed first", then each containing State's, outward. A container's transition exits every
 // active substate first.
 //
@@ -103,119 +103,119 @@ public class CompositeState_Given_
 
   private static (NestLogMachine Machine, NestLog Log) Started()
   {
-    NestLogMachine machine = new();
-    NestLog log = new();
-    machine.Start(log);
-    return (machine, log);
+    NestLogMachine nestLogMachine = new();
+    NestLog nestLog = new();
+    nestLogMachine.Start(nestLog);
+    return (nestLogMachine, nestLog);
   }
 
-  private static void Send(NestLogMachine machine, NestLog log, ISignal signal, string[] configuration, string[] entries)
+  private static void Send(NestLogMachine nestLogMachine, NestLog nestLog, ISignal signal, string[] configuration, string[] entries)
   {
-    log.Entries.Clear();
-    machine.Send(signal);
-    machine.Configuration.ActiveStates.ShouldBe(configuration);
-    log.Entries.ShouldBe(entries);
+    nestLog.Entries.Clear();
+    nestLogMachine.Send(signal);
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(configuration);
+    nestLog.Entries.ShouldBe(entries);
   }
 
   public static async Task State_kinds_Should_DeriveIsCompositeFromTheRegion()
   {
-    Region top = NestLogMachine.Definition().Regions[0];
-    State outer = top.Subvertices.OfType<State>().Single(static s => s.Name == "Outer");
-    State @out = top.Subvertices.OfType<State>().Single(static s => s.Name == "Out");
+    Region topRegion = NestLogMachine.Definition().Regions[0];
+    State outerState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer");
+    State outState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Out");
 
-    outer.IsComposite.ShouldBeTrue();
-    outer.IsSimple.ShouldBeFalse();
-    outer.IsOrthogonal.ShouldBeFalse();
-    outer.Regions.ShouldHaveSingleItem().Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["A", "B", "OuterDone"]);
-    @out.IsSimple.ShouldBeTrue();
-    @out.Regions.ShouldBeEmpty();
+    outerState.IsComposite.ShouldBeTrue();
+    outerState.IsSimple.ShouldBeFalse();
+    outerState.IsOrthogonal.ShouldBeFalse();
+    outerState.Regions.ShouldHaveSingleItem().Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["A", "B", "OuterDone"]);
+    outState.IsSimple.ShouldBeTrue();
+    outState.Regions.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Region_owned_Should_NameTheCompositeAsOwnerAndContainer()
   {
-    Region top = NestLogMachine.Definition().Regions[0];
-    State outer = top.Subvertices.OfType<State>().Single(static s => s.Name == "Outer");
-    Region region = outer.Regions[0];
-    State a = region.Subvertices.OfType<State>().Single(static s => s.Name == "A");
+    Region topRegion = NestLogMachine.Definition().Regions[0];
+    State outerState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer");
+    Region region = outerState.Regions[0];
+    State aState = region.Subvertices.OfType<State>().Single(static s => s.Name == "A");
 
-    top.State.ShouldBeNull();
-    region.State.ShouldBeSameAs(outer);
-    outer.Container.ShouldBeSameAs(top);
-    a.Container.ShouldBeSameAs(region);
-    a.Regions[0].State.ShouldBeSameAs(a);
+    topRegion.State.ShouldBeNull();
+    region.State.ShouldBeSameAs(outerState);
+    outerState.ContainerRegion.ShouldBeSameAs(topRegion);
+    aState.ContainerRegion.ShouldBeSameAs(region);
+    aState.Regions[0].State.ShouldBeSameAs(aState);
     await Task.CompletedTask;
   }
 
   public static async Task Default_entry_Should_EnterTheCompositeThenEachInitialSubstate()
   {
-    (NestLogMachine machine, NestLog log) = Started();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
 
-    log.Entries.ShouldBe(["enter Outer", "enter A", "enter A1"]);
-    machine.State.ShouldBe(Nest.A1);
+    nestLog.Entries.ShouldBe(["enter Outer", "enter A", "enter A1"]);
+    nestLogMachine.State.ShouldBe(Nest.A1);
     await Task.CompletedTask;
   }
 
   public static async Task Active_state_configuration_Should_ListTheCompositeChainOutermostFirst()
   {
-    (NestLogMachine machine, _) = Started();
+    (NestLogMachine nestLogMachine, _) = Started();
 
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "A", "A1"]);
-    machine.Configuration.History.ShouldBeEmpty();
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "A", "A1"]);
+    nestLogMachine.MachineConfiguration.History.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Explicit_entry_Should_EnterTheAncestorsOutermostFirstWithoutDefaultEntry()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestLeave());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestLeave());
 
-    Send(machine, log, new NestEnterA2(), ["Outer", "A", "A2"], ["exit Out", "enter Outer", "enter A", "enter A2"]);
+    Send(nestLogMachine, nestLog, new NestEnterA2(), ["Outer", "A", "A2"], ["exit Out", "enter Outer", "enter A", "enter A2"]);
     await Task.CompletedTask;
   }
 
   public static async Task Exiting_a_State_Should_ExitInnermostFirst()
   {
-    (NestLogMachine machine, NestLog log) = Started();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
 
-    Send(machine, log, new NestLeave(), ["Out"], ["exit A1", "exit A", "exit Outer", "effect Outer->Out", "enter Out"]);
+    Send(nestLogMachine, nestLog, new NestLeave(), ["Out"], ["exit A1", "exit A", "exit Outer", "effect Outer->Out", "enter Out"]);
     await Task.CompletedTask;
   }
 
   public static async Task Transition_execution_sequence_Should_StopExitingAtTheLeastCommonAncestor()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestNext());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestNext());
 
-    Send(machine, log, new NestOver(), ["Outer", "B"], ["exit A2", "exit A", "effect A2->B", "enter B"]);
+    Send(nestLogMachine, nestLog, new NestOver(), ["Outer", "B"], ["exit A2", "exit A", "effect A2->B", "enter B"]);
     await Task.CompletedTask;
   }
 
   public static async Task Firing_priorities_Should_PreferTheInnermostSourceState()
   {
-    (NestLogMachine machine, NestLog log) = Started();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
 
-    Send(machine, log, new NestPing(), ["Outer", "A", "A2"], ["exit A1", "effect A1 ping", "enter A2"]);
+    Send(nestLogMachine, nestLog, new NestPing(), ["Outer", "A", "A2"], ["exit A1", "effect A1 ping", "enter A2"]);
     await Task.CompletedTask;
   }
 
   public static async Task Enabled_transitions_Should_IncludeTheContainersWhenTheSubstateHasNone()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestNext());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestNext());
 
-    Send(machine, log, new NestPing(), ["Out"], ["exit A2", "exit A", "exit Outer", "effect Outer ping", "enter Out"]);
+    Send(nestLogMachine, nestLog, new NestPing(), ["Out"], ["exit A2", "exit A", "exit Outer", "effect Outer ping", "enter Out"]);
     await Task.CompletedTask;
   }
 
   public static async Task External_transition_kind_Should_ExitAndReenterTheCompositeSource()
   {
-    (NestLogMachine machine, NestLog log) = Started();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
 
     Send
     (
-      machine,
-      log,
+      nestLogMachine,
+      nestLog,
       new NestReset(),
       ["Outer", "A", "A2"],
       ["exit A1", "exit A", "exit Outer", "effect reset", "enter Outer", "enter A", "enter A2"]
@@ -225,57 +225,57 @@ public class CompositeState_Given_
 
   public static async Task Local_transition_kind_Should_NotExitTheCompositeSource()
   {
-    (NestLogMachine machine, NestLog log) = Started();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
 
-    Send(machine, log, new NestJump(), ["Outer", "A", "A2"], ["exit A1", "exit A", "effect jump", "enter A", "enter A2"]);
+    Send(nestLogMachine, nestLog, new NestJump(), ["Outer", "A", "A2"], ["exit A1", "exit A", "effect jump", "enter A", "enter A2"]);
     await Task.CompletedTask;
   }
 
   public static async Task Internal_transition_kind_Should_KeepTheActiveSubstates()
   {
-    (NestLogMachine machine, NestLog log) = Started();
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
 
-    Send(machine, log, new NestTick(), ["Outer", "A", "A1"], ["effect tick"]);
+    Send(nestLogMachine, nestLog, new NestTick(), ["Outer", "A", "A1"], ["effect tick"]);
     await Task.CompletedTask;
   }
 
   public static async Task External_self_transition_Should_ExitAndReenterByDefaultEntry()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestNext());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestNext());
 
-    Send(machine, log, new NestSelf(), ["Outer", "A", "A1"], ["exit A2", "exit A", "exit Outer", "enter Outer", "enter A", "enter A1"]);
+    Send(nestLogMachine, nestLog, new NestSelf(), ["Outer", "A", "A1"], ["exit A2", "exit A", "exit Outer", "enter Outer", "enter A", "enter A1"]);
     await Task.CompletedTask;
   }
 
   public static async Task FinalState_in_a_region_Should_StayActiveUnderItsComposite()
   {
-    (NestLogMachine machine, NestLog log) = Started();
-    machine.Send(new NestNext());
+    (NestLogMachine nestLogMachine, NestLog nestLog) = Started();
+    nestLogMachine.Send(new NestNext());
 
-    Send(machine, log, new NestNext(), ["Outer", "A", "ADone"], ["exit A2"]);
-    machine.IsCompleted.ShouldBeFalse();
+    Send(nestLogMachine, nestLog, new NestNext(), ["Outer", "A", "ADone"], ["exit A2"]);
+    nestLogMachine.IsCompleted.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task Transition_state_is_local_Should_RejectATargetOutsideTheSource()
   {
-    StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("local")
+    StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("local")
       .Initial(Nest.Outer)
       .State(Nest.Outer, o => o.Initial(Nest.A).State(Nest.A, static _ => { }).On<NestJump>().GoToLocal(Nest.Out).Done())
       .State(Nest.Out, static _ => { });
 
-    Should.Throw<InvalidOperationException>(builder.Build).Message.ShouldContain("state_is_local");
+    Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("state_is_local");
     await Task.CompletedTask;
   }
 
   public static async Task Region_default_entry_Should_RequireAnInitialPseudostateInAComposite()
   {
-    StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("no-initial")
+    StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("no-initial")
       .Initial(Nest.Outer)
       .State(Nest.Outer, static o => o.State(Nest.A, static _ => { }));
 
-    Should.Throw<InvalidOperationException>(builder.Build).Message.ShouldContain("has no initial pseudostate");
+    Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("has no initial pseudostate");
     await Task.CompletedTask;
   }
 
@@ -290,21 +290,21 @@ public class CompositeState_Given_
 
   public static async Task Namespace_members_distinguishable_Should_RejectAnIdDeclaredAtTwoDepths()
   {
-    StateMachineBuilder<Nest, NestLog> builder = Machine.Named<Nest, NestLog>("twice")
+    StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("twice")
       .Initial(Nest.Outer)
       .State(Nest.Outer, static o => o.Initial(Nest.A).State(Nest.A, static _ => { }))
       .State(Nest.A, static _ => { });
 
-    Should.Throw<InvalidOperationException>(builder.Build).Message.ShouldContain("members_distinguishable");
+    Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("members_distinguishable");
     await Task.CompletedTask;
   }
 
   public static async Task Configure_lambda_Should_RefuseDoneAndUnfinishedTransitions()
   {
-    StateMachineBuilder<Nest, NestLog> machine = Machine.Named<Nest, NestLog>("lambda");
+    StateMachineBuilder<Nest, NestLog> machineStateMachineBuilder = Machine.Named<Nest, NestLog>("lambda");
 
-    Should.Throw<InvalidOperationException>(() => machine.State(Nest.Out, static x => x.Done())).Message.ShouldContain("Remove .Done()");
-    Should.Throw<InvalidOperationException>(() => machine.State(Nest.Out, static x => x.On<NestBack>().GoTo(Nest.Out))).Message.ShouldContain("not completed");
+    Should.Throw<InvalidOperationException>(() => machineStateMachineBuilder.State(Nest.Out, static x => x.Done())).Message.ShouldContain("Remove .Done()");
+    Should.Throw<InvalidOperationException>(() => machineStateMachineBuilder.State(Nest.Out, static x => x.On<NestBack>().GoTo(Nest.Out))).Message.ShouldContain("not completed");
     await Task.CompletedTask;
   }
 
@@ -312,9 +312,9 @@ public class CompositeState_Given_
   {
     Should.Throw<ArgumentOutOfRangeException>(() => new NestLogMachine().Restore(Nest.Outer, new NestLog()));
 
-    NestLogMachine machine = new();
-    machine.Restore(Nest.A2, new NestLog());
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "A", "A2"]);
+    NestLogMachine nestLogMachine = new();
+    nestLogMachine.Restore(Nest.A2, new NestLog());
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "A", "A2"]);
     await Task.CompletedTask;
   }
 }

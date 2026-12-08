@@ -30,5 +30,5 @@ public abstract class Vertex
 
   public string? Name { get; }
 
-  public Region? Container { get; internal set; }
+  public Region? ContainerRegion { get; internal set; }
 }

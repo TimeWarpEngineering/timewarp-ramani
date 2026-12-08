@@ -23,25 +23,25 @@ public class OperationsCompartment_Given_
 
   public static async Task Ledger_Should_DrawPostWithItsConditions()
   {
-    RenderResult result = RamaniClassDiagram.Render(LedgerModel.Definition());
-    ClassDb db = RamaniClassDiagram.ToClassDb(LedgerModel.Definition());
+    RenderResult renderResult = RamaniClassDiagram.Render(LedgerModel.Definition());
+    ClassDb classDb = RamaniClassDiagram.ToClassDb(LedgerModel.Definition());
 
-    Lines(db.Classes["JournalEntry"].Methods).ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
-    result.Svg.ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
-    result.Svg.ShouldContain("pre Post.Balanced");
-    result.Svg.ShouldContain("pre Post.PeriodOpen");
-    result.Svg.ShouldContain("post Post.BalancesMoved");
-    result.Svg.ShouldContain("post Post.Immutable");
+    Lines(classDb.Classes["JournalEntry"].Methods).ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
+    renderResult.Svg.ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
+    renderResult.Svg.ShouldContain("pre Post.Balanced");
+    renderResult.Svg.ShouldContain("pre Post.PeriodOpen");
+    renderResult.Svg.ShouldContain("post Post.BalancesMoved");
+    renderResult.Svg.ShouldContain("post Post.Immutable");
     await Task.CompletedTask;
   }
 
   public static async Task Operations_Should_FollowTheAttributesAndRoles()
   {
-    ClassDb db = RamaniClassDiagram.ToClassDb(ValveModel(), new ClassDiagramOptions { ShowTitle = false });
-    ClassNode valve = db.Classes["Valve"];
+    ClassDb classDb = RamaniClassDiagram.ToClassDb(ValveModel(), new ClassDiagramOptions { ShowTitle = false });
+    ClassNode valveClassNode = classDb.Classes["Valve"];
 
-    Lines(valve.Members).ShouldBe(["Open : bool [1]"]);
-    Lines(valve.Methods).ShouldBe
+    Lines(valveClassNode.Members).ShouldBe(["Open : bool [1]"]);
+    Lines(valveClassNode.Methods).ShouldBe
     (
       [
         "Turn(by : int [1], tags : string [0..*]) : bool [1] {pre}",
@@ -57,7 +57,7 @@ public class OperationsCompartment_Given_
 
   private static ClassModelDefinition ValveModel()
   {
-    ClassModelBuilder model = ClassModel.Named("valves")
+    ClassModelBuilder classModelBuilder = ClassModel.Named("valves")
       .Class("Valve", static valve => valve
         .Attribute("Open", "bool")
         .Operation<Valve>("Turn", static turn => turn
@@ -66,7 +66,7 @@ public class OperationsCompartment_Given_
           .Returns("bool")
           .Pre("Shut", static before => !before.Open))
         .Operation<Valve>("Close", static _ => { }));
-    return model.Build();
+    return classModelBuilder.Build();
   }
 
   private sealed record Valve : IModelRecord<Valve>
@@ -75,7 +75,7 @@ public class OperationsCompartment_Given_
 
     static string IModelRecord<Valve>.ClassName => "Valve";
 
-    static Valve IModelRecord<Valve>.Materialize(InstanceReader reader) => new();
+    static Valve IModelRecord<Valve>.Materialize(InstanceReader instanceReader) => new();
 
     static IReadOnlyList<InvariantViolation> IModelRecord<Valve>.Violations(Valve record) => [];
   }

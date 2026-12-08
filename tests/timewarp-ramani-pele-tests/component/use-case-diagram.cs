@@ -23,11 +23,11 @@ public class UseCaseDiagram_Given_
 
   public static async Task Definition_Should_RenderTheSvgAsMarkup()
   {
-    TimeWarp.Ramani.UseCases.UseCaseModelDefinition definition = Pair();
+    TimeWarp.Ramani.UseCases.UseCaseModelDefinition useCaseModelDefinition = Pair();
 
-    string html = await Render(new Dictionary<string, object?> { [nameof(UseCaseDiagram.Definition)] = definition });
+    string html = await Render(new Dictionary<string, object?> { [nameof(UseCaseDiagram.Definition)] = useCaseModelDefinition });
 
-    string svg = RamaniUseCaseDiagram.Render(definition).Svg;
+    string svg = RamaniUseCaseDiagram.Render(useCaseModelDefinition).Svg;
     html.ShouldContain(svg);
     html.ShouldStartWith("<div class=\"ramani-use-case-diagram\"");
     html.ShouldContain("style=\"--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;\"");
@@ -77,16 +77,16 @@ public class UseCaseDiagram_Given_
 
   private static async Task<string> Render(Dictionary<string, object?> parameters)
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    ILoggerFactory loggerFactory = provider.GetRequiredService<ILoggerFactory>();
-    await using HtmlRenderer renderer = new(provider, loggerFactory);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
+    ServiceCollection servicesServiceCollection = new();
+    servicesServiceCollection.AddLogging();
+    await using ServiceProvider serviceProvider = servicesServiceCollection.BuildServiceProvider();
+    ILoggerFactory loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, loggerFactory);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent root =
-        await renderer.RenderComponentAsync<UseCaseDiagram>(ParameterView.FromDictionary(parameters));
-      return root.ToHtmlString();
+      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent rootHtmlRootComponent =
+        await htmlRenderer.RenderComponentAsync<UseCaseDiagram>(ParameterView.FromDictionary(parameters));
+      return rootHtmlRootComponent.ToHtmlString();
     });
   }
 }

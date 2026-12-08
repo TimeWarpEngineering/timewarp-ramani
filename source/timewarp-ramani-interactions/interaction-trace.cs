@@ -29,61 +29,61 @@ public static class InteractionTrace
     Use,
   }
 
-  private readonly record struct Step(int Order, StepKind Kind, int Index);
+  private readonly record struct Step(int Order, StepKind StepKind, int Index);
 
   private readonly record struct Played(List<string> Messages, bool Broke);
 
-  public static IReadOnlyList<string> Play(InteractionDefinition definition, TraceScenario scenario)
+  public static IReadOnlyList<string> Play(InteractionDefinition interactionDefinition, TraceScenario traceScenario)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    ArgumentNullException.ThrowIfNull(scenario);
+    ArgumentNullException.ThrowIfNull(interactionDefinition);
+    ArgumentNullException.ThrowIfNull(traceScenario);
     Dictionary<string, InteractionDefinition> catalog = new(StringComparer.Ordinal)
     {
-      [definition.Name] = definition,
+      [interactionDefinition.Name] = interactionDefinition,
     };
-    foreach (InteractionDefinition collaborator in definition.Collaborators)
+    foreach (InteractionDefinition collaboratorInteractionDefinition in interactionDefinition.Collaborators)
     {
-      catalog[collaborator.Name] = collaborator;
+      catalog[collaboratorInteractionDefinition.Name] = collaboratorInteractionDefinition;
     }
 
     HashSet<string> stack = new(StringComparer.Ordinal);
-    return PlayScope(definition, enclosing: null, scenario, catalog, stack).Messages;
+    return PlayScope(interactionDefinition, enclosing: null, traceScenario, catalog, stack).Messages;
   }
 
   private static Played PlayScope
   (
-    InteractionDefinition definition,
+    InteractionDefinition interactionDefinition,
     string? enclosing,
-    TraceScenario scenario,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
     List<Step> steps = [];
-    for (int index = 0; index < definition.Messages.Count; index++)
+    for (int index = 0; index < interactionDefinition.Messages.Count; index++)
     {
-      Message message = definition.Messages[index];
+      Message message = interactionDefinition.Messages[index];
       if (message.EnclosingOperand == enclosing)
       {
         steps.Add(new Step(message.Order, StepKind.Message, index));
       }
     }
 
-    for (int index = 0; index < definition.Fragments.Count; index++)
+    for (int index = 0; index < interactionDefinition.Fragments.Count; index++)
     {
-      CombinedFragment fragment = definition.Fragments[index];
-      if (fragment.EnclosingOperand == enclosing)
+      CombinedFragment combinedFragment = interactionDefinition.Fragments[index];
+      if (combinedFragment.EnclosingOperand == enclosing)
       {
-        steps.Add(new Step(fragment.Order, StepKind.Fragment, index));
+        steps.Add(new Step(combinedFragment.Order, StepKind.Fragment, index));
       }
     }
 
-    for (int index = 0; index < definition.Uses.Count; index++)
+    for (int index = 0; index < interactionDefinition.Uses.Count; index++)
     {
-      InteractionUse use = definition.Uses[index];
-      if (use.EnclosingOperand == enclosing)
+      InteractionUse interactionUse = interactionDefinition.Uses[index];
+      if (interactionUse.EnclosingOperand == enclosing)
       {
-        steps.Add(new Step(use.Order, StepKind.Use, index));
+        steps.Add(new Step(interactionUse.Order, StepKind.Use, index));
       }
     }
 
@@ -91,13 +91,13 @@ public static class InteractionTrace
     List<string> trace = [];
     foreach (Step step in steps)
     {
-      switch (step.Kind)
+      switch (step.StepKind)
       {
         case StepKind.Message:
-          trace.Add(definition.Messages[step.Index].Name);
+          trace.Add(interactionDefinition.Messages[step.Index].Name);
           break;
         case StepKind.Fragment:
-          Played played = PlayFragment(definition, definition.Fragments[step.Index], scenario, catalog, stack);
+          Played played = PlayFragment(interactionDefinition, interactionDefinition.Fragments[step.Index], traceScenario, catalog, stack);
           trace.AddRange(played.Messages);
           if (played.Broke)
           {
@@ -106,7 +106,7 @@ public static class InteractionTrace
 
           break;
         case StepKind.Use:
-          trace.AddRange(PlayUse(definition.Uses[step.Index], scenario, catalog, stack));
+          trace.AddRange(PlayUse(interactionDefinition.Uses[step.Index], traceScenario, catalog, stack));
           break;
       }
     }
@@ -116,103 +116,103 @@ public static class InteractionTrace
 
   private static Played PlayFragment
   (
-    InteractionDefinition definition,
-    CombinedFragment fragment,
-    TraceScenario scenario,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
-    switch (fragment.Operator)
+    switch (combinedFragment.InteractionOperator)
     {
       case InteractionOperator.Alt:
-        return PlayAlt(definition, fragment, scenario, catalog, stack);
+        return PlayAlt(interactionDefinition, combinedFragment, traceScenario, catalog, stack);
       case InteractionOperator.Opt:
       case InteractionOperator.Break:
-        return PlayOptional(definition, fragment, scenario, catalog, stack);
+        return PlayOptional(interactionDefinition, combinedFragment, traceScenario, catalog, stack);
       case InteractionOperator.Loop:
-        return new Played(PlayLoop(definition, fragment, scenario, catalog, stack), false);
+        return new Played(PlayLoop(interactionDefinition, combinedFragment, traceScenario, catalog, stack), false);
       default:
-        return new Played(PlayAll(definition, fragment, scenario, catalog, stack), false);
+        return new Played(PlayAll(interactionDefinition, combinedFragment, traceScenario, catalog, stack), false);
     }
   }
 
   private static Played PlayAlt
   (
-    InteractionDefinition definition,
-    CombinedFragment fragment,
-    TraceScenario scenario,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
-    InteractionOperand? chosen = null;
-    InteractionOperand? fallback = null;
-    foreach (InteractionOperand operand in fragment.Operands)
+    InteractionOperand? chosenInteractionOperand = null;
+    InteractionOperand? fallbackInteractionOperand = null;
+    foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
     {
-      if (string.Equals(operand.Guard, "else", StringComparison.Ordinal))
+      if (string.Equals(interactionOperand.Guard, "else", StringComparison.Ordinal))
       {
-        fallback = operand;
+        fallbackInteractionOperand = interactionOperand;
         continue;
       }
 
-      if (scenario.Taken(operand.Name, operand.Guard))
+      if (traceScenario.Taken(interactionOperand.Name, interactionOperand.Guard))
       {
-        chosen = operand;
+        chosenInteractionOperand = interactionOperand;
         break;
       }
     }
 
-    chosen ??= fallback;
-    if (chosen is null)
+    chosenInteractionOperand ??= fallbackInteractionOperand;
+    if (chosenInteractionOperand is null)
     {
       return new Played([], false);
     }
 
-    Played played = PlayScope(definition, chosen.Name, scenario, catalog, stack);
+    Played played = PlayScope(interactionDefinition, chosenInteractionOperand.Name, traceScenario, catalog, stack);
     return new Played(played.Messages, false);
   }
 
   private static Played PlayOptional
   (
-    InteractionDefinition definition,
-    CombinedFragment fragment,
-    TraceScenario scenario,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
-    if (fragment.Operands.Count == 0 || !scenario.Taken(fragment.Operands[0].Name, fragment.Operands[0].Guard))
+    if (combinedFragment.Operands.Count == 0 || !traceScenario.Taken(combinedFragment.Operands[0].Name, combinedFragment.Operands[0].Guard))
     {
       return new Played([], false);
     }
 
-    Played played = PlayScope(definition, fragment.Operands[0].Name, scenario, catalog, stack);
-    bool broke = fragment.Operator == InteractionOperator.Break;
+    Played played = PlayScope(interactionDefinition, combinedFragment.Operands[0].Name, traceScenario, catalog, stack);
+    bool broke = combinedFragment.InteractionOperator == InteractionOperator.Break;
     return new Played(played.Messages, broke);
   }
 
   private static List<string> PlayLoop
   (
-    InteractionDefinition definition,
-    CombinedFragment fragment,
-    TraceScenario scenario,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
-    int minimum = fragment.Minimum ?? 0;
-    int count = scenario.Count(fragment.Name, minimum);
-    if (count < minimum || (fragment.Maximum is int maximum && count > maximum))
+    int minimum = combinedFragment.Minimum ?? 0;
+    int count = traceScenario.Count(combinedFragment.Name, minimum);
+    if (count < minimum || (combinedFragment.Maximum is int maximum && count > maximum))
     {
-      string upper = fragment.Maximum is null ? "*" : fragment.Maximum.Value.ToString();
-      throw new InvalidOperationException($"Loop '{fragment.Name}' repeats {count} times, outside {minimum}..{upper}.");
+      string upper = combinedFragment.Maximum is null ? "*" : combinedFragment.Maximum.Value.ToString();
+      throw new InvalidOperationException($"Loop '{combinedFragment.Name}' repeats {count} times, outside {minimum}..{upper}.");
     }
 
     List<string> messages = [];
     for (int iteration = 0; iteration < count; iteration++)
     {
-      messages.AddRange(PlayAll(definition, fragment, scenario, catalog, stack));
+      messages.AddRange(PlayAll(interactionDefinition, combinedFragment, traceScenario, catalog, stack));
     }
 
     return messages;
@@ -220,17 +220,17 @@ public static class InteractionTrace
 
   private static List<string> PlayAll
   (
-    InteractionDefinition definition,
-    CombinedFragment fragment,
-    TraceScenario scenario,
+    InteractionDefinition interactionDefinition,
+    CombinedFragment combinedFragment,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
     List<string> messages = [];
-    foreach (InteractionOperand operand in fragment.Operands)
+    foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
     {
-      messages.AddRange(PlayScope(definition, operand.Name, scenario, catalog, stack).Messages);
+      messages.AddRange(PlayScope(interactionDefinition, interactionOperand.Name, traceScenario, catalog, stack).Messages);
     }
 
     return messages;
@@ -238,29 +238,29 @@ public static class InteractionTrace
 
   private static List<string> PlayUse
   (
-    InteractionUse use,
-    TraceScenario scenario,
+    InteractionUse interactionUse,
+    TraceScenario traceScenario,
     Dictionary<string, InteractionDefinition> catalog,
     HashSet<string> stack
   )
   {
-    if (!catalog.TryGetValue(use.RefersTo, out InteractionDefinition? target))
+    if (!catalog.TryGetValue(interactionUse.RefersTo, out InteractionDefinition? targetInteractionDefinition))
     {
-      throw new InvalidOperationException($"InteractionUse '{use.Name}' names '{use.RefersTo}', which is not in the catalog.");
+      throw new InvalidOperationException($"InteractionUse '{interactionUse.Name}' names '{interactionUse.RefersTo}', which is not in the catalog.");
     }
 
-    if (!stack.Add(target.Name))
+    if (!stack.Add(targetInteractionDefinition.Name))
     {
-      throw new InvalidOperationException($"InteractionUse '{use.Name}' repeats '{target.Name}'.");
+      throw new InvalidOperationException($"InteractionUse '{interactionUse.Name}' repeats '{targetInteractionDefinition.Name}'.");
     }
 
     try
     {
-      return PlayScope(target, enclosing: null, scenario, catalog, stack).Messages;
+      return PlayScope(targetInteractionDefinition, enclosing: null, traceScenario, catalog, stack).Messages;
     }
     finally
     {
-      stack.Remove(target.Name);
+      stack.Remove(targetInteractionDefinition.Name);
     }
   }
 }

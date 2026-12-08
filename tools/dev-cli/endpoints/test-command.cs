@@ -18,8 +18,8 @@ public sealed class TestCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<TestCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private TestCommand Command = null!;
-    private CancellationToken Ct;
+    private TestCommand TestCommand = null!;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -29,8 +29,8 @@ public sealed class TestCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(TestCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      TestCommand = command;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
       if (!await TestAsync()) return Unit.Value;
@@ -55,7 +55,7 @@ public sealed class TestCommand : ICommand<Unit>
 
     private async Task<bool> TestAsync()
     {
-      CommandResult command = DotNet.Test()
+      CommandResult commandResult = DotNet.Test()
         .WithConfiguration("Release")
         .WithResultsDirectory("artifacts/coverage")
         .WithArguments("--coverage", "--coverage-output-format", "cobertura")
@@ -63,12 +63,12 @@ public sealed class TestCommand : ICommand<Unit>
         .WithNoValidation()
         .Build();
 
-      if (Command.Quiet)
+      if (TestCommand.Quiet)
       {
-        CommandOutput result = await command.CaptureAsync(Ct);
-        if (!result.Success)
+        CommandOutput commandOutput = await commandResult.CaptureAsync(CancellationToken);
+        if (!commandOutput.Success)
         {
-          Terminal.WriteErrorLine(result.Combined);
+          Terminal.WriteErrorLine(commandOutput.Combined);
           Terminal.WriteErrorLine("Tests failed!".Red());
           Environment.ExitCode = 1;
           return false;
@@ -77,7 +77,7 @@ public sealed class TestCommand : ICommand<Unit>
         return true;
       }
 
-      int exitCode = await command.RunAsync(Ct);
+      int exitCode = await commandResult.RunAsync(CancellationToken);
       if (exitCode != 0)
       {
         Terminal.WriteErrorLine("Tests failed!".Red());

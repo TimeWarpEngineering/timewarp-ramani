@@ -9,4 +9,4 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed record RefusedSignal<TContext>(ISignal Signal, MachineConfiguration Configuration, TContext Context, string Reason);
+public sealed record RefusedSignal<TContext>(ISignal Signal, MachineConfiguration MachineConfiguration, TContext Context, string Reason);

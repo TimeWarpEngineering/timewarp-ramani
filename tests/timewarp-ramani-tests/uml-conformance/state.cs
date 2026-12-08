@@ -35,17 +35,17 @@ public class State_Given_
 
   public static async Task State_entry_multiplicity_Should_RejectASecondEntry()
   {
-    StateBuilder<Power, Lamp> state = Machine.Named<Power, Lamp>("power").State(Power.On).Entry(static _ => { });
+    StateBuilder<Power, Lamp> stateBuilder = Machine.Named<Power, Lamp>("power").State(Power.On).Entry(static _ => { });
 
-    Should.Throw<InvalidOperationException>(() => state.Entry(static _ => { }));
+    Should.Throw<InvalidOperationException>(() => stateBuilder.Entry(static _ => { }));
     await Task.CompletedTask;
   }
 
   public static async Task State_exit_multiplicity_Should_RejectASecondExit()
   {
-    StateBuilder<Power, Lamp> state = Machine.Named<Power, Lamp>("power").State(Power.On).Exit(static _ => { });
+    StateBuilder<Power, Lamp> stateBuilder = Machine.Named<Power, Lamp>("power").State(Power.On).Exit(static _ => { });
 
-    Should.Throw<InvalidOperationException>(() => state.Exit(static _ => { }));
+    Should.Throw<InvalidOperationException>(() => stateBuilder.Exit(static _ => { }));
     await Task.CompletedTask;
   }
 }

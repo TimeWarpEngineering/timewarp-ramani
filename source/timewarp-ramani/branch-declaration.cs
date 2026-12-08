@@ -7,5 +7,5 @@
 
 namespace TimeWarp.Ramani;
 
-internal sealed record BranchDeclaration<TState>(Delegate? Guard, bool IsElse, TState Target)
+internal sealed record BranchDeclaration<TState>(Delegate? GuardDelegate, bool IsElse, TState Target)
   where TState : struct, Enum;

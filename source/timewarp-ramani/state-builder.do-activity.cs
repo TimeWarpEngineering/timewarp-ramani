@@ -80,7 +80,7 @@ public sealed partial class StateBuilder<TState, TContext>
   {
     ArgumentNullException.ThrowIfNull(activity);
     ThrowIfSubmachineScope("a doActivity");
-    SetDoActivity(new DoActivityDeclaration(activity, ResultType: null, Result: null));
+    SetDoActivity(new DoActivityDeclaration(activity, ResultType: null, ResultDelegate: null));
     return this;
   }
 
@@ -103,7 +103,7 @@ public sealed partial class StateBuilder<TState, TContext>
 
   public TransitionBuilder<TState, TContext, DoActivityFaulted> OnFault() => OnFault<Exception>();
 
-  private void SetDoActivity(DoActivityDeclaration declaration)
+  private void SetDoActivity(DoActivityDeclaration doActivityDeclaration)
   {
     if (DoActivityDeclaration is not null)
     {
@@ -113,6 +113,6 @@ public sealed partial class StateBuilder<TState, TContext>
       );
     }
 
-    DoActivityDeclaration = declaration;
+    DoActivityDeclaration = doActivityDeclaration;
   }
 }

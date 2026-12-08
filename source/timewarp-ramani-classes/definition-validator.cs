@@ -25,20 +25,20 @@ namespace TimeWarp.Ramani.Classes;
 
 public static class DefinitionValidator
 {
-  public static IReadOnlyList<ConformanceDiagnostic> Validate(ClassModelDefinition definition)
+  public static IReadOnlyList<ConformanceDiagnostic> Validate(ClassModelDefinition classModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
     List<ConformanceDiagnostic> diagnostics = [];
-    Dictionary<string, ModelClass> classes = Index(definition.Classes, diagnostics);
-    HashSet<string> enumerationNames = IndexEnumerations(definition.Enumerations, classes, diagnostics);
+    Dictionary<string, ModelClass> classes = Index(classModelDefinition.Classes, diagnostics);
+    HashSet<string> enumerationNames = IndexEnumerations(classModelDefinition.Enumerations, classes, diagnostics);
 
-    CheckMultiplicities(definition, diagnostics);
-    CheckMembers(definition, classes, diagnostics);
-    CheckAssociations(definition, classes, enumerationNames, diagnostics);
-    CheckGeneralizations(definition, classes, diagnostics);
-    CheckInheritedMembers(definition, classes, diagnostics);
-    OperationRules.Check(definition, diagnostics);
-    CheckAbstractLeaves(definition, diagnostics);
+    CheckMultiplicities(classModelDefinition, diagnostics);
+    CheckMembers(classModelDefinition, classes, diagnostics);
+    CheckAssociations(classModelDefinition, classes, enumerationNames, diagnostics);
+    CheckGeneralizations(classModelDefinition, classes, diagnostics);
+    CheckInheritedMembers(classModelDefinition, classes, diagnostics);
+    OperationRules.Check(classModelDefinition, diagnostics);
+    CheckAbstractLeaves(classModelDefinition, diagnostics);
     return diagnostics;
   }
 
@@ -64,31 +64,31 @@ public static class DefinitionValidator
   )
   {
     HashSet<string> names = new(StringComparer.Ordinal);
-    foreach (ModelEnumeration enumeration in enumerations)
+    foreach (ModelEnumeration modelEnumeration in enumerations)
     {
-      if (!names.Add(enumeration.Name) || classes.ContainsKey(enumeration.Name))
+      if (!names.Add(modelEnumeration.Name) || classes.ContainsKey(modelEnumeration.Name))
       {
-        diagnostics.Add(Error("CM007", $"Enumeration '{enumeration.Name}' reuses a classifier name."));
+        diagnostics.Add(Error("CM007", $"Enumeration '{modelEnumeration.Name}' reuses a classifier name."));
       }
     }
 
     return names;
   }
 
-  private static void CheckMultiplicities(ClassModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckMultiplicities(ClassModelDefinition classModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (ModelClass modelClass in definition.Classes)
+    foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
-      foreach (ModelAttribute attribute in modelClass.Attributes)
+      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
-        ReportMultiplicity(diagnostics, attribute.Multiplicity, $"{modelClass.Name}.{attribute.Name}");
+        ReportMultiplicity(diagnostics, modelAttribute.Multiplicity, $"{modelClass.Name}.{modelAttribute.Name}");
       }
     }
 
-    foreach (Association association in definition.Associations)
+    foreach (Association association in classModelDefinition.Associations)
     {
-      ReportMultiplicity(diagnostics, association.End1.Multiplicity, $"{association.End1.TypeName}.{association.End1.Role}");
-      ReportMultiplicity(diagnostics, association.End2.Multiplicity, $"{association.End2.TypeName}.{association.End2.Role}");
+      ReportMultiplicity(diagnostics, association.End1AssociationEnd.Multiplicity, $"{association.End1AssociationEnd.TypeName}.{association.End1AssociationEnd.Role}");
+      ReportMultiplicity(diagnostics, association.End2AssociationEnd.Multiplicity, $"{association.End2AssociationEnd.TypeName}.{association.End2AssociationEnd.Role}");
     }
   }
 
@@ -109,7 +109,7 @@ public static class DefinitionValidator
 
   private static void CheckMembers
   (
-    ClassModelDefinition definition,
+    ClassModelDefinition classModelDefinition,
     Dictionary<string, ModelClass> classes,
     List<ConformanceDiagnostic> diagnostics
   )
@@ -119,21 +119,21 @@ public static class DefinitionValidator
     {
       HashSet<string> names = new(StringComparer.Ordinal);
       members[modelClass.Name] = names;
-      foreach (ModelAttribute attribute in modelClass.Attributes)
+      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
-        AddMember(diagnostics, names, modelClass.Name, attribute.Name);
+        AddMember(diagnostics, names, modelClass.Name, modelAttribute.Name);
       }
 
-      foreach (ClassInvariant invariant in modelClass.Invariants)
+      foreach (ClassInvariant classInvariant in modelClass.Invariants)
       {
-        AddMember(diagnostics, names, modelClass.Name, invariant.Name);
+        AddMember(diagnostics, names, modelClass.Name, classInvariant.Name);
       }
     }
 
-    foreach (Association association in definition.Associations)
+    foreach (Association association in classModelDefinition.Associations)
     {
-      AddRole(diagnostics, members, association.End1);
-      AddRole(diagnostics, members, association.End2);
+      AddRole(diagnostics, members, association.End1AssociationEnd);
+      AddRole(diagnostics, members, association.End2AssociationEnd);
     }
   }
 
@@ -141,15 +141,15 @@ public static class DefinitionValidator
   (
     List<ConformanceDiagnostic> diagnostics,
     Dictionary<string, HashSet<string>> members,
-    AssociationEnd end
+    AssociationEnd associationEnd
   )
   {
-    if (!members.TryGetValue(end.TypeName, out HashSet<string>? names))
+    if (!members.TryGetValue(associationEnd.TypeName, out HashSet<string>? names))
     {
       return;
     }
 
-    AddMember(diagnostics, names, end.TypeName, end.Role);
+    AddMember(diagnostics, names, associationEnd.TypeName, associationEnd.Role);
   }
 
   private static void AddMember(List<ConformanceDiagnostic> diagnostics, HashSet<string> names, string owner, string member)
@@ -162,50 +162,50 @@ public static class DefinitionValidator
 
   private static void CheckAssociations
   (
-    ClassModelDefinition definition,
+    ClassModelDefinition classModelDefinition,
     Dictionary<string, ModelClass> classes,
     HashSet<string> enumerationNames,
     List<ConformanceDiagnostic> diagnostics
   )
   {
     Dictionary<string, int> compositeParts = new(StringComparer.Ordinal);
-    foreach (Association association in definition.Associations)
+    foreach (Association association in classModelDefinition.Associations)
     {
-      RequireClass(diagnostics, classes, enumerationNames, association.End1.TypeName, "association");
-      RequireClass(diagnostics, classes, enumerationNames, association.End2.TypeName, "association");
-      if (association.Kind != AggregationKind.Composite)
+      RequireClass(diagnostics, classes, enumerationNames, association.End1AssociationEnd.TypeName, "association");
+      RequireClass(diagnostics, classes, enumerationNames, association.End2AssociationEnd.TypeName, "association");
+      if (association.AggregationKind != AggregationKind.Composite)
       {
         continue;
       }
 
-      Multiplicity? owners = Multiplicity.TryParse(association.End2.Multiplicity);
-      if (owners is not null && (owners.Upper is null || owners.Upper > 1))
+      Multiplicity? ownersMultiplicity = Multiplicity.TryParse(association.End2AssociationEnd.Multiplicity);
+      if (ownersMultiplicity is not null && (ownersMultiplicity.Upper is null || ownersMultiplicity.Upper > 1))
       {
         diagnostics.Add
         (
           Error
           (
             "CM002",
-            $"CM002: '{association.End2.TypeName}.{association.End2.Role}' has multiplicity '{association.End2.Multiplicity}'. The part-to-whole end of a composition has an upper bound of at most 1 (UML 2.5.1 Property::multiplicity_of_composite)."
+            $"CM002: '{association.End2AssociationEnd.TypeName}.{association.End2AssociationEnd.Role}' has multiplicity '{association.End2AssociationEnd.Multiplicity}'. The part-to-whole end of a composition has an upper bound of at most 1 (UML 2.5.1 Property::multiplicity_of_composite)."
           )
         );
       }
 
-      string part = association.End2.TypeName;
+      string part = association.End2AssociationEnd.TypeName;
       compositeParts.TryGetValue(part, out int count);
       compositeParts[part] = count + 1;
     }
 
-    foreach (KeyValuePair<string, int> part in compositeParts)
+    foreach (KeyValuePair<string, int> partKeyValuePair in compositeParts)
     {
-      if (part.Value > 1)
+      if (partKeyValuePair.Value > 1)
       {
         diagnostics.Add
         (
           Error
           (
             "CM002",
-            $"CM002: '{part.Key}' is the part of {part.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1."
+            $"CM002: '{partKeyValuePair.Key}' is the part of {partKeyValuePair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1."
           )
         );
       }
@@ -214,13 +214,13 @@ public static class DefinitionValidator
 
   private static void CheckGeneralizations
   (
-    ClassModelDefinition definition,
+    ClassModelDefinition classModelDefinition,
     Dictionary<string, ModelClass> classes,
     List<ConformanceDiagnostic> diagnostics
   )
   {
     Dictionary<string, string> parent = new(StringComparer.Ordinal);
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in classModelDefinition.Generalizations)
     {
       if (!classes.ContainsKey(generalization.Specific) || !classes.ContainsKey(generalization.General))
       {
@@ -295,7 +295,7 @@ public static class DefinitionValidator
 
   private static void CheckInheritedMembers
   (
-    ClassModelDefinition definition,
+    ClassModelDefinition classModelDefinition,
     Dictionary<string, ModelClass> classes,
     List<ConformanceDiagnostic> diagnostics
   )
@@ -306,14 +306,14 @@ public static class DefinitionValidator
       features[modelClass.Name] = [.. modelClass.Attributes.Select(static attribute => attribute.Name)];
     }
 
-    foreach (Association association in definition.Associations)
+    foreach (Association association in classModelDefinition.Associations)
     {
-      features.GetValueOrDefault(association.End1.TypeName)?.Add(association.End1.Role);
-      features.GetValueOrDefault(association.End2.TypeName)?.Add(association.End2.Role);
+      features.GetValueOrDefault(association.End1AssociationEnd.TypeName)?.Add(association.End1AssociationEnd.Role);
+      features.GetValueOrDefault(association.End2AssociationEnd.TypeName)?.Add(association.End2AssociationEnd.Role);
     }
 
     Dictionary<string, string> parent = new(StringComparer.Ordinal);
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in classModelDefinition.Generalizations)
     {
       if (classes.ContainsKey(generalization.Specific) && classes.ContainsKey(generalization.General))
       {
@@ -321,12 +321,12 @@ public static class DefinitionValidator
       }
     }
 
-    foreach (KeyValuePair<string, List<string>> owner in features)
+    foreach (KeyValuePair<string, List<string>> ownerKeyValuePair in features)
     {
-      foreach (string member in owner.Value.Distinct(StringComparer.Ordinal))
+      foreach (string member in ownerKeyValuePair.Value.Distinct(StringComparer.Ordinal))
       {
-        HashSet<string> seen = new(StringComparer.Ordinal) { owner.Key };
-        string current = owner.Key;
+        HashSet<string> seen = new(StringComparer.Ordinal) { ownerKeyValuePair.Key };
+        string current = ownerKeyValuePair.Key;
         while (parent.TryGetValue(current, out string? general) && seen.Add(general))
         {
           if (features[general].Contains(member, StringComparer.Ordinal))
@@ -336,7 +336,7 @@ public static class DefinitionValidator
               Error
               (
                 "CM007",
-                $"CM007: '{owner.Key}' redeclares '{member}', which it inherits from '{general}'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10), and Ramani has no {{redefines}}."
+                $"CM007: '{ownerKeyValuePair.Key}' redeclares '{member}', which it inherits from '{general}'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10), and Ramani has no {{redefines}}."
               )
             );
             break;
@@ -348,15 +348,15 @@ public static class DefinitionValidator
     }
   }
 
-  private static void CheckAbstractLeaves(ClassModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckAbstractLeaves(ClassModelDefinition classModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     HashSet<string> generals = new(StringComparer.Ordinal);
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in classModelDefinition.Generalizations)
     {
       generals.Add(generalization.General);
     }
 
-    foreach (ModelClass modelClass in definition.Classes)
+    foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
       if (modelClass.IsAbstract && !generals.Contains(modelClass.Name))
       {

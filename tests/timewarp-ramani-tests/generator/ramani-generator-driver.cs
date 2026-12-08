@@ -28,15 +28,15 @@ namespace RamaniGeneratorTests;
 
 internal sealed record RamaniGeneratorRun
 (
-  GeneratorDriverRunResult RunResult,
+  GeneratorDriverRunResult GeneratorDriverRunResult,
   ImmutableArray<Diagnostic> GeneratorDiagnostics,
   ImmutableArray<Diagnostic> CompilationDiagnostics,
   Compilation OutputCompilation
 )
 {
-  public ImmutableArray<GeneratedSourceResult> GeneratedSources => RunResult.Results.Single().GeneratedSources;
+  public ImmutableArray<GeneratedSourceResult> GeneratedSources => GeneratorDriverRunResult.Results.Single().GeneratedSources;
 
-  public Exception? Exception => RunResult.Results.Single().Exception;
+  public Exception? Exception => GeneratorDriverRunResult.Results.Single().Exception;
 
   public IEnumerable<Diagnostic> Errors => CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
@@ -44,9 +44,9 @@ internal sealed record RamaniGeneratorRun
 
   public string Constant(string metadataName, string member)
   {
-    INamedTypeSymbol type = OutputCompilation.GetTypeByMetadataName(metadataName).ShouldNotBeNull();
-    IFieldSymbol field = type.GetMembers(member).OfType<IFieldSymbol>().ShouldHaveSingleItem();
-    return field.ConstantValue.ShouldBeOfType<string>();
+    INamedTypeSymbol typeNamedTypeSymbol = OutputCompilation.GetTypeByMetadataName(metadataName).ShouldNotBeNull();
+    IFieldSymbol fieldSymbol = typeNamedTypeSymbol.GetMembers(member).OfType<IFieldSymbol>().ShouldHaveSingleItem();
+    return fieldSymbol.ConstantValue.ShouldBeOfType<string>();
   }
 
   public Diagnostic SingleDiagnostic(string id)
@@ -93,11 +93,11 @@ internal static class RamaniGeneratorDriver
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {
-      for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+      for (DirectoryInfo? directoryInfo = new(start); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-ramani.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-ramani.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
       }
     }
@@ -107,9 +107,9 @@ internal static class RamaniGeneratorDriver
 
   public static RamaniGeneratorRun Run(string source, string filePath = "", string? globalUsings = null, bool keepUndecidedPairs = false)
   {
-    CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
-    SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, filePath);
-    SyntaxTree[] trees = globalUsings is null ? [tree] : [tree, CSharpSyntaxTree.ParseText(globalUsings, parseOptions, "global-usings.cs")];
+    CSharpParseOptions cSharpParseOptions = new(LanguageVersion.Latest);
+    SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, filePath);
+    SyntaxTree[] trees = globalUsings is null ? [syntaxTree] : [syntaxTree, CSharpSyntaxTree.ParseText(globalUsings, cSharpParseOptions, "global-usings.cs")];
 
     HashSet<string> paths = new(StringComparer.Ordinal);
     string trustedAssemblies = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
@@ -121,7 +121,7 @@ internal static class RamaniGeneratorDriver
     paths.Add(typeof(Machine).Assembly.Location);
     paths.Add(typeof(TimeWarp.Builder.IBuilder<>).Assembly.Location);
 
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation cSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "RamaniGeneratorTestInput",
       syntaxTrees: trees,
@@ -129,15 +129,15 @@ internal static class RamaniGeneratorDriver
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create
     (
       generators: [new RamaniGenerator().AsSourceGenerator()],
-      parseOptions: parseOptions
+      parseOptions: cSharpParseOptions
     );
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
     ImmutableArray<Diagnostic> kept = keepUndecidedPairs
       ? generatorDiagnostics
       : generatorDiagnostics.Where(static diagnostic => diagnostic.Id != "SM028").ToImmutableArray();
-    return new RamaniGeneratorRun(driver.GetRunResult(), kept, output.GetDiagnostics(), output);
+    return new RamaniGeneratorRun(generatorDriver.GetRunResult(), kept, outputCompilation.GetDiagnostics(), outputCompilation);
   }
 }

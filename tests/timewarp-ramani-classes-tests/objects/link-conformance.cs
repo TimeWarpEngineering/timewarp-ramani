@@ -130,17 +130,17 @@ public class LinkConformance_Given_
 
   public static async Task OptionalOwner_Should_Conform()
   {
-    ObjectModelDefinition definition = ObjectModel.Of(RosterModel.Definition())
+    ObjectModelDefinition objectModelDefinition = ObjectModel.Of(RosterModel.Definition())
       .Instance<Member>("ada", static member => member.Slot("Name", "Ada"))
       .Build();
 
-    definition.Diagnostics.ShouldBeEmpty();
-    definition.Materialize<Member>("ada").Team.ShouldBeNull();
+    objectModelDefinition.Diagnostics.ShouldBeEmpty();
+    objectModelDefinition.Materialize<Member>("ada").Team.ShouldBeNull();
     await Task.CompletedTask;
   }
 
-  private static ObjectModelBuilder Blues(ObjectModelBuilder roster, Action<InstanceBuilder> configure) =>
-    roster.Instance<Team>("blues", team =>
+  private static ObjectModelBuilder Blues(ObjectModelBuilder rosterObjectModelBuilder, Action<InstanceBuilder> configure) =>
+    rosterObjectModelBuilder.Instance<Team>("blues", team =>
     {
       team.Slot("Name", "Blues");
       configure(team);

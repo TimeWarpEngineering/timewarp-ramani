@@ -64,32 +64,32 @@ public class ReviewLoopTrace_Given_
 
   private static (ReviewLoopMachine Machine, ReviewCtx Context) Started(int budget)
   {
-    ReviewLoopMachine machine = new();
-    ReviewCtx context = new() { Budget = budget };
-    TraceCoverageScope.Track(machine);
-    machine.Start(context);
-    return (machine, context);
+    ReviewLoopMachine reviewLoopMachine = new();
+    ReviewCtx contextReviewCtx = new() { Budget = budget };
+    TraceCoverageScope.Track(reviewLoopMachine);
+    reviewLoopMachine.Start(contextReviewCtx);
+    return (reviewLoopMachine, contextReviewCtx);
   }
 
-  private static void Step(ReviewLoopMachine machine, ReviewCtx context, ISignal signal, string[] configuration, string[] actions)
+  private static void Step(ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx, ISignal signal, string[] configuration, string[] actions)
   {
-    context.Log.Clear();
-    machine.Send(signal);
-    machine.Configuration.ActiveStates.ShouldBe(configuration);
-    context.Log.ShouldBe(actions);
+    contextReviewCtx.Log.Clear();
+    reviewLoopMachine.Send(signal);
+    reviewLoopMachine.MachineConfiguration.ActiveStates.ShouldBe(configuration);
+    contextReviewCtx.Log.ShouldBe(actions);
   }
 
   private static (ReviewLoopMachine Machine, ReviewCtx Context) ThroughSecondReviewLaunch(int budget)
   {
-    (ReviewLoopMachine machine, ReviewCtx context) = Started(budget);
-    context.Log.ShouldBe(["entry Reviewing", "entry ReviewRound", "entry Launch", "oracle review"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Reviewing", "ReviewRound", "Launch"]);
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = Started(budget);
+    contextReviewCtx.Log.ShouldBe(["entry Reviewing", "entry ReviewRound", "entry Launch", "oracle review"]);
+    reviewLoopMachine.MachineConfiguration.ActiveStates.ShouldBe(["Reviewing", "ReviewRound", "Launch"]);
 
-    Step(machine, context, new ReviewReturned(Done: false, "M1 open"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
+    Step(reviewLoopMachine, contextReviewCtx, new ReviewReturned(Done: false, "M1 open"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["Reviewing", "FixPass", "FixLaunch"],
       [
@@ -98,28 +98,28 @@ public class ReviewLoopTrace_Given_
         "entry FixPass", "entry FixLaunch", "oracle implement-fix-2",
       ]
     );
-    Step(machine, context, new FixReturned(Blocked: false), ["Reviewing", "FixPass", "Land"], ["exit FixLaunch", "JournalFixDone", "entry Land"]);
+    Step(reviewLoopMachine, contextReviewCtx, new FixReturned(Blocked: false), ["Reviewing", "FixPass", "Land"], ["exit FixLaunch", "JournalFixDone", "entry Land"]);
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Landed(),
       ["Reviewing", "ReviewRound", "Launch"],
       ["exit Land", "exit FixPass", "entry ReviewRound", "entry Launch", "oracle review-2"]
     );
-    context.Round.ShouldBe(2);
-    return (machine, context);
+    contextReviewCtx.Round.ShouldBe(2);
+    return (reviewLoopMachine, contextReviewCtx);
   }
 
   private static (ReviewLoopMachine Machine, ReviewCtx Context) ExhaustedAtRoundTwo()
   {
-    (ReviewLoopMachine machine, ReviewCtx context) = ThroughSecondReviewLaunch(budget: 1);
-    Step(machine, context, new ReviewReturned(Done: false, "M1 open"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = ThroughSecondReviewLaunch(budget: 1);
+    Step(reviewLoopMachine, contextReviewCtx, new ReviewReturned(Done: false, "M1 open"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
 
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["ParkedExhausted"],
       [
@@ -128,80 +128,80 @@ public class ReviewLoopTrace_Given_
         "entry ParkedExhausted: RecordBlocked",
       ]
     );
-    machine.Configuration.History.ShouldBe([new MachineHistorySlot("Reviewing", ["ReviewRound", "Classify"])]);
-    return (machine, context);
+    reviewLoopMachine.MachineConfiguration.History.ShouldBe([new MachineHistorySlot("Reviewing", ["ReviewRound", "Classify"])]);
+    return (reviewLoopMachine, contextReviewCtx);
   }
 
-  private static (ReviewLoopMachine Machine, ReviewCtx Context) NewWalk(ReviewLoopMachine previous, ReviewCtx stored, int budget)
+  private static (ReviewLoopMachine Machine, ReviewCtx Context) NewWalk(ReviewLoopMachine previousReviewLoopMachine, ReviewCtx storedReviewCtx, int budget)
   {
-    MachineSnapshot snapshot = new(ReviewLoopMachine.DefinitionHash, previous.Configuration);
-    ReviewCtx context = new()
+    MachineSnapshot machineSnapshot = new(ReviewLoopMachine.DefinitionHash, previousReviewLoopMachine.MachineConfiguration);
+    ReviewCtx contextReviewCtx = new()
     {
-      Round = stored.Round,
-      Offset = stored.Offset,
+      Round = storedReviewCtx.Round,
+      Offset = storedReviewCtx.Offset,
       Budget = budget,
-      ReviewDone = stored.ReviewDone,
-      Reason = stored.Reason,
-      MergedExists = stored.MergedExists,
-      StopMarker = stored.StopMarker,
+      ReviewDone = storedReviewCtx.ReviewDone,
+      Reason = storedReviewCtx.Reason,
+      MergedExists = storedReviewCtx.MergedExists,
+      StopMarker = storedReviewCtx.StopMarker,
     };
-    context.Closed.UnionWith(stored.Closed);
+    contextReviewCtx.Closed.UnionWith(storedReviewCtx.Closed);
 
-    ReviewLoopMachine machine = new();
-    machine.Restore(snapshot, context);
-    TraceCoverageScope.Track(machine);
-    machine.Configuration.ShouldBe(snapshot.Configuration);
-    context.Log.ShouldBeEmpty();
-    return (machine, context);
+    ReviewLoopMachine reviewLoopMachine = new();
+    reviewLoopMachine.Restore(machineSnapshot, contextReviewCtx);
+    TraceCoverageScope.Track(reviewLoopMachine);
+    reviewLoopMachine.MachineConfiguration.ShouldBe(machineSnapshot.MachineConfiguration);
+    contextReviewCtx.Log.ShouldBeEmpty();
+    return (reviewLoopMachine, contextReviewCtx);
   }
 
   public static async Task Definition_Should_BuildTheExampleHierarchy()
   {
-    StateMachineDefinition definition = ReviewLoopMachine.Definition();
-    State reviewing = definition.Regions[0].Subvertices.OfType<State>().First();
-    Region region = reviewing.Regions.ShouldHaveSingleItem();
+    StateMachineDefinition stateMachineDefinition = ReviewLoopMachine.Definition();
+    State reviewingState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().First();
+    Region region = reviewingState.Regions.ShouldHaveSingleItem();
 
-    reviewing.Name.ShouldBe("Reviewing");
-    region.History.ShouldNotBeNull().Kind.ShouldBe(PseudostateKind.DeepHistory);
-    region.Outgoing(region.History).ShouldHaveSingleItem().Target.Name.ShouldBe("Classify");
+    reviewingState.Name.ShouldBe("Reviewing");
+    region.HistoryPseudostate.ShouldNotBeNull().PseudostateKind.ShouldBe(PseudostateKind.DeepHistory);
+    region.Outgoing(region.HistoryPseudostate).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("Classify");
     region.Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["ReviewRound", "FixPass"]);
     region.Subvertices.OfType<State>().First().Regions[0].Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["Launch", "Classify"]);
-    definition.Regions[0].Subvertices.OfType<State>().Select(static s => s.Name)
+    stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Select(static s => s.Name)
       .ShouldBe(["Reviewing", "ParkedExhausted", "ParkedTerminal", "ParkedFixBlocked", "Continuing"]);
     await Task.CompletedTask;
   }
 
   public static async Task T1_Budget2_Should_FixOnceAndContinueAfterTheSecondReview()
   {
-    (ReviewLoopMachine machine, ReviewCtx context) = ThroughSecondReviewLaunch(budget: 2);
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = ThroughSecondReviewLaunch(budget: 2);
 
-    Step(machine, context, new ReviewReturned(Done: true), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
+    Step(reviewLoopMachine, contextReviewCtx, new ReviewReturned(Done: true), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["Continuing"],
       ["exit Classify", "exit ReviewRound", "exit Reviewing", "JournalDone", "WriteRound", "MarkClosed(d2)"]
     );
 
-    machine.IsCompleted.ShouldBeTrue();
-    context.Closed.ShouldBe([1, 2]);
+    reviewLoopMachine.IsCompleted.ShouldBeTrue();
+    contextReviewCtx.Closed.ShouldBe([1, 2]);
     await Task.CompletedTask;
   }
 
   public static async Task T2_Budget1_Should_ParkExhaustedThenResumeInClassifyWithoutRelaunchingTheReview()
   {
-    (ReviewLoopMachine parked, ReviewCtx stored) = ExhaustedAtRoundTwo();
-    (ReviewLoopMachine machine, ReviewCtx context) = NewWalk(parked, stored, budget: 3);
+    (ReviewLoopMachine parkedReviewLoopMachine, ReviewCtx storedReviewCtx) = ExhaustedAtRoundTwo();
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = NewWalk(parkedReviewLoopMachine, storedReviewCtx, budget: 3);
 
-    Step(machine, context, new Resume(), ["Reviewing", "ReviewRound", "Classify"], ["exit ParkedExhausted", "entry Reviewing", "entry ReviewRound", "entry Classify"]);
-    context.Log.ShouldNotContain(line => line.StartsWith("oracle", StringComparison.Ordinal));
+    Step(reviewLoopMachine, contextReviewCtx, new Resume(), ["Reviewing", "ReviewRound", "Classify"], ["exit ParkedExhausted", "entry Reviewing", "entry ReviewRound", "entry Classify"]);
+    contextReviewCtx.Log.ShouldNotContain(line => line.StartsWith("oracle", StringComparison.Ordinal));
 
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["Reviewing", "FixPass", "FixLaunch"],
       [
@@ -215,33 +215,33 @@ public class ReviewLoopTrace_Given_
 
   public static async Task T2_UnchangedBudget_Should_ReturnToParkedExhaustedWithoutAnOracle()
   {
-    (ReviewLoopMachine parked, ReviewCtx stored) = ExhaustedAtRoundTwo();
-    string marker = stored.StopMarker.ShouldNotBeNull();
-    (ReviewLoopMachine machine, ReviewCtx context) = NewWalk(parked, stored, budget: 1);
+    (ReviewLoopMachine parkedReviewLoopMachine, ReviewCtx storedReviewCtx) = ExhaustedAtRoundTwo();
+    string marker = storedReviewCtx.StopMarker.ShouldNotBeNull();
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = NewWalk(parkedReviewLoopMachine, storedReviewCtx, budget: 1);
 
-    Step(machine, context, new Resume(), ["Reviewing", "ReviewRound", "Classify"], ["exit ParkedExhausted", "entry Reviewing", "entry ReviewRound", "entry Classify"]);
+    Step(reviewLoopMachine, contextReviewCtx, new Resume(), ["Reviewing", "ReviewRound", "Classify"], ["exit ParkedExhausted", "entry Reviewing", "entry ReviewRound", "entry Classify"]);
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["ParkedExhausted"],
       ["exit Classify", "exit ReviewRound", "exit Reviewing", "Stop marker kept", "entry ParkedExhausted: RecordBlocked"]
     );
 
-    context.StopMarker.ShouldBe(marker);
+    contextReviewCtx.StopMarker.ShouldBe(marker);
     await Task.CompletedTask;
   }
 
   public static async Task T3_TerminalPhrase_Should_ParkTerminalThenRelaunchTheReviewPastTheClosedDirectory()
   {
-    (ReviewLoopMachine machine, ReviewCtx context) = ThroughSecondReviewLaunch(budget: 2);
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = ThroughSecondReviewLaunch(budget: 2);
 
-    Step(machine, context, new ReviewReturned(Done: false, "credentials expired"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
+    Step(reviewLoopMachine, contextReviewCtx, new ReviewReturned(Done: false, "credentials expired"), ["Reviewing", "ReviewRound", "Classify"], ["exit Launch", "entry Classify"]);
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["ParkedTerminal"],
       [
@@ -253,36 +253,36 @@ public class ReviewLoopTrace_Given_
 
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Resume(),
       ["Reviewing", "ReviewRound", "Launch"],
       ["exit ParkedTerminal", "entry Reviewing", "entry ReviewRound", "entry Launch", "oracle review-2"]
     );
-    context.Round.ShouldBe(2);
-    context.Directory.ShouldBe(3);
+    contextReviewCtx.Round.ShouldBe(2);
+    contextReviewCtx.Directory.ShouldBe(3);
     await Task.CompletedTask;
   }
 
   public static async Task T4_FixBlocked_Should_ParkThenRelaunchTheFixPass()
   {
-    (ReviewLoopMachine machine, ReviewCtx context) = Started(budget: 2);
-    machine.Send(new ReviewReturned(Done: false, "M1 open"));
-    machine.Send(new Evaluate());
-    machine.Configuration.ActiveStates.ShouldBe(["Reviewing", "FixPass", "FixLaunch"]);
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = Started(budget: 2);
+    reviewLoopMachine.Send(new ReviewReturned(Done: false, "M1 open"));
+    reviewLoopMachine.Send(new Evaluate());
+    reviewLoopMachine.MachineConfiguration.ActiveStates.ShouldBe(["Reviewing", "FixPass", "FixLaunch"]);
 
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new FixReturned(Blocked: true),
       ["ParkedFixBlocked"],
       ["exit FixLaunch", "exit FixPass", "exit Reviewing", "entry ParkedFixBlocked: RecordBlocked"]
     );
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Resume(),
       ["Reviewing", "FixPass", "FixLaunch"],
       ["exit ParkedFixBlocked", "entry Reviewing", "entry FixPass", "entry FixLaunch", "oracle implement-fix-2"]
@@ -292,13 +292,13 @@ public class ReviewLoopTrace_Given_
 
   public static async Task T5_Budget0_Should_ParkTerminalWithoutAStopMarker()
   {
-    (ReviewLoopMachine machine, ReviewCtx context) = Started(budget: 0);
-    machine.Send(new ReviewReturned(Done: false, "M1 open"));
+    (ReviewLoopMachine reviewLoopMachine, ReviewCtx contextReviewCtx) = Started(budget: 0);
+    reviewLoopMachine.Send(new ReviewReturned(Done: false, "M1 open"));
 
     Step
     (
-      machine,
-      context,
+      reviewLoopMachine,
+      contextReviewCtx,
       new Evaluate(),
       ["ParkedTerminal"],
       [
@@ -307,7 +307,7 @@ public class ReviewLoopTrace_Given_
         "entry ParkedTerminal: RecordBlocked",
       ]
     );
-    context.StopMarker.ShouldBeNull();
+    contextReviewCtx.StopMarker.ShouldBeNull();
     await Task.CompletedTask;
   }
 }

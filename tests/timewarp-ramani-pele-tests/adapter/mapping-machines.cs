@@ -48,13 +48,13 @@ public sealed partial class OddMachine
 
 public static class OddBehaviors
 {
-  public static void Remember(OddCtx ctx) => ctx.Last = "remembered";
+  public static void Remember(OddCtx oddCtx) => oddCtx.Last = "remembered";
 
-  public static bool HasText(OddCtx ctx, Go go) => go.Text.Length > 0;
+  public static bool HasText(OddCtx oddCtx, Go go) => go.Text.Length > 0;
 
-  public static void Count(OddCtx ctx, Go go) => ctx.N++;
+  public static void Count(OddCtx oddCtx, Go go) => oddCtx.N++;
 
-  public static bool Many(OddCtx ctx, ISignal signal) => ctx.N > 1;
+  public static bool Many(OddCtx oddCtx, ISignal signal) => oddCtx.N > 1;
 }
 
 public enum Nest { Style, Leaf, Other, Away }

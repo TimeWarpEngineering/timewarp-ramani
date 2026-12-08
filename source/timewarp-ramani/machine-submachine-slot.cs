@@ -20,23 +20,27 @@
 //
 // State:
 // Gets the submachine state's enum member name in the containing machine.
+//
+// MachineConfiguration keeps the JSON name configuration, so journal rows written before the
+// property took its type name still read back.
 #endregion
 
 namespace TimeWarp.Ramani;
 
 public sealed record MachineSubmachineSlot
 {
-  public MachineSubmachineSlot(string state, MachineConfiguration configuration)
+  public MachineSubmachineSlot(string state, MachineConfiguration machineConfiguration)
   {
     ArgumentException.ThrowIfNullOrEmpty(state);
-    ArgumentNullException.ThrowIfNull(configuration);
+    ArgumentNullException.ThrowIfNull(machineConfiguration);
     State = state;
-    Configuration = configuration;
+    MachineConfiguration = machineConfiguration;
   }
 
   public string State { get; }
 
-  public MachineConfiguration Configuration { get; }
+  [System.Text.Json.Serialization.JsonPropertyName("configuration")]
+  public MachineConfiguration MachineConfiguration { get; }
 
   public bool Equals(MachineSubmachineSlot? other)
   {
@@ -50,10 +54,10 @@ public sealed record MachineSubmachineSlot
       return true;
     }
 
-    return string.Equals(State, other.State, StringComparison.Ordinal) && Configuration.Equals(other.Configuration);
+    return string.Equals(State, other.State, StringComparison.Ordinal) && MachineConfiguration.Equals(other.MachineConfiguration);
   }
 
-  public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(State), Configuration);
+  public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(State), MachineConfiguration);
 
-  public override string ToString() => State + ": " + Configuration;
+  public override string ToString() => State + ": " + MachineConfiguration;
 }

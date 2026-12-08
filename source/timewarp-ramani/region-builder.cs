@@ -43,15 +43,15 @@ namespace TimeWarp.Ramani;
 public sealed class RegionBuilder<TState, TContext>
   where TState : struct, Enum
 {
-  private readonly StateMachineBuilder<TState, TContext> Machine;
+  private readonly StateMachineBuilder<TState, TContext> MachineStateMachineBuilder;
   private readonly TState Owner;
   private readonly string Name;
   private readonly List<StateDeclaration<TState, TContext>> Substates = [];
   private TState? InitialTarget;
 
-  internal RegionBuilder(StateMachineBuilder<TState, TContext> machine, TState owner, string name)
+  internal RegionBuilder(StateMachineBuilder<TState, TContext> machineStateMachineBuilder, TState owner, string name)
   {
-    Machine = machine;
+    MachineStateMachineBuilder = machineStateMachineBuilder;
     Owner = owner;
     Name = name;
   }
@@ -74,9 +74,9 @@ public sealed class RegionBuilder<TState, TContext>
   public RegionBuilder<TState, TContext> State(TState id, Action<StateBuilder<TState, TContext>> configure)
   {
     ArgumentNullException.ThrowIfNull(configure);
-    StateBuilder<TState, TContext> state = new(Machine, id, isConfiguredByLambda: true);
-    configure(state);
-    Add(state.Complete());
+    StateBuilder<TState, TContext> stateBuilder = new(MachineStateMachineBuilder, id, isConfiguredByLambda: true);
+    configure(stateBuilder);
+    Add(stateBuilder.Complete());
     return this;
   }
 
@@ -88,20 +88,20 @@ public sealed class RegionBuilder<TState, TContext>
 
   internal RegionDeclaration<TState, TContext> Complete() => new(Name, InitialTarget, Substates.ToArray());
 
-  private void Add(StateDeclaration<TState, TContext> declaration)
+  private void Add(StateDeclaration<TState, TContext> stateDeclaration)
   {
-    foreach (StateDeclaration<TState, TContext> existing in Substates)
+    foreach (StateDeclaration<TState, TContext> existingStateDeclaration in Substates)
     {
-      if (EqualityComparer<TState>.Default.Equals(existing.Id, declaration.Id))
+      if (EqualityComparer<TState>.Default.Equals(existingStateDeclaration.Id, stateDeclaration.Id))
       {
         throw new InvalidOperationException
         (
-          $"State '{Owner}', region '{Name}': state '{declaration.Id}' is declared twice. " +
+          $"State '{Owner}', region '{Name}': state '{stateDeclaration.Id}' is declared twice. " +
           "All the members of a Namespace are distinguishable (UML 2.5.1 7.8.10 members_distinguishable)."
         );
       }
     }
 
-    Substates.Add(declaration);
+    Substates.Add(stateDeclaration);
   }
 }

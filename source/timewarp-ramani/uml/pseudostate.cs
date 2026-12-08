@@ -17,11 +17,11 @@ namespace TimeWarp.Ramani.Uml;
 
 public sealed class Pseudostate : Vertex
 {
-  internal Pseudostate(PseudostateKind kind, string? name = null)
+  internal Pseudostate(PseudostateKind pseudostateKind, string? name = null)
     : base(name)
   {
-    Kind = kind;
+    PseudostateKind = pseudostateKind;
   }
 
-  public PseudostateKind Kind { get; }
+  public PseudostateKind PseudostateKind { get; }
 }

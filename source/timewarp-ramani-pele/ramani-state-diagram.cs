@@ -32,69 +32,69 @@ public static class RamaniStateDiagram
 {
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  public static StateDb ToStateDb(TimeWarp.Ramani.StateMachineDefinition definition, RamaniDiagramOptions? options = null)
+  public static StateDb ToStateDb(TimeWarp.Ramani.StateMachineDefinition stateMachineDefinition, RamaniDiagramOptions? ramaniDiagramOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    options ??= new RamaniDiagramOptions();
-    StateDb db = new();
-    List<Stmt> statements = Statements(definition, db, options);
-    db.SetRootDoc(statements);
-    if (options.ShowTitle)
+    ArgumentNullException.ThrowIfNull(stateMachineDefinition);
+    ramaniDiagramOptions ??= new RamaniDiagramOptions();
+    StateDb stateDb = new();
+    List<Stmt> statements = Statements(stateMachineDefinition, stateDb, ramaniDiagramOptions);
+    stateDb.SetRootDoc(statements);
+    if (ramaniDiagramOptions.ShowTitle)
     {
-      db.Title = StatementWriter.Text(definition.Name);
+      stateDb.Title = StatementWriter.Text(stateMachineDefinition.Name);
     }
 
-    return db;
+    return stateDb;
   }
 
   public static RenderResult Render
   (
-    TimeWarp.Ramani.StateMachineDefinition definition,
-    RamaniDiagramOptions? options = null,
+    TimeWarp.Ramani.StateMachineDefinition stateMachineDefinition,
+    RamaniDiagramOptions? ramaniDiagramOptions = null,
     RenderOptions? renderOptions = null
   )
   {
-    StateDb db = ToStateDb(definition, options);
-    return PeleRenderer.RenderState(db, PinFont(renderOptions));
+    StateDb stateDb = ToStateDb(stateMachineDefinition, ramaniDiagramOptions);
+    return PeleRenderer.RenderState(stateDb, PinFont(renderOptions));
   }
 
-  internal static List<Stmt> Statements(TimeWarp.Ramani.StateMachineDefinition definition, StateDb db, RamaniDiagramOptions options) =>
-    new StatementWriter(definition, db, options).Write();
+  internal static List<Stmt> Statements(TimeWarp.Ramani.StateMachineDefinition stateMachineDefinition, StateDb stateDb, RamaniDiagramOptions ramaniDiagramOptions) =>
+    new StatementWriter(stateMachineDefinition, stateDb, ramaniDiagramOptions).Write();
 
-  internal static RenderOptions PinFont(RenderOptions? options)
+  internal static RenderOptions PinFont(RenderOptions? renderOptions)
   {
-    if (options is null)
+    if (renderOptions is null)
     {
       return new RenderOptions { FontFamily = FontFamily };
     }
 
-    if (options.FontFamily is not null)
+    if (renderOptions.FontFamily is not null)
     {
-      return options;
+      return renderOptions;
     }
 
     return new RenderOptions
     {
-      Measurer = options.Measurer,
-      FontSize = options.FontSize,
-      MaxWidth = options.MaxWidth,
-      AutoDirection = options.AutoDirection,
-      DirectionBreakpoint = options.DirectionBreakpoint,
-      Padding = options.Padding,
-      OutputLimit = options.OutputLimit,
-      Icons = options.Icons,
-      Math = options.Math,
-      Config = options.Config,
+      Measurer = renderOptions.Measurer,
+      FontSize = renderOptions.FontSize,
+      MaxWidth = renderOptions.MaxWidth,
+      AutoDirection = renderOptions.AutoDirection,
+      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
+      Padding = renderOptions.Padding,
+      OutputLimit = renderOptions.OutputLimit,
+      Icons = renderOptions.Icons,
+      Math = renderOptions.Math,
+      Config = renderOptions.Config,
       FontFamily = FontFamily,
-      FontFamilyMono = options.FontFamilyMono,
-      Monospace = options.Monospace,
-      IdPrefix = options.IdPrefix,
-      Responsive = options.Responsive,
-      LinkSchemes = options.LinkSchemes,
-      ImageSchemes = options.ImageSchemes,
-      Links = options.Links,
-      Images = options.Images,
-      LinkRel = options.LinkRel,
+      FontFamilyMono = renderOptions.FontFamilyMono,
+      Monospace = renderOptions.Monospace,
+      IdPrefix = renderOptions.IdPrefix,
+      Responsive = renderOptions.Responsive,
+      LinkSchemes = renderOptions.LinkSchemes,
+      ImageSchemes = renderOptions.ImageSchemes,
+      Links = renderOptions.Links,
+      Images = renderOptions.Images,
+      LinkRel = renderOptions.LinkRel,
     };
   }
 }

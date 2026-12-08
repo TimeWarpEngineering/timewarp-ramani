@@ -41,7 +41,7 @@ internal sealed record StateDeclaration<TState, TContext>
 
   public TState? Initial { get; init; }
 
-  public HistoryKind? History { get; init; }
+  public HistoryKind? HistoryKind { get; init; }
 
   public TState? HistoryDefault { get; init; }
 
@@ -53,9 +53,9 @@ internal sealed record StateDeclaration<TState, TContext>
 
   public IReadOnlyList<InvariantDeclaration<TContext>> Invariants { get; init; } = [];
 
-  public DoActivityDeclaration? DoActivity { get; init; }
+  public DoActivityDeclaration? DoActivityDeclaration { get; init; }
 
-  public Type? Submachine { get; init; }
+  public Type? SubmachineType { get; init; }
 
   public IReadOnlyList<EntryReferenceDeclaration<TContext>> Entries { get; init; } = [];
 
@@ -75,6 +75,6 @@ internal sealed record RegionDeclaration<TState, TContext>
 
 internal sealed record EntryReferenceDeclaration<TContext>(string Name, Func<TContext, bool>? Guard);
 
-internal sealed record DoActivityDeclaration(Delegate Activity, Type? ResultType, Delegate? Result);
+internal sealed record DoActivityDeclaration(Delegate ActivityDelegate, Type? ResultType, Delegate? ResultDelegate);
 
 internal sealed record InvariantDeclaration<TContext>(string Name, Func<TContext, bool> Condition);

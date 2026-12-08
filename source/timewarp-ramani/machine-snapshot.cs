@@ -19,7 +19,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed record MachineSnapshot(string DefinitionHash, MachineConfiguration Configuration)
+public sealed record MachineSnapshot(string DefinitionHash, MachineConfiguration MachineConfiguration)
 {
   public IReadOnlyList<ISignal> Deferred { get; init; } = Array.Empty<ISignal>();
 }

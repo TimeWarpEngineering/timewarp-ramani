@@ -52,18 +52,18 @@ internal sealed partial class MachineInterpreter
     _ => null,
   };
 
-  private void DispatchConnectionPoint(InvocationExpressionSyntax call, LocationInfo location, bool isEntry)
+  private void DispatchConnectionPoint(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, bool isEntry)
   {
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
     int expected = isEntry ? 2 : 1;
-    if (arguments.Count != expected)
+    if (argumentsSeparatedSyntaxList.Count != expected)
     {
-      Unreadable(location, isEntry ? "'EntryPoint' needs a name and a target state" : "'ExitPoint' needs a name");
+      Unreadable(locationInfo, isEntry ? "'EntryPoint' needs a name and a target state" : "'ExitPoint' needs a name");
       return;
     }
 
-    string? name = ReadConstantName(arguments[0].Expression, "connection point name");
-    string? target = isEntry ? ReadStateExpression(arguments[1].Expression)?.Name : null;
+    string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "connection point name");
+    string? target = isEntry ? ReadStateExpression(argumentsSeparatedSyntaxList[1].Expression)?.Name : null;
     if (name is null || isEntry && target is null)
     {
       return;
@@ -73,7 +73,7 @@ internal sealed partial class MachineInterpreter
     {
       IllFormed
       (
-        location,
+        locationInfo,
         $"the connection point name '{name}' must start with a letter and hold only letters, digits and underscores; it names the " +
         "generated EnterVia_ and ExitedVia_ members (Build throws)"
       );
@@ -84,90 +84,90 @@ internal sealed partial class MachineInterpreter
     {
       IllFormed
       (
-        location,
+        locationInfo,
         $"the connection point '{name}' is declared twice (UML 2.5.1 7.8.10 members_distinguishable: all the members of a Namespace are distinguishable)"
       );
       return;
     }
 
-    ConnectionPoints.Add(new ConnectionPointModel(name, target, location));
+    ConnectionPoints.Add(new ConnectionPointModel(name, target, locationInfo));
   }
 
   private static bool IsConnectionPointName(string name) =>
     name.Length > 0 && char.IsLetter(name[0]) && name.All(static c => char.IsLetterOrDigit(c) || c == '_');
 
-  private void DispatchViaEntry(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchViaEntry(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    if (arguments.Count is not (1 or 2))
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    if (argumentsSeparatedSyntaxList.Count is not (1 or 2))
     {
-      Unreadable(location, "'ViaEntry' needs an entry point name and an optional guard");
+      Unreadable(locationInfo, "'ViaEntry' needs an entry point name and an optional guard");
       return;
     }
 
-    string? name = ReadConstantName(arguments[0].Expression, "entry point name");
-    ActivityModel? guard = arguments.Count == 2 ? ReadActivity(arguments[1].Expression, ActivityRole.Guard) : null;
-    if (name is null || arguments.Count == 2 && guard is null)
+    string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "entry point name");
+    ActivityModel? guardActivityModel = argumentsSeparatedSyntaxList.Count == 2 ? ReadActivity(argumentsSeparatedSyntaxList[1].Expression, ActivityRole.Guard) : null;
+    if (name is null || argumentsSeparatedSyntaxList.Count == 2 && guardActivityModel is null)
     {
       return;
     }
 
-    if (state.SubmachineType is null)
+    if (pendingState.SubmachineType is null)
     {
       IllFormed
       (
-        location,
-        $"state '{state.Name}' is not a submachine state; only submachine States can have connection point references " +
+        locationInfo,
+        $"state '{pendingState.Name}' is not a submachine state; only submachine States can have connection point references " +
         "(UML 2.5.1 14.5.9.8 submachine_states, Build throws)"
       );
       return;
     }
 
-    if (state.Entries.Any(existing => existing.Name == name))
+    if (pendingState.Entries.Any(existing => existing.Name == name))
     {
-      IllFormed(location, $"submachine state '{state.Name}' already references entry point '{name}' (UML 2.5.1 7.8.10 members_distinguishable)");
+      IllFormed(locationInfo, $"submachine state '{pendingState.Name}' already references entry point '{name}' (UML 2.5.1 7.8.10 members_distinguishable)");
       return;
     }
 
-    if (guard is null && state.Entries.FirstOrDefault(static existing => existing.Guard is null) is EntryReferenceModel unguarded)
+    if (guardActivityModel is null && pendingState.Entries.FirstOrDefault(static existing => existing.GuardActivityModel is null) is EntryReferenceModel unguardedEntryReferenceModel)
     {
       IllFormed
       (
-        location,
-        $"submachine state '{state.Name}' already has the unguarded entry reference '{unguarded.Name}', which '{name}' would overlap; " +
+        locationInfo,
+        $"submachine state '{pendingState.Name}' already has the unguarded entry reference '{unguardedEntryReferenceModel.Name}', which '{name}' would overlap; " +
         "guard one of them (Ramani fails fast instead of choosing arbitrarily, UML 2.5.1 14.2.3.9.4; Build throws)"
       );
       return;
     }
 
-    state.Entries.Add(new EntryReferenceModel(name, guard, location));
+    pendingState.Entries.Add(new EntryReferenceModel(name, guardActivityModel, locationInfo));
   }
 
-  private void DispatchViaExit(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchViaExit(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
     ReportOpenTransition();
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    if (arguments.Count != 2)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    if (argumentsSeparatedSyntaxList.Count != 2)
     {
-      Unreadable(location, "'ViaExit' needs an exit point name and a lambda that configures the transition");
+      Unreadable(locationInfo, "'ViaExit' needs an exit point name and a lambda that configures the transition");
       return;
     }
 
-    string? name = ReadConstantName(arguments[0].Expression, "exit point name");
-    if (ConfigureChain(arguments[1].Expression) is not List<InvocationExpressionSyntax> calls)
+    string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "exit point name");
+    if (ConfigureChain(argumentsSeparatedSyntaxList[1].Expression) is not List<InvocationExpressionSyntax> calls)
     {
       IsStopped = true;
       return;
     }
 
-    if (state.SubmachineType is null && state.Name is not null)
+    if (pendingState.SubmachineType is null && pendingState.Name is not null)
     {
       IllFormed
       (
-        location,
-        $"state '{state.Name}' is not a submachine state; only submachine States can have connection point references " +
+        locationInfo,
+        $"state '{pendingState.Name}' is not a submachine state; only submachine States can have connection point references " +
         "(UML 2.5.1 14.5.9.8 submachine_states, Build throws)"
       );
       return;
@@ -178,25 +178,25 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    string source = state.Name ?? string.Empty;
+    string source = pendingState.Name ?? string.Empty;
     if (!ViaExitTriggerIds.TryGetValue((source, name), out int triggerId))
     {
       triggerId = -2 - ViaExitTriggerIds.Count;
       ViaExitTriggerIds.Add((source, name), triggerId);
     }
 
-    PendingTransition transition = new(source, signalType: null, triggerId, location)
+    PendingTransition pendingTransition = new(source, signalTypeSymbol: null, triggerId, locationInfo)
     {
-      IsReadable = state.Name is not null,
+      IsReadable = pendingState.Name is not null,
       ViaExitPoint = name,
     };
     string? savedPrevious = PreviousCall;
-    CurrentTransition = transition;
+    CurrentPendingTransition = pendingTransition;
     PreviousCall = null;
-    foreach (InvocationExpressionSyntax inner in calls)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
     {
       CancellationToken.ThrowIfCancellationRequested();
-      Dispatch(inner);
+      Dispatch(invocationExpressionSyntax);
       if (IsStopped)
       {
         return;
@@ -204,22 +204,22 @@ internal sealed partial class MachineInterpreter
     }
 
     PreviousCall = savedPrevious;
-    if (CurrentTransition == transition)
+    if (CurrentPendingTransition == pendingTransition)
     {
-      DispatchTransitionDone(location);
+      DispatchTransitionDone(locationInfo);
     }
 
-    CurrentTransition = null;
+    CurrentPendingTransition = null;
   }
 
-  private string? ReadConstantName(ExpressionSyntax argument, string what)
+  private string? ReadConstantName(ExpressionSyntax argumentExpressionSyntax, string what)
   {
-    if (SemanticModel.GetConstantValue(argument, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
+    if (SemanticModel.GetConstantValue(argumentExpressionSyntax, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
     {
       return name;
     }
 
-    Unreadable(LocationInfo.From(argument), $"the {what} '{argument}' must be a non-empty compile-time constant string");
+    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
     return null;
   }
 }

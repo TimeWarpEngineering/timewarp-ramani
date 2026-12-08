@@ -19,31 +19,31 @@ namespace TimeWarp.Ramani.UseCases.Pele;
 
 internal sealed class UseCaseDiagramWriter
 {
-  private readonly UseCaseModelDefinition Definition;
+  private readonly UseCaseModelDefinition UseCaseModelDefinition;
   private int EdgeCount;
   private int NoteCount;
 
-  public UseCaseDiagramWriter(UseCaseModelDefinition definition)
+  public UseCaseDiagramWriter(UseCaseModelDefinition useCaseModelDefinition)
   {
-    Definition = definition;
+    UseCaseModelDefinition = useCaseModelDefinition;
   }
 
-  public TimeWarp.Pele.Diagrams.UseCase.UseCaseModel Write(UseCaseDiagramOptions options)
+  public TimeWarp.Pele.Diagrams.UseCase.UseCaseModel Write(UseCaseDiagramOptions useCaseDiagramOptions)
   {
-    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel model = new();
-    if (options.Direction.Length > 0)
+    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel = new();
+    if (useCaseDiagramOptions.Direction.Length > 0)
     {
-      model.Direction = options.Direction;
+      useCaseModel.Direction = useCaseDiagramOptions.Direction;
     }
 
-    if (options.ShowTitle)
+    if (useCaseDiagramOptions.ShowTitle)
     {
-      model.Title = Definition.Name;
+      useCaseModel.Title = UseCaseModelDefinition.Name;
     }
 
-    foreach (Actor actor in Definition.Actors)
+    foreach (Actor actor in UseCaseModelDefinition.Actors)
     {
-      model.Actors[actor.Name] = new UseCaseActor
+      useCaseModel.Actors[actor.Name] = new UseCaseActor
       {
         Id = actor.Name,
         Label = actor.Label,
@@ -52,9 +52,9 @@ internal sealed class UseCaseDiagramWriter
       };
     }
 
-    foreach (Subject subject in Definition.Subjects)
+    foreach (Subject subject in UseCaseModelDefinition.Subjects)
     {
-      model.SystemBoundaries[subject.Name] = new UseCaseBoundary
+      useCaseModel.SystemBoundaries[subject.Name] = new UseCaseBoundary
       {
         Id = subject.Name,
         Label = subject.Label,
@@ -63,20 +63,20 @@ internal sealed class UseCaseDiagramWriter
       };
       if (subject.Classifier is { } classifier && classifier != subject.Label)
       {
-        AddNote(model, subject.Name, "classifier: " + classifier);
+        AddNote(useCaseModel, subject.Name, "classifier: " + classifier);
       }
     }
 
-    foreach (UseCase useCase in Definition.UseCases)
+    foreach (UseCase useCase in UseCaseModelDefinition.UseCases)
     {
       string? parent = null;
-      if (useCase.Subjects.Count > 0 && model.SystemBoundaries.ContainsKey(useCase.Subjects[0]))
+      if (useCase.Subjects.Count > 0 && useCaseModel.SystemBoundaries.ContainsKey(useCase.Subjects[0]))
       {
         parent = useCase.Subjects[0];
-        model.SystemBoundaries[parent].Members.Add(useCase.Name);
+        useCaseModel.SystemBoundaries[parent].Members.Add(useCase.Name);
       }
 
-      model.UseCases[useCase.Name] = new UseCaseNode
+      useCaseModel.UseCases[useCase.Name] = new UseCaseNode
       {
         Id = useCase.Name,
         Label = useCase.Label,
@@ -88,45 +88,45 @@ internal sealed class UseCaseDiagramWriter
       if (useCase.ExtensionPoints.Count > 0)
       {
         List<string> labels = [];
-        foreach (ExtensionPoint point in useCase.ExtensionPoints)
+        foreach (ExtensionPoint extensionPoint in useCase.ExtensionPoints)
         {
-          labels.Add(point.Label);
+          labels.Add(extensionPoint.Label);
         }
 
-        AddNote(model, useCase.Name, "extension points: " + string.Join(", ", labels));
+        AddNote(useCaseModel, useCase.Name, "extension points: " + string.Join(", ", labels));
       }
     }
 
-    foreach (Association association in Definition.Associations)
+    foreach (Association association in UseCaseModelDefinition.Associations)
     {
-      AddEdge(model, association.Actor, association.UseCase, UseCaseRelationshipType.Association, UseCaseArrow.SolidArrow);
+      AddEdge(useCaseModel, association.Actor, association.UseCase, UseCaseRelationshipType.Association, UseCaseArrow.SolidArrow);
     }
 
-    foreach (Include include in Definition.Includes)
+    foreach (Include include in UseCaseModelDefinition.Includes)
     {
-      AddEdge(model, include.IncludingCase, include.Addition, UseCaseRelationshipType.Include, UseCaseArrow.SolidArrow);
+      AddEdge(useCaseModel, include.IncludingCase, include.Addition, UseCaseRelationshipType.Include, UseCaseArrow.SolidArrow);
     }
 
-    foreach (Extend extend in Definition.Extends)
+    foreach (Extend extend in UseCaseModelDefinition.Extends)
     {
-      AddEdge(model, extend.Extension, extend.ExtendedCase, UseCaseRelationshipType.Extend, UseCaseArrow.SolidArrow);
+      AddEdge(useCaseModel, extend.Extension, extend.ExtendedCase, UseCaseRelationshipType.Extend, UseCaseArrow.SolidArrow);
       if (extend.Condition is null)
       {
         continue;
       }
 
-      UseCase? extended = Definition.FindUseCase(extend.ExtendedCase);
+      UseCase? extendedUseCase = UseCaseModelDefinition.FindUseCase(extend.ExtendedCase);
       List<string> labels = [];
       foreach (string name in extend.ExtensionPoints)
       {
         string label = name;
-        if (extended is not null)
+        if (extendedUseCase is not null)
         {
-          foreach (ExtensionPoint point in extended.ExtensionPoints)
+          foreach (ExtensionPoint extensionPoint in extendedUseCase.ExtensionPoints)
           {
-            if (point.Name == name)
+            if (extensionPoint.Name == name)
             {
-              label = point.Label;
+              label = extensionPoint.Label;
               break;
             }
           }
@@ -135,46 +135,46 @@ internal sealed class UseCaseDiagramWriter
         labels.Add(label);
       }
 
-      AddNote(model, extend.Extension, "condition: {" + extend.Condition + "} extension point: " + string.Join(", ", labels));
+      AddNote(useCaseModel, extend.Extension, "condition: {" + extend.Condition + "} extension point: " + string.Join(", ", labels));
     }
 
-    foreach (Generalization generalization in Definition.Generalizations)
+    foreach (Generalization generalization in UseCaseModelDefinition.Generalizations)
     {
-      AddEdge(model, generalization.Specific, generalization.General, UseCaseRelationshipType.Generalization, UseCaseArrow.SolidArrow);
+      AddEdge(useCaseModel, generalization.Specific, generalization.General, UseCaseRelationshipType.Generalization, UseCaseArrow.SolidArrow);
     }
 
-    return model;
+    return useCaseModel;
   }
 
   private void AddEdge
   (
-    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel model,
+    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel,
     string source,
     string target,
-    UseCaseRelationshipType type,
-    UseCaseArrow arrow
+    UseCaseRelationshipType useCaseRelationshipType,
+    UseCaseArrow useCaseArrow
   )
   {
     string id = "edge-" + EdgeCount.ToString(CultureInfo.InvariantCulture);
     EdgeCount++;
-    model.Relationships.Add
+    useCaseModel.Relationships.Add
     (
       new UseCaseRelationship
       {
         Id = id,
         Source = source,
         Target = target,
-        Type = type,
-        ArrowType = arrow,
+        Type = useCaseRelationshipType,
+        ArrowType = useCaseArrow,
       }
     );
   }
 
-  private void AddNote(TimeWarp.Pele.Diagrams.UseCase.UseCaseModel model, string target, string label)
+  private void AddNote(TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel, string target, string label)
   {
     string id = "note-" + NoteCount.ToString(CultureInfo.InvariantCulture);
     NoteCount++;
-    model.Notes[id] = new UseCaseNote
+    useCaseModel.Notes[id] = new UseCaseNote
     {
       Id = id,
       Target = target,

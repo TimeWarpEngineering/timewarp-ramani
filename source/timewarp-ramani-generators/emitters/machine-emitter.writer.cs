@@ -25,20 +25,20 @@ internal static partial class MachineEmitter
 
   private sealed class Writer
   {
-    private readonly StringBuilder Text = new();
+    private readonly StringBuilder TextStringBuilder = new();
     private int Depth;
 
     public void Line(string line)
     {
       if (line.Length > 0)
       {
-        Text.Append(' ', Depth * 2);
+        TextStringBuilder.Append(' ', Depth * 2);
       }
 
-      Text.Append(line).Append('\n');
+      TextStringBuilder.Append(line).Append('\n');
     }
 
-    public void Blank() => Text.Append('\n');
+    public void Blank() => TextStringBuilder.Append('\n');
 
     public void Open()
     {
@@ -73,12 +73,12 @@ internal static partial class MachineEmitter
 
     public void TrimTrailingBlank()
     {
-      while (Text.Length >= 2 && Text[Text.Length - 1] == '\n' && Text[Text.Length - 2] == '\n')
+      while (TextStringBuilder.Length >= 2 && TextStringBuilder[TextStringBuilder.Length - 1] == '\n' && TextStringBuilder[TextStringBuilder.Length - 2] == '\n')
       {
-        Text.Length--;
+        TextStringBuilder.Length--;
       }
     }
 
-    public override string ToString() => Text.ToString();
+    public override string ToString() => TextStringBuilder.ToString();
   }
 }

@@ -31,16 +31,16 @@ internal enum ActivityForm
 
 internal sealed record ActivityModel
 (
-  ActivityForm Form,
+  ActivityForm ActivityForm,
   string? MethodName,
-  EquatableArray<string> ParameterNames,
+  EquatableArray<string> ParameterNamesEquatableArray,
   string? Body,
   bool IsExpressionBody
 )
 {
   public bool IsAsync { get; init; }
 
-  public bool IsConstantTrue => Form == ActivityForm.Lambda && IsExpressionBody && Body == "true";
+  public bool IsConstantTrue => ActivityForm == ActivityForm.Lambda && IsExpressionBody && Body == "true";
 
-  public string Display => Form == ActivityForm.MethodGroup ? MethodName! : Body!;
+  public string Display => ActivityForm == ActivityForm.MethodGroup ? MethodName! : Body!;
 }

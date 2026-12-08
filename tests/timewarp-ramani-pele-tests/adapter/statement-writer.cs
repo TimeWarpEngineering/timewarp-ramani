@@ -43,10 +43,10 @@ public class StatementWriter_Given_
   public static async Task NestedKeyword_Should_DrawShallowHistoryLocalAndInternal()
   {
     List<Stmt> statements = Statements(NestMachine.Definition());
-    StateStmt composite = statements.OfType<StateStmt>().Single(static s => s.Doc is not null);
-    composite.Id.ShouldBe("Style_2");
-    composite.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Style_H" && s.Description!.Text == "H");
-    composite.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Leaf" && s.Description!.Text == "Back");
+    StateStmt compositeStateStmt = statements.OfType<StateStmt>().Single(static s => s.Doc is not null);
+    compositeStateStmt.Id.ShouldBe("Style_2");
+    compositeStateStmt.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Style_H" && s.Description!.Text == "H");
+    compositeStateStmt.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Leaf" && s.Description!.Text == "Back");
     statements.OfType<StateStmt>().Single(static s => s.Note is not null).Note!.Text.ShouldBe("entry / …\nexit / …");
     RelationStmt[] relations = [.. statements.OfType<RelationStmt>()];
     relations.ShouldContain(static r => r.State1.Id == "Style_2" && r.State2.Id == "Other" && r.Description == "«local» Enter");
@@ -58,8 +58,8 @@ public class StatementWriter_Given_
 
   public static async Task Junction_Should_BeAFilledStateWithGuardedBranches()
   {
-    RamaniDiagramOptions options = new() { DescribeBehavior = Describe };
-    List<Stmt> statements = Statements(OddMachine.Definition(), options);
+    RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = Describe };
+    List<Stmt> statements = Statements(OddMachine.Definition(), ramaniDiagramOptions);
 
     statements.OfType<StateStmt>().ShouldContain(static s => s.Id == "JQ" && s.Description!.Text == "«junction»");
     statements.OfType<RelationStmt>().ShouldContain(static r => r.State1.Id == "JQ" && r.State2.Id == "Run_start_2" && r.Description == "[OddBehaviors.Many]");
@@ -72,10 +72,10 @@ public class StatementWriter_Given_
   {
     List<Stmt> statements = Statements(WideMachine.Definition());
 
-    StateStmt note = statements.OfType<StateStmt>().Single(static s => s.Note is not null);
-    note.Id.ShouldBe("Open");
-    note.Note!.Position.ShouldBe("left of");
-    note.Note.Text.ShouldBe("«machine» others / refuse");
+    StateStmt noteStateStmt = statements.OfType<StateStmt>().Single(static s => s.Note is not null);
+    noteStateStmt.Id.ShouldBe("Open");
+    noteStateStmt.Note!.Position.ShouldBe("left of");
+    noteStateStmt.Note.Text.ShouldBe("«machine» others / refuse");
     statements.OfType<StateStmt>().Where(static s => s.Description?.Text == "others / refuse").Select(static s => s.Id).ShouldBe(["Shut"]);
     await Task.CompletedTask;
   }
@@ -89,7 +89,7 @@ public class StatementWriter_Given_
 
   public static async Task Svg_Should_ShowTheOriginalText()
   {
-    RamaniDiagramOptions options = new()
+    RamaniDiagramOptions ramaniDiagramOptions = new()
     {
       DescribeBehavior = static behavior =>
         behavior.Equals((Action<OddCtx>)OddBehaviors.Remember) ? "<b>x</b> & *y*"
@@ -97,7 +97,7 @@ public class StatementWriter_Given_
         : null,
     };
 
-    string svg = RamaniStateDiagram.Render(OddMachine.Definition(), options).Svg;
+    string svg = RamaniStateDiagram.Render(OddMachine.Definition(), ramaniDiagramOptions).Svg;
 
     svg.ShouldContain(">entry / &lt;b&gt;x&lt;/b&gt; &amp; *y*<");
     svg.ShouldContain(">Go [$$z$$ fa:fa-car \\n] / …<");
@@ -112,12 +112,12 @@ public class StatementWriter_Given_
   public static async Task DescribeBehavior_Should_CollapseWhitespaceAndCut()
   {
     string longText = "Do(" + new string('x', 100) + ")";
-    RamaniDiagramOptions options = new() { DescribeBehavior = behavior => behavior.Equals((Action<OddCtx>)OddBehaviors.Remember) ? "a \n\t b" : longText };
-    List<Stmt> statements = Statements(OddMachine.Definition(), options);
+    RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = behavior => behavior.Equals((Action<OddCtx>)OddBehaviors.Remember) ? "a \n\t b" : longText };
+    List<Stmt> statements = Statements(OddMachine.Definition(), ramaniDiagramOptions);
 
     statements.OfType<StateStmt>().ShouldContain(static s => s.Id == "State_2" && s.Description!.Text == "entry / a b");
-    RelationStmt guarded = statements.OfType<RelationStmt>().First(static r => r.State1.Id == "State_2");
-    guarded.Description.ShouldBe($"Go [{longText[..79]}…] / {longText[..79]}…");
+    RelationStmt guardedRelationStmt = statements.OfType<RelationStmt>().First(static r => r.State1.Id == "State_2");
+    guardedRelationStmt.Description.ShouldBe($"Go [{longText[..79]}…] / {longText[..79]}…");
     await Task.CompletedTask;
   }
 
@@ -130,9 +130,9 @@ public class StatementWriter_Given_
 
   public static async Task Options_Should_SetDirectionAndTitle()
   {
-    StateDb across = RamaniStateDiagram.ToStateDb(NestMachine.Definition(), new RamaniDiagramOptions { Direction = "LR", ShowTitle = false });
-    across.Title.ShouldBeNull();
-    across.Direction.ShouldBe("LR");
+    StateDb acrossStateDb = RamaniStateDiagram.ToStateDb(NestMachine.Definition(), new RamaniDiagramOptions { Direction = "LR", ShowTitle = false });
+    acrossStateDb.Title.ShouldBeNull();
+    acrossStateDb.Direction.ShouldBe("LR");
     RamaniStateDiagram.ToStateDb(NestMachine.Definition()).Title.ShouldBe("nest");
     await Task.CompletedTask;
   }
@@ -147,7 +147,7 @@ public class StatementWriter_Given_
 
   public static async Task PinFont_Should_CopyEveryRenderOption()
   {
-    RenderOptions source = new()
+    RenderOptions sourceRenderOptions = new()
     {
       Measurer = MetricsMeasurer.Instance,
       FontSize = 12,
@@ -170,34 +170,34 @@ public class StatementWriter_Given_
       LinkRel = "",
     };
 
-    RenderOptions pinned = RamaniStateDiagram.PinFont(source);
+    RenderOptions pinnedRenderOptions = RamaniStateDiagram.PinFont(sourceRenderOptions);
 
-    pinned.FontFamily.ShouldBe(RamaniStateDiagram.FontFamily);
-    foreach (PropertyInfo property in typeof(RenderOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+    pinnedRenderOptions.FontFamily.ShouldBe(RamaniStateDiagram.FontFamily);
+    foreach (PropertyInfo propertyInfo in typeof(RenderOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance))
     {
-      if (property.Name == nameof(RenderOptions.FontFamily)) continue;
-      property.GetValue(source).ShouldNotBeNull($"Set {property.Name} in this test so PinFont's copy of it is checked.");
-      property.GetValue(pinned).ShouldBe(property.GetValue(source), property.Name);
+      if (propertyInfo.Name == nameof(RenderOptions.FontFamily)) continue;
+      propertyInfo.GetValue(sourceRenderOptions).ShouldNotBeNull($"Set {propertyInfo.Name} in this test so PinFont's copy of it is checked.");
+      propertyInfo.GetValue(pinnedRenderOptions).ShouldBe(propertyInfo.GetValue(sourceRenderOptions), propertyInfo.Name);
     }
 
     RamaniStateDiagram.PinFont(null).FontFamily.ShouldBe(RamaniStateDiagram.FontFamily);
-    RenderOptions named = new() { FontFamily = "Georgia" };
-    RamaniStateDiagram.PinFont(named).ShouldBeSameAs(named);
+    RenderOptions namedRenderOptions = new() { FontFamily = "Georgia" };
+    RamaniStateDiagram.PinFont(namedRenderOptions).ShouldBeSameAs(namedRenderOptions);
     await Task.CompletedTask;
   }
 
-  private static string? Describe(Delegate behavior) =>
-    behavior.Equals((Func<OddCtx, ISignal, bool>)OddBehaviors.Many) ? "OddBehaviors.Many"
-    : behavior.Equals((Func<OddCtx, Go, bool>)OddBehaviors.HasText) ? "OddBehaviors.HasText"
+  private static string? Describe(Delegate behaviorDelegate) =>
+    behaviorDelegate.Equals((Func<OddCtx, ISignal, bool>)OddBehaviors.Many) ? "OddBehaviors.Many"
+    : behaviorDelegate.Equals((Func<OddCtx, Go, bool>)OddBehaviors.HasText) ? "OddBehaviors.HasText"
     : null;
 
-  private static List<Stmt> Statements(StateMachineDefinition definition, RamaniDiagramOptions? options = null) =>
-    RamaniStateDiagram.Statements(definition, new StateDb(), options ?? new RamaniDiagramOptions());
+  private static List<Stmt> Statements(StateMachineDefinition stateMachineDefinition, RamaniDiagramOptions? ramaniDiagramOptions = null) =>
+    RamaniStateDiagram.Statements(stateMachineDefinition, new StateDb(), ramaniDiagramOptions ?? new RamaniDiagramOptions());
 
-  private static async Task Match(StateMachineDefinition definition, string name)
+  private static async Task Match(StateMachineDefinition stateMachineDefinition, string name)
   {
-    RamaniDiagramOptions options = new() { DescribeBehavior = Describe };
-    await Snapshots.Match(Snapshots.Dump(Statements(definition, options)), name + ".statements", "txt");
-    await Snapshots.Match(RamaniStateDiagram.Render(definition, options).Svg + "\n", name, "svg");
+    RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = Describe };
+    await Snapshots.Match(Snapshots.Dump(Statements(stateMachineDefinition, ramaniDiagramOptions)), name + ".statements", "txt");
+    await Snapshots.Match(RamaniStateDiagram.Render(stateMachineDefinition, ramaniDiagramOptions).Svg + "\n", name, "svg");
   }
 }

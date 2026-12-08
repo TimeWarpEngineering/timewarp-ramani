@@ -44,9 +44,9 @@ internal sealed record StateModel
   string Name,
   string Value,
   bool IsFinal,
-  ActivityModel? Entry,
-  ActivityModel? Exit,
-  LocationInfo Location
+  ActivityModel? EntryActivityModel,
+  ActivityModel? ExitActivityModel,
+  LocationInfo LocationInfo
 )
 {
   public string? Parent { get; init; }
@@ -55,34 +55,34 @@ internal sealed record StateModel
 
   public string? InitialSubstate { get; init; }
 
-  public HistoryModel? History { get; init; }
+  public HistoryModel? HistoryModel { get; init; }
 
-  public EquatableArray<string> Deferred { get; init; }
+  public EquatableArray<string> DeferredEquatableArray { get; init; }
 
-  public EquatableArray<InvariantModel> Invariants { get; init; }
+  public EquatableArray<InvariantModel> InvariantsEquatableArray { get; init; }
 
-  public EquatableArray<RefusalModel> Refusals { get; init; }
+  public EquatableArray<RefusalModel> RefusalsEquatableArray { get; init; }
 
-  public ActivityModel? RefuseOthers { get; init; }
+  public ActivityModel? RefuseOthersActivityModel { get; init; }
 
-  public bool HasRefusals => Refusals.Length > 0 || RefuseOthers is not null;
+  public bool HasRefusals => RefusalsEquatableArray.Length > 0 || RefuseOthersActivityModel is not null;
 
-  public DoActivityModel? DoActivity { get; init; }
+  public DoActivityModel? DoActivityModel { get; init; }
 
-  public SubmachineModel? Submachine { get; init; }
+  public SubmachineModel? SubmachineModel { get; init; }
 
-  public bool IsSubmachineState => Submachine is not null;
+  public bool IsSubmachineState => SubmachineModel is not null;
 
-  public EquatableArray<RegionModel> Regions { get; init; }
+  public EquatableArray<RegionModel> RegionsEquatableArray { get; init; }
 
   public int RegionIndex { get; init; }
 
-  public bool IsOrthogonal => Regions.Length > 1;
+  public bool IsOrthogonal => RegionsEquatableArray.Length > 1;
 
   public string?[] RegionInitials() =>
-    Regions.Length > 0 ? Regions.Select(static region => region.Initial).ToArray() : IsComposite ? [InitialSubstate] : [];
+    RegionsEquatableArray.Length > 0 ? RegionsEquatableArray.Select(static region => region.Initial).ToArray() : IsComposite ? [InitialSubstate] : [];
 
-  public int RegionCount => Regions.Length > 0 ? Regions.Length : IsComposite ? 1 : 0;
+  public int RegionCount => RegionsEquatableArray.Length > 0 ? RegionsEquatableArray.Length : IsComposite ? 1 : 0;
 
-  public string RegionName(int index) => Regions.Length > 0 ? Regions[index].Name : Name;
+  public string RegionName(int index) => RegionsEquatableArray.Length > 0 ? RegionsEquatableArray[index].Name : Name;
 }

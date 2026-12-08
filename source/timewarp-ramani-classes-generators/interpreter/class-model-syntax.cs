@@ -14,35 +14,35 @@ internal static class ClassModelSyntax
 {
   public static bool TryReadConfigure
   (
-    ExpressionSyntax argument,
+    ExpressionSyntax argumentExpressionSyntax,
     List<DiagnosticInfo> diagnostics,
     string kind,
     out List<InvocationExpressionSyntax> calls
   )
   {
     calls = [];
-    if (AsLambda(argument) is not LambdaExpressionSyntax lambda)
+    if (AsLambda(argumentExpressionSyntax) is not LambdaExpressionSyntax lambdaExpressionSyntax)
     {
       diagnostics.Add
       (
         DiagnosticInfo.Create
         (
-          ClassModelDiagnostics.UnreadableChain,
-          LocationInfo.From(argument),
+          ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
+          LocationInfo.From(argumentExpressionSyntax),
           kind + " configure argument must be an inline lambda"
         )
       );
       return false;
     }
 
-    if (lambda.Body is BlockSyntax block)
+    if (lambdaExpressionSyntax.Body is BlockSyntax blockSyntax)
     {
-      foreach (StatementSyntax statement in block.Statements)
+      foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
       {
-        if (statement is ExpressionStatementSyntax expressionStatement
-          && Unwrap(expressionStatement.Expression) is InvocationExpressionSyntax invocation)
+        if (statementSyntax is ExpressionStatementSyntax expressionStatementSyntax
+          && Unwrap(expressionStatementSyntax.Expression) is InvocationExpressionSyntax invocationExpressionSyntax)
         {
-          calls.AddRange(Chain(invocation));
+          calls.AddRange(Chain(invocationExpressionSyntax));
           continue;
         }
 
@@ -50,8 +50,8 @@ internal static class ClassModelSyntax
         (
           DiagnosticInfo.Create
           (
-            ClassModelDiagnostics.UnreadableChain,
-            LocationInfo.From(statement),
+            ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
+            LocationInfo.From(statementSyntax),
             "configure lambda contains a statement the interpreter does not read"
           )
         );
@@ -60,9 +60,9 @@ internal static class ClassModelSyntax
       return true;
     }
 
-    if (lambda.Body is ExpressionSyntax bodyExpression && Unwrap(bodyExpression) is InvocationExpressionSyntax body)
+    if (lambdaExpressionSyntax.Body is ExpressionSyntax bodyExpressionSyntax && Unwrap(bodyExpressionSyntax) is InvocationExpressionSyntax bodyInvocationExpressionSyntax)
     {
-      calls.AddRange(Chain(body));
+      calls.AddRange(Chain(bodyInvocationExpressionSyntax));
       return true;
     }
 
@@ -70,66 +70,66 @@ internal static class ClassModelSyntax
     (
       DiagnosticInfo.Create
       (
-        ClassModelDiagnostics.UnreadableChain,
-        LocationInfo.From(lambda.Body),
+        ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
+        LocationInfo.From(lambdaExpressionSyntax.Body),
         "configure lambda body is not a call chain"
       )
     );
     return true;
   }
 
-  public static IEnumerable<InvocationExpressionSyntax> Chain(InvocationExpressionSyntax start)
+  public static IEnumerable<InvocationExpressionSyntax> Chain(InvocationExpressionSyntax startInvocationExpressionSyntax)
   {
     List<InvocationExpressionSyntax> calls = [];
-    ExpressionSyntax? current = start;
-    while (current is InvocationExpressionSyntax invocation)
+    ExpressionSyntax? currentExpressionSyntax = startInvocationExpressionSyntax;
+    while (currentExpressionSyntax is InvocationExpressionSyntax invocationExpressionSyntax)
     {
-      calls.Add(invocation);
-      current = Receiver(invocation);
+      calls.Add(invocationExpressionSyntax);
+      currentExpressionSyntax = Receiver(invocationExpressionSyntax);
     }
 
     calls.Reverse();
     return calls;
   }
 
-  public static string? MethodName(InvocationExpressionSyntax invocation)
+  public static string? MethodName(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (Unwrap(invocation.Expression) is MemberAccessExpressionSyntax member)
+    if (Unwrap(invocationExpressionSyntax.Expression) is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
     {
-      return member.Name.Identifier.ValueText;
+      return memberAccessExpressionSyntax.Name.Identifier.ValueText;
     }
 
     return null;
   }
 
-  private static ExpressionSyntax? Receiver(InvocationExpressionSyntax invocation)
+  private static ExpressionSyntax? Receiver(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (Unwrap(invocation.Expression) is MemberAccessExpressionSyntax member)
+    if (Unwrap(invocationExpressionSyntax.Expression) is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
     {
-      return Unwrap(member.Expression);
+      return Unwrap(memberAccessExpressionSyntax.Expression);
     }
 
     return null;
   }
 
-  private static ExpressionSyntax Unwrap(ExpressionSyntax expression)
+  private static ExpressionSyntax Unwrap(ExpressionSyntax expressionSyntax)
   {
-    while (expression is ParenthesizedExpressionSyntax parenthesized)
+    while (expressionSyntax is ParenthesizedExpressionSyntax parenthesizedExpressionSyntax)
     {
-      expression = parenthesized.Expression;
+      expressionSyntax = parenthesizedExpressionSyntax.Expression;
     }
 
-    if (expression is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } postfix)
+    if (expressionSyntax is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } postfixUnaryExpressionSyntax)
     {
-      return Unwrap(postfix.Operand);
+      return Unwrap(postfixUnaryExpressionSyntax.Operand);
     }
 
-    return expression;
+    return expressionSyntax;
   }
 
-  public static LambdaExpressionSyntax? AsLambda(ExpressionSyntax expression)
+  public static LambdaExpressionSyntax? AsLambda(ExpressionSyntax expressionSyntax)
   {
-    ExpressionSyntax unwrapped = Unwrap(expression);
-    return unwrapped as LambdaExpressionSyntax;
+    ExpressionSyntax unwrappedExpressionSyntax = Unwrap(expressionSyntax);
+    return unwrappedExpressionSyntax as LambdaExpressionSyntax;
   }
 }

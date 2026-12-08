@@ -43,12 +43,12 @@ public sealed partial class InteractionBuilder
   public InteractionBuilder Loop(string name, int minimum, int? maximum, string? guard, Action<OperandBuilder> configure) =>
     AddSingle(InteractionOperator.Loop, name, minimum, maximum, guard, configure, enclosingOperand: null);
 
-  public InteractionBuilder Fragment(InteractionOperator @operator, string name, Action<FragmentBuilder> configure) =>
-    AddFragment(@operator, name, minimum: null, maximum: null, enclosingOperand: null, configure);
+  public InteractionBuilder Fragment(InteractionOperator interactionOperator, string name, Action<FragmentBuilder> configure) =>
+    AddFragment(interactionOperator, name, minimum: null, maximum: null, enclosingOperand: null, configure);
 
   internal InteractionBuilder AddSingle
   (
-    InteractionOperator @operator,
+    InteractionOperator interactionOperator,
     string name,
     int? minimum,
     int? maximum,
@@ -60,7 +60,7 @@ public sealed partial class InteractionBuilder
     ArgumentNullException.ThrowIfNull(configure);
     return AddFragment
     (
-      @operator,
+      interactionOperator,
       name,
       minimum,
       maximum,
@@ -71,7 +71,7 @@ public sealed partial class InteractionBuilder
 
   internal InteractionBuilder AddFragment
   (
-    InteractionOperator @operator,
+    InteractionOperator interactionOperator,
     string name,
     int? minimum,
     int? maximum,
@@ -87,10 +87,10 @@ public sealed partial class InteractionBuilder
       throw new InvalidOperationException($"Combined fragment '{name}' is already declared.");
     }
 
-    Fragments.Add(new FragmentDraft(name, @operator, minimum, maximum, NextOrder++, enclosingOperand));
-    FragmentBuilder fragment = new(this, name);
-    configure(fragment);
-    fragment.Complete();
+    Fragments.Add(new FragmentDraft(name, interactionOperator, minimum, maximum, NextOrder++, enclosingOperand));
+    FragmentBuilder fragmentBuilder = new(this, name);
+    configure(fragmentBuilder);
+    fragmentBuilder.Complete();
     return this;
   }
 
@@ -103,25 +103,25 @@ public sealed partial class InteractionBuilder
       throw new InvalidOperationException($"Operand '{name}' is already declared.");
     }
 
-    FragmentDraft? fragment = null;
-    foreach (FragmentDraft candidate in Fragments)
+    FragmentDraft? fragmentDraft = null;
+    foreach (FragmentDraft candidateFragmentDraft in Fragments)
     {
-      if (candidate.Name == fragmentName)
+      if (candidateFragmentDraft.Name == fragmentName)
       {
-        fragment = candidate;
+        fragmentDraft = candidateFragmentDraft;
         break;
       }
     }
 
-    if (fragment is null)
+    if (fragmentDraft is null)
     {
       throw new InvalidOperationException($"Combined fragment '{fragmentName}' is not declared.");
     }
 
-    OperandDrafts.Add(name, new OperandDraft(name, guard, fragment.EnclosingOperand));
-    fragment.Operands.Add(name);
-    OperandBuilder operand = new(this, name);
-    configure(operand);
-    operand.Complete();
+    OperandDrafts.Add(name, new OperandDraft(name, guard, fragmentDraft.EnclosingOperand));
+    fragmentDraft.Operands.Add(name);
+    OperandBuilder operandBuilder = new(this, name);
+    configure(operandBuilder);
+    operandBuilder.Complete();
   }
 }

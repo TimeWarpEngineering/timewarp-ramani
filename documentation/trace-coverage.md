@@ -24,7 +24,7 @@ TraceCoverageReport report = coverage.Report();
 report.Lines;                       // one line per gap
 ```
 
-`Observe` puts the collector in front of the machine's `StepObserver` and still forwards each step to
+`Observe` puts the collector in front of the machine's `MachineStepObserver` and still forwards each step to
 that observer. Attach it before `Start` or after `Restore`, because `Restore` reports no step. A host
 that already has the configurations, such as a journal reader, calls `Record(before, step)` for each row.
 

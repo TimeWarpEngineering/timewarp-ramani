@@ -19,25 +19,25 @@ public class Multiplicity_Given_
 
   public static async Task StarDotOne_Should_FailCm001()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => StarDotOne.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => StarDotOne.Define());
 
-    exception.Message.ShouldContain("CM001");
+    invalidOperationException.Message.ShouldContain("CM001");
     await Task.CompletedTask;
   }
 
   public static async Task LowerAboveUpper_Should_FailCm001()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => LowerAboveUpper.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => LowerAboveUpper.Define());
 
-    exception.Message.ShouldContain("CM001");
+    invalidOperationException.Message.ShouldContain("CM001");
     await Task.CompletedTask;
   }
 
   public static async Task Word_Should_FailCm001()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(static () => Word.Define());
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => Word.Define());
 
-    exception.Message.ShouldContain("CM001");
+    invalidOperationException.Message.ShouldContain("CM001");
     await Task.CompletedTask;
   }
 

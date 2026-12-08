@@ -65,7 +65,7 @@ namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
 {
-  private readonly Lock Gate = new();
+  private readonly Lock GateLock = new();
   private readonly List<Transition> Items = [];
   private readonly Dictionary<Transition, string> Labels = [];
   private readonly Dictionary<Vertex, List<Transition>> OutgoingBy = [];
@@ -79,21 +79,21 @@ public sealed partial class TraceCoverage
   private readonly List<TraceCoverageStep> Ambiguous = [];
   private int StepCount;
 
-  public TraceCoverage(StateMachineDefinition definition, IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null)
+  public TraceCoverage(StateMachineDefinition stateMachineDefinition, IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    Definition = definition;
-    foreach (KeyValuePair<Type, StateMachineDefinition> submachine in submachines ?? new Dictionary<Type, StateMachineDefinition>())
+    ArgumentNullException.ThrowIfNull(stateMachineDefinition);
+    StateMachineDefinition = stateMachineDefinition;
+    foreach (KeyValuePair<Type, StateMachineDefinition> submachineKeyValuePair in submachines ?? new Dictionary<Type, StateMachineDefinition>())
     {
-      Children.Add(submachine.Key, new TraceCoverage(submachine.Value));
+      Children.Add(submachineKeyValuePair.Key, new TraceCoverage(submachineKeyValuePair.Value));
     }
 
-    foreach (Region region in definition.Regions)
+    foreach (Region region in stateMachineDefinition.Regions)
     {
       Index(region);
     }
 
-    if (definition.RefuseOthers is not null)
+    if (stateMachineDefinition.RefuseOthersDelegate is not null)
     {
       RefusalItems.Add(new DeclaredRefusal(State: null, SignalType: null));
     }
@@ -108,39 +108,39 @@ public sealed partial class TraceCoverage
     }
   }
 
-  public StateMachineDefinition Definition { get; }
+  public StateMachineDefinition StateMachineDefinition { get; }
 
   public IReadOnlyList<Transition> DeclaredTransitions => Items;
 
   public IReadOnlyList<DeclaredRefusal> DeclaredRefusals => RefusalItems;
 
-  public IMachineStepObserver Observe<TContext>(IRestorableMachine<TContext> machine)
+  public IMachineStepObserver Observe<TContext>(IRestorableMachine<TContext> restorableMachine)
   {
-    ArgumentNullException.ThrowIfNull(machine);
-    if (!string.Equals(machine.Name, Definition.Name, StringComparison.Ordinal))
+    ArgumentNullException.ThrowIfNull(restorableMachine);
+    if (!string.Equals(restorableMachine.Name, StateMachineDefinition.Name, StringComparison.Ordinal))
     {
-      throw new ArgumentException($"Machine '{machine.Name}' is not machine '{Definition.Name}', which this coverage reports on.", nameof(machine));
+      throw new ArgumentException($"Machine '{restorableMachine.Name}' is not machine '{StateMachineDefinition.Name}', which this coverage reports on.", nameof(restorableMachine));
     }
 
-    Tracker tracker = new(this, machine.Configuration, machine.StepObserver);
-    machine.StepObserver = tracker;
+    Tracker tracker = new(this, restorableMachine.MachineConfiguration, restorableMachine.MachineStepObserver);
+    restorableMachine.MachineStepObserver = tracker;
     return tracker;
   }
 
-  public void Record(MachineConfiguration before, MachineStep step)
+  public void Record(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep)
   {
-    ArgumentNullException.ThrowIfNull(before);
-    ArgumentNullException.ThrowIfNull(step);
-    lock (Gate)
+    ArgumentNullException.ThrowIfNull(beforeMachineConfiguration);
+    ArgumentNullException.ThrowIfNull(machineStep);
+    lock (GateLock)
     {
       StepCount++;
-      Explain(before, step);
+      Explain(beforeMachineConfiguration, machineStep);
     }
   }
 
   public TraceCoverageReport Report()
   {
-    lock (Gate)
+    lock (GateLock)
     {
       List<Transition> transitions = [];
       List<Transition> unproven = [];
@@ -153,15 +153,15 @@ public sealed partial class TraceCoverage
       }
 
       List<DeclaredRefusal> refusals = [];
-      foreach (DeclaredRefusal refusal in RefusalItems)
+      foreach (DeclaredRefusal declaredRefusal in RefusalItems)
       {
-        if (!ExercisedRefusals.Contains(refusal))
+        if (!ExercisedRefusals.Contains(declaredRefusal))
         {
-          refusals.Add(refusal);
+          refusals.Add(declaredRefusal);
         }
       }
 
-      return new TraceCoverageReport(Definition.Name, StepCount, Items.Count, RefusalItems.Count, transitions, unproven, refusals, [.. Unmatched], [.. Ambiguous], Describe);
+      return new TraceCoverageReport(StateMachineDefinition.Name, StepCount, Items.Count, RefusalItems.Count, transitions, unproven, refusals, [.. Unmatched], [.. Ambiguous], Describe);
     }
   }
 
@@ -175,14 +175,14 @@ public sealed partial class TraceCoverage
   {
     foreach (Transition transition in region.Transitions)
     {
-      if (!OutgoingBy.TryGetValue(transition.Source, out List<Transition>? outgoing))
+      if (!OutgoingBy.TryGetValue(transition.SourceVertex, out List<Transition>? outgoing))
       {
         outgoing = [];
-        OutgoingBy.Add(transition.Source, outgoing);
+        OutgoingBy.Add(transition.SourceVertex, outgoing);
       }
 
       outgoing.Add(transition);
-      if (transition.Source is not Pseudostate { Kind: PseudostateKind.Initial })
+      if (transition.SourceVertex is not Pseudostate { PseudostateKind: PseudostateKind.Initial })
       {
         Items.Add(transition);
       }
@@ -196,19 +196,19 @@ public sealed partial class TraceCoverage
       }
 
       StatesByName[state.Name!] = state;
-      foreach (StateRefusal refusal in state.Refusals)
+      foreach (StateRefusal stateRefusal in state.Refusals)
       {
-        RefusalItems.Add(new DeclaredRefusal(state, refusal.Trigger.SignalType));
+        RefusalItems.Add(new DeclaredRefusal(state, stateRefusal.Trigger.SignalType));
       }
 
-      if (state.RefuseOthers is not null)
+      if (state.RefuseOthersDelegate is not null)
       {
         RefusalItems.Add(new DeclaredRefusal(state, SignalType: null));
       }
 
-      foreach (Region owned in state.Regions)
+      foreach (Region ownedRegion in state.Regions)
       {
-        Index(owned);
+        Index(ownedRegion);
       }
     }
   }
@@ -217,13 +217,13 @@ public sealed partial class TraceCoverage
   {
     string trigger = transition switch
     {
-      { Source: ConnectionPointReference exit } => $"via exit {exit.Name}",
-      { FaultType: Type fault } => $"fault {fault.Name}",
+      { SourceVertex: ConnectionPointReference exitConnectionPointReference } => $"via exit {exitConnectionPointReference.Name}",
+      { FaultType: Type faultType } => $"fault {faultType.Name}",
       { Triggers.Count: > 0 } => string.Join("|", transition.Triggers.Select(static trigger => trigger.Name)),
-      { Source: State } => "completion",
+      { SourceVertex: State } => "completion",
       _ => string.Empty,
     };
-    string guard = transition.Guard switch
+    string guard = transition.GuardConstraint switch
     {
       null => string.Empty,
       { IsElse: true } => "[else]",
@@ -236,37 +236,37 @@ public sealed partial class TraceCoverage
       ("", _) => $"--{guard}-->",
       _ => $"--{trigger} {guard}-->",
     };
-    string target = transition.Kind == TransitionKind.Internal ? "(internal)" : VertexLabel(transition.Target);
-    return $"{VertexLabel(transition.Source)} {arrow} {target}";
+    string target = transition.TransitionKind == TransitionKind.Internal ? "(internal)" : VertexLabel(transition.TargetVertex);
+    return $"{VertexLabel(transition.SourceVertex)} {arrow} {target}";
   }
 
   private static string VertexLabel(Vertex vertex) => vertex switch
   {
-    ConnectionPointReference reference => $"{reference.Owner.Name}.{reference.Name}",
-    Pseudostate { Kind: PseudostateKind.ShallowHistory } history => $"{history.Container?.State?.Name}.H",
-    Pseudostate { Kind: PseudostateKind.DeepHistory } history => $"{history.Container?.State?.Name}.H*",
-    Pseudostate { Kind: PseudostateKind.Initial } initial => $"{initial.Container?.State?.Name ?? "machine"}.initial",
+    ConnectionPointReference connectionPointReference => $"{connectionPointReference.OwnerState.Name}.{connectionPointReference.Name}",
+    Pseudostate { PseudostateKind: PseudostateKind.ShallowHistory } historyPseudostate => $"{historyPseudostate.ContainerRegion?.State?.Name}.H",
+    Pseudostate { PseudostateKind: PseudostateKind.DeepHistory } historyPseudostate => $"{historyPseudostate.ContainerRegion?.State?.Name}.H*",
+    Pseudostate { PseudostateKind: PseudostateKind.Initial } initialPseudostate => $"{initialPseudostate.ContainerRegion?.State?.Name ?? "machine"}.initial",
     _ => vertex.Name ?? "?",
   };
 
   private sealed class Tracker : IMachineStepObserver
   {
-    private readonly TraceCoverage Coverage;
-    private readonly IMachineStepObserver? Next;
-    private MachineConfiguration Before;
+    private readonly TraceCoverage TraceCoverage;
+    private readonly IMachineStepObserver? NextMachineStepObserver;
+    private MachineConfiguration BeforeMachineConfiguration;
 
-    public Tracker(TraceCoverage coverage, MachineConfiguration before, IMachineStepObserver? next)
+    public Tracker(TraceCoverage traceCoverage, MachineConfiguration beforeMachineConfiguration, IMachineStepObserver? nextMachineStepObserver)
     {
-      Coverage = coverage;
-      Before = before;
-      Next = next;
+      TraceCoverage = traceCoverage;
+      BeforeMachineConfiguration = beforeMachineConfiguration;
+      NextMachineStepObserver = nextMachineStepObserver;
     }
 
-    public void OnStep(MachineStep step)
+    public void OnStep(MachineStep machineStep)
     {
-      Next?.OnStep(step);
-      Coverage.Record(Before, step);
-      Before = step.Configuration;
+      NextMachineStepObserver?.OnStep(machineStep);
+      TraceCoverage.Record(BeforeMachineConfiguration, machineStep);
+      BeforeMachineConfiguration = machineStep.MachineConfiguration;
     }
   }
 }

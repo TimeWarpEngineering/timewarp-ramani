@@ -19,7 +19,7 @@
 //
 // Usage:
 //   As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
-//   As AOT:./bin/dev <command>
+// As AOT:      ./bin/dev <command>
 //
 // Run `./bin/dev --help` for available commands.
 //
@@ -36,7 +36,7 @@
 
 await GitHubPackagesRestore.PrepareAsync();
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-ramani")
   .UseTelemetry(options => options.ServiceName = "timewarp-ramani-dev")
@@ -50,4 +50,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);

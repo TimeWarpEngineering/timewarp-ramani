@@ -51,116 +51,116 @@ public class RefusalComposition_Given_
 
     public List<string> Events { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
 
-    public MachineStep Last => Steps[^1];
+    public MachineStep LastMachineStep => Steps[^1];
   }
 
   private static (RefusalDeferMachine Machine, Recorder Recorder) FullDeferQueue()
   {
-    RefusalDeferMachine machine = new();
+    RefusalDeferMachine refusalDeferMachine = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    machine.Start(new RefusalLog());
+    refusalDeferMachine.MachineStepObserver = recorder;
+    refusalDeferMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    refusalDeferMachine.Start(new RefusalLog());
     for (int i = 0; i < MachineLimits.DeferredQueueCapacity; i++)
     {
-      machine.Send(new RdBase(i));
+      refusalDeferMachine.Send(new RdBase(i));
     }
 
-    machine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
-    return (machine, recorder);
+    refusalDeferMachine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
+    return (refusalDeferMachine, recorder);
   }
 
   public static async Task Substate_refusal_under_a_container_deferral_Should_BeRefusedWhenTheDeferredQueueIsFull()
   {
-    (RefusalDeferMachine machine, Recorder recorder) = FullDeferQueue();
+    (RefusalDeferMachine refusalDeferMachine, Recorder recorder) = FullDeferQueue();
 
-    machine.Send(new RdHold());
+    refusalDeferMachine.Send(new RdHold());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("inner refuses hold");
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("inner refuses hold");
     recorder.Events.ShouldBe(["refused RdHold: inner refuses hold"]);
-    machine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
+    refusalDeferMachine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
     await Task.CompletedTask;
   }
 
   public static async Task Refused_subtype_of_a_deferred_type_Should_BeRefusedWhenTheDeferredQueueIsFull()
   {
-    (RefusalDeferMachine machine, Recorder recorder) = FullDeferQueue();
+    (RefusalDeferMachine refusalDeferMachine, Recorder recorder) = FullDeferQueue();
 
-    machine.Send(new RdDerived(-1));
+    refusalDeferMachine.Send(new RdDerived(-1));
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("derived refused");
-    Should.Throw<InvalidOperationException>(() => machine.Send(new RdBase(-1))).Message.ShouldContain("deferred queue is full");
-    machine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("derived refused");
+    Should.Throw<InvalidOperationException>(() => refusalDeferMachine.Send(new RdBase(-1))).Message.ShouldContain("deferred queue is full");
+    refusalDeferMachine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
     await Task.CompletedTask;
   }
 
   public static async Task Orthogonal_refusal_beside_a_deferral_Should_BeRefusedWhenTheDeferredQueueIsFull()
   {
-    RefusalOrthoDeferMachine machine = new();
+    RefusalOrthoDeferMachine refusalOrthoDeferMachine = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.Start(new RefusalLog());
+    refusalOrthoDeferMachine.MachineStepObserver = recorder;
+    refusalOrthoDeferMachine.Start(new RefusalLog());
     for (int i = 0; i < MachineLimits.DeferredQueueCapacity; i++)
     {
-      machine.Send(new OdHold(i));
+      refusalOrthoDeferMachine.Send(new OdHold(i));
     }
 
-    machine.Send(new OdStop());
+    refusalOrthoDeferMachine.Send(new OdStop());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("b says stop is not legal");
-    Should.Throw<InvalidOperationException>(() => machine.Send(new OdHold(-1))).Message.ShouldContain("deferred queue is full");
-    machine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("b says stop is not legal");
+    Should.Throw<InvalidOperationException>(() => refusalOrthoDeferMachine.Send(new OdHold(-1))).Message.ShouldContain("deferred queue is full");
+    refusalOrthoDeferMachine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
     await Task.CompletedTask;
   }
 
   private static (RsHostMachine Machine, RefusalLog Log, Recorder Recorder) Hosting()
   {
-    RsHostMachine machine = new();
-    RefusalLog log = new();
+    RsHostMachine rsHostMachine = new();
+    RefusalLog refusalLog = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    machine.Start(log);
-    machine.Send(new RsEnter());
-    machine.State.ShouldBe(RsHost.Hosting);
-    return (machine, log, recorder);
+    rsHostMachine.MachineStepObserver = recorder;
+    rsHostMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
+    rsHostMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    rsHostMachine.Start(refusalLog);
+    rsHostMachine.Send(new RsEnter());
+    rsHostMachine.State.ShouldBe(RsHost.Hosting);
+    return (rsHostMachine, refusalLog, recorder);
   }
 
   public static async Task Submachine_refusal_Should_ShadowTheSubmachineStatesTransitionAndBeReportedOnce()
   {
-    (RsHostMachine machine, RefusalLog log, Recorder recorder) = Hosting();
+    (RsHostMachine rsHostMachine, RefusalLog refusalLog, Recorder recorder) = Hosting();
 
-    machine.Send(new RsKnock());
+    rsHostMachine.Send(new RsKnock());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("inner refuses knock");
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("inner refuses knock");
     recorder.Events.ShouldBe(["refused RsKnock: inner refuses knock"]);
-    machine.State.ShouldBe(RsHost.Hosting);
-    log.Entries.ShouldBeEmpty();
+    rsHostMachine.State.ShouldBe(RsHost.Hosting);
+    refusalLog.Entries.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Submachine_refusal_Should_BeRefusedNotIgnoredWhenTheContainingStateHasNoRow()
   {
-    (RsHostMachine machine, _, Recorder recorder) = Hosting();
+    (RsHostMachine rsHostMachine, _, Recorder recorder) = Hosting();
 
-    machine.Send(new RsTap());
+    rsHostMachine.Send(new RsTap());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("inner refuses tap");
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("inner refuses tap");
 
-    machine.Send(new RsPing());
+    rsHostMachine.Send(new RsPing());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Ignored);
-    recorder.Last.Reason.ShouldBeNull();
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
+    recorder.LastMachineStep.Reason.ShouldBeNull();
     recorder.Events.ShouldBe(["refused RsTap: inner refuses tap", "ignored RsPing"]);
-    machine.State.ShouldBe(RsHost.Hosting);
+    rsHostMachine.State.ShouldBe(RsHost.Hosting);
     await Task.CompletedTask;
   }
 }

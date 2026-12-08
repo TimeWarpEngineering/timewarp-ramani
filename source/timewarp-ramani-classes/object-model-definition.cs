@@ -30,19 +30,19 @@ public sealed class ObjectModelDefinition
 {
   internal ObjectModelDefinition
   (
-    ClassModelDefinition classModel,
+    ClassModelDefinition classModelDefinition,
     IReadOnlyList<InstanceSpecification> instances,
     IReadOnlyList<InstanceLink> links,
     IReadOnlyList<ConformanceDiagnostic> diagnostics
   )
   {
-    ClassModel = classModel;
+    ClassModelDefinition = classModelDefinition;
     Instances = instances;
     Links = links;
     Diagnostics = diagnostics;
   }
 
-  public ClassModelDefinition ClassModel { get; }
+  public ClassModelDefinition ClassModelDefinition { get; }
 
   public IReadOnlyList<InstanceSpecification> Instances { get; }
 
@@ -52,25 +52,25 @@ public sealed class ObjectModelDefinition
 
   public ObjectGraph Materialize()
   {
-    ObjectMaterializer materializer = new(this);
-    foreach (InstanceSpecification instance in Instances)
+    ObjectMaterializer objectMaterializer = new(this);
+    foreach (InstanceSpecification instanceSpecification in Instances)
     {
-      materializer.Resolve(instance.Name, asShell: false);
+      objectMaterializer.Resolve(instanceSpecification.Name, asShell: false);
     }
 
-    return new ObjectGraph(materializer);
+    return new ObjectGraph(objectMaterializer);
   }
 
   public T Materialize<T>(string instanceName) where T : class, IModelRecord<T>
   {
     ArgumentException.ThrowIfNullOrEmpty(instanceName);
-    ObjectMaterializer materializer = new(this);
-    InstanceSpecification instance = materializer.Instance(instanceName);
-    if (!new ClassHierarchy(ClassModel).IsA(instance.ClassName, T.ClassName))
+    ObjectMaterializer objectMaterializer = new(this);
+    InstanceSpecification instanceSpecification = objectMaterializer.Instance(instanceName);
+    if (!new ClassHierarchy(ClassModelDefinition).IsA(instanceSpecification.ClassName, T.ClassName))
     {
-      throw new InvalidOperationException($"Instance '{instanceName}' is a '{instance.ClassName}', not a '{T.ClassName}'.");
+      throw new InvalidOperationException($"Instance '{instanceName}' is a '{instanceSpecification.ClassName}', not a '{T.ClassName}'.");
     }
 
-    return (T)materializer.Resolve(instanceName, asShell: false);
+    return (T)objectMaterializer.Resolve(instanceName, asShell: false);
   }
 }

@@ -23,47 +23,47 @@ public class SubmachineJournal_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<SubmachineJournal_Given_>();
 
-  private static readonly MachineConfiguration WalkingInReviewing =
+  private static readonly MachineConfiguration WalkingInReviewingMachineConfiguration =
     new(["Walking"], submachines: [new MachineSubmachineSlot("Walking", new MachineConfiguration(["Reviewing"]))]);
 
   private static (MachineJournal<JournalSetContext> Journal, JournalSetMachine Machine) Attach(IJournal journal)
   {
-    JournalSetMachine machine = new();
-    return (new MachineJournal<JournalSetContext>(machine, journal), machine);
+    JournalSetMachine journalSetMachine = new();
+    return (new MachineJournal<JournalSetContext>(journalSetMachine, journal), journalSetMachine);
   }
 
   private static async Task WalkIntoReviewing(IJournal journal)
   {
-    (MachineJournal<JournalSetContext> journaled, JournalSetMachine machine) = Attach(journal);
-    JournalSetContext context = new();
-    await journaled.StartAsync(context);
-    await journaled.SendAsync(new ChildAnswer(IsDone: true));
-    machine.Configuration.ShouldBe(WalkingInReviewing);
-    context.Log.ShouldBe(["implement 1", "review 1"]);
+    (MachineJournal<JournalSetContext> journaledMachineJournal, JournalSetMachine journalSetMachine) = Attach(journal);
+    JournalSetContext journalSetContext = new();
+    await journaledMachineJournal.StartAsync(journalSetContext);
+    await journaledMachineJournal.SendAsync(new ChildAnswer(IsDone: true));
+    journalSetMachine.MachineConfiguration.ShouldBe(WalkingInReviewingMachineConfiguration);
+    journalSetContext.Log.ShouldBe(["implement 1", "review 1"]);
   }
 
   private static async Task ContinueInReviewing(IJournal journal)
   {
-    (MachineJournal<JournalSetContext> journaled, JournalSetMachine machine) = Attach(journal);
-    JournalSetContext context = new() { Child = 1 };
-    (await journaled.RestoreAsync(context)).ShouldBeTrue();
-    machine.Configuration.ShouldBe(WalkingInReviewing);
-    context.Log.ShouldBeEmpty();
+    (MachineJournal<JournalSetContext> journaledMachineJournal, JournalSetMachine journalSetMachine) = Attach(journal);
+    JournalSetContext journalSetContext = new() { Child = 1 };
+    (await journaledMachineJournal.RestoreAsync(journalSetContext)).ShouldBeTrue();
+    journalSetMachine.MachineConfiguration.ShouldBe(WalkingInReviewingMachineConfiguration);
+    journalSetContext.Log.ShouldBeEmpty();
 
-    await journaled.SendAsync(new ChildAnswer(IsDone: true));
+    await journaledMachineJournal.SendAsync(new ChildAnswer(IsDone: true));
 
-    context.Log.ShouldBe(["implement 2"]);
-    machine.Configuration.ShouldBe(new MachineConfiguration(["Walking"], submachines: [new MachineSubmachineSlot("Walking", new MachineConfiguration(["Implementing"]))]));
+    journalSetContext.Log.ShouldBe(["implement 2"]);
+    journalSetMachine.MachineConfiguration.ShouldBe(new MachineConfiguration(["Walking"], submachines: [new MachineSubmachineSlot("Walking", new MachineConfiguration(["Implementing"]))]));
   }
 
   public static async Task InMemoryJournal_Should_RestoreTheSubmachineAndContinue()
   {
-    InMemoryJournal journal = new();
-    await WalkIntoReviewing(journal);
+    InMemoryJournal inMemoryJournal = new();
+    await WalkIntoReviewing(inMemoryJournal);
 
-    MachineJournalRow last = MachineJournalRow.Read(journal, "set")[^1];
-    last.Result.ActiveConfiguration.ShouldBe(WalkingInReviewing);
-    await ContinueInReviewing(journal);
+    MachineJournalRow lastMachineJournalRow = MachineJournalRow.Read(inMemoryJournal, "set")[^1];
+    lastMachineJournalRow.MachineStepResult.ActiveMachineConfiguration.ShouldBe(WalkingInReviewingMachineConfiguration);
+    await ContinueInReviewing(inMemoryJournal);
   }
 
   public static async Task FileJournal_Should_RoundTripTheSubmachineSlotAcrossARestart()
@@ -75,12 +75,12 @@ public class SubmachineJournal_Given_
     {
       await WalkIntoReviewing(new MachineFileJournal(path));
 
-      MachineFileJournal reopened = new(path);
-      JsonElement configuration = reopened.Entries[^1].Result.ShouldBeOfType<JsonElement>().GetProperty("activeConfiguration");
+      MachineFileJournal reopenedMachineFileJournal = new(path);
+      JsonElement configuration = reopenedMachineFileJournal.Entries[^1].Result.ShouldBeOfType<JsonElement>().GetProperty("activeConfiguration");
       JsonElement slot = configuration.GetProperty("submachines").EnumerateArray().ShouldHaveSingleItem();
       slot.GetProperty("state").GetString().ShouldBe("Walking");
       slot.GetProperty("configuration").GetProperty("activeStates").EnumerateArray().Select(static name => name.GetString()).ShouldBe(["Reviewing"]);
-      await ContinueInReviewing(reopened);
+      await ContinueInReviewing(reopenedMachineFileJournal);
     }
     finally
     {
@@ -90,13 +90,13 @@ public class SubmachineJournal_Given_
 
   public static async Task ConfigurationWithoutASubmachine_Should_SerializeWithoutTheMember()
   {
-    MachineStepResult result = new("abc", Signal: null, new MachineConfiguration(["Summarizing"]), MachineStepOutcome.Started);
+    MachineStepResult machineStepResult = new("abc", SignalRecord: null, new MachineConfiguration(["Summarizing"]), MachineStepOutcome.Started);
 
-    string json = JsonSerializer.Serialize(result, MachineJournalJsonContext.Default.MachineStepResult);
+    string json = JsonSerializer.Serialize(machineStepResult, MachineJournalJsonContext.Default.MachineStepResult);
 
     json.ShouldBe("""{"definitionHash":"abc","activeConfiguration":{"activeStates":["Summarizing"],"history":[]},"outcome":"Started"}""");
     JsonSerializer.Deserialize(json, MachineJournalJsonContext.Default.MachineStepResult).ShouldNotBeNull()
-      .ActiveConfiguration.Submachines.ShouldBeNull();
+      .ActiveMachineConfiguration.Submachines.ShouldBeNull();
     await Task.CompletedTask;
   }
 }

@@ -27,9 +27,9 @@ public sealed partial class StateMachineBuilder<TState, TContext>
 {
   private Pseudostate ResolveExitPoint(Dictionary<string, Pseudostate> exitPoints, string name, string from)
   {
-    if (exitPoints.TryGetValue(name, out Pseudostate? exitPoint))
+    if (exitPoints.TryGetValue(name, out Pseudostate? exitPointPseudostate))
     {
-      return exitPoint;
+      return exitPointPseudostate;
     }
 
     throw new InvalidOperationException
@@ -79,44 +79,44 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return chain;
   }
 
-  private void CheckRegion(StateDeclaration<TState, TContext> declaration, Dictionary<TState, TState?> parents, Dictionary<TState, int> regionIndexes)
+  private void CheckRegion(StateDeclaration<TState, TContext> stateDeclaration, Dictionary<TState, TState?> parents, Dictionary<TState, int> regionIndexes)
   {
-    if (declaration.Regions.Count > 0)
+    if (stateDeclaration.Regions.Count > 0)
     {
-      if (declaration.Substates.Count > 0 || declaration.Initial is not null)
+      if (stateDeclaration.Substates.Count > 0 || stateDeclaration.Initial is not null)
       {
         throw new InvalidOperationException
         (
-          $"Machine '{Name}': state '{declaration.Id}' declares named regions and also substates or an initial pseudostate of its own. " +
+          $"Machine '{Name}': state '{stateDeclaration.Id}' declares named regions and also substates or an initial pseudostate of its own. " +
           "Declare every substate inside a .Region(name, r => ...) (060-010)."
         );
       }
 
-      if (declaration.History is not null)
+      if (stateDeclaration.HistoryKind is not null)
       {
         throw new InvalidOperationException
         (
-          $"Machine '{Name}': state '{declaration.Id}' declares named regions and a history pseudostate. A history Pseudostate belongs " +
+          $"Machine '{Name}': state '{stateDeclaration.Id}' declares named regions and a history pseudostate. A history Pseudostate belongs " +
           "to one Region (UML 2.5.1 14.5.8.6); Ramani's .History(...) is for a state's implicit region, and a named region has none yet (060-010)."
         );
       }
     }
-    else if (declaration.Substates.Count == 0)
+    else if (stateDeclaration.Substates.Count == 0)
     {
-      if (declaration.History is not null)
+      if (stateDeclaration.HistoryKind is not null)
       {
         throw new InvalidOperationException
         (
-          $"Machine '{Name}': state '{declaration.Id}' declares a history pseudostate but has no substates. " +
+          $"Machine '{Name}': state '{stateDeclaration.Id}' declares a history pseudostate but has no substates. " +
           "A history Pseudostate can only be defined for composite States (UML 2.5.1 14.2.3.7)."
         );
       }
 
-      if (declaration.Initial is TState stray)
+      if (stateDeclaration.Initial is TState stray)
       {
         throw new InvalidOperationException
         (
-          $"Machine '{Name}': state '{declaration.Id}' declares an initial pseudostate targeting '{stray}' but has no substates " +
+          $"Machine '{Name}': state '{stateDeclaration.Id}' declares an initial pseudostate targeting '{stray}' but has no substates " +
           "(UML 2.5.1 14.2.3.4.5 default entry)."
         );
       }
@@ -124,10 +124,10 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       return;
     }
 
-    IReadOnlyList<RegionDeclaration<TState, TContext>> regions = declaration.RegionsOf();
+    IReadOnlyList<RegionDeclaration<TState, TContext>> regions = stateDeclaration.RegionsOf();
     for (int index = 0; index < regions.Count; index++)
     {
-      string region = declaration.Regions.Count > 0 ? $"region '{regions[index].Name}' of '{declaration.Id}'" : $"the region of composite state '{declaration.Id}'";
+      string region = stateDeclaration.Regions.Count > 0 ? $"region '{regions[index].Name}' of '{stateDeclaration.Id}'" : $"the region of composite state '{stateDeclaration.Id}'";
       if (regions[index].Initial is not TState initial)
       {
         throw new InvalidOperationException
@@ -138,10 +138,10 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       }
 
       if (!parents.TryGetValue(initial, out TState? initialParent)
-        || !EqualityComparer<TState?>.Default.Equals(initialParent, declaration.Id)
+        || !EqualityComparer<TState?>.Default.Equals(initialParent, stateDeclaration.Id)
         || regionIndexes[initial] != index)
       {
-        string owner = declaration.Regions.Count > 0 ? $"region '{regions[index].Name}' of '{declaration.Id}'" : $"'{declaration.Id}'";
+        string owner = stateDeclaration.Regions.Count > 0 ? $"region '{regions[index].Name}' of '{stateDeclaration.Id}'" : $"'{stateDeclaration.Id}'";
         throw new InvalidOperationException
         (
           $"Machine '{Name}': the initial pseudostate of {owner} targets '{initial}', which is not a direct substate of it. " +
@@ -150,11 +150,11 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       }
     }
 
-    if (declaration.HistoryDefault is TState historyDefault && !IsInside(parents, historyDefault, declaration.Id))
+    if (stateDeclaration.HistoryDefault is TState historyDefault && !IsInside(parents, historyDefault, stateDeclaration.Id))
     {
       throw new InvalidOperationException
       (
-        $"Machine '{Name}': the default history transition of '{declaration.Id}' targets '{historyDefault}', which is not a state " +
+        $"Machine '{Name}': the default history transition of '{stateDeclaration.Id}' targets '{historyDefault}', which is not a state " +
         "inside it (UML 2.5.1 14.2.3.7: the default history transition terminates on a substate of the composite State)."
       );
     }
@@ -178,9 +178,9 @@ public sealed partial class StateMachineBuilder<TState, TContext>
 
   private Pseudostate ResolveHistory(Dictionary<TState, Pseudostate> histories, TState composite, string from)
   {
-    if (histories.TryGetValue(composite, out Pseudostate? history))
+    if (histories.TryGetValue(composite, out Pseudostate? historyPseudostate))
     {
-      return history;
+      return historyPseudostate;
     }
 
     throw new InvalidOperationException
@@ -192,7 +192,7 @@ public sealed partial class StateMachineBuilder<TState, TContext>
 
   private State ResolveLocal(Dictionary<TState, State> states, Dictionary<TState, TState?> parents, TState source, TState target, string from)
   {
-    State resolved = Resolve(states, target, from);
+    State resolvedState = Resolve(states, target, from);
     if (!IsInside(parents, target, source))
     {
       throw new InvalidOperationException
@@ -202,19 +202,19 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       );
     }
 
-    return resolved;
+    return resolvedState;
   }
 
-  private Pseudostate ResolvePseudostate(Dictionary<string, Pseudostate> pseudostates, string name, PseudostateKind kind, string from)
+  private Pseudostate ResolvePseudostate(Dictionary<string, Pseudostate> pseudostates, string name, PseudostateKind pseudostateKind, string from)
   {
-    if (pseudostates.TryGetValue(name, out Pseudostate? pseudostate) && pseudostate.Kind == kind)
+    if (pseudostates.TryGetValue(name, out Pseudostate? pseudostate) && pseudostate.PseudostateKind == pseudostateKind)
     {
       return pseudostate;
     }
 
     throw new InvalidOperationException
     (
-      $"Machine '{Name}': the transition from {from} targets {kind} '{name}', which is not a declared {kind}. " +
+      $"Machine '{Name}': the transition from {from} targets {pseudostateKind} '{name}', which is not a declared {pseudostateKind}. " +
       "Source and target must be in the same StateMachine (UML 2.5.1 14.5.11.8 transition_vertices)."
     );
   }

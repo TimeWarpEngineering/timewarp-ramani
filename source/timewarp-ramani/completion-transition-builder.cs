@@ -55,7 +55,7 @@ namespace TimeWarp.Ramani;
 public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuilder<StateBuilder<TState, TContext>>
   where TState : struct, Enum
 {
-  private readonly StateBuilder<TState, TContext> Parent;
+  private readonly StateBuilder<TState, TContext> ParentStateBuilder;
   private TState? Target;
   private bool IsLocal;
   private bool IsHistory;
@@ -64,9 +64,9 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
   private Func<TContext, bool>? GuardCondition;
   private bool IsElse;
 
-  internal CompletionTransitionBuilder(StateBuilder<TState, TContext> parent)
+  internal CompletionTransitionBuilder(StateBuilder<TState, TContext> parentStateBuilder)
   {
-    Parent = parent;
+    ParentStateBuilder = parentStateBuilder;
   }
 
   public CompletionTransitionBuilder<TState, TContext> GoTo(TState target)
@@ -141,7 +141,7 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
       );
     }
 
-    Parent.AddTransition
+    ParentStateBuilder.AddTransition
     (
       new TransitionDeclaration<TState>(SignalType: null, Target, IsInternal: false, PseudostateName: null, PseudostateKind: null, EffectBehavior, GuardCondition, IsElse)
       {
@@ -150,7 +150,7 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
         ExitPointName = ExitPointName,
       }
     );
-    return Parent;
+    return ParentStateBuilder;
   }
 
   private void ThrowIfTargetSet()

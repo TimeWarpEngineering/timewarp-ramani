@@ -26,43 +26,43 @@ public static partial class DefinitionValidator
 {
   public static IReadOnlyList<ConformanceDiagnostic> Validate
   (
-    InteractionDefinition definition,
+    InteractionDefinition interactionDefinition,
     IReadOnlyDictionary<string, InteractionDefinition>? catalog = null
   )
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(interactionDefinition);
     if (catalog is null)
     {
       catalog = new Dictionary<string, InteractionDefinition>(StringComparer.Ordinal)
       {
-        [definition.Name] = definition,
+        [interactionDefinition.Name] = interactionDefinition,
       };
     }
 
     List<ConformanceDiagnostic> diagnostics = [];
-    CheckEndpoints(definition, diagnostics);
-    CheckReplies(definition, diagnostics);
-    CheckDestruction(definition, diagnostics);
-    CheckCreates(definition, diagnostics);
-    CheckOperands(definition, diagnostics);
-    CheckGuards(definition, diagnostics);
-    CheckLoops(definition, diagnostics);
-    CheckUses(definition, catalog, diagnostics);
-    CheckLifelineTypes(definition, diagnostics);
+    CheckEndpoints(interactionDefinition, diagnostics);
+    CheckReplies(interactionDefinition, diagnostics);
+    CheckDestruction(interactionDefinition, diagnostics);
+    CheckCreates(interactionDefinition, diagnostics);
+    CheckOperands(interactionDefinition, diagnostics);
+    CheckGuards(interactionDefinition, diagnostics);
+    CheckLoops(interactionDefinition, diagnostics);
+    CheckUses(interactionDefinition, catalog, diagnostics);
+    CheckLifelineTypes(interactionDefinition, diagnostics);
     return diagnostics;
   }
 
   internal static ConformanceDiagnostic Error(string id, string text) =>
     new(id, ConformanceSeverity.Error, id + ": " + text);
 
-  private static Message? FindMessage(InteractionDefinition definition, string? name)
+  private static Message? FindMessage(InteractionDefinition interactionDefinition, string? name)
   {
     if (name is null)
     {
       return null;
     }
 
-    foreach (Message message in definition.Messages)
+    foreach (Message message in interactionDefinition.Messages)
     {
       if (message.Name == name)
       {

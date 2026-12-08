@@ -21,22 +21,22 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitPump(Writer writer, MachineModel model, string state, string nameText, MachineHierarchy? hierarchy)
+  private static void EmitPump(Writer writer, MachineModel machineModel, string state, string nameText, MachineHierarchy? machineHierarchy)
   {
-    StateModel[] states = model.States.ToArray();
-    TransitionModel[] transitions = model.Transitions.ToArray();
-    TriggerModel[] triggers = model.Triggers.ToArray();
+    StateModel[] states = machineModel.StatesEquatableArray.ToArray();
+    TransitionModel[] transitions = machineModel.TransitionsEquatableArray.ToArray();
+    TriggerModel[] triggers = machineModel.TriggersEquatableArray.ToArray();
 
     writer.Line("// Start of a step: every active state's invariants (facts drift between steps), then any completion");
     writer.Line("// events a violation transition queued.");
     writer.Line("private void SettleStepStart()");
     writer.Open();
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("ResolveViolations(isPendingOnly: false);");
     }
 
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line("RunCompletions();");
     }
@@ -47,20 +47,20 @@ internal static partial class MachineEmitter
     writer.Line("// with every active state's invariants after each, then those invariants once no completion is pending.");
     writer.Line("private void SettleStepEnd()");
     writer.Open();
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("ResolveViolations(isPendingOnly: true);");
     }
 
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line("RunCompletions();");
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line("ResolveViolations(isPendingOnly: false);");
-      if (model.HasCompletions)
+      if (machineModel.HasCompletions)
       {
         writer.Line("RunCompletions();");
       }
@@ -69,7 +69,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line("// Completion events fire only completion transitions; with none enabled the event is discarded.");
       writer.Line("private void RunCompletions()");
@@ -89,7 +89,7 @@ internal static partial class MachineEmitter
       writer.Close();
       writer.Blank();
       writer.Line("DispatchCompletion(completed);");
-      if (model.HasInvariants)
+      if (machineModel.HasInvariants)
       {
         writer.Line("ResolveViolations(isPendingOnly: false);");
       }
@@ -112,11 +112,11 @@ internal static partial class MachineEmitter
         writer.Outdent();
       }
 
-      foreach (StateModel submachineState in states.Where(static s => s.IsSubmachineState))
+      foreach (StateModel submachineStateModel in states.Where(static s => s.IsSubmachineState))
       {
-        writer.Line($"case {state}.{submachineState.Name}:");
+        writer.Line($"case {state}.{submachineStateModel.Name}:");
         writer.Indent();
-        writer.Line($"Fire{submachineState.Name}Submachine();");
+        writer.Line($"Fire{submachineStateModel.Name}Submachine();");
         writer.Line("return;");
         writer.Outdent();
       }
@@ -126,11 +126,11 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.HasCompletions || model.HasDoActivities)
+    if (machineModel.HasCompletions || machineModel.HasDoActivities)
     {
       writer.Line($"private bool IsActive({state} state)");
       writer.Open();
-      if (hierarchy is null)
+      if (machineHierarchy is null)
       {
         writer.Line("return State == state;");
       }
@@ -151,19 +151,19 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
-      EmitInvariantPump(writer, model, states, transitions, triggers, state, nameText, hierarchy);
+      EmitInvariantPump(writer, machineModel, states, transitions, triggers, state, nameText, machineHierarchy);
     }
 
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
-      EmitDeferralPump(writer, model, states, transitions, triggers, state, nameText, hierarchy);
+      EmitDeferralPump(writer, machineModel, states, transitions, triggers, state, nameText, machineHierarchy);
     }
 
-    if (model.HasDoActivities)
+    if (machineModel.HasDoActivities)
     {
-      EmitActivityPump(writer, model, states, transitions, state, nameText, hierarchy);
+      EmitActivityPump(writer, machineModel, states, transitions, state, nameText, machineHierarchy);
     }
   }
 }

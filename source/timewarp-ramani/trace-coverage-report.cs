@@ -84,19 +84,19 @@ public sealed class TraceCoverageReport
       lines.Add($"transition not proven: {describe(transition)}");
     }
 
-    foreach (DeclaredRefusal refusal in unexercisedRefusals)
+    foreach (DeclaredRefusal declaredRefusal in unexercisedRefusals)
     {
-      lines.Add($"refusal not exercised: {refusal}");
+      lines.Add($"refusal not exercised: {declaredRefusal}");
     }
 
-    foreach (TraceCoverageStep step in unmatchedSteps)
+    foreach (TraceCoverageStep traceCoverageStep in unmatchedSteps)
     {
-      lines.Add($"step matches no declaration: {step.Description}");
+      lines.Add($"step matches no declaration: {traceCoverageStep.Description}");
     }
 
-    foreach (TraceCoverageStep step in ambiguousSteps)
+    foreach (TraceCoverageStep traceCoverageStep in ambiguousSteps)
     {
-      lines.Add($"step is ambiguous: {step.Description}");
+      lines.Add($"step is ambiguous: {traceCoverageStep.Description}");
     }
 
     Lines = lines;

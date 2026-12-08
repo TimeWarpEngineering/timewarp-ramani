@@ -24,21 +24,21 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitPseudostates(Writer writer, MachineModel model, StateModel[] states, string state, string nameText, MachineHierarchy? hierarchy)
+  private static void EmitPseudostates(Writer writer, MachineModel machineModel, StateModel[] states, string state, string nameText, MachineHierarchy? machineHierarchy)
   {
-    if (model.Pseudostates.Length == 0)
+    if (machineModel.PseudostatesEquatableArray.Length == 0)
     {
       return;
     }
 
-    foreach (PseudostateModel pseudostate in model.Pseudostates)
+    foreach (PseudostateModel pseudostateModel in machineModel.PseudostatesEquatableArray)
     {
-      BranchModel[] branches = pseudostate.Branches.ToArray();
-      string name = InLiteral(pseudostate.Name);
-      writer.Line($"// {pseudostate.KindName} \"{name}\": guards evaluated {(pseudostate.IsChoice ? "after exit and effect (dynamic)" : "before exit (static)")}, UML 2.5.1 14.2.3.7.");
-      writer.Line(pseudostate.IsChoice
-        ? $"private {state} Select{pseudostate.Identifier}({SignalType} signal)"
-        : $"private bool Select{pseudostate.Identifier}({SignalType} signal, out {state} target)");
+      BranchModel[] branches = pseudostateModel.BranchesEquatableArray.ToArray();
+      string name = InLiteral(pseudostateModel.Name);
+      writer.Line($"// {pseudostateModel.KindName} \"{name}\": guards evaluated {(pseudostateModel.IsChoice ? "after exit and effect (dynamic)" : "before exit (static)")}, UML 2.5.1 14.2.3.7.");
+      writer.Line(pseudostateModel.IsChoice
+        ? $"private {state} Select{pseudostateModel.Identifier}({SignalType} signal)"
+        : $"private bool Select{pseudostateModel.Identifier}({SignalType} signal, out {state} target)");
       writer.Open();
       List<int> guarded = [];
       int elseBranch = -1;
@@ -51,14 +51,14 @@ internal static partial class MachineEmitter
         }
 
         guarded.Add(i);
-        writer.Line($"bool enabled{i} = {CallTarget(branches[i].Guard!, BranchGuardName(pseudostate, i))}(MachineContext, signal);");
+        writer.Line($"bool enabled{i} = {CallTarget(branches[i].GuardActivityModel!, BranchGuardName(pseudostateModel, i))}(MachineContext, signal);");
       }
 
       if (guarded.Count > 1)
       {
         writer.Line($"if ({string.Join(" + ", guarded.Select(static i => $"(enabled{i} ? 1 : 0)"))} > 1)");
         writer.Open();
-        writer.Line($"throw {ConflictException(nameText, $"{pseudostate.KindName.ToLowerInvariant()} '{name}'", "its outgoing transitions")};");
+        writer.Line($"throw {ConflictException(nameText, $"{pseudostateModel.KindName.ToLowerInvariant()} '{name}'", "its outgoing transitions")};");
         writer.Close();
       }
 
@@ -71,7 +71,7 @@ internal static partial class MachineEmitter
       {
         writer.Line($"if (enabled{i})");
         writer.Open();
-        if (pseudostate.IsChoice)
+        if (pseudostateModel.IsChoice)
         {
           writer.Line($"return {state}.{branches[i].Target};");
         }
@@ -85,7 +85,7 @@ internal static partial class MachineEmitter
         writer.Blank();
       }
 
-      if (pseudostate.IsChoice)
+      if (pseudostateModel.IsChoice)
       {
         writer.Line(elseBranch >= 0
           ? $"return {state}.{branches[elseBranch].Target};"
@@ -106,22 +106,22 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    HashSet<string> targets = new(model.Pseudostates.SelectMany(static p => p.Branches.Select(static b => b.Target)), StringComparer.Ordinal);
+    HashSet<string> targets = new(machineModel.PseudostatesEquatableArray.SelectMany(static p => p.BranchesEquatableArray.Select(static b => b.Target)), StringComparer.Ordinal);
     writer.Line($"private void EnterTarget({state} state)");
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
-    foreach (StateModel s in states.Where(s => targets.Contains(s.Name)))
+    foreach (StateModel stateModel in states.Where(s => targets.Contains(s.Name)))
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
-      if (hierarchy is null)
+      if (machineHierarchy is null)
       {
-        writer.Line($"Enter_{s.Name}();");
+        writer.Line($"Enter_{stateModel.Name}();");
       }
       else
       {
-        EmitEnterPath(writer, hierarchy, from: null, s.Name);
+        EmitEnterPath(writer, machineHierarchy, from: null, stateModel.Name);
       }
 
       writer.Line("return;");
@@ -137,9 +137,9 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static string JunctionIdentifier(MachineModel model, string name) =>
-    model.Pseudostates.First(pseudostate => !pseudostate.IsChoice && pseudostate.Name == name).Identifier;
+  private static string JunctionIdentifier(MachineModel machineModel, string name) =>
+    machineModel.PseudostatesEquatableArray.First(pseudostate => !pseudostate.IsChoice && pseudostate.Name == name).Identifier;
 
-  private static string BranchGuardName(PseudostateModel pseudostate, int index) =>
-    $"{pseudostate.Identifier}Branch{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}Guard";
+  private static string BranchGuardName(PseudostateModel pseudostateModel, int index) =>
+    $"{pseudostateModel.Identifier}Branch{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}Guard";
 }

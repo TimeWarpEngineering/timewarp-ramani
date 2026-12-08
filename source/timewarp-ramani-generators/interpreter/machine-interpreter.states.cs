@@ -3,7 +3,7 @@
 // Entry and Exit, Done, and the completed state's model.
 #endregion
 #region Design
-// Composite states: `.State(id, s =>...)` (on the machine or a state builder) carries a
+// Composite states: `.State(id, s => ...)` (on the machine or a state builder) carries a
 // configure lambda. The interpreter reads the lambda body as a chain rooted at the lambda's
 // parameter (an expression body, or a block of expression statements, each such a chain) and walks
 // it with the same Dispatch, after pushing the state cursor; the cursor is popped when the lambda's
@@ -36,9 +36,9 @@ namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  private void DispatchInitial(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchInitial(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (ReadState(call) is not (string name, _))
+    if (ReadState(callInvocationExpressionSyntax) is not (string name, _))
     {
       return;
     }
@@ -47,7 +47,7 @@ internal sealed partial class MachineInterpreter
     {
       IllFormed
       (
-        location,
+        locationInfo,
         $"the region already has an initial pseudostate targeting '{InitialState}' " +
         "(UML 2.5.1 14.5.8.6 initial_vertex: at most one initial Vertex)"
       );
@@ -55,81 +55,81 @@ internal sealed partial class MachineInterpreter
     }
 
     InitialState = name;
-    InitialLocation = location;
+    InitialLocationInfo = locationInfo;
   }
 
-  private void DispatchState(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchState(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    (string Name, string Value)? state = ReadState(call);
-    CurrentState = state is (string name, string value) ? new PendingState(name, value, location) : PendingState.Unreadable(location);
-    CurrentState.Order = NextOrder++;
+    (string Name, string Value)? state = ReadState(callInvocationExpressionSyntax);
+    CurrentPendingState = state is (string name, string value) ? new PendingState(name, value, locationInfo) : PendingState.Unreadable(locationInfo);
+    CurrentPendingState.Order = NextOrder++;
   }
 
   private void DispatchLambdaState
   (
-    InvocationExpressionSyntax call,
-    LocationInfo location,
-    PendingState? parent,
-    ITypeSymbol? submachine = null,
+    InvocationExpressionSyntax callInvocationExpressionSyntax,
+    LocationInfo locationInfo,
+    PendingState? parentPendingState,
+    ITypeSymbol? submachineTypeSymbol = null,
     int regionIndex = 0,
-    PendingRegion? region = null
+    PendingRegion? pendingRegion = null
   )
   {
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    if (arguments.Count != 2)
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    if (argumentsSeparatedSyntaxList.Count != 2)
     {
-      Unreadable(location, $"'{MethodName(call)}' needs a state and a configure lambda");
+      Unreadable(locationInfo, $"'{MethodName(callInvocationExpressionSyntax)}' needs a state and a configure lambda");
       IsStopped = true;
       return;
     }
 
-    (string Name, string Value)? id = ReadStateExpression(arguments[0].Expression);
-    PendingState state = id is (string name, string value) ? new PendingState(name, value, location) : PendingState.Unreadable(location);
-    state.Order = NextOrder++;
-    state.IsConfiguredByLambda = true;
-    state.Parent = parent?.Name;
-    state.RegionIndex = regionIndex;
-    state.IsUnderUnreadable = parent is { Name: null } || parent is { IsUnderUnreadable: true } || region is { Name: null };
-    if (submachine is not null)
+    (string Name, string Value)? id = ReadStateExpression(argumentsSeparatedSyntaxList[0].Expression);
+    PendingState pendingState = id is (string name, string value) ? new PendingState(name, value, locationInfo) : PendingState.Unreadable(locationInfo);
+    pendingState.Order = NextOrder++;
+    pendingState.IsConfiguredByLambda = true;
+    pendingState.Parent = parentPendingState?.Name;
+    pendingState.RegionIndex = regionIndex;
+    pendingState.IsUnderUnreadable = parentPendingState is { Name: null } || parentPendingState is { IsUnderUnreadable: true } || pendingRegion is { Name: null };
+    if (submachineTypeSymbol is not null)
     {
-      if (submachine is ITypeParameterSymbol or IErrorTypeSymbol || submachine.TypeKind != TypeKind.Class)
+      if (submachineTypeSymbol is ITypeParameterSymbol or IErrorTypeSymbol || submachineTypeSymbol.TypeKind != TypeKind.Class)
       {
-        Unreadable(location, $"the submachine type '{submachine.ToDisplayString()}' of Submachine<TMachine>() must be a generated machine class");
-        state.IsUnderUnreadable = true;
+        Unreadable(locationInfo, $"the submachine type '{submachineTypeSymbol.ToDisplayString()}' of Submachine<TMachine>() must be a generated machine class");
+        pendingState.IsUnderUnreadable = true;
       }
 
-      state.SubmachineType = submachine.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      pendingState.SubmachineType = submachineTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
-    if (region is not null)
+    if (pendingRegion is not null)
     {
-      region.SubstateCount++;
+      pendingRegion.SubstateCount++;
     }
-    else if (parent is not null)
+    else if (parentPendingState is not null)
     {
-      parent.SubstateCount++;
+      parentPendingState.SubstateCount++;
     }
 
-    if (ConfigureChain(arguments[1].Expression) is not List<InvocationExpressionSyntax> calls)
+    if (ConfigureChain(argumentsSeparatedSyntaxList[1].Expression) is not List<InvocationExpressionSyntax> calls)
     {
       IsStopped = true;
       return;
     }
 
-    PendingState? savedState = CurrentState;
-    PendingTransition? savedTransition = CurrentTransition;
-    PendingPseudostate? savedPseudostate = CurrentPseudostate;
-    PendingRegion? savedRegion = CurrentRegion;
+    PendingState? savedPendingState = CurrentPendingState;
+    PendingTransition? savedPendingTransition = CurrentPendingTransition;
+    PendingPseudostate? savedPendingPseudostate = CurrentPendingPseudostate;
+    PendingRegion? savedPendingRegion = CurrentPendingRegion;
     string? savedPrevious = PreviousCall;
-    CurrentState = state;
-    CurrentTransition = null;
-    CurrentPseudostate = null;
-    CurrentRegion = null;
+    CurrentPendingState = pendingState;
+    CurrentPendingTransition = null;
+    CurrentPendingPseudostate = null;
+    CurrentPendingRegion = null;
     PreviousCall = null;
-    foreach (InvocationExpressionSyntax inner in calls)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
     {
       CancellationToken.ThrowIfCancellationRequested();
-      Dispatch(inner);
+      Dispatch(invocationExpressionSyntax);
       if (IsStopped)
       {
         return;
@@ -137,38 +137,38 @@ internal sealed partial class MachineInterpreter
     }
 
     ReportOpenTransition();
-    CurrentState = savedState;
-    CurrentTransition = savedTransition;
-    CurrentPseudostate = savedPseudostate;
-    CurrentRegion = savedRegion;
+    CurrentPendingState = savedPendingState;
+    CurrentPendingTransition = savedPendingTransition;
+    CurrentPendingPseudostate = savedPendingPseudostate;
+    CurrentPendingRegion = savedPendingRegion;
     PreviousCall = savedPrevious;
-    CompleteState(state);
+    CompleteState(pendingState);
   }
 
-  private List<InvocationExpressionSyntax>? ConfigureChain(ExpressionSyntax argument)
+  private List<InvocationExpressionSyntax>? ConfigureChain(ExpressionSyntax argumentExpressionSyntax)
   {
-    string? parameter = argument switch
+    string? parameter = argumentExpressionSyntax switch
     {
-      SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText,
-      ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 1 } parenthesized => parenthesized.ParameterList.Parameters[0].Identifier.ValueText,
+      SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.ValueText,
+      ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 1 } parenthesizedLambdaExpressionSyntax => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.ValueText,
       _ => null,
     };
-    LambdaExpressionSyntax? lambda = argument as LambdaExpressionSyntax;
+    LambdaExpressionSyntax? lambdaExpressionSyntax = argumentExpressionSyntax as LambdaExpressionSyntax;
     List<ExpressionSyntax> chains = [];
-    if (lambda?.ExpressionBody is ExpressionSyntax body)
+    if (lambdaExpressionSyntax?.ExpressionBody is ExpressionSyntax bodyExpressionSyntax)
     {
-      chains.Add(body);
+      chains.Add(bodyExpressionSyntax);
     }
-    else if (lambda?.Block is BlockSyntax block && block.Statements.All(static statement => statement is ExpressionStatementSyntax))
+    else if (lambdaExpressionSyntax?.Block is BlockSyntax blockSyntax && blockSyntax.Statements.All(static statement => statement is ExpressionStatementSyntax))
     {
-      chains.AddRange(block.Statements.Cast<ExpressionStatementSyntax>().Select(static statement => statement.Expression));
+      chains.AddRange(blockSyntax.Statements.Cast<ExpressionStatementSyntax>().Select(static statement => statement.Expression));
     }
 
-    if (parameter is null || lambda is null || chains.Count == 0 && lambda.Block is not { Statements.Count: 0 })
+    if (parameter is null || lambdaExpressionSyntax is null || chains.Count == 0 && lambdaExpressionSyntax.Block is not { Statements.Count: 0 })
     {
       Unreadable
       (
-        LocationInfo.From(argument),
+        LocationInfo.From(argumentExpressionSyntax),
         "the configure argument must be a lambda with one parameter whose body is a chain of builder calls on that parameter, " +
         "for example s => s.Initial(...).State(...)"
       );
@@ -176,22 +176,22 @@ internal sealed partial class MachineInterpreter
     }
 
     List<InvocationExpressionSyntax> calls = [];
-    foreach (ExpressionSyntax chain in chains)
+    foreach (ExpressionSyntax chainExpressionSyntax in chains)
     {
       List<InvocationExpressionSyntax> part = [];
-      ExpressionSyntax? receiver = Unwrap(chain);
-      while (receiver is InvocationExpressionSyntax invocation)
+      ExpressionSyntax? receiverExpressionSyntax = Unwrap(chainExpressionSyntax);
+      while (receiverExpressionSyntax is InvocationExpressionSyntax invocationExpressionSyntax)
       {
-        part.Add(invocation);
-        receiver = MachineChainLocator.ReceiverOf(invocation);
+        part.Add(invocationExpressionSyntax);
+        receiverExpressionSyntax = MachineChainLocator.ReceiverOf(invocationExpressionSyntax);
       }
 
-      if (receiver is not IdentifierNameSyntax root || root.Identifier.ValueText != parameter)
+      if (receiverExpressionSyntax is not IdentifierNameSyntax rootIdentifierNameSyntax || rootIdentifierNameSyntax.Identifier.ValueText != parameter)
       {
         Unreadable
         (
-          LocationInfo.From(chain),
-          $"'{chain}' is not a chain of builder calls on the lambda parameter '{parameter}'; the generator reads only " +
+          LocationInfo.From(chainExpressionSyntax),
+          $"'{chainExpressionSyntax}' is not a chain of builder calls on the lambda parameter '{parameter}'; the generator reads only " +
           $"{parameter}.Initial(...).State(...)... in a configure lambda"
         );
         return null;
@@ -209,11 +209,11 @@ internal sealed partial class MachineInterpreter
       {
         switch (expression)
         {
-          case ParenthesizedExpressionSyntax parenthesized:
-            expression = parenthesized.Expression;
+          case ParenthesizedExpressionSyntax parenthesizedExpressionSyntax:
+            expression = parenthesizedExpressionSyntax.Expression;
             break;
-          case PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression):
-            expression = postfix.Operand;
+          case PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression):
+            expression = postfixUnaryExpressionSyntax.Operand;
             break;
           default:
             return expression;
@@ -222,147 +222,147 @@ internal sealed partial class MachineInterpreter
     }
   }
 
-  private void DispatchFinal(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchFinal(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (ReadState(call) is (string name, string value))
+    if (ReadState(callInvocationExpressionSyntax) is (string name, string value))
     {
-      AddState(new StateModel(name, value, IsFinal: true, Entry: null, Exit: null, location), NextOrder++);
+      AddState(new StateModel(name, value, IsFinal: true, EntryActivityModel: null, ExitActivityModel: null, locationInfo), NextOrder++);
     }
   }
 
-  private void DispatchEntryOrExit(InvocationExpressionSyntax call, LocationInfo location, bool isEntry)
+  private void DispatchEntryOrExit(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, bool isEntry)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    ActivityModel? behavior = ReadBehavior(call);
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    ActivityModel? behaviorActivityModel = ReadBehavior(callInvocationExpressionSyntax);
     string kind = isEntry ? "entry" : "exit";
-    if ((isEntry ? state.HasEntry : state.HasExit) && state.Name is not null)
+    if ((isEntry ? pendingState.HasEntry : pendingState.HasExit) && pendingState.Name is not null)
     {
-      IllFormed(location, $"state '{state.Name}' already has an {kind} behavior (UML 2.5.1 Figure 14.1 {kind} 0..1)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' already has an {kind} behavior (UML 2.5.1 Figure 14.1 {kind} 0..1)");
     }
 
     if (isEntry)
     {
-      state.HasEntry = true;
-      state.Entry = behavior;
+      pendingState.HasEntry = true;
+      pendingState.EntryActivityModel = behaviorActivityModel;
     }
     else
     {
-      state.HasExit = true;
-      state.Exit = behavior;
+      pendingState.HasExit = true;
+      pendingState.ExitActivityModel = behaviorActivityModel;
     }
   }
 
   private void DispatchStateDone()
   {
-    if (CurrentState is not PendingState state)
+    if (CurrentPendingState is not PendingState pendingState)
     {
       return;
     }
 
-    CurrentState = null;
-    CompleteState(state);
+    CurrentPendingState = null;
+    CompleteState(pendingState);
   }
 
-  private void CompleteState(PendingState state)
+  private void CompleteState(PendingState pendingState)
   {
-    if (state.Name is null || state.Value is null || state.IsUnderUnreadable)
+    if (pendingState.Name is null || pendingState.Value is null || pendingState.IsUnderUnreadable)
     {
       return;
     }
 
-    bool hasNamedRegions = state.Regions.Count > 0;
-    if (hasNamedRegions && (state.SubstateCount > 0 || state.Initial is not null))
+    bool hasNamedRegions = pendingState.Regions.Count > 0;
+    if (hasNamedRegions && (pendingState.SubstateCount > 0 || pendingState.Initial is not null))
     {
       IllFormed
       (
-        state.Location,
-        $"state '{state.Name}' declares named regions and also substates or an initial pseudostate of its own; declare every " +
+        pendingState.LocationInfo,
+        $"state '{pendingState.Name}' declares named regions and also substates or an initial pseudostate of its own; declare every " +
         "substate inside a .Region(name, r => ...) (Build throws)"
       );
     }
 
-    if (hasNamedRegions && state.History is HistoryModel regionHistory)
+    if (hasNamedRegions && pendingState.HistoryModel is HistoryModel regionHistoryModel)
     {
       IllFormed
       (
-        regionHistory.Location,
-        $"state '{state.Name}' declares named regions and a history pseudostate; a history Pseudostate belongs to one Region " +
+        regionHistoryModel.LocationInfo,
+        $"state '{pendingState.Name}' declares named regions and a history pseudostate; a history Pseudostate belongs to one Region " +
         "(UML 2.5.1 14.5.8.6), and a named region has none yet (Build throws)"
       );
     }
 
-    bool isComposite = state.SubstateCount > 0 || hasNamedRegions;
-    if (!isComposite && state.History is HistoryModel history)
+    bool isComposite = pendingState.SubstateCount > 0 || hasNamedRegions;
+    if (!isComposite && pendingState.HistoryModel is HistoryModel historyModel)
     {
       Diagnostics.Add
       (
-        DiagnosticInfo.Create(RamaniDiagnostics.HistoryOutsideComposite, history.Location, MachineName, $"state '{state.Name}', which has no substates")
+        DiagnosticInfo.Create(RamaniDiagnostics.HistoryOutsideCompositeDiagnosticDescriptor, historyModel.LocationInfo, MachineName, $"state '{pendingState.Name}', which has no substates")
       );
     }
 
-    if (!isComposite && state.Initial is not null)
+    if (!isComposite && pendingState.Initial is not null)
     {
       IllFormed
       (
-        state.InitialLocation!,
-        $"state '{state.Name}' declares an initial pseudostate targeting '{state.Initial}' but has no substates " +
+        pendingState.InitialLocationInfo!,
+        $"state '{pendingState.Name}' declares an initial pseudostate targeting '{pendingState.Initial}' but has no substates " +
         "(UML 2.5.1 14.2.3.4.5 default entry)"
       );
     }
 
-    StateModel model = new(state.Name, state.Value, IsFinal: false, state.Entry, state.Exit, state.Location)
+    StateModel stateModel = new(pendingState.Name, pendingState.Value, IsFinal: false, pendingState.EntryActivityModel, pendingState.ExitActivityModel, pendingState.LocationInfo)
     {
-      Parent = state.Parent,
+      Parent = pendingState.Parent,
       IsComposite = isComposite,
-      InitialSubstate = hasNamedRegions ? (state.Regions.Count == 1 ? state.Regions[0].Initial : null) : isComposite ? state.Initial : null,
-      History = isComposite && !hasNamedRegions ? state.History : null,
-      RegionIndex = state.RegionIndex,
-      Regions = new EquatableArray<RegionModel>(state.Regions.Select(static region => new RegionModel(region.Name ?? string.Empty, region.Initial, region.Location)).ToImmutableArray()),
-      Deferred = new EquatableArray<string>(state.Deferred.Select(static deferred => deferred.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).ToImmutableArray()),
-      Invariants = new EquatableArray<InvariantModel>(state.Invariants.ToImmutableArray()),
-      Refusals = RefusalModelsOf(state),
-      RefuseOthers = state.RefuseOthers,
-      DoActivity = state.DoActivity,
-      Submachine = state.SubmachineType is string submachineType
-        ? new SubmachineModel(submachineType, new EquatableArray<EntryReferenceModel>(state.Entries.ToImmutableArray()), state.Location)
+      InitialSubstate = hasNamedRegions ? (pendingState.Regions.Count == 1 ? pendingState.Regions[0].Initial : null) : isComposite ? pendingState.Initial : null,
+      HistoryModel = isComposite && !hasNamedRegions ? pendingState.HistoryModel : null,
+      RegionIndex = pendingState.RegionIndex,
+      RegionsEquatableArray = new EquatableArray<RegionModel>(pendingState.Regions.Select(static region => new RegionModel(region.Name ?? string.Empty, region.Initial, region.LocationInfo)).ToImmutableArray()),
+      DeferredEquatableArray = new EquatableArray<string>(pendingState.Deferred.Select(static deferred => deferred.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).ToImmutableArray()),
+      InvariantsEquatableArray = new EquatableArray<InvariantModel>(pendingState.Invariants.ToImmutableArray()),
+      RefusalsEquatableArray = RefusalModelsOf(pendingState),
+      RefuseOthersActivityModel = pendingState.RefuseOthersActivityModel,
+      DoActivityModel = pendingState.DoActivityModel,
+      SubmachineModel = pendingState.SubmachineType is string submachineType
+        ? new SubmachineModel(submachineType, new EquatableArray<EntryReferenceModel>(pendingState.Entries.ToImmutableArray()), pendingState.LocationInfo)
         : null,
     };
-    DeferredTypesByState[state.Name] = state.Deferred;
-    RefusalsByState[state.Name] = state;
-    if (AddState(model, state.Order))
+    DeferredTypesByState[pendingState.Name] = pendingState.Deferred;
+    RefusalsByState[pendingState.Name] = pendingState;
+    if (AddState(stateModel, pendingState.Order))
     {
-      Transitions.AddRange(state.Transitions);
+      Transitions.AddRange(pendingState.Transitions);
     }
 
     if (hasNamedRegions)
     {
-      foreach (PendingRegion region in state.Regions)
+      foreach (PendingRegion pendingRegion in pendingState.Regions)
       {
-        RegionInitials[(state.Name, region.Index)] = region.InitialLocation;
+        RegionInitials[(pendingState.Name, pendingRegion.Index)] = pendingRegion.InitialLocationInfo;
       }
     }
     else if (isComposite)
     {
-      RegionInitials[(state.Name, 0)] = state.InitialLocation;
+      RegionInitials[(pendingState.Name, 0)] = pendingState.InitialLocationInfo;
     }
   }
 
-  private bool AddState(StateModel state, int order)
+  private bool AddState(StateModel stateModel, int order)
   {
-    if (StateNamesByValue.TryGetValue(state.Value, out string? existing))
+    if (StateNamesByValue.TryGetValue(stateModel.Value, out string? existing))
     {
-      string alias = existing == state.Name ? string.Empty : $" (same value as '{existing}')";
+      string alias = existing == stateModel.Name ? string.Empty : $" (same value as '{existing}')";
       IllFormed
       (
-        state.Location,
-        $"state '{state.Name}'{alias} is declared twice " +
+        stateModel.LocationInfo,
+        $"state '{stateModel.Name}'{alias} is declared twice " +
         "(UML 2.5.1 7.8.10 members_distinguishable: all the members of a Namespace are distinguishable)"
       );
       return false;
     }
 
-    StateNamesByValue.Add(state.Value, state.Name);
-    States.Add((order, state));
+    StateNamesByValue.Add(stateModel.Value, stateModel.Name);
+    States.Add((order, stateModel));
     return true;
   }
 }

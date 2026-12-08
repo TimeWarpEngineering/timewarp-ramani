@@ -14,29 +14,29 @@ public class Reach_Given_
 
   public static async Task OrphanUseCase_Should_WarnUc008()
   {
-    UseCaseModelDefinition definition = SampleModel.Start().UseCase("orphan").In("app").Done().Build();
+    UseCaseModelDefinition useCaseModelDefinition = SampleModel.Start().UseCase("orphan").In("app").Done().Build();
 
-    ConformanceDiagnostic diagnostic = definition.Diagnostics.ShouldHaveSingleItem();
-    diagnostic.Id.ShouldBe("UC008");
-    diagnostic.Severity.ShouldBe(ConformanceSeverity.Warning);
-    diagnostic.Message.ShouldBe("UC008: Use case 'orphan' has no associated actor, and no include or extend reaches it.");
+    ConformanceDiagnostic conformanceDiagnostic = useCaseModelDefinition.Diagnostics.ShouldHaveSingleItem();
+    conformanceDiagnostic.Id.ShouldBe("UC008");
+    conformanceDiagnostic.ConformanceSeverity.ShouldBe(ConformanceSeverity.Warning);
+    conformanceDiagnostic.Message.ShouldBe("UC008: Use case 'orphan' has no associated actor, and no include or extend reaches it.");
     await Task.CompletedTask;
   }
 
   public static async Task IncludingCaseWithoutActor_Should_WarnUc008()
   {
-    UseCaseModelDefinition definition = SampleModel.Start()
+    UseCaseModelDefinition useCaseModelDefinition = SampleModel.Start()
       .UseCase("caller").Done()
       .Include("caller", "a")
       .Build();
 
-    definition.Diagnostics.ShouldHaveSingleItem().Message.ShouldContain("'caller'");
+    useCaseModelDefinition.Diagnostics.ShouldHaveSingleItem().Message.ShouldContain("'caller'");
     await Task.CompletedTask;
   }
 
   public static async Task ReachedUseCases_Should_NotWarn()
   {
-    UseCaseModelDefinition definition = SampleModel.Start()
+    UseCaseModelDefinition useCaseModelDefinition = SampleModel.Start()
       .UseCase("included").Done()
       .UseCase("extension").Done()
       .UseCase("special").Done()
@@ -45,7 +45,7 @@ public class Reach_Given_
       .Generalize("special", "a")
       .Build();
 
-    definition.Diagnostics.ShouldBeEmpty();
+    useCaseModelDefinition.Diagnostics.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

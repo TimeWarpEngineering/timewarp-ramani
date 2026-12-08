@@ -16,7 +16,7 @@
 //
 // State_entering_Should_BeInTheStateBeforeEntryRunsAndAfterTheEffect:
 // UML 2.5.1 14.2.3.4.5 Entering a State: "the StateMachine is deemed to be 'in' that State even
-// before any entry Behavior... of that State start executing", and the entry Behavior runs "only
+// before any entry Behavior ... of that State start executing", and the entry Behavior runs "only
 // after any effect Behavior associated with the incoming Transition is completed".
 //
 // State_exiting_Should_StillBeInTheStateWhileExitRuns:
@@ -24,7 +24,7 @@
 // after the exit Behavior (if defined) of that State has completed execution."
 //
 // Transition_kind_external_Should_ExitAndReenterOnASelfTransition:
-// UML 2.5.1 14.2.3.8.1 kind = external: "the Transition exits its source Vertex... executing this
+// UML 2.5.1 14.2.3.8.1 kind = external: "the Transition exits its source Vertex ... executing this
 // Transition will result in the execution of any associated exit Behavior of that State." An external
 // self-transition exits and re-enters its state.
 //
@@ -49,7 +49,7 @@
 //
 // FinalState_completion_Should_CompleteTheMachineAndDiscardLaterSignals:
 // UML 2.5.1 14.2.3.6 FinalState: reaching it means the enclosing Region has completed; for the top
-// Region the StateMachine completes (14.2.3.9.1: the cycle repeats "until... the StateMachine
+// Region the StateMachine completes (14.2.3.9.1: the cycle repeats "until ... the StateMachine
 // completes its Behavior"). A later signal enables nothing and is discarded.
 //
 // FinalState_no_outgoing_no_entry_no_exit_Should_HoldInEmittedCode:
@@ -70,135 +70,135 @@ public class EventProcessing_Given_
 
   private static (StepLogMachine Machine, StepLog Log) Started(bool sendGoOnEnterB = false)
   {
-    StepLogMachine machine = new();
-    StepLog log = new() { Machine = machine, SendGoOnEnterB = sendGoOnEnterB };
-    machine.Start(log);
-    return (machine, log);
+    StepLogMachine stepLogMachine = new();
+    StepLog stepLog = new() { StepLogMachine = stepLogMachine, SendGoOnEnterB = sendGoOnEnterB };
+    stepLogMachine.Start(stepLog);
+    return (stepLogMachine, stepLog);
   }
 
   public static async Task StateMachine_initialization_Should_RunTheInitialTransitionOnStart()
   {
-    (StepLogMachine machine, StepLog log) = Started();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
 
-    machine.State.ShouldBe(Step.A);
-    machine.IsStarted.ShouldBeTrue();
-    log.Entries.ShouldBe(["enter A in A"]);
+    stepLogMachine.State.ShouldBe(Step.A);
+    stepLogMachine.IsStarted.ShouldBeTrue();
+    stepLog.Entries.ShouldBe(["enter A in A"]);
     await Task.CompletedTask;
   }
 
   public static async Task Transition_execution_sequence_Should_ExitThenEffectThenEnter()
   {
-    (StepLogMachine machine, StepLog log) = Started();
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
+    stepLog.Entries.Clear();
 
-    machine.Send(new Go());
+    stepLogMachine.Send(new Go());
 
-    log.Entries.Select(static entry => entry.Split(" in ")[0]).ShouldBe(["exit A", "effect A->B", "enter B", "enter B done"]);
-    machine.State.ShouldBe(Step.B);
+    stepLog.Entries.Select(static entry => entry.Split(" in ")[0]).ShouldBe(["exit A", "effect A->B", "enter B", "enter B done"]);
+    stepLogMachine.State.ShouldBe(Step.B);
     await Task.CompletedTask;
   }
 
   public static async Task State_entering_Should_BeInTheStateBeforeEntryRunsAndAfterTheEffect()
   {
-    (StepLogMachine machine, StepLog log) = Started();
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
+    stepLog.Entries.Clear();
 
-    machine.Send(new Go());
+    stepLogMachine.Send(new Go());
 
-    log.Entries.ShouldContain("enter B in B");
-    log.Entries.IndexOf("effect A->B in A").ShouldBeLessThan(log.Entries.IndexOf("enter B in B"));
+    stepLog.Entries.ShouldContain("enter B in B");
+    stepLog.Entries.IndexOf("effect A->B in A").ShouldBeLessThan(stepLog.Entries.IndexOf("enter B in B"));
     await Task.CompletedTask;
   }
 
   public static async Task State_exiting_Should_StillBeInTheStateWhileExitRuns()
   {
-    (StepLogMachine machine, StepLog log) = Started();
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
+    stepLog.Entries.Clear();
 
-    machine.Send(new Go());
+    stepLogMachine.Send(new Go());
 
-    log.Entries[0].ShouldBe("exit A in A");
-    log.Entries[1].ShouldBe("effect A->B in A");
+    stepLog.Entries[0].ShouldBe("exit A in A");
+    stepLog.Entries[1].ShouldBe("effect A->B in A");
     await Task.CompletedTask;
   }
 
   public static async Task Transition_kind_external_Should_ExitAndReenterOnASelfTransition()
   {
-    (StepLogMachine machine, StepLog log) = Started();
-    machine.Send(new Go());
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
+    stepLogMachine.Send(new Go());
+    stepLog.Entries.Clear();
 
-    machine.Send(new Again());
+    stepLogMachine.Send(new Again());
 
-    log.Entries.ShouldBe(["exit B in B", "effect B->B on Again in B", "enter B in B", "enter B done in B"]);
+    stepLog.Entries.ShouldBe(["exit B in B", "effect B->B on Again in B", "enter B in B", "enter B done in B"]);
     await Task.CompletedTask;
   }
 
   public static async Task RunToCompletion_Should_DispatchASignalSentDuringAStepAfterThatStep()
   {
-    (StepLogMachine machine, StepLog log) = Started(sendGoOnEnterB: true);
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started(sendGoOnEnterB: true);
+    stepLog.Entries.Clear();
 
-    machine.Send(new Go());
+    stepLogMachine.Send(new Go());
 
-    log.Entries.ShouldBe(["exit A in A", "effect A->B in A", "enter B in B", "enter B done in B", "exit B in B", "enter C in C"]);
-    machine.State.ShouldBe(Step.C);
+    stepLog.Entries.ShouldBe(["exit A in A", "effect A->B in A", "enter B in B", "enter B done in B", "exit B in B", "enter C in C"]);
+    stepLogMachine.State.ShouldBe(Step.C);
     await Task.CompletedTask;
   }
 
   public static async Task Event_not_enabling_a_transition_Should_BeDiscarded()
   {
-    (StepLogMachine machine, StepLog log) = Started();
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
+    stepLog.Entries.Clear();
 
-    machine.Send(new Finish());
+    stepLogMachine.Send(new Finish());
 
-    machine.State.ShouldBe(Step.A);
-    log.Entries.ShouldBeEmpty();
-    machine.Unhandled.ShouldBe(["Finish in A"]);
+    stepLogMachine.State.ShouldBe(Step.A);
+    stepLog.Entries.ShouldBeEmpty();
+    stepLogMachine.Unhandled.ShouldBe(["Finish in A"]);
     await Task.CompletedTask;
   }
 
   public static async Task SignalEvent_compatible_type_Should_EnableTheTransition()
   {
-    (StepLogMachine machine, _) = Started();
+    (StepLogMachine stepLogMachine, _) = Started();
 
-    machine.Send(new DerivedSignal());
+    stepLogMachine.Send(new DerivedSignal());
 
-    machine.State.ShouldBe(Step.C);
-    machine.Unhandled.ShouldBeEmpty();
+    stepLogMachine.State.ShouldBe(Step.C);
+    stepLogMachine.Unhandled.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task SignalEvent_compatible_type_Should_MatchEveryListedInterfaceOfTheSignal()
   {
-    CompatibleSignalMachine machine = new();
-    PairingLog log = new();
-    machine.Start(log);
+    CompatibleSignalMachine compatibleSignalMachine = new();
+    PairingLog pairingLog = new();
+    compatibleSignalMachine.Start(pairingLog);
 
-    machine.Send(new BothSignals());
-    machine.State.ShouldBe(Pairing.A);
-    machine.Send(new BothSignals());
+    compatibleSignalMachine.Send(new BothSignals());
+    compatibleSignalMachine.State.ShouldBe(Pairing.A);
+    compatibleSignalMachine.Send(new BothSignals());
 
-    machine.State.ShouldBe(Pairing.End);
-    log.Entries.ShouldBe(["enter B", "enter A"]);
-    machine.Unhandled.ShouldBeEmpty();
+    compatibleSignalMachine.State.ShouldBe(Pairing.End);
+    pairingLog.Entries.ShouldBe(["enter B", "enter A"]);
+    compatibleSignalMachine.Unhandled.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task FinalState_completion_Should_CompleteTheMachineAndDiscardLaterSignals()
   {
-    (StepLogMachine machine, StepLog log) = Started();
-    machine.Send(new DerivedSignal());
-    machine.Send(new Finish());
-    machine.IsCompleted.ShouldBeTrue();
-    log.Entries.Clear();
+    (StepLogMachine stepLogMachine, StepLog stepLog) = Started();
+    stepLogMachine.Send(new DerivedSignal());
+    stepLogMachine.Send(new Finish());
+    stepLogMachine.IsCompleted.ShouldBeTrue();
+    stepLog.Entries.Clear();
 
-    machine.Send(new Go());
+    stepLogMachine.Send(new Go());
 
-    machine.State.ShouldBe(Step.End);
-    log.Entries.ShouldBeEmpty();
-    machine.Unhandled.ShouldBe(["Go in End"]);
+    stepLogMachine.State.ShouldBe(Step.End);
+    stepLog.Entries.ShouldBeEmpty();
+    stepLogMachine.Unhandled.ShouldBe(["Go in End"]);
     await Task.CompletedTask;
   }
 

@@ -18,16 +18,16 @@ namespace TimeWarp.Ramani.Packages.Uml;
 
 public sealed class PackageImport
 {
-  internal PackageImport(string importingPackage, string importedPackage, PackageImportVisibility visibility)
+  internal PackageImport(string importingPackage, string importedPackage, PackageImportVisibility packageImportVisibility)
   {
     ImportingPackage = importingPackage;
     ImportedPackage = importedPackage;
-    Visibility = visibility;
+    PackageImportVisibility = packageImportVisibility;
   }
 
   public string ImportingPackage { get; }
 
   public string ImportedPackage { get; }
 
-  public PackageImportVisibility Visibility { get; }
+  public PackageImportVisibility PackageImportVisibility { get; }
 }

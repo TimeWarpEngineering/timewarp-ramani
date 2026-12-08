@@ -20,64 +20,64 @@ public static class RamaniClassDiagram
 {
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  public static ClassDb ToClassDb(ClassModelDefinition definition, ClassDiagramOptions? options = null)
+  public static ClassDb ToClassDb(ClassModelDefinition classModelDefinition, ClassDiagramOptions? classDiagramOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    options ??= new ClassDiagramOptions();
-    ClassDb db = new ClassDiagramWriter(definition).Write(options);
-    if (options.ShowTitle)
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
+    classDiagramOptions ??= new ClassDiagramOptions();
+    ClassDb classDb = new ClassDiagramWriter(classModelDefinition).Write(classDiagramOptions);
+    if (classDiagramOptions.ShowTitle)
     {
-      db.Title = PeleStatements.Text(definition.Name);
+      classDb.Title = PeleStatements.Text(classModelDefinition.Name);
     }
 
-    return db;
+    return classDb;
   }
 
   public static RenderResult Render
   (
-    ClassModelDefinition definition,
-    ClassDiagramOptions? options = null,
+    ClassModelDefinition classModelDefinition,
+    ClassDiagramOptions? classDiagramOptions = null,
     RenderOptions? renderOptions = null
   )
   {
-    ClassDb db = ToClassDb(definition, options);
-    return PeleRenderer.RenderClass(db, PinFont(renderOptions));
+    ClassDb classDb = ToClassDb(classModelDefinition, classDiagramOptions);
+    return PeleRenderer.RenderClass(classDb, PinFont(renderOptions));
   }
 
-  internal static RenderOptions PinFont(RenderOptions? options)
+  internal static RenderOptions PinFont(RenderOptions? renderOptions)
   {
-    if (options is null)
+    if (renderOptions is null)
     {
       return new RenderOptions { FontFamily = FontFamily };
     }
 
-    if (options.FontFamily is not null)
+    if (renderOptions.FontFamily is not null)
     {
-      return options;
+      return renderOptions;
     }
 
     return new RenderOptions
     {
-      Measurer = options.Measurer,
-      FontSize = options.FontSize,
-      MaxWidth = options.MaxWidth,
-      AutoDirection = options.AutoDirection,
-      DirectionBreakpoint = options.DirectionBreakpoint,
-      Padding = options.Padding,
-      OutputLimit = options.OutputLimit,
-      Icons = options.Icons,
-      Math = options.Math,
-      Config = options.Config,
+      Measurer = renderOptions.Measurer,
+      FontSize = renderOptions.FontSize,
+      MaxWidth = renderOptions.MaxWidth,
+      AutoDirection = renderOptions.AutoDirection,
+      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
+      Padding = renderOptions.Padding,
+      OutputLimit = renderOptions.OutputLimit,
+      Icons = renderOptions.Icons,
+      Math = renderOptions.Math,
+      Config = renderOptions.Config,
       FontFamily = FontFamily,
-      FontFamilyMono = options.FontFamilyMono,
-      Monospace = options.Monospace,
-      IdPrefix = options.IdPrefix,
-      Responsive = options.Responsive,
-      LinkSchemes = options.LinkSchemes,
-      ImageSchemes = options.ImageSchemes,
-      Links = options.Links,
-      Images = options.Images,
-      LinkRel = options.LinkRel,
+      FontFamilyMono = renderOptions.FontFamilyMono,
+      Monospace = renderOptions.Monospace,
+      IdPrefix = renderOptions.IdPrefix,
+      Responsive = renderOptions.Responsive,
+      LinkSchemes = renderOptions.LinkSchemes,
+      ImageSchemes = renderOptions.ImageSchemes,
+      Links = renderOptions.Links,
+      Images = renderOptions.Images,
+      LinkRel = renderOptions.LinkRel,
     };
   }
 }

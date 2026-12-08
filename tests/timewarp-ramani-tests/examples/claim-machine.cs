@@ -67,25 +67,25 @@ public sealed record ClaimIdentity(string Holder, string Machine, string Session
 
 public sealed record HostFacts(string MachineName, int ProcessId, IReadOnlyCollection<int> LivePids);
 
-public sealed record ClaimRecord(ClaimIdentity Identity, string Worktree, string Branch, int AcquiredAt);
+public sealed record ClaimRecord(ClaimIdentity ClaimIdentity, string Worktree, string Branch, int AcquiredAt);
 
 public sealed record Reserve(bool KitchenExists) : ISignal;
 
-public sealed record AllocateAndClaim(ClaimIdentity Caller, string Worktree, string Branch, bool KitchenExists) : ISignal;
+public sealed record AllocateAndClaim(ClaimIdentity CallerClaimIdentity, string Worktree, string Branch, bool KitchenExists) : ISignal;
 
-public sealed record Claim(ClaimIdentity Caller, string Worktree, string Branch, HostFacts Host) : ISignal;
+public sealed record Claim(ClaimIdentity CallerClaimIdentity, string Worktree, string Branch, HostFacts HostFacts) : ISignal;
 
-public sealed record Steal(ClaimIdentity Caller, bool Force, string Worktree, string Branch, HostFacts Host) : ISignal;
+public sealed record Steal(ClaimIdentity CallerClaimIdentity, bool Force, string Worktree, string Branch, HostFacts HostFacts) : ISignal;
 
 public sealed record Release : ISignal;
 
-public sealed record UpdateLocation(ClaimIdentity Caller, string Worktree, string Branch, HostFacts Host) : ISignal;
+public sealed record UpdateLocation(ClaimIdentity CallerClaimIdentity, string Worktree, string Branch, HostFacts HostFacts) : ISignal;
 
 public sealed class ClaimContext
 {
   public string TaskId { get; init; } = "060-004";
 
-  public ClaimRecord? Record { get; set; }
+  public ClaimRecord? ClaimRecord { get; set; }
 
   public bool StubPresent { get; set; }
 
@@ -99,9 +99,9 @@ public sealed class ClaimContext
 
   public List<string> Refusals { get; } = [];
 
-  public void Acquire(ClaimIdentity caller, string worktree, string branch)
+  public void Acquire(ClaimIdentity callerClaimIdentity, string worktree, string branch)
   {
-    Record = new ClaimRecord(caller, worktree, branch, ++Clock);
+    ClaimRecord = new ClaimRecord(callerClaimIdentity, worktree, branch, ++Clock);
     StubPresent = false;
     AlreadyHeld = false;
     Writes++;
@@ -110,60 +110,60 @@ public sealed class ClaimContext
 
 public static class ClaimGuards
 {
-  public static bool IsHeldBy(ClaimRecord? record, ClaimIdentity caller) =>
-    record is not null && record.Identity.Holder == caller.Holder && record.Identity.Machine == caller.Machine;
+  public static bool IsHeldBy(ClaimRecord? claimRecord, ClaimIdentity callerClaimIdentity) =>
+    claimRecord is not null && claimRecord.ClaimIdentity.Holder == callerClaimIdentity.Holder && claimRecord.ClaimIdentity.Machine == callerClaimIdentity.Machine;
 
-  public static bool IsHeldBySession(ClaimRecord? record, ClaimIdentity caller) =>
-    IsHeldBy(record, caller) && record!.Identity.Session == caller.Session;
+  public static bool IsHeldBySession(ClaimRecord? claimRecord, ClaimIdentity callerClaimIdentity) =>
+    IsHeldBy(claimRecord, callerClaimIdentity) && claimRecord!.ClaimIdentity.Session == callerClaimIdentity.Session;
 
-  public static bool IsPidOnThisMachine(ClaimRecord record, HostFacts host, out int pid)
+  public static bool IsPidOnThisMachine(ClaimRecord claimRecord, HostFacts hostFacts, out int pid)
   {
     pid = 0;
-    return record.Identity.Machine == host.MachineName
-      && int.TryParse(record.Identity.Session, NumberStyles.None, CultureInfo.InvariantCulture, out pid)
+    return claimRecord.ClaimIdentity.Machine == hostFacts.MachineName
+      && int.TryParse(claimRecord.ClaimIdentity.Session, NumberStyles.None, CultureInfo.InvariantCulture, out pid)
       && pid > 0;
   }
 
-  public static bool IsDeadPidOnThisMachine(ClaimRecord record, HostFacts host) =>
-    IsPidOnThisMachine(record, host, out int pid) && !host.LivePids.Contains(pid);
+  public static bool IsDeadPidOnThisMachine(ClaimRecord claimRecord, HostFacts hostFacts) =>
+    IsPidOnThisMachine(claimRecord, hostFacts, out int pid) && !hostFacts.LivePids.Contains(pid);
 
-  public static bool MayResume(ClaimRecord? record, ClaimIdentity caller, HostFacts host) =>
-    IsHeldBySession(record, caller) || (IsHeldBy(record, caller) && IsDeadPidOnThisMachine(record!, host));
+  public static bool MayResume(ClaimRecord? claimRecord, ClaimIdentity callerClaimIdentity, HostFacts hostFacts) =>
+    IsHeldBySession(claimRecord, callerClaimIdentity) || (IsHeldBy(claimRecord, callerClaimIdentity) && IsDeadPidOnThisMachine(claimRecord!, hostFacts));
 
-  public static string? LiveStealRefusal(ClaimContext context, Steal steal)
+  public static string? LiveStealRefusal(ClaimContext claimContext, Steal steal)
   {
-    ClaimRecord? existing = context.Record;
-    if (steal.Force || existing is null || IsHeldBySession(existing, steal.Caller))
+    ClaimRecord? existingClaimRecord = claimContext.ClaimRecord;
+    if (steal.Force || existingClaimRecord is null || IsHeldBySession(existingClaimRecord, steal.CallerClaimIdentity))
     {
       return null;
     }
 
-    if (!IsPidOnThisMachine(existing, steal.Host, out int pid) || pid == steal.Host.ProcessId || !steal.Host.LivePids.Contains(pid))
+    if (!IsPidOnThisMachine(existingClaimRecord, steal.HostFacts, out int pid) || pid == steal.HostFacts.ProcessId || !steal.HostFacts.LivePids.Contains(pid))
     {
       return null;
     }
 
-    return $"Task {context.TaskId} is held by session {pid}, and pid {pid} is alive on this machine. " +
-      $"Override only with: ganda kanban steal {context.TaskId} --force";
+    return $"Task {claimContext.TaskId} is held by session {pid}, and pid {pid} is alive on this machine. " +
+      $"Override only with: ganda kanban steal {claimContext.TaskId} --force";
   }
 
-  public static string ClaimRefusal(ClaimContext context, ClaimIdentity caller, HostFacts host)
+  public static string ClaimRefusal(ClaimContext claimContext, ClaimIdentity callerClaimIdentity, HostFacts hostFacts)
   {
-    ClaimIdentity holder = context.Record!.Identity;
-    string text = $"Task {context.TaskId} is claimed by {holder.Holder} on {holder.Machine} (session {holder.Session}).";
-    if (!IsHeldBy(context.Record, caller))
+    ClaimIdentity holderClaimIdentity = claimContext.ClaimRecord!.ClaimIdentity;
+    string text = $"Task {claimContext.TaskId} is claimed by {holderClaimIdentity.Holder} on {holderClaimIdentity.Machine} (session {holderClaimIdentity.Session}).";
+    if (!IsHeldBy(claimContext.ClaimRecord, callerClaimIdentity))
     {
       return text;
     }
 
-    if (IsPidOnThisMachine(context.Record, host, out int pid))
+    if (IsPidOnThisMachine(claimContext.ClaimRecord, hostFacts, out int pid))
     {
-      return host.LivePids.Contains(pid)
+      return hostFacts.LivePids.Contains(pid)
         ? $"{text} pid {pid} is alive on this machine."
         : $"{text} pid {pid} is dead on this machine; claim again to resume.";
     }
 
-    return $"{text} Override only with: ganda kanban steal {context.TaskId}";
+    return $"{text} Override only with: ganda kanban steal {claimContext.TaskId}";
   }
 }
 
@@ -179,50 +179,50 @@ public sealed partial class ClaimMachine
           .Effect(static (ctx, _) => { ctx.StubPresent = true; ctx.Writes++; }).Done()
         .On<Reserve>().Else().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"A kitchen already exists for task {ctx.TaskId}.")).Done()
         .On<AllocateAndClaim>().When(static (_, allocate) => !allocate.KitchenExists).GoTo(ClaimState.Claimed)
-          .Effect(static (ctx, allocate) => ctx.Acquire(allocate.Caller, allocate.Worktree, allocate.Branch)).Done()
+          .Effect(static (ctx, allocate) => ctx.Acquire(allocate.CallerClaimIdentity, allocate.Worktree, allocate.Branch)).Done()
         .On<AllocateAndClaim>().Else().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"A kitchen already exists for task {ctx.TaskId}.")).Done()
-        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (ctx, claim) => ctx.Acquire(claim.Caller, claim.Worktree, claim.Branch)).Done()
-        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (ctx, steal) => ctx.Acquire(steal.Caller, steal.Worktree, steal.Branch)).Done()
+        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (ctx, claim) => ctx.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)).Done()
+        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (ctx, steal) => ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
         .On<Release>().Internal().Done()
         .On<UpdateLocation>().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"Task {ctx.TaskId} is not claimed.")).Done()
         .Done()
       .State(ClaimState.Reserved)
-        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (ctx, claim) => ctx.Acquire(claim.Caller, claim.Worktree, claim.Branch)).Done()
-        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (ctx, steal) => ctx.Acquire(steal.Caller, steal.Worktree, steal.Branch)).Done()
+        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (ctx, claim) => ctx.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)).Done()
+        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (ctx, steal) => ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
         .On<Release>().GoTo(ClaimState.Free).Effect(static (ctx, _) => { ctx.StubPresent = false; ctx.Writes++; }).Done()
         .On<UpdateLocation>().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"Task {ctx.TaskId} is not claimed.")).Done()
         .Done()
       .State(ClaimState.Claimed)
         .Entry(static ctx => ctx.Log.Add("enter Claimed"))
         .Exit(static ctx => ctx.Log.Add("exit Claimed"))
-        .On<Claim>().When(static (ctx, claim) => ClaimGuards.IsHeldBySession(ctx.Record, claim.Caller)).Internal()
+        .On<Claim>().When(static (ctx, claim) => ClaimGuards.IsHeldBySession(ctx.ClaimRecord, claim.CallerClaimIdentity)).Internal()
           .Effect(static (ctx, _) => ctx.AlreadyHeld = true).Done()
         .On<Claim>()
-          .When(static (ctx, claim) => !ClaimGuards.IsHeldBySession(ctx.Record, claim.Caller) && ClaimGuards.MayResume(ctx.Record, claim.Caller, claim.Host))
+          .When(static (ctx, claim) => !ClaimGuards.IsHeldBySession(ctx.ClaimRecord, claim.CallerClaimIdentity) && ClaimGuards.MayResume(ctx.ClaimRecord, claim.CallerClaimIdentity, claim.HostFacts))
           .Internal()
           .Effect(static (ctx, claim) =>
           {
-            ctx.Record = ctx.Record! with { Identity = claim.Caller };
+            ctx.ClaimRecord = ctx.ClaimRecord! with { ClaimIdentity = claim.CallerClaimIdentity };
             ctx.AlreadyHeld = true;
             ctx.Writes++;
           })
           .Done()
-        .On<Claim>().Else().Internal().Effect(static (ctx, claim) => ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, claim.Caller, claim.Host))).Done()
+        .On<Claim>().Else().Internal().Effect(static (ctx, claim) => ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, claim.CallerClaimIdentity, claim.HostFacts))).Done()
         .On<Steal>().When(static (ctx, steal) => ClaimGuards.LiveStealRefusal(ctx, steal) is null).GoTo(ClaimState.Claimed)
-          .Effect(static (ctx, steal) => ctx.Acquire(steal.Caller, steal.Worktree, steal.Branch)).Done()
+          .Effect(static (ctx, steal) => ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
         .On<Steal>().Else().Internal().Effect(static (ctx, steal) => ctx.Refusals.Add(ClaimGuards.LiveStealRefusal(ctx, steal)!)).Done()
-        .On<UpdateLocation>().When(static (ctx, update) => ClaimGuards.MayResume(ctx.Record, update.Caller, update.Host)).Internal()
+        .On<UpdateLocation>().When(static (ctx, update) => ClaimGuards.MayResume(ctx.ClaimRecord, update.CallerClaimIdentity, update.HostFacts)).Internal()
           .Effect(static (ctx, update) =>
           {
-            ctx.Record = new ClaimRecord(update.Caller, update.Worktree, update.Branch, ctx.Record!.AcquiredAt);
+            ctx.ClaimRecord = new ClaimRecord(update.CallerClaimIdentity, update.Worktree, update.Branch, ctx.ClaimRecord!.AcquiredAt);
             ctx.Writes++;
           })
           .Done()
         .On<UpdateLocation>().Else().Internal()
-          .Effect(static (ctx, update) => ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, update.Caller, update.Host))).Done()
-        .On<Release>().GoTo(ClaimState.Free).Effect(static (ctx, _) => { ctx.Record = null; ctx.Writes++; }).Done()
+          .Effect(static (ctx, update) => ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, update.CallerClaimIdentity, update.HostFacts))).Done()
+        .On<Release>().GoTo(ClaimState.Free).Effect(static (ctx, _) => { ctx.ClaimRecord = null; ctx.Writes++; }).Done()
         .Done()
       .Build();
 
-  partial void OnUnhandled(ISignal signal, ClaimState state) => Discarded.Add($"{state} + {signal.GetType().Name}");
+  partial void OnUnhandled(ISignal signal, ClaimState claimState) => Discarded.Add($"{claimState} + {signal.GetType().Name}");
 }

@@ -14,7 +14,7 @@
 //                       named by Target (`.GoToHistory(state)`).
 //   TargetKind ExitPoint a transition of a submachine to its exit point named by Target
 //                       (`.ExitVia(name)`): every active state is exited and the containing state continues.
-//   IsViaExit a `.ViaExit(name,...)` binding of a submachine state: no trigger,
+//   IsViaExit a `.ViaExit(name, ...)` binding of a submachine state: no trigger,
 //                       context-only guard and effect, TriggerId -2 - k (k distinct per exit point).
 //   IsLocal a local transition (`.GoToLocal(state)`, 14.2.3.8.1): Target is a
 //                       state inside the composite Source, and Source is not exited.
@@ -55,13 +55,13 @@ internal sealed record TransitionModel
 (
   string Source,
   string Target,
-  TransitionTargetKind TargetKind,
+  TransitionTargetKind TransitionTargetKind,
   bool IsInternal,
   int TriggerId,
-  ActivityModel? Guard,
+  ActivityModel? GuardActivityModel,
   bool IsElse,
-  ActivityModel? Effect,
-  LocationInfo Location
+  ActivityModel? EffectActivityModel,
+  LocationInfo LocationInfo
 )
 {
   public bool IsLocal { get; init; }
@@ -82,5 +82,5 @@ internal sealed record TransitionModel
 
   public bool IsSignalRow => !IsCompletion && !IsViolation && !IsFault && !IsViaExit;
 
-  public bool IsUnguarded => Guard is null && !IsElse || Guard is { IsConstantTrue: true };
+  public bool IsUnguarded => GuardActivityModel is null && !IsElse || GuardActivityModel is { IsConstantTrue: true };
 }

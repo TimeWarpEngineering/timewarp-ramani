@@ -34,8 +34,8 @@ internal sealed record TransitionDeclaration<TState>
   bool IsInternal,
   string? PseudostateName,
   PseudostateKind? PseudostateKind,
-  Delegate? Effect,
-  Delegate? Guard,
+  Delegate? EffectDelegate,
+  Delegate? GuardDelegate,
   bool IsElse
 )
   where TState : struct, Enum
@@ -53,5 +53,5 @@ internal sealed record TransitionDeclaration<TState>
   public bool IsCompletion => SignalType is null && ViaExitName is null;
 
   public string TriggerName =>
-    ViaExitName is string exit ? $"exit point '{exit}'" : FaultType is Type fault ? $"fault {fault.Name}" : SignalType?.Name ?? "completion";
+    ViaExitName is string exit ? $"exit point '{exit}'" : FaultType is Type faultType ? $"fault {faultType.Name}" : SignalType?.Name ?? "completion";
 }

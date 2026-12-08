@@ -28,7 +28,7 @@
 //   entered outermost first, then the target; a composite target then gets default entry.
 //
 // SelfAndAncestors:
-// Name, its parent,..., the top-level ancestor.
+// Name, its parent, ..., the top-level ancestor.
 //
 // ExitPath:
 // The source and its ancestors strictly below lca, innermost first.
@@ -52,10 +52,10 @@ internal sealed class MachineHierarchy
 {
   private readonly Dictionary<string, StateModel> ByName;
 
-  public MachineHierarchy(MachineModel model)
+  public MachineHierarchy(MachineModel machineModel)
   {
-    ByName = model.States.ToDictionary(static state => state.Name, StringComparer.Ordinal);
-    States = model.States.ToArray();
+    ByName = machineModel.StatesEquatableArray.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+    States = machineModel.StatesEquatableArray.ToArray();
   }
 
   public StateModel[] States { get; }
@@ -77,20 +77,20 @@ internal sealed class MachineHierarchy
 
   public bool IsInside(string name, string ancestor) => SelfAndAncestors(name).Skip(1).Contains(ancestor, StringComparer.Ordinal);
 
-  public string? Lca(TransitionModel row)
+  public string? Lca(TransitionModel rowTransitionModel)
   {
-    if (row.IsLocal)
+    if (rowTransitionModel.IsLocal)
     {
-      return row.Source;
+      return rowTransitionModel.Source;
     }
 
-    HashSet<string> containers = row.TargetKind switch
+    HashSet<string> containers = rowTransitionModel.TransitionTargetKind switch
     {
-      TransitionTargetKind.State => new(SelfAndAncestors(row.Target).Skip(1), StringComparer.Ordinal),
-      TransitionTargetKind.History => new(SelfAndAncestors(row.Target), StringComparer.Ordinal),
+      TransitionTargetKind.State => new(SelfAndAncestors(rowTransitionModel.Target).Skip(1), StringComparer.Ordinal),
+      TransitionTargetKind.History => new(SelfAndAncestors(rowTransitionModel.Target), StringComparer.Ordinal),
       _ => new(StringComparer.Ordinal),
     };
-    return SelfAndAncestors(row.Source).Skip(1).FirstOrDefault(containers.Contains);
+    return SelfAndAncestors(rowTransitionModel.Source).Skip(1).FirstOrDefault(containers.Contains);
   }
 
   public List<string> ExitPath(string source, string? lca) =>

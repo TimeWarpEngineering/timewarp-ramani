@@ -91,7 +91,7 @@ public sealed class GcCtx
 
   public bool Foreign { get; set; }
 
-  public ProofRead Proof { get; set; } = ProofRead.Proven;
+  public ProofRead ProofRead { get; set; } = ProofRead.Proven;
 
   public bool SkipProof { get; set; }
 
@@ -110,48 +110,48 @@ public sealed class GcCtx
 
 public static class GcInvariants
 {
-  public static bool NoReleaseWithoutProof(GcCtx ctx) => ctx.Proof == ProofRead.Proven || ctx.SkipProof;
+  public static bool NoReleaseWithoutProof(GcCtx gcCtx) => gcCtx.ProofRead == ProofRead.Proven || gcCtx.SkipProof;
 
-  public static bool ProofIsNotUnknown(GcCtx ctx) => ctx.Proof != ProofRead.Unknown;
+  public static bool ProofIsNotUnknown(GcCtx gcCtx) => gcCtx.ProofRead != ProofRead.Unknown;
 
-  public static bool CleanTree(GcCtx ctx) => !ctx.PathPresent || !ctx.Dirty;
+  public static bool CleanTree(GcCtx gcCtx) => !gcCtx.PathPresent || !gcCtx.Dirty;
 
-  public static bool OwnClaim(GcCtx ctx) => !ctx.Foreign;
+  public static bool OwnClaim(GcCtx gcCtx) => !gcCtx.Foreign;
 
-  public static bool IsCollected(GcCtx ctx) => !ctx.PathPresent && !ctx.ClaimHeld;
+  public static bool IsCollected(GcCtx gcCtx) => !gcCtx.PathPresent && !gcCtx.ClaimHeld;
 }
 
 public static class GcActions
 {
-  public static void ReleaseClaim(GcCtx ctx)
+  public static void ReleaseClaim(GcCtx gcCtx)
   {
-    ctx.ClaimHeld = false;
-    ctx.Log.Add("ReleaseClaim");
+    gcCtx.ClaimHeld = false;
+    gcCtx.Log.Add("ReleaseClaim");
   }
 
-  public static void RemoveWorktree(GcCtx ctx)
+  public static void RemoveWorktree(GcCtx gcCtx)
   {
-    ctx.PathPresent = false;
-    ctx.Log.Add("RemoveWorktree");
+    gcCtx.PathPresent = false;
+    gcCtx.Log.Add("RemoveWorktree");
   }
 
-  public static void DeleteLocalBranch(GcCtx ctx)
+  public static void DeleteLocalBranch(GcCtx gcCtx)
   {
-    ctx.BranchExists = false;
-    ctx.Log.Add("DeleteLocalBranch");
+    gcCtx.BranchExists = false;
+    gcCtx.Log.Add("DeleteLocalBranch");
   }
 
-  public static void Refuse(GcCtx ctx, InvariantViolated violation)
+  public static void Refuse(GcCtx gcCtx, InvariantViolated violationInvariantViolated)
   {
-    ctx.Refusal = violation.Invariant switch
+    gcCtx.Refusal = violationInvariantViolated.Invariant switch
     {
-      "NoReleaseWithoutProof" when !ctx.PathPresent => $"worktree missing and branch '{ctx.Branch}' is not proven merged into origin/master",
-      "NoReleaseWithoutProof" => $"branch '{ctx.Branch}' is not proven merged into origin/master",
+      "NoReleaseWithoutProof" when !gcCtx.PathPresent => $"worktree missing and branch '{gcCtx.Branch}' is not proven merged into origin/master",
+      "NoReleaseWithoutProof" => $"branch '{gcCtx.Branch}' is not proven merged into origin/master",
       "ProofIsNotUnknown" => "merge proof is unknown; refusing",
       "CleanTree" => "worktree has uncommitted changes",
-      _ => violation.Invariant,
+      _ => violationInvariantViolated.Invariant,
     };
-    ctx.Log.Add($"violation {violation.State}.{violation.Invariant}");
+    gcCtx.Log.Add($"violation {violationInvariantViolated.State}.{violationInvariantViolated.Invariant}");
   }
 }
 
@@ -201,5 +201,5 @@ public sealed partial class WorktreeGcMachine
       .Final(GcState.Archived)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, GcState state) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, GcState gcState) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {gcState}");
 }

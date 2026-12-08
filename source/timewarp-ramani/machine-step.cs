@@ -31,7 +31,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed record MachineStep(ISignal? Signal, MachineStepOutcome Outcome, MachineConfiguration Configuration)
+public sealed record MachineStep(ISignal? Signal, MachineStepOutcome MachineStepOutcome, MachineConfiguration MachineConfiguration)
 {
   public IReadOnlyList<ISignal> Deferred { get; init; } = Array.Empty<ISignal>();
 

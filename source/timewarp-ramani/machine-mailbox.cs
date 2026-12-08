@@ -115,14 +115,14 @@ public sealed class MachineMailbox
   private readonly List<Task> Unwinding = [];
   private readonly string MachineName;
   private readonly Func<ISignal, bool, MachineStep?> Process;
-  private readonly TaskCompletionSource CompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  private TaskCompletionSource? IdleSource;
+  private readonly TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private TaskCompletionSource? IdleTaskCompletionSource;
   private bool IsDraining;
   private int ConsumerThreadId;
-  private Exception? Failure;
+  private Exception? FailureException;
   private int MaxConcurrentSteps;
   private int RunningSteps;
-  private CancellationTokenRegistration HostRegistration;
+  private CancellationTokenRegistration HostCancellationTokenRegistration;
 
   public MachineMailbox(string machineName, Func<ISignal, bool, MachineStep?> process)
   {
@@ -132,7 +132,7 @@ public sealed class MachineMailbox
     Process = process;
   }
 
-  public Task Completion => CompletionSource.Task;
+  public Task Completion => TaskCompletionSource.Task;
 
   public bool IsConsumerThread
   {
@@ -158,17 +158,17 @@ public sealed class MachineMailbox
 
   public int MaxConcurrentStepCount => Volatile.Read(ref MaxConcurrentSteps);
 
-  public void ObserveHostCancellation(CancellationToken hostCancellation)
+  public void ObserveHostCancellation(CancellationToken hostCancellationToken)
   {
-    if (!hostCancellation.CanBeCanceled)
+    if (!hostCancellationToken.CanBeCanceled)
     {
       return;
     }
 
-    HostRegistration.Dispose();
-    HostRegistration = hostCancellation.Register
+    HostCancellationTokenRegistration.Dispose();
+    HostCancellationTokenRegistration = hostCancellationToken.Register
     (
-      static (state, token) => ((MachineMailbox)state!).CompletionSource.TrySetCanceled(token),
+      static (state, token) => ((MachineMailbox)state!).TaskCompletionSource.TrySetCanceled(token),
       this
     );
   }
@@ -176,21 +176,21 @@ public sealed class MachineMailbox
   public void Post(ISignal signal)
   {
     ArgumentNullException.ThrowIfNull(signal);
-    Enqueue(new PumpItem(signal, IsActivityEnd: false, Done: null));
+    Enqueue(new PumpItem(signal, IsActivityEnd: false, DoneTaskCompletionSource: null));
   }
 
   public Task<MachineStep> PostAndWaitAsync(ISignal signal)
   {
     ArgumentNullException.ThrowIfNull(signal);
-    TaskCompletionSource<MachineStep> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    Enqueue(new PumpItem(signal, IsActivityEnd: false, done));
-    return done.Task;
+    TaskCompletionSource<MachineStep> doneTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    Enqueue(new PumpItem(signal, IsActivityEnd: false, doneTaskCompletionSource));
+    return doneTaskCompletionSource.Task;
   }
 
-  public void PostActivityEnd(ISignal end)
+  public void PostActivityEnd(ISignal endSignal)
   {
-    ArgumentNullException.ThrowIfNull(end);
-    _ = TryEnqueue(new PumpItem(end, IsActivityEnd: true, Done: null));
+    ArgumentNullException.ThrowIfNull(endSignal);
+    _ = TryEnqueue(new PumpItem(endSignal, IsActivityEnd: true, DoneTaskCompletionSource: null));
   }
 
   public void RunExclusive(Action action)
@@ -230,7 +230,7 @@ public sealed class MachineMailbox
     }
   }
 
-  public void Complete() => CompletionSource.TrySetResult();
+  public void Complete() => TaskCompletionSource.TrySetResult();
 
   public async Task WhenIdleAsync()
   {
@@ -244,8 +244,8 @@ public sealed class MachineMailbox
         unwinding = Unwinding.ToArray();
         if (IsDraining || ActivityEnds.Count > 0 || Signals.Count > 0)
         {
-          IdleSource ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-          idle = IdleSource.Task;
+          IdleTaskCompletionSource ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+          idle = IdleTaskCompletionSource.Task;
         }
         else if (unwinding.Length == 0)
         {
@@ -264,31 +264,31 @@ public sealed class MachineMailbox
     }
   }
 
-  private void Enqueue(PumpItem item)
+  private void Enqueue(PumpItem pumpItem)
   {
-    if (!TryEnqueue(item))
+    if (!TryEnqueue(pumpItem))
     {
-      Exception? failure;
+      Exception? failureException;
       lock (Gate)
       {
-        failure = Failure;
+        failureException = FailureException;
       }
 
-      throw new InvalidOperationException($"Machine '{MachineName}' stopped after a step failed; see Completion.", failure);
+      throw new InvalidOperationException($"Machine '{MachineName}' stopped after a step failed; see Completion.", failureException);
     }
   }
 
-  private bool TryEnqueue(PumpItem item)
+  private bool TryEnqueue(PumpItem pumpItem)
   {
     bool schedule = false;
     lock (Gate)
     {
-      if (Failure is not null)
+      if (FailureException is not null)
       {
         return false;
       }
 
-      (item.IsActivityEnd ? ActivityEnds : Signals).Enqueue(item);
+      (pumpItem.IsActivityEnd ? ActivityEnds : Signals).Enqueue(pumpItem);
       if (!IsDraining)
       {
         IsDraining = true;
@@ -314,10 +314,10 @@ public sealed class MachineMailbox
 
     while (true)
     {
-      PumpItem item;
+      PumpItem pumpItem;
       lock (Gate)
       {
-        if (Failure is not null || !TryDequeue(out item))
+        if (FailureException is not null || !TryDequeue(out pumpItem))
         {
           break;
         }
@@ -325,22 +325,22 @@ public sealed class MachineMailbox
 
       try
       {
-        MachineStep? step = RunStep(() => Process(item.Signal, item.IsActivityEnd));
-        if (item.Done is not null)
+        MachineStep? machineStep = RunStep(() => Process(pumpItem.Signal, pumpItem.IsActivityEnd));
+        if (pumpItem.DoneTaskCompletionSource is not null)
         {
-          if (step is null)
+          if (machineStep is null)
           {
-            item.Done.TrySetException(new InvalidOperationException($"Machine '{MachineName}' finished a waited signal without a step."));
+            pumpItem.DoneTaskCompletionSource.TrySetException(new InvalidOperationException($"Machine '{MachineName}' finished a waited signal without a step."));
           }
           else
           {
-            item.Done.TrySetResult(step);
+            pumpItem.DoneTaskCompletionSource.TrySetResult(machineStep);
           }
         }
       }
-      catch (Exception exception) when (item.Done is not null)
+      catch (Exception exception) when (pumpItem.DoneTaskCompletionSource is not null)
       {
-        item.Done.TrySetException(exception);
+        pumpItem.DoneTaskCompletionSource.TrySetException(exception);
       }
       catch (Exception exception)
       {
@@ -396,19 +396,19 @@ public sealed class MachineMailbox
   private void ReleaseConsumer()
   {
     bool schedule = false;
-    TaskCompletionSource? idle = null;
+    TaskCompletionSource? idleTaskCompletionSource = null;
     lock (Gate)
     {
       ConsumerThreadId = 0;
-      if (Failure is null && (ActivityEnds.Count > 0 || Signals.Count > 0))
+      if (FailureException is null && (ActivityEnds.Count > 0 || Signals.Count > 0))
       {
         schedule = true;
       }
       else
       {
         IsDraining = false;
-        idle = IdleSource;
-        IdleSource = null;
+        idleTaskCompletionSource = IdleTaskCompletionSource;
+        IdleTaskCompletionSource = null;
       }
     }
 
@@ -417,24 +417,24 @@ public sealed class MachineMailbox
       ThreadPool.UnsafeQueueUserWorkItem(static mailbox => mailbox.Drain(), this, preferLocal: false);
     }
 
-    idle?.TrySetResult();
+    idleTaskCompletionSource?.TrySetResult();
   }
 
-  private bool TryDequeue(out PumpItem item)
+  private bool TryDequeue(out PumpItem pumpItem)
   {
     if (ActivityEnds.Count > 0)
     {
-      item = ActivityEnds.Dequeue();
+      pumpItem = ActivityEnds.Dequeue();
       return true;
     }
 
     if (Signals.Count > 0)
     {
-      item = Signals.Dequeue();
+      pumpItem = Signals.Dequeue();
       return true;
     }
 
-    item = default;
+    pumpItem = default;
     return false;
   }
 
@@ -443,12 +443,12 @@ public sealed class MachineMailbox
     List<TaskCompletionSource<MachineStep>> waiting = [];
     lock (Gate)
     {
-      Failure ??= exception;
-      foreach (PumpItem queued in ActivityEnds.Concat(Signals))
+      FailureException ??= exception;
+      foreach (PumpItem queuedPumpItem in ActivityEnds.Concat(Signals))
       {
-        if (queued.Done is not null)
+        if (queuedPumpItem.DoneTaskCompletionSource is not null)
         {
-          waiting.Add(queued.Done);
+          waiting.Add(queuedPumpItem.DoneTaskCompletionSource);
         }
       }
 
@@ -456,14 +456,14 @@ public sealed class MachineMailbox
       Signals.Clear();
     }
 
-    InvalidOperationException stopped = new($"Machine '{MachineName}' stopped after a step failed; see Completion.", exception);
-    foreach (TaskCompletionSource<MachineStep> done in waiting)
+    InvalidOperationException stoppedInvalidOperationException = new($"Machine '{MachineName}' stopped after a step failed; see Completion.", exception);
+    foreach (TaskCompletionSource<MachineStep> doneTaskCompletionSource in waiting)
     {
-      done.TrySetException(stopped);
+      doneTaskCompletionSource.TrySetException(stoppedInvalidOperationException);
     }
 
-    CompletionSource.TrySetException(exception);
+    TaskCompletionSource.TrySetException(exception);
   }
 
-  private readonly record struct PumpItem(ISignal Signal, bool IsActivityEnd, TaskCompletionSource<MachineStep>? Done);
+  private readonly record struct PumpItem(ISignal Signal, bool IsActivityEnd, TaskCompletionSource<MachineStep>? DoneTaskCompletionSource);
 }

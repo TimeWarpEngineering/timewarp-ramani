@@ -27,16 +27,16 @@ public sealed class OperationCondition
 {
   private readonly Func<object, object, bool> Predicate;
 
-  internal OperationCondition(string name, ConditionKind kind, Func<object, object, bool> predicate)
+  internal OperationCondition(string name, ConditionKind conditionKind, Func<object, object, bool> predicate)
   {
     Name = name;
-    Kind = kind;
+    ConditionKind = conditionKind;
     Predicate = predicate;
   }
 
   public string Name { get; }
 
-  public ConditionKind Kind { get; }
+  public ConditionKind ConditionKind { get; }
 
   public bool Holds(object state) => Holds(state, state);
 

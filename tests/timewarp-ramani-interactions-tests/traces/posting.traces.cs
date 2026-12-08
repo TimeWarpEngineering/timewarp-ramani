@@ -20,18 +20,18 @@ public class PostingTrace_Given_
 
   public static async Task Definition_Should_DescribeThePostingParticipants()
   {
-    InteractionDefinition posting = PostingFlow.Definition();
+    InteractionDefinition postingInteractionDefinition = PostingFlow.Definition();
 
-    posting.Name.ShouldBe("PostJournalEntry");
-    posting.Diagnostics.ShouldBeEmpty();
-    posting.ClassModel.ShouldNotBeNull();
-    posting.ClassModel.Name.ShouldBe("ledger");
-    posting.Lifelines.Count.ShouldBe(4);
-    posting.Lifelines[0].IsActor.ShouldBeTrue();
-    posting.Lifelines[2].ClassName.ShouldBe("ChartOfAccounts");
-    posting.Lifelines[3].ClassName.ShouldBe("JournalEntry");
-    posting.Fragments.ShouldHaveSingleItem().Operator.ShouldBe(InteractionOperator.Alt);
-    posting.Messages.Count.ShouldBe(7);
+    postingInteractionDefinition.Name.ShouldBe("PostJournalEntry");
+    postingInteractionDefinition.Diagnostics.ShouldBeEmpty();
+    postingInteractionDefinition.ClassModelDefinition.ShouldNotBeNull();
+    postingInteractionDefinition.ClassModelDefinition.Name.ShouldBe("ledger");
+    postingInteractionDefinition.Lifelines.Count.ShouldBe(4);
+    postingInteractionDefinition.Lifelines[0].IsActor.ShouldBeTrue();
+    postingInteractionDefinition.Lifelines[2].ClassName.ShouldBe("ChartOfAccounts");
+    postingInteractionDefinition.Lifelines[3].ClassName.ShouldBe("JournalEntry");
+    postingInteractionDefinition.Fragments.ShouldHaveSingleItem().InteractionOperator.ShouldBe(InteractionOperator.Alt);
+    postingInteractionDefinition.Messages.Count.ShouldBe(7);
     await Task.CompletedTask;
   }
 
@@ -49,20 +49,20 @@ public class PostingTrace_Given_
 
   public static async Task Unbalanced_Should_RejectWithoutRecording()
   {
-    InteractionDefinition posting = PostingFlow.Definition();
+    InteractionDefinition postingInteractionDefinition = PostingFlow.Definition();
 
     IReadOnlyList<string> trace = InteractionTrace.Play
     (
-      posting,
+      postingInteractionDefinition,
       new TraceScenario().When("balanced", false).When("unbalanced", true)
     );
 
     trace.ShouldBe(["Post", "ResolveAccounts", "Accounts", "Rejected"]);
     trace.ShouldNotContain("Record");
-    posting.Invariants.ShouldHaveSingleItem().Constraint.ShouldBe("entry stays draft");
-    posting.Executions.ShouldContain(static execution => execution.Name == "Post/Posted" && execution.LifelineName == "ledger");
-    posting.Executions.ShouldContain(static execution => execution.Name == "ResolveAccounts/Accounts" && execution.LifelineName == "chart");
-    posting.Executions.ShouldContain(static execution => execution.Name == "Record/Recorded" && execution.LifelineName == "journal");
+    postingInteractionDefinition.Invariants.ShouldHaveSingleItem().Constraint.ShouldBe("entry stays draft");
+    postingInteractionDefinition.Executions.ShouldContain(static execution => execution.Name == "Post/Posted" && execution.LifelineName == "ledger");
+    postingInteractionDefinition.Executions.ShouldContain(static execution => execution.Name == "ResolveAccounts/Accounts" && execution.LifelineName == "chart");
+    postingInteractionDefinition.Executions.ShouldContain(static execution => execution.Name == "Record/Recorded" && execution.LifelineName == "journal");
     await Task.CompletedTask;
   }
 }

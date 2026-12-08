@@ -23,20 +23,20 @@ namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
 {
-  private List<(List<Transition> Path, Vertex End)> Follow(Transition firing, Func<Vertex, bool>? isEnd)
+  private List<(List<Transition> Path, Vertex End)> Follow(Transition firingTransition, Func<Vertex, bool>? isEnd)
   {
-    if (firing.Kind == TransitionKind.Internal && firing.Source is State source)
+    if (firingTransition.TransitionKind == TransitionKind.Internal && firingTransition.SourceVertex is State sourceState)
     {
-      return isEnd is null || isEnd(source) ? [([], source)] : [];
+      return isEnd is null || isEnd(sourceState) ? [([], sourceState)] : [];
     }
 
-    return Follow(firing.Target, isEnd);
+    return Follow(firingTransition.TargetVertex, isEnd);
   }
 
-  private List<(List<Transition> Path, Vertex End)> Follow(Vertex start, Func<Vertex, bool>? isEnd)
+  private List<(List<Transition> Path, Vertex End)> Follow(Vertex startVertex, Func<Vertex, bool>? isEnd)
   {
     List<(List<Transition> Path, Vertex End)> found = [];
-    Walk(start, isEnd, [], [start], found);
+    Walk(startVertex, isEnd, [], [startVertex], found);
     return found;
   }
 
@@ -60,25 +60,25 @@ public sealed partial class TraceCoverage
       return;
     }
 
-    foreach ((Transition? edge, Vertex next) in AutomaticEdges(vertex))
+    foreach ((Transition? edgeTransition, Vertex nextVertex) in AutomaticEdges(vertex))
     {
-      if (!visited.Add(next))
+      if (!visited.Add(nextVertex))
       {
         continue;
       }
 
-      if (edge is not null)
+      if (edgeTransition is not null)
       {
-        path.Add(edge);
+        path.Add(edgeTransition);
       }
 
-      Walk(next, isEnd, path, visited, found);
-      if (edge is not null)
+      Walk(nextVertex, isEnd, path, visited, found);
+      if (edgeTransition is not null)
       {
         path.RemoveAt(path.Count - 1);
       }
 
-      visited.Remove(next);
+      visited.Remove(nextVertex);
     }
   }
 
@@ -86,15 +86,15 @@ public sealed partial class TraceCoverage
   {
     switch (vertex)
     {
-      case Pseudostate { Kind: PseudostateKind.ExitPoint }:
+      case Pseudostate { PseudostateKind: PseudostateKind.ExitPoint }:
         yield break;
-      case Pseudostate { Kind: PseudostateKind.ShallowHistory or PseudostateKind.DeepHistory } history:
-        IReadOnlyList<string>? remembered = RememberedBy(history);
+      case Pseudostate { PseudostateKind: PseudostateKind.ShallowHistory or PseudostateKind.DeepHistory } historyPseudostate:
+        IReadOnlyList<string>? remembered = RememberedBy(historyPseudostate);
         if (remembered is null)
         {
-          foreach (Transition transition in Outgoing(history))
+          foreach (Transition transition in Outgoing(historyPseudostate))
           {
-            yield return (transition, transition.Target);
+            yield return (transition, transition.TargetVertex);
           }
 
           yield break;
@@ -112,41 +112,41 @@ public sealed partial class TraceCoverage
       case Pseudostate pseudostate:
         foreach (Transition transition in Outgoing(pseudostate))
         {
-          yield return (transition, transition.Target);
+          yield return (transition, transition.TargetVertex);
         }
 
         yield break;
-      case ConnectionPointReference { Kind: PseudostateKind.EntryPoint } entry:
-        yield return (null, entry.Owner);
+      case ConnectionPointReference { PseudostateKind: PseudostateKind.EntryPoint } connectionPointReference:
+        yield return (null, connectionPointReference.OwnerState);
         yield break;
-      case ConnectionPointReference exit:
-        foreach (Transition transition in Outgoing(exit))
+      case ConnectionPointReference exitConnectionPointReference:
+        foreach (Transition transition in Outgoing(exitConnectionPointReference))
         {
-          yield return (transition, transition.Target);
+          yield return (transition, transition.TargetVertex);
         }
 
         yield break;
-      case FinalState final:
-        if (Parent(final) is State container)
+      case FinalState finalState:
+        if (Parent(finalState) is State containerState)
         {
-          foreach (Transition transition in Completions(container))
+          foreach (Transition transition in Completions(containerState))
           {
-            yield return (transition, transition.Target);
+            yield return (transition, transition.TargetVertex);
           }
         }
 
         yield break;
-      case State { IsComposite: true } composite:
-        foreach (Region region in composite.Regions)
+      case State { IsComposite: true } compositeState:
+        foreach (Region region in compositeState.Regions)
         {
-          yield return (null, region.Initial);
+          yield return (null, region.InitialPseudostate);
         }
 
         yield break;
-      case State { DoActivity: null, IsSubmachineState: false } simple:
-        foreach (Transition transition in Completions(simple))
+      case State { DoActivityDelegate: null, IsSubmachineState: false } simpleState:
+        foreach (Transition transition in Completions(simpleState))
         {
-          yield return (transition, transition.Target);
+          yield return (transition, transition.TargetVertex);
         }
 
         yield break;
@@ -156,51 +156,51 @@ public sealed partial class TraceCoverage
   private IEnumerable<Transition> Completions(State state) =>
     Outgoing(state).Where(static transition => transition.Triggers.Count == 0 && transition.FaultType is null);
 
-  private IReadOnlyList<string>? RememberedBy(Pseudostate history)
+  private IReadOnlyList<string>? RememberedBy(Pseudostate historyPseudostate)
   {
-    if (history.Container?.State is not State composite)
+    if (historyPseudostate.ContainerRegion?.State is not State compositeState)
     {
       return null;
     }
 
-    foreach (MachineHistorySlot slot in StepHistory)
+    foreach (MachineHistorySlot machineHistorySlot in StepHistory)
     {
-      if (string.Equals(slot.State, composite.Name, StringComparison.Ordinal))
+      if (string.Equals(machineHistorySlot.State, compositeState.Name, StringComparison.Ordinal))
       {
-        return slot.Configuration;
+        return machineHistorySlot.Configuration;
       }
     }
 
     return null;
   }
 
-  private HashSet<string> Advance(HashSet<string> active, Transition firing, Vertex end)
+  private HashSet<string> Advance(HashSet<string> active, Transition firingTransition, Vertex endVertex)
   {
     HashSet<string> next = new(active, StringComparer.Ordinal);
-    if (firing.Kind == TransitionKind.Internal)
+    if (firingTransition.TransitionKind == TransitionKind.Internal)
     {
       return next;
     }
 
-    State? source = firing.Source switch
+    State? sourceState = firingTransition.SourceVertex switch
     {
       State state => state,
-      ConnectionPointReference reference => reference.Owner,
+      ConnectionPointReference connectionPointReference => connectionPointReference.OwnerState,
       _ => null,
     };
-    State? entered = end as State;
-    if (source is not null)
+    State? enteredState = endVertex as State;
+    if (sourceState is not null)
     {
-      State left = source;
-      while (Parent(left) is State parent && (entered is null || !IsWithin(entered, parent)))
+      State leftState = sourceState;
+      while (Parent(leftState) is State parentState && (enteredState is null || !IsWithin(enteredState, parentState)))
       {
-        left = parent;
+        leftState = parentState;
       }
 
-      next.RemoveWhere(name => StateNamed(name) is State state && IsWithin(state, left));
+      next.RemoveWhere(name => StateNamed(name) is State state && IsWithin(state, leftState));
     }
 
-    for (State? state = entered; state is not null; state = Parent(state))
+    for (State? state = enteredState; state is not null; state = Parent(state))
     {
       next.Add(state.Name!);
     }

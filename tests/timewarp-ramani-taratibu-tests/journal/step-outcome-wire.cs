@@ -17,27 +17,27 @@ public class StepOutcomeWire_Given_
 
   public static async Task IgnoredRow_Should_KeepTheDiscardedWireNameBothWays()
   {
-    MachineStepResult ignored = new("abc", Signal: null, new MachineConfiguration(["Idle"]), MachineStepOutcome.Ignored);
+    MachineStepResult ignoredMachineStepResult = new("abc", SignalRecord: null, new MachineConfiguration(["Idle"]), MachineStepOutcome.Ignored);
 
-    string json = JsonSerializer.Serialize(ignored, MachineJournalJsonContext.Default.MachineStepResult);
+    string json = JsonSerializer.Serialize(ignoredMachineStepResult, MachineJournalJsonContext.Default.MachineStepResult);
 
     json.ShouldBe("""{"definitionHash":"abc","activeConfiguration":{"activeStates":["Idle"],"history":[]},"outcome":"Discarded"}""");
     JsonSerializer.Deserialize(json, MachineJournalJsonContext.Default.MachineStepResult).ShouldNotBeNull()
-      .Outcome.ShouldBe(MachineStepOutcome.Ignored);
+      .MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
     await Task.CompletedTask;
   }
 
   public static async Task RefusedRow_Should_CarryTheReason()
   {
-    MachineStepResult refused = new("abc", Signal: null, new MachineConfiguration(["Idle"]), MachineStepOutcome.Refused, Reason: "not running");
+    MachineStepResult refusedMachineStepResult = new("abc", SignalRecord: null, new MachineConfiguration(["Idle"]), MachineStepOutcome.Refused, Reason: "not running");
 
-    string json = JsonSerializer.Serialize(refused, MachineJournalJsonContext.Default.MachineStepResult);
+    string json = JsonSerializer.Serialize(refusedMachineStepResult, MachineJournalJsonContext.Default.MachineStepResult);
 
     json.ShouldContain("\"outcome\":\"Refused\"");
     json.ShouldContain("\"reason\":\"not running\"");
-    MachineStepResult back = JsonSerializer.Deserialize(json, MachineJournalJsonContext.Default.MachineStepResult).ShouldNotBeNull();
-    back.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    back.Reason.ShouldBe("not running");
+    MachineStepResult backMachineStepResult = JsonSerializer.Deserialize(json, MachineJournalJsonContext.Default.MachineStepResult).ShouldNotBeNull();
+    backMachineStepResult.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    backMachineStepResult.Reason.ShouldBe("not running");
     await Task.CompletedTask;
   }
 }

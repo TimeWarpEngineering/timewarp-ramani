@@ -13,18 +13,18 @@ stateDiagram-v2
   state "Claimed" as Claimed
   Claimed : entry / ctx.Log.Add("enter Claimed")
   Claimed : exit / ctx.Log.Add("exit Claimed")
-  Claimed : Claim [ClaimGuards.IsHeldBySession(ctx.Record, claim.Caller)] / ctx.AlreadyHeld = true
-  Claimed : Claim [!ClaimGuards.IsHeldBySession(ctx.Record, claim.Caller) #amp;#amp; ClaimGuards.MayResume…] / #123; ctx.Record = ctx.Record! with #123; Identity = claim.Caller #125;#59; ctx.AlreadyHeld =…
-  Claimed : Claim [else] / ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, claim.Caller, claim.Host))
+  Claimed : Claim [ClaimGuards.IsHeldBySession(ctx.ClaimRecord, claim.CallerClaimIdentity)] / ctx.AlreadyHeld = true
+  Claimed : Claim [!ClaimGuards.IsHeldBySession(ctx.ClaimRecord, claim.CallerClaimIdentity) #amp;#amp; Cla…] / #123; ctx.ClaimRecord = ctx.ClaimRecord! with #123; ClaimIdentity = claim.CallerClaimId…
+  Claimed : Claim [else] / ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, claim.CallerClaimIdentity, claim…
   Claimed : Steal [else] / ctx.Refusals.Add(ClaimGuards.LiveStealRefusal(ctx, steal)!)
-  Claimed : UpdateLocation [ClaimGuards.MayResume(ctx.Record, update.Caller, update.Host)] / #123; ctx.Record = new ClaimRecord(update.Caller, update.Worktree, update.Branch, c…
-  Claimed : UpdateLocation [else] / ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, update.Caller, update.Host))
+  Claimed : UpdateLocation [ClaimGuards.MayResume(ctx.ClaimRecord, update.CallerClaimIdentity, update.HostF…] / #123; ctx.ClaimRecord = new ClaimRecord(update.CallerClaimIdentity, update.Worktree…
+  Claimed : UpdateLocation [else] / ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, update.CallerClaimIdentity, upda…
   Free --> Reserved : Reserve [!reserve.KitchenExists] / #123; ctx.StubPresent = true#59; ctx.Writes++#59; #125;
-  Free --> Claimed : AllocateAndClaim [!allocate.KitchenExists] / ctx.Acquire(allocate.Caller, allocate.Worktree, allocate.Branch)
-  Free --> Claimed : Claim / ctx.Acquire(claim.Caller, claim.Worktree, claim.Branch)
-  Free --> Claimed : Steal / ctx.Acquire(steal.Caller, steal.Worktree, steal.Branch)
-  Reserved --> Claimed : Claim / ctx.Acquire(claim.Caller, claim.Worktree, claim.Branch)
-  Reserved --> Claimed : Steal / ctx.Acquire(steal.Caller, steal.Worktree, steal.Branch)
+  Free --> Claimed : AllocateAndClaim [!allocate.KitchenExists] / ctx.Acquire(allocate.CallerClaimIdentity, allocate.Worktree, allocate.Branch)
+  Free --> Claimed : Claim / ctx.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)
+  Free --> Claimed : Steal / ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)
+  Reserved --> Claimed : Claim / ctx.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)
+  Reserved --> Claimed : Steal / ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)
   Reserved --> Free : Release / #123; ctx.StubPresent = false#59; ctx.Writes++#59; #125;
-  Claimed --> Claimed : Steal [ClaimGuards.LiveStealRefusal(ctx, steal) is null] / ctx.Acquire(steal.Caller, steal.Worktree, steal.Branch)
-  Claimed --> Free : Release / #123; ctx.Record = null#59; ctx.Writes++#59; #125;
+  Claimed --> Claimed : Steal [ClaimGuards.LiveStealRefusal(ctx, steal) is null] / ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)
+  Claimed --> Free : Release / #123; ctx.ClaimRecord = null#59; ctx.Writes++#59; #125;

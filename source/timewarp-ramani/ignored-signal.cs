@@ -13,4 +13,4 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed record IgnoredSignal<TContext>(ISignal Signal, MachineConfiguration Configuration, TContext Context);
+public sealed record IgnoredSignal<TContext>(ISignal Signal, MachineConfiguration MachineConfiguration, TContext Context);

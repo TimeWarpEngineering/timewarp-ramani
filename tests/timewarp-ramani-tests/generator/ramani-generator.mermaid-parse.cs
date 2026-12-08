@@ -37,25 +37,25 @@ public class MermaidParse_Given_
 
     Dictionary<string, string> diagrams = Diagrams();
     diagrams.Count.ShouldBeGreaterThan(10);
-    DirectoryInfo directory = Directory.CreateTempSubdirectory("ramani-mermaid-");
+    DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory("ramani-mermaid-");
     try
     {
       foreach ((string name, string mermaid) in diagrams)
       {
-        await File.WriteAllTextAsync(Path.Combine(directory.FullName, name + ".mmd"), mermaid);
+        await File.WriteAllTextAsync(Path.Combine(directoryInfo.FullName, name + ".mmd"), mermaid);
       }
 
-      CommandOutput output = await Shell.Builder("node")
-        .WithArguments(Path.Combine(parserDirectory, "parse-mermaid.mjs"), directory.FullName)
+      CommandOutput commandOutput = await Shell.Builder("node")
+        .WithArguments(Path.Combine(parserDirectory, "parse-mermaid.mjs"), directoryInfo.FullName)
         .WithWorkingDirectory(parserDirectory)
         .WithNoValidation()
         .CaptureAsync();
-      output.Success.ShouldBeTrue($"Mermaid rejected an emitted diagram:\n{output.Combined}");
-      output.Stdout.ShouldContain($"parsed {diagrams.Count}/{diagrams.Count}");
+      commandOutput.Success.ShouldBeTrue($"Mermaid rejected an emitted diagram:\n{commandOutput.Combined}");
+      commandOutput.Stdout.ShouldContain($"parsed {diagrams.Count}/{diagrams.Count}");
     }
     finally
     {
-      directory.Delete(recursive: true);
+      directoryInfo.Delete(recursive: true);
     }
   }
 
@@ -79,16 +79,16 @@ public class MermaidParse_Given_
   }
 
   private static string? Literal(Type type, string name) =>
-    type.GetField(name, BindingFlags.Public | BindingFlags.Static) is { IsLiteral: true } field ? field.GetRawConstantValue() as string : null;
+    type.GetField(name, BindingFlags.Public | BindingFlags.Static) is { IsLiteral: true } fieldInfo ? fieldInfo.GetRawConstantValue() as string : null;
 
   private static async Task<string?> MissingParserAsync(string parserDirectory)
   {
     try
     {
-      CommandOutput version = await Shell.Builder("node").WithArguments("--version").WithNoValidation().CaptureAsync();
-      if (!version.Success)
+      CommandOutput versionCommandOutput = await Shell.Builder("node").WithArguments("--version").WithNoValidation().CaptureAsync();
+      if (!versionCommandOutput.Success)
       {
-        return $"node --version failed: {version.Combined.Trim()}";
+        return $"node --version failed: {versionCommandOutput.Combined.Trim()}";
       }
     }
     catch (System.ComponentModel.Win32Exception)

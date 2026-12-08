@@ -49,25 +49,25 @@ public static class ObjectModelValidator
     ["string"] = "String",
   };
 
-  public static IReadOnlyList<ConformanceDiagnostic> Validate(ObjectModelDefinition definition)
+  public static IReadOnlyList<ConformanceDiagnostic> Validate(ObjectModelDefinition objectModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(objectModelDefinition);
     List<ConformanceDiagnostic> diagnostics = [];
-    ClassHierarchy hierarchy = new(definition.ClassModel);
+    ClassHierarchy classHierarchy = new(objectModelDefinition.ClassModelDefinition);
     Dictionary<string, InstanceSpecification> instances = new(StringComparer.Ordinal);
-    foreach (InstanceSpecification instance in definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      instances.TryAdd(instance.Name, instance);
+      instances.TryAdd(instanceSpecification.Name, instanceSpecification);
     }
 
-    HashSet<string> typed = CheckClasses(definition, hierarchy, diagnostics);
-    CheckSlots(definition, hierarchy, instances, typed, diagnostics);
-    List<InstanceLink> links = CheckLinks(definition, hierarchy, instances, typed, diagnostics);
-    CheckLinkMultiplicities(definition, hierarchy, links, typed, diagnostics);
-    CheckComposites(definition, hierarchy, links, typed, diagnostics);
+    HashSet<string> typed = CheckClasses(objectModelDefinition, classHierarchy, diagnostics);
+    CheckSlots(objectModelDefinition, classHierarchy, instances, typed, diagnostics);
+    List<InstanceLink> links = CheckLinks(objectModelDefinition, classHierarchy, instances, typed, diagnostics);
+    CheckLinkMultiplicities(objectModelDefinition, classHierarchy, links, typed, diagnostics);
+    CheckComposites(objectModelDefinition, classHierarchy, links, typed, diagnostics);
     if (diagnostics.Count == 0)
     {
-      CheckInvariants(definition, diagnostics);
+      CheckInvariants(objectModelDefinition, diagnostics);
     }
 
     return diagnostics;
@@ -75,29 +75,29 @@ public static class ObjectModelValidator
 
   private static HashSet<string> CheckClasses
   (
-    ObjectModelDefinition definition,
-    ClassHierarchy hierarchy,
+    ObjectModelDefinition objectModelDefinition,
+    ClassHierarchy classHierarchy,
     List<ConformanceDiagnostic> diagnostics
   )
   {
     HashSet<string> typed = new(StringComparer.Ordinal);
-    foreach (InstanceSpecification instance in definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      ModelClass? modelClass = hierarchy.Class(instance.ClassName);
+      ModelClass? modelClass = classHierarchy.Class(instanceSpecification.ClassName);
       if (modelClass is null)
       {
-        string kind = hierarchy.Enumeration(instance.ClassName) is null ? "not a class in" : "an enumeration in";
-        diagnostics.Add(Error("OM001", $"instance '{instance.Name}' names '{instance.ClassName}', which is {kind} model '{definition.ClassModel.Name}'."));
+        string kind = classHierarchy.Enumeration(instanceSpecification.ClassName) is null ? "not a class in" : "an enumeration in";
+        diagnostics.Add(Error("OM001", $"instance '{instanceSpecification.Name}' names '{instanceSpecification.ClassName}', which is {kind} model '{objectModelDefinition.ClassModelDefinition.Name}'."));
         continue;
       }
 
       if (modelClass.IsAbstract)
       {
-        diagnostics.Add(Error("OM002", $"instance '{instance.Name}' names abstract class '{instance.ClassName}'. Instantiate a concrete specific class."));
+        diagnostics.Add(Error("OM002", $"instance '{instanceSpecification.Name}' names abstract class '{instanceSpecification.ClassName}'. Instantiate a concrete specific class."));
         continue;
       }
 
-      typed.Add(instance.Name);
+      typed.Add(instanceSpecification.Name);
     }
 
     return typed;
@@ -105,43 +105,43 @@ public static class ObjectModelValidator
 
   private static void CheckSlots
   (
-    ObjectModelDefinition definition,
-    ClassHierarchy hierarchy,
+    ObjectModelDefinition objectModelDefinition,
+    ClassHierarchy classHierarchy,
     Dictionary<string, InstanceSpecification> instances,
     HashSet<string> typed,
     List<ConformanceDiagnostic> diagnostics
   )
   {
-    foreach (InstanceSpecification instance in definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      if (!typed.Contains(instance.Name))
+      if (!typed.Contains(instanceSpecification.Name))
       {
         continue;
       }
 
-      Dictionary<string, ModelAttribute> attributes = hierarchy.Attributes(instance.ClassName);
+      Dictionary<string, ModelAttribute> attributes = classHierarchy.Attributes(instanceSpecification.ClassName);
       HashSet<string> filled = new(StringComparer.Ordinal);
-      foreach (Slot slot in instance.Slots)
+      foreach (Slot slot in instanceSpecification.Slots)
       {
-        if (!attributes.TryGetValue(slot.AttributeName, out ModelAttribute? attribute))
+        if (!attributes.TryGetValue(slot.AttributeName, out ModelAttribute? modelAttribute))
         {
-          string hint = hierarchy.FindEnd(instance.ClassName, slot.AttributeName, out _) is null
+          string hint = classHierarchy.FindEnd(instanceSpecification.ClassName, slot.AttributeName, out _) is null
             ? ""
             : " It is an association end. Write it as a Link.";
-          diagnostics.Add(Error("OM003", $"instance '{instance.Name}': class '{instance.ClassName}' has no attribute '{slot.AttributeName}'.{hint}"));
+          diagnostics.Add(Error("OM003", $"instance '{instanceSpecification.Name}': class '{instanceSpecification.ClassName}' has no attribute '{slot.AttributeName}'.{hint}"));
           continue;
         }
 
         filled.Add(slot.AttributeName);
-        CheckSlot(hierarchy, instances, instance, attribute, slot, diagnostics);
+        CheckSlot(classHierarchy, instances, instanceSpecification, modelAttribute, slot, diagnostics);
       }
 
-      foreach (ModelAttribute attribute in attributes.Values)
+      foreach (ModelAttribute modelAttribute in attributes.Values)
       {
-        Multiplicity? multiplicity = Multiplicity.TryParse(attribute.Multiplicity);
-        if (!filled.Contains(attribute.Name) && multiplicity is not null && multiplicity.Lower > 0)
+        Multiplicity? multiplicity = Multiplicity.TryParse(modelAttribute.Multiplicity);
+        if (!filled.Contains(modelAttribute.Name) && multiplicity is not null && multiplicity.Lower > 0)
         {
-          diagnostics.Add(Error("OM005", $"instance '{instance.Name}' has no slot for '{instance.ClassName}.{attribute.Name}' [{attribute.Multiplicity}]."));
+          diagnostics.Add(Error("OM005", $"instance '{instanceSpecification.Name}' has no slot for '{instanceSpecification.ClassName}.{modelAttribute.Name}' [{modelAttribute.Multiplicity}]."));
         }
       }
     }
@@ -149,15 +149,15 @@ public static class ObjectModelValidator
 
   private static void CheckSlot
   (
-    ClassHierarchy hierarchy,
+    ClassHierarchy classHierarchy,
     Dictionary<string, InstanceSpecification> instances,
-    InstanceSpecification instance,
-    ModelAttribute attribute,
+    InstanceSpecification instanceSpecification,
+    ModelAttribute modelAttribute,
     Slot slot,
     List<ConformanceDiagnostic> diagnostics
   )
   {
-    string owner = $"instance '{instance.Name}' slot '{attribute.Name}'";
+    string owner = $"instance '{instanceSpecification.Name}' slot '{modelAttribute.Name}'";
     bool empty = slot.Values.Count == 1 && slot.Values[0] is null;
     int count = 0;
     if (!empty)
@@ -166,56 +166,56 @@ public static class ObjectModelValidator
       {
         if (value is null)
         {
-          diagnostics.Add(Error("OM004", $"{owner}: null is not a value of '{attribute.TypeName}'. Leave the slot out, or pass a lone null, to give no value."));
+          diagnostics.Add(Error("OM004", $"{owner}: null is not a value of '{modelAttribute.TypeName}'. Leave the slot out, or pass a lone null, to give no value."));
           continue;
         }
 
         count++;
-        if (TypeProblem(hierarchy, instances, value, attribute.TypeName) is string problem)
+        if (TypeProblem(classHierarchy, instances, value, modelAttribute.TypeName) is string problem)
         {
           diagnostics.Add(Error("OM004", $"{owner}: {problem}"));
         }
       }
     }
 
-    Multiplicity? multiplicity = Multiplicity.TryParse(attribute.Multiplicity);
+    Multiplicity? multiplicity = Multiplicity.TryParse(modelAttribute.Multiplicity);
     if (multiplicity is not null && !Fits(multiplicity, count))
     {
-      diagnostics.Add(Error("OM005", $"{owner} has {Count(count)} value(s); '{instance.ClassName}.{attribute.Name}' is [{attribute.Multiplicity}]."));
+      diagnostics.Add(Error("OM005", $"{owner} has {Count(count)} value(s); '{instanceSpecification.ClassName}.{modelAttribute.Name}' is [{modelAttribute.Multiplicity}]."));
     }
   }
 
   private static string? TypeProblem
   (
-    ClassHierarchy hierarchy,
+    ClassHierarchy classHierarchy,
     Dictionary<string, InstanceSpecification> instances,
     object value,
     string typeName
   )
   {
     string type = typeName.Trim().TrimEnd('?');
-    if (value is InstanceValue reference)
+    if (value is InstanceValue referenceInstanceValue)
     {
-      if (hierarchy.Class(type) is null)
+      if (classHierarchy.Class(type) is null)
       {
-        return $"instance reference '{reference.InstanceName}' cannot be a value of '{type}', which is not a model class.";
+        return $"instance reference '{referenceInstanceValue.InstanceName}' cannot be a value of '{type}', which is not a model class.";
       }
 
-      if (!instances.TryGetValue(reference.InstanceName, out InstanceSpecification? target))
+      if (!instances.TryGetValue(referenceInstanceValue.InstanceName, out InstanceSpecification? targetInstanceSpecification))
       {
-        return $"instance reference '{reference.InstanceName}' names no declared instance.";
+        return $"instance reference '{referenceInstanceValue.InstanceName}' names no declared instance.";
       }
 
-      return hierarchy.IsA(target.ClassName, type)
+      return classHierarchy.IsA(targetInstanceSpecification.ClassName, type)
         ? null
-        : $"instance '{reference.InstanceName}' is a '{target.ClassName}', not a '{type}'.";
+        : $"instance '{referenceInstanceValue.InstanceName}' is a '{targetInstanceSpecification.ClassName}', not a '{type}'.";
     }
 
     Type runtimeType = value.GetType();
-    if (hierarchy.Enumeration(type) is ModelEnumeration enumeration)
+    if (classHierarchy.Enumeration(type) is ModelEnumeration modelEnumeration)
     {
       string literal = value.ToString() ?? "";
-      return value is Enum && runtimeType.Name == type && Contains(enumeration.Literals, literal)
+      return value is Enum && runtimeType.Name == type && Contains(modelEnumeration.Literals, literal)
         ? null
         : $"{Describe(value)} is not a literal of enumeration '{type}'.";
     }
@@ -226,9 +226,9 @@ public static class ObjectModelValidator
     }
 
     string expected = Aliases.GetValueOrDefault(type, type);
-    for (Type? current = runtimeType; current is not null; current = current.BaseType)
+    for (Type? currentType = runtimeType; currentType is not null; currentType = currentType.BaseType)
     {
-      if (current.Name == expected || current.FullName == expected)
+      if (currentType.Name == expected || currentType.FullName == expected)
       {
         return null;
       }
@@ -239,8 +239,8 @@ public static class ObjectModelValidator
 
   private static List<InstanceLink> CheckLinks
   (
-    ObjectModelDefinition definition,
-    ClassHierarchy hierarchy,
+    ObjectModelDefinition objectModelDefinition,
+    ClassHierarchy classHierarchy,
     Dictionary<string, InstanceSpecification> instances,
     HashSet<string> typed,
     List<ConformanceDiagnostic> diagnostics
@@ -248,47 +248,47 @@ public static class ObjectModelValidator
   {
     List<InstanceLink> valid = [];
     HashSet<(Association Association, string End1, string End2)> seen = [];
-    foreach (InstanceLink link in definition.Links)
+    foreach (InstanceLink instanceLink in objectModelDefinition.Links)
     {
-      if (!typed.Contains(link.Source))
+      if (!typed.Contains(instanceLink.Source))
       {
         continue;
       }
 
-      string sourceClass = instances[link.Source].ClassName;
-      string owner = $"link '{link.Source}'.{link.Role} → '{link.Target}'";
-      if (link.Association is not Association association)
+      string sourceClass = instances[instanceLink.Source].ClassName;
+      string owner = $"link '{instanceLink.Source}'.{instanceLink.Role} → '{instanceLink.Target}'";
+      if (instanceLink.Association is not Association association)
       {
-        string hint = hierarchy.Attributes(sourceClass).ContainsKey(link.Role) ? " It is an attribute. Write it as a Slot." : "";
-        diagnostics.Add(Error("OM006", $"{owner}: class '{sourceClass}' has no association end '{link.Role}'.{hint}"));
+        string hint = classHierarchy.Attributes(sourceClass).ContainsKey(instanceLink.Role) ? " It is an attribute. Write it as a Slot." : "";
+        diagnostics.Add(Error("OM006", $"{owner}: class '{sourceClass}' has no association end '{instanceLink.Role}'.{hint}"));
         continue;
       }
 
-      if (!instances.TryGetValue(link.Target, out InstanceSpecification? target))
+      if (!instances.TryGetValue(instanceLink.Target, out InstanceSpecification? targetInstanceSpecification))
       {
-        diagnostics.Add(Error("OM006", $"{owner}: no instance named '{link.Target}' is declared."));
+        diagnostics.Add(Error("OM006", $"{owner}: no instance named '{instanceLink.Target}' is declared."));
         continue;
       }
 
-      string endType = link.SourceIsEnd1 ? association.End2.TypeName : association.End1.TypeName;
-      if (!hierarchy.IsA(target.ClassName, endType))
+      string endType = instanceLink.SourceIsEnd1 ? association.End2AssociationEnd.TypeName : association.End1AssociationEnd.TypeName;
+      if (!classHierarchy.IsA(targetInstanceSpecification.ClassName, endType))
       {
-        diagnostics.Add(Error("OM006", $"{owner}: '{link.Target}' is a '{target.ClassName}', not a '{endType}'."));
+        diagnostics.Add(Error("OM006", $"{owner}: '{instanceLink.Target}' is a '{targetInstanceSpecification.ClassName}', not a '{endType}'."));
         continue;
       }
 
-      if (!typed.Contains(link.Target))
+      if (!typed.Contains(instanceLink.Target))
       {
         continue;
       }
 
-      if (!seen.Add((association, link.End1Instance, link.End2Instance)))
+      if (!seen.Add((association, instanceLink.End1Instance, instanceLink.End2Instance)))
       {
-        diagnostics.Add(Error("OM006", $"{owner}: '{link.End1Instance}' and '{link.End2Instance}' are already linked by this association. Declare a link once; the opposite end is implied."));
+        diagnostics.Add(Error("OM006", $"{owner}: '{instanceLink.End1Instance}' and '{instanceLink.End2Instance}' are already linked by this association. Declare a link once; the opposite end is implied."));
         continue;
       }
 
-      valid.Add(link);
+      valid.Add(instanceLink);
     }
 
     return valid;
@@ -296,104 +296,104 @@ public static class ObjectModelValidator
 
   private static void CheckLinkMultiplicities
   (
-    ObjectModelDefinition definition,
-    ClassHierarchy hierarchy,
+    ObjectModelDefinition objectModelDefinition,
+    ClassHierarchy classHierarchy,
     List<InstanceLink> links,
     HashSet<string> typed,
     List<ConformanceDiagnostic> diagnostics
   )
   {
-    foreach (InstanceSpecification instance in definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      if (!typed.Contains(instance.Name))
+      if (!typed.Contains(instanceSpecification.Name))
       {
         continue;
       }
 
-      foreach (Association association in definition.ClassModel.Associations)
+      foreach (Association association in objectModelDefinition.ClassModelDefinition.Associations)
       {
-        if (hierarchy.IsA(instance.ClassName, association.End1.TypeName))
+        if (classHierarchy.IsA(instanceSpecification.ClassName, association.End1AssociationEnd.TypeName))
         {
-          int count = links.Count(link => link.Association == association && link.End1Instance == instance.Name);
-          CheckEnd(diagnostics, instance, association.End1, count);
+          int count = links.Count(link => link.Association == association && link.End1Instance == instanceSpecification.Name);
+          CheckEnd(diagnostics, instanceSpecification, association.End1AssociationEnd, count);
         }
 
-        if (association.Kind != AggregationKind.Composite && hierarchy.IsA(instance.ClassName, association.End2.TypeName))
+        if (association.AggregationKind != AggregationKind.Composite && classHierarchy.IsA(instanceSpecification.ClassName, association.End2AssociationEnd.TypeName))
         {
-          int count = links.Count(link => link.Association == association && link.End2Instance == instance.Name);
-          CheckEnd(diagnostics, instance, association.End2, count);
+          int count = links.Count(link => link.Association == association && link.End2Instance == instanceSpecification.Name);
+          CheckEnd(diagnostics, instanceSpecification, association.End2AssociationEnd, count);
         }
       }
     }
   }
 
-  private static void CheckEnd(List<ConformanceDiagnostic> diagnostics, InstanceSpecification instance, AssociationEnd end, int count)
+  private static void CheckEnd(List<ConformanceDiagnostic> diagnostics, InstanceSpecification instanceSpecification, AssociationEnd associationEnd, int count)
   {
-    Multiplicity? multiplicity = Multiplicity.TryParse(end.Multiplicity);
+    Multiplicity? multiplicity = Multiplicity.TryParse(associationEnd.Multiplicity);
     if (multiplicity is not null && !Fits(multiplicity, count))
     {
-      diagnostics.Add(Error("OM007", $"instance '{instance.Name}' has {Count(count)} '{end.Role}' link(s); '{end.TypeName}.{end.Role}' is [{end.Multiplicity}]."));
+      diagnostics.Add(Error("OM007", $"instance '{instanceSpecification.Name}' has {Count(count)} '{associationEnd.Role}' link(s); '{associationEnd.TypeName}.{associationEnd.Role}' is [{associationEnd.Multiplicity}]."));
     }
   }
 
   private static void CheckComposites
   (
-    ObjectModelDefinition definition,
-    ClassHierarchy hierarchy,
+    ObjectModelDefinition objectModelDefinition,
+    ClassHierarchy classHierarchy,
     List<InstanceLink> links,
     HashSet<string> typed,
     List<ConformanceDiagnostic> diagnostics
   )
   {
     Dictionary<string, string> ownerOf = new(StringComparer.Ordinal);
-    foreach (InstanceSpecification instance in definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      if (!typed.Contains(instance.Name))
+      if (!typed.Contains(instanceSpecification.Name))
       {
         continue;
       }
 
       List<string> owners = [];
-      AssociationEnd? required = null;
-      AssociationEnd? partEnd = null;
-      foreach (Association association in definition.ClassModel.Associations)
+      AssociationEnd? requiredAssociationEnd = null;
+      AssociationEnd? partAssociationEnd = null;
+      foreach (Association association in objectModelDefinition.ClassModelDefinition.Associations)
       {
-        if (association.Kind != AggregationKind.Composite || !hierarchy.IsA(instance.ClassName, association.End2.TypeName))
+        if (association.AggregationKind != AggregationKind.Composite || !classHierarchy.IsA(instanceSpecification.ClassName, association.End2AssociationEnd.TypeName))
         {
           continue;
         }
 
-        partEnd ??= association.End2;
-        if (Multiplicity.TryParse(association.End2.Multiplicity) is { Lower: > 0 })
+        partAssociationEnd ??= association.End2AssociationEnd;
+        if (Multiplicity.TryParse(association.End2AssociationEnd.Multiplicity) is { Lower: > 0 })
         {
-          required ??= association.End2;
+          requiredAssociationEnd ??= association.End2AssociationEnd;
         }
 
-        foreach (InstanceLink link in links)
+        foreach (InstanceLink instanceLink in links)
         {
-          if (link.Association == association && link.End2Instance == instance.Name)
+          if (instanceLink.Association == association && instanceLink.End2Instance == instanceSpecification.Name)
           {
-            owners.Add(link.End1Instance);
+            owners.Add(instanceLink.End1Instance);
           }
         }
       }
 
-      if (partEnd is null)
+      if (partAssociationEnd is null)
       {
         continue;
       }
 
       if (owners.Count > 1)
       {
-        diagnostics.Add(Error("OM008", $"part '{instance.Name}' has {Count(owners.Count)} composite owners ({string.Join(", ", owners)}). A part has exactly one owner."));
+        diagnostics.Add(Error("OM008", $"part '{instanceSpecification.Name}' has {Count(owners.Count)} composite owners ({string.Join(", ", owners)}). A part has exactly one owner."));
       }
-      else if (owners.Count == 0 && required is not null)
+      else if (owners.Count == 0 && requiredAssociationEnd is not null)
       {
-        diagnostics.Add(Error("OM008", $"part '{instance.Name}' has no composite owner; '{required.TypeName}.{required.Role}' is [{required.Multiplicity}]."));
+        diagnostics.Add(Error("OM008", $"part '{instanceSpecification.Name}' has no composite owner; '{requiredAssociationEnd.TypeName}.{requiredAssociationEnd.Role}' is [{requiredAssociationEnd.Multiplicity}]."));
       }
       else if (owners.Count == 1)
       {
-        ownerOf[instance.Name] = owners[0];
+        ownerOf[instanceSpecification.Name] = owners[0];
       }
     }
 
@@ -425,15 +425,15 @@ public static class ObjectModelValidator
     }
   }
 
-  private static void CheckInvariants(ObjectModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckInvariants(ObjectModelDefinition objectModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    ObjectGraph graph = definition.Materialize();
-    foreach (InstanceSpecification instance in definition.Instances)
+    ObjectGraph objectGraph = objectModelDefinition.Materialize();
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      object record = graph.Get<object>(instance.Name);
-      foreach (InvariantViolation violation in instance.EvaluateViolations(record))
+      object record = objectGraph.Get<object>(instanceSpecification.Name);
+      foreach (InvariantViolation invariantViolation in instanceSpecification.EvaluateViolations(record))
       {
-        diagnostics.Add(Error(InvariantId, $"instance '{instance.Name}' of '{instance.ClassName}' violates invariant '{violation.Name}'."));
+        diagnostics.Add(Error(InvariantId, $"instance '{instanceSpecification.Name}' of '{instanceSpecification.ClassName}' violates invariant '{invariantViolation.Name}'."));
       }
     }
   }

@@ -66,81 +66,81 @@ internal static class MachineDefinitionHash
 {
   private const string Scheme = "ramani-definition/1";
 
-  public static string Compute(MachineModel model)
+  public static string Compute(MachineModel machineModel)
   {
-    byte[] utf8 = Encoding.UTF8.GetBytes(CanonicalJson(model));
-    using SHA256 sha = SHA256.Create();
-    byte[] hash = sha.ComputeHash(utf8);
-    StringBuilder hex = new(hash.Length * 2);
+    byte[] utf8 = Encoding.UTF8.GetBytes(CanonicalJson(machineModel));
+    using SHA256 sha256 = SHA256.Create();
+    byte[] hash = sha256.ComputeHash(utf8);
+    StringBuilder hexStringBuilder = new(hash.Length * 2);
     foreach (byte b in hash)
     {
-      hex.Append(b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
+      hexStringBuilder.Append(b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    return hex.ToString();
+    return hexStringBuilder.ToString();
   }
 
-  public static string CanonicalJson(MachineModel model)
+  public static string CanonicalJson(MachineModel machineModel)
   {
-    TriggerModel[] triggers = model.Triggers.ToArray();
+    TriggerModel[] triggers = machineModel.TriggersEquatableArray.ToArray();
     Json json = new();
     json.Open();
-    if (model.ConnectionPoints.Length > 0)
+    if (machineModel.ConnectionPointsEquatableArray.Length > 0)
     {
       json.Member("connectionPoints").OpenArray();
-      foreach (ConnectionPointModel point in model.ConnectionPoints)
+      foreach (ConnectionPointModel pointConnectionPointModel in machineModel.ConnectionPointsEquatableArray)
       {
         json.Open();
-        json.Member("kind").String(point.IsEntry ? "entryPoint" : "exitPoint");
-        json.Member("name").String(point.Name);
-        json.Member("target").StringOrNull(point.Target);
+        json.Member("kind").String(pointConnectionPointModel.IsEntry ? "entryPoint" : "exitPoint");
+        json.Member("name").String(pointConnectionPointModel.Name);
+        json.Member("target").StringOrNull(pointConnectionPointModel.Target);
         json.Close();
       }
 
       json.CloseArray();
     }
 
-    json.Member("contextType").String(model.ContextTypeName);
-    json.Member("initial").StringOrNull(model.InitialState);
-    json.Member("name").String(model.MachineName);
+    json.Member("contextType").String(machineModel.ContextTypeName);
+    json.Member("initial").StringOrNull(machineModel.InitialState);
+    json.Member("name").String(machineModel.MachineName);
     json.Member("pseudostates").OpenArray();
-    foreach (PseudostateModel pseudostate in model.Pseudostates)
+    foreach (PseudostateModel pseudostateModel in machineModel.PseudostatesEquatableArray)
     {
       json.Open();
       json.Member("branches").OpenArray();
-      foreach (BranchModel branch in pseudostate.Branches)
+      foreach (BranchModel branchModel in pseudostateModel.BranchesEquatableArray)
       {
         json.Open();
-        json.Member("else").Bool(branch.IsElse);
+        json.Member("else").Bool(branchModel.IsElse);
         json.Member("guard");
-        Behavior(json, branch.Guard);
-        json.Member("target").String(branch.Target);
+        Behavior(json, branchModel.GuardActivityModel);
+        json.Member("target").String(branchModel.Target);
         json.Close();
       }
 
       json.CloseArray();
-      json.Member("kind").String(pseudostate.IsChoice ? "choice" : "junction");
-      json.Member("name").String(pseudostate.Name);
+      json.Member("kind").String(pseudostateModel.IsChoice ? "choice" : "junction");
+      json.Member("name").String(pseudostateModel.Name);
       json.Close();
     }
 
     json.CloseArray();
-    if (model.MachineRefuseOthers is ActivityModel machineRefuseOthers)
+    if (machineModel.MachineRefuseOthersActivityModel is ActivityModel machineRefuseOthersActivityModel)
     {
       json.Member("refuseOthers");
-      Behavior(json, machineRefuseOthers);
+      Behavior(json, machineRefuseOthersActivityModel);
     }
 
     json.Member("scheme").String(Scheme);
-    json.Member("stateType").String(model.StateTypeName);
+    json.Member("stateType").String(machineModel.StateTypeName);
     json.Member("states").OpenArray();
-    foreach (StateModel state in model.States)
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray)
     {
       json.Open();
-      if (state.Deferred.Length > 0)
+      if (stateModel.DeferredEquatableArray.Length > 0)
       {
         json.Member("deferred").OpenArray();
-        foreach (string deferred in state.Deferred)
+        foreach (string deferred in stateModel.DeferredEquatableArray)
         {
           json.String(deferred);
         }
@@ -148,121 +148,121 @@ internal static class MachineDefinitionHash
         json.CloseArray();
       }
 
-      if (state.DoActivity is DoActivityModel doActivity)
+      if (stateModel.DoActivityModel is DoActivityModel doActivityModel)
       {
         json.Member("do").Open();
         json.Member("activity");
-        Behavior(json, doActivity.Activity);
-        json.Member("async").Bool(doActivity.Activity.IsAsync);
+        Behavior(json, doActivityModel.ActivityModel);
+        json.Member("async").Bool(doActivityModel.ActivityModel.IsAsync);
         json.Member("result");
-        Behavior(json, doActivity.Result);
-        json.Member("resultType").StringOrNull(doActivity.ResultTypeName);
+        Behavior(json, doActivityModel.ResultActivityModel);
+        json.Member("resultType").StringOrNull(doActivityModel.ResultTypeName);
         json.Close();
       }
 
       json.Member("entry");
-      Behavior(json, state.Entry);
+      Behavior(json, stateModel.EntryActivityModel);
       json.Member("exit");
-      Behavior(json, state.Exit);
-      json.Member("final").Bool(state.IsFinal);
-      if (state.History is HistoryModel history)
+      Behavior(json, stateModel.ExitActivityModel);
+      json.Member("final").Bool(stateModel.IsFinal);
+      if (stateModel.HistoryModel is HistoryModel historyModel)
       {
         json.Member("history").Open();
-        json.Member("default").StringOrNull(history.Default);
-        json.Member("kind").String(history.IsDeep ? "deep" : "shallow");
+        json.Member("default").StringOrNull(historyModel.Default);
+        json.Member("kind").String(historyModel.IsDeep ? "deep" : "shallow");
         json.Close();
       }
 
-      if (state.InitialSubstate is string initialSubstate)
+      if (stateModel.InitialSubstate is string initialSubstate)
       {
         json.Member("initial").String(initialSubstate);
       }
 
-      if (state.Invariants.Length > 0)
+      if (stateModel.InvariantsEquatableArray.Length > 0)
       {
         json.Member("invariants").OpenArray();
-        foreach (InvariantModel invariant in state.Invariants)
+        foreach (InvariantModel invariantModel in stateModel.InvariantsEquatableArray)
         {
           json.Open();
           json.Member("condition");
-          Behavior(json, invariant.Condition);
-          json.Member("name").String(invariant.Name);
+          Behavior(json, invariantModel.ConditionActivityModel);
+          json.Member("name").String(invariantModel.Name);
           json.Close();
         }
 
         json.CloseArray();
       }
 
-      json.Member("name").String(state.Name);
-      if (state.Parent is string parent)
+      json.Member("name").String(stateModel.Name);
+      if (stateModel.Parent is string parent)
       {
         json.Member("parent").String(parent);
       }
 
-      if (state.Refusals.Length > 0)
+      if (stateModel.RefusalsEquatableArray.Length > 0)
       {
         json.Member("refusals").OpenArray();
-        foreach (RefusalModel refusal in state.Refusals)
+        foreach (RefusalModel refusalModel in stateModel.RefusalsEquatableArray)
         {
           json.Open();
-          if (refusal.ReasonFactory is ActivityModel reasonFactory)
+          if (refusalModel.ReasonFactoryActivityModel is ActivityModel reasonFactoryActivityModel)
           {
             json.Member("reasonFactory");
-            Behavior(json, reasonFactory);
+            Behavior(json, reasonFactoryActivityModel);
           }
           else
           {
-            json.Member("reason").String(refusal.Reason!);
+            json.Member("reason").String(refusalModel.Reason!);
           }
 
-          json.Member("signal").String(refusal.SignalTypeName);
+          json.Member("signal").String(refusalModel.SignalTypeName);
           json.Close();
         }
 
         json.CloseArray();
       }
 
-      if (state.RefuseOthers is ActivityModel refuseOthers)
+      if (stateModel.RefuseOthersActivityModel is ActivityModel refuseOthersActivityModel)
       {
         json.Member("refuseOthers");
-        Behavior(json, refuseOthers);
+        Behavior(json, refuseOthersActivityModel);
       }
 
-      if (state.Parent is not null && state.RegionIndex > 0)
+      if (stateModel.Parent is not null && stateModel.RegionIndex > 0)
       {
-        json.Member("region").Number(state.RegionIndex);
+        json.Member("region").Number(stateModel.RegionIndex);
       }
 
-      if (state.Regions.Length > 0)
+      if (stateModel.RegionsEquatableArray.Length > 0)
       {
         json.Member("regions").OpenArray();
-        foreach (RegionModel region in state.Regions)
+        foreach (RegionModel regionModel in stateModel.RegionsEquatableArray)
         {
           json.Open();
-          json.Member("initial").StringOrNull(region.Initial);
-          json.Member("name").String(region.Name);
+          json.Member("initial").StringOrNull(regionModel.Initial);
+          json.Member("name").String(regionModel.Name);
           json.Close();
         }
 
         json.CloseArray();
       }
 
-      if (state.Submachine is SubmachineModel submachine)
+      if (stateModel.SubmachineModel is SubmachineModel submachineModel)
       {
         json.Member("submachine").Open();
-        json.Member("definitionHash").StringOrNull(submachine.DefinitionHash);
+        json.Member("definitionHash").StringOrNull(submachineModel.DefinitionHash);
         json.Member("entries").OpenArray();
-        foreach (EntryReferenceModel reference in submachine.Entries)
+        foreach (EntryReferenceModel referenceEntryReferenceModel in submachineModel.EntriesEquatableArray)
         {
           json.Open();
           json.Member("guard");
-          Behavior(json, reference.Guard);
-          json.Member("name").String(reference.Name);
+          Behavior(json, referenceEntryReferenceModel.GuardActivityModel);
+          json.Member("name").String(referenceEntryReferenceModel.Name);
           json.Close();
         }
 
         json.CloseArray();
-        json.Member("type").String(submachine.TypeName);
+        json.Member("type").String(submachineModel.TypeName);
         json.Close();
       }
 
@@ -271,34 +271,34 @@ internal static class MachineDefinitionHash
 
     json.CloseArray();
     json.Member("transitions").OpenArray();
-    foreach (TransitionModel transition in model.Transitions)
+    foreach (TransitionModel transitionModel in machineModel.TransitionsEquatableArray)
     {
       json.Open();
-      if (transition.IsCompletion)
+      if (transitionModel.IsCompletion)
       {
         json.Member("completion").Bool(true);
       }
 
       json.Member("effect");
-      Behavior(json, transition.Effect);
-      json.Member("else").Bool(transition.IsElse);
-      if (transition.FaultType is string faultType)
+      Behavior(json, transitionModel.EffectActivityModel);
+      json.Member("else").Bool(transitionModel.IsElse);
+      if (transitionModel.FaultType is string faultType)
       {
         json.Member("fault").String(faultType);
       }
 
       json.Member("guard");
-      Behavior(json, transition.Guard);
-      json.Member("internal").Bool(transition.IsInternal);
-      if (transition.IsLocal)
+      Behavior(json, transitionModel.GuardActivityModel);
+      json.Member("internal").Bool(transitionModel.IsInternal);
+      if (transitionModel.IsLocal)
       {
         json.Member("local").Bool(true);
       }
 
-      json.Member("signal").String(transition.TriggerId >= 0 && transition.TriggerId < triggers.Length ? triggers[transition.TriggerId].SignalTypeName : string.Empty);
-      json.Member("source").String(transition.Source);
-      json.Member("target").String(transition.Target);
-      json.Member("targetKind").String(transition.TargetKind switch
+      json.Member("signal").String(transitionModel.TriggerId >= 0 && transitionModel.TriggerId < triggers.Length ? triggers[transitionModel.TriggerId].SignalTypeName : string.Empty);
+      json.Member("source").String(transitionModel.Source);
+      json.Member("target").String(transitionModel.Target);
+      json.Member("targetKind").String(transitionModel.TransitionTargetKind switch
       {
         TransitionTargetKind.Choice => "choice",
         TransitionTargetKind.Junction => "junction",
@@ -306,7 +306,7 @@ internal static class MachineDefinitionHash
         TransitionTargetKind.ExitPoint => "exitPoint",
         _ => "state",
       });
-      if (transition.ViaExitPoint is string viaExit)
+      if (transitionModel.ViaExitPoint is string viaExit)
       {
         json.Member("viaExit").String(viaExit);
       }
@@ -319,27 +319,27 @@ internal static class MachineDefinitionHash
     return json.ToString();
   }
 
-  private static void Behavior(Json json, ActivityModel? activity)
+  private static void Behavior(Json json, ActivityModel? activityModel)
   {
-    if (activity is null)
+    if (activityModel is null)
     {
       json.Null();
       return;
     }
 
     json.Open();
-    if (activity.Form == ActivityForm.MethodGroup)
+    if (activityModel.ActivityForm == ActivityForm.MethodGroup)
     {
       json.Member("form").String("method");
-      json.Member("method").String(activity.MethodName ?? string.Empty);
+      json.Member("method").String(activityModel.MethodName ?? string.Empty);
     }
     else
     {
-      json.Member("body").String(NormalizedBody(activity));
-      json.Member("expression").Bool(activity.IsExpressionBody);
+      json.Member("body").String(NormalizedBody(activityModel));
+      json.Member("expression").Bool(activityModel.IsExpressionBody);
       json.Member("form").String("lambda");
       json.Member("parameters").OpenArray();
-      foreach (string parameter in activity.ParameterNames)
+      foreach (string parameter in activityModel.ParameterNamesEquatableArray)
       {
         json.String(parameter);
       }
@@ -350,23 +350,23 @@ internal static class MachineDefinitionHash
     json.Close();
   }
 
-  private static string NormalizedBody(ActivityModel activity)
+  private static string NormalizedBody(ActivityModel activityModel)
   {
-    string body = activity.Body ?? string.Empty;
-    SyntaxNode node = activity.IsExpressionBody ? SyntaxFactory.ParseExpression(body) : SyntaxFactory.ParseStatement(body);
-    return string.Join(" ", node.DescendantTokens().Select(static token => token.Text));
+    string body = activityModel.Body ?? string.Empty;
+    SyntaxNode syntaxNode = activityModel.IsExpressionBody ? SyntaxFactory.ParseExpression(body) : SyntaxFactory.ParseStatement(body);
+    return string.Join(" ", syntaxNode.DescendantTokens().Select(static token => token.Text));
   }
 
   private sealed class Json
   {
-    private readonly StringBuilder Text = new();
+    private readonly StringBuilder TextStringBuilder = new();
     private bool NeedsComma;
 
     public Json Member(string name)
     {
       Comma();
       Quoted(name);
-      Text.Append(':');
+      TextStringBuilder.Append(':');
       NeedsComma = false;
       return this;
     }
@@ -374,26 +374,26 @@ internal static class MachineDefinitionHash
     public void Open()
     {
       Comma();
-      Text.Append('{');
+      TextStringBuilder.Append('{');
       NeedsComma = false;
     }
 
     public void Close()
     {
-      Text.Append('}');
+      TextStringBuilder.Append('}');
       NeedsComma = true;
     }
 
     public void OpenArray()
     {
       Comma();
-      Text.Append('[');
+      TextStringBuilder.Append('[');
       NeedsComma = false;
     }
 
     public void CloseArray()
     {
-      Text.Append(']');
+      TextStringBuilder.Append(']');
       NeedsComma = true;
     }
 
@@ -419,62 +419,62 @@ internal static class MachineDefinitionHash
     public void Bool(bool value)
     {
       Comma();
-      Text.Append(value ? "true" : "false");
+      TextStringBuilder.Append(value ? "true" : "false");
       NeedsComma = true;
     }
 
     public void Number(int value)
     {
       Comma();
-      Text.Append(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+      TextStringBuilder.Append(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
       NeedsComma = true;
     }
 
     public void Null()
     {
       Comma();
-      Text.Append("null");
+      TextStringBuilder.Append("null");
       NeedsComma = true;
     }
 
-    public override string ToString() => Text.ToString();
+    public override string ToString() => TextStringBuilder.ToString();
 
     private void Comma()
     {
       if (NeedsComma)
       {
-        Text.Append(',');
+        TextStringBuilder.Append(',');
       }
     }
 
     private void Quoted(string value)
     {
-      Text.Append('"');
+      TextStringBuilder.Append('"');
       foreach (char c in value)
       {
         switch (c)
         {
           case '"':
-            Text.Append("\\\"");
+            TextStringBuilder.Append("\\\"");
             break;
           case '\\':
-            Text.Append("\\\\");
+            TextStringBuilder.Append("\\\\");
             break;
           default:
             if (c < ' ')
             {
-              Text.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
+              TextStringBuilder.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
             }
             else
             {
-              Text.Append(c);
+              TextStringBuilder.Append(c);
             }
 
             break;
         }
       }
 
-      Text.Append('"');
+      TextStringBuilder.Append('"');
     }
   }
 }

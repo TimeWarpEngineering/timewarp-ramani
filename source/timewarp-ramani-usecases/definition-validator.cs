@@ -26,18 +26,18 @@ namespace TimeWarp.Ramani.UseCases;
 
 public static partial class DefinitionValidator
 {
-  public static IReadOnlyList<ConformanceDiagnostic> Validate(UseCaseModelDefinition definition)
+  public static IReadOnlyList<ConformanceDiagnostic> Validate(UseCaseModelDefinition useCaseModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(useCaseModelDefinition);
     List<ConformanceDiagnostic> diagnostics = [];
-    CheckReferences(definition, diagnostics);
-    CheckIncludeExtendCycles(definition, diagnostics);
-    CheckExtensionPoints(definition, diagnostics);
-    CheckSubjectCount(definition, diagnostics);
-    CheckActorSubjects(definition, diagnostics);
-    CheckGeneralizationCycles(definition, diagnostics);
-    CheckGeneralizationKinds(definition, diagnostics);
-    CheckReach(definition, diagnostics);
+    CheckReferences(useCaseModelDefinition, diagnostics);
+    CheckIncludeExtendCycles(useCaseModelDefinition, diagnostics);
+    CheckExtensionPoints(useCaseModelDefinition, diagnostics);
+    CheckSubjectCount(useCaseModelDefinition, diagnostics);
+    CheckActorSubjects(useCaseModelDefinition, diagnostics);
+    CheckGeneralizationCycles(useCaseModelDefinition, diagnostics);
+    CheckGeneralizationKinds(useCaseModelDefinition, diagnostics);
+    CheckReach(useCaseModelDefinition, diagnostics);
     return diagnostics;
   }
 
@@ -47,49 +47,49 @@ public static partial class DefinitionValidator
   private static ConformanceDiagnostic Warning(string id, string text) =>
     new(id, ConformanceSeverity.Warning, id + ": " + text);
 
-  private static void CheckReferences(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckReferences(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
       foreach (string subject in useCase.Subjects)
       {
-        if (definition.FindSubject(subject) is null)
+        if (useCaseModelDefinition.FindSubject(subject) is null)
         {
           diagnostics.Add(Error("UC001", $"Use case '{useCase.Name}' names subject '{subject}', which is not a declared subject."));
         }
       }
     }
 
-    foreach (Association association in definition.Associations)
+    foreach (Association association in useCaseModelDefinition.Associations)
     {
-      if (definition.FindActor(association.Actor) is null)
+      if (useCaseModelDefinition.FindActor(association.Actor) is null)
       {
         diagnostics.Add(Error("UC001", $"Association '{association.Actor}' to '{association.UseCase}' names '{association.Actor}', which is not a declared actor."));
       }
 
-      if (definition.FindUseCase(association.UseCase) is null)
+      if (useCaseModelDefinition.FindUseCase(association.UseCase) is null)
       {
         diagnostics.Add(Error("UC001", $"Association '{association.Actor}' to '{association.UseCase}' names '{association.UseCase}', which is not a declared use case."));
       }
     }
 
-    foreach (Include include in definition.Includes)
+    foreach (Include include in useCaseModelDefinition.Includes)
     {
-      RequireUseCase(definition, diagnostics, include.IncludingCase, $"Include '{include.IncludingCase}' of '{include.Addition}'");
-      RequireUseCase(definition, diagnostics, include.Addition, $"Include '{include.IncludingCase}' of '{include.Addition}'");
+      RequireUseCase(useCaseModelDefinition, diagnostics, include.IncludingCase, $"Include '{include.IncludingCase}' of '{include.Addition}'");
+      RequireUseCase(useCaseModelDefinition, diagnostics, include.Addition, $"Include '{include.IncludingCase}' of '{include.Addition}'");
     }
 
-    foreach (Extend extend in definition.Extends)
+    foreach (Extend extend in useCaseModelDefinition.Extends)
     {
-      RequireUseCase(definition, diagnostics, extend.Extension, $"Extend '{extend.Extension}' of '{extend.ExtendedCase}'");
-      RequireUseCase(definition, diagnostics, extend.ExtendedCase, $"Extend '{extend.Extension}' of '{extend.ExtendedCase}'");
+      RequireUseCase(useCaseModelDefinition, diagnostics, extend.Extension, $"Extend '{extend.Extension}' of '{extend.ExtendedCase}'");
+      RequireUseCase(useCaseModelDefinition, diagnostics, extend.ExtendedCase, $"Extend '{extend.Extension}' of '{extend.ExtendedCase}'");
     }
 
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in useCaseModelDefinition.Generalizations)
     {
       foreach (string end in new[] { generalization.Specific, generalization.General })
       {
-        if (KindOf(definition, end) is not (ElementKind.Actor or ElementKind.UseCase))
+        if (KindOf(useCaseModelDefinition, end) is not (ElementKind.Actor or ElementKind.UseCase))
         {
           diagnostics.Add(Error("UC001", $"Generalization '{generalization.Specific}' to '{generalization.General}' names '{end}', which is not a declared actor or use case."));
         }
@@ -97,20 +97,20 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void RequireUseCase(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics, string name, string relationship)
+  private static void RequireUseCase(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics, string name, string relationship)
   {
-    if (definition.FindUseCase(name) is null)
+    if (useCaseModelDefinition.FindUseCase(name) is null)
     {
       diagnostics.Add(Error("UC001", $"{relationship} names '{name}', which is not a declared use case."));
     }
   }
 
-  private static void CheckExtensionPoints(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckExtensionPoints(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Extend extend in definition.Extends)
+    foreach (Extend extend in useCaseModelDefinition.Extends)
     {
-      UseCase? extended = definition.FindUseCase(extend.ExtendedCase);
-      if (extended is null || definition.FindUseCase(extend.Extension) is null)
+      UseCase? extendedUseCase = useCaseModelDefinition.FindUseCase(extend.ExtendedCase);
+      if (extendedUseCase is null || useCaseModelDefinition.FindUseCase(extend.Extension) is null)
       {
         continue;
       }
@@ -123,7 +123,7 @@ public static partial class DefinitionValidator
 
       foreach (string point in extend.ExtensionPoints)
       {
-        if (!extended.ExtensionPoints.Any(declared => declared.Name == point))
+        if (!extendedUseCase.ExtensionPoints.Any(declared => declared.Name == point))
         {
           diagnostics.Add(Error("UC003", $"Extend '{extend.Extension}' of '{extend.ExtendedCase}' names extension point '{point}', which '{extend.ExtendedCase}' does not declare."));
         }
@@ -131,9 +131,9 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckSubjectCount(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckSubjectCount(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
       if (useCase.Subjects.Count > 1)
       {
@@ -142,19 +142,19 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckActorSubjects(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckActorSubjects(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Association association in definition.Associations)
+    foreach (Association association in useCaseModelDefinition.Associations)
     {
-      UseCase? useCase = definition.FindUseCase(association.UseCase);
-      if (useCase is null || definition.FindActor(association.Actor) is null)
+      UseCase? useCase = useCaseModelDefinition.FindUseCase(association.UseCase);
+      if (useCase is null || useCaseModelDefinition.FindActor(association.Actor) is null)
       {
         continue;
       }
 
       foreach (string subjectName in useCase.Subjects)
       {
-        Subject? subject = definition.FindSubject(subjectName);
+        Subject? subject = useCaseModelDefinition.FindSubject(subjectName);
         if (subject?.Classifier == association.Actor)
         {
           diagnostics.Add(Error("UC005", $"Actor '{association.Actor}' is associated with use case '{useCase.Name}' and is also its subject '{subject.Name}'."));
@@ -163,19 +163,19 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckReach(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckReach(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     Dictionary<string, bool> reached = new(StringComparer.Ordinal);
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
-      if (!IsReached(definition, useCase.Name, reached, []))
+      if (!IsReached(useCaseModelDefinition, useCase.Name, reached, []))
       {
         diagnostics.Add(Warning("UC008", $"Use case '{useCase.Name}' has no associated actor, and no include or extend reaches it."));
       }
     }
   }
 
-  private static bool IsReached(UseCaseModelDefinition definition, string name, Dictionary<string, bool> reached, HashSet<string> visiting)
+  private static bool IsReached(UseCaseModelDefinition useCaseModelDefinition, string name, Dictionary<string, bool> reached, HashSet<string> visiting)
   {
     if (reached.TryGetValue(name, out bool known))
     {
@@ -188,16 +188,16 @@ public static partial class DefinitionValidator
     }
 
     bool result =
-      definition.Associations.Any(association => association.UseCase == name && definition.FindActor(association.Actor) is not null)
-      || definition.Includes.Any(include => include.Addition == name && definition.FindUseCase(include.IncludingCase) is not null)
-      || definition.Extends.Any(extend => extend.Extension == name && definition.FindUseCase(extend.ExtendedCase) is not null);
+      useCaseModelDefinition.Associations.Any(association => association.UseCase == name && useCaseModelDefinition.FindActor(association.Actor) is not null)
+      || useCaseModelDefinition.Includes.Any(include => include.Addition == name && useCaseModelDefinition.FindUseCase(include.IncludingCase) is not null)
+      || useCaseModelDefinition.Extends.Any(extend => extend.Extension == name && useCaseModelDefinition.FindUseCase(extend.ExtendedCase) is not null);
     if (!result)
     {
-      foreach (Generalization generalization in definition.Generalizations)
+      foreach (Generalization generalization in useCaseModelDefinition.Generalizations)
       {
         if (generalization.Specific == name
-          && definition.FindUseCase(generalization.General) is not null
-          && IsReached(definition, generalization.General, reached, visiting))
+          && useCaseModelDefinition.FindUseCase(generalization.General) is not null
+          && IsReached(useCaseModelDefinition, generalization.General, reached, visiting))
         {
           result = true;
           break;

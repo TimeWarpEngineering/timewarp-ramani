@@ -148,13 +148,13 @@ public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
     Include[] includes = Includes.ToArray();
     Extend[] extends = Extends.ToArray();
     Generalization[] generalizations = Generalizations.ToArray();
-    UseCaseModelDefinition draft = new(Name, actors, subjects, useCases, associations, includes, extends, generalizations, []);
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draft);
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    UseCaseModelDefinition draftUseCaseModelDefinition = new(Name, actors, subjects, useCases, associations, includes, extends, generalizations, []);
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftUseCaseModelDefinition);
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
-        throw new InvalidOperationException(diagnostic.Message);
+        throw new InvalidOperationException(conformanceDiagnostic.Message);
       }
     }
 
