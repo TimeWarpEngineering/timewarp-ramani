@@ -8,7 +8,9 @@
 // omitted one ArgumentKind.DefaultValue. It lists the given arguments before the omitted ones, so the tags
 // are sorted back into parameter order. That default is IParameterSymbol.ExplicitDefaultValue, which is
 // metadata, so a stereotype from a referenced assembly reads the same as one in this compilation.
-// An explicit argument must have a constant value after conversion to the parameter type.
+// An explicit argument must have a constant value after conversion to the parameter type. A conversion to
+// a nullable value type (`int? Size`, `Persistence? Mode`) has no constant of its own, so the operand's
+// constant is read and converted to the underlying type, as the compiler stores an omitted default.
 // An enum constant arrives as the underlying integer. It is mapped back to the member whose constant
 // equals it; a value with no member stays a number.
 // The type argument of ApplyProfile and the type of `new X(...)` are bound on their own, so they still
@@ -208,7 +210,7 @@ internal static class ProfileInterpreter
     }
     else
     {
-      Optional<object?> constantOptional = argumentOperation.Value.ConstantValue;
+      Optional<object?> constantOptional = Constant(argumentOperation.Value, tagTypeSymbol);
       if (!constantOptional.HasValue)
       {
         Report(diagnostics, locationInfo, tag + " must be a compile-time constant");
@@ -226,6 +228,66 @@ internal static class ProfileInterpreter
     }
 
     return new ClassModelTag(parameterSymbol.Name, parameterSymbol.Type.ToDisplayString(), isEnum, value, isDefault);
+  }
+
+  private static Optional<object?> Constant(IOperation valueOperation, ITypeSymbol tagTypeSymbol)
+  {
+    if (valueOperation.ConstantValue.HasValue)
+    {
+      return valueOperation.ConstantValue;
+    }
+
+    if (valueOperation is not IConversionOperation { Type: INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } } conversionOperation)
+    {
+      return default;
+    }
+
+    IOperation operandOperation = conversionOperation.Operand;
+    Optional<object?> operandOptional = operandOperation.ConstantValue;
+    if (!operandOptional.HasValue)
+    {
+      return default;
+    }
+
+    if (operandOptional.Value is null)
+    {
+      return new Optional<object?>(null);
+    }
+
+    ITypeSymbol underlyingTypeSymbol = tagTypeSymbol is INamedTypeSymbol { TypeKind: TypeKind.Enum, EnumUnderlyingType: INamedTypeSymbol enumUnderlyingNamedTypeSymbol }
+      ? enumUnderlyingNamedTypeSymbol
+      : tagTypeSymbol;
+    return Coerce(operandOptional.Value, underlyingTypeSymbol.SpecialType) is object coerced
+      ? new Optional<object?>(coerced)
+      : default;
+  }
+
+  private static object? Coerce(object value, SpecialType specialType)
+  {
+    try
+    {
+      return specialType switch
+      {
+        SpecialType.System_Boolean => value as bool?,
+        SpecialType.System_Char => value as char?,
+        SpecialType.System_SByte => Convert.ToSByte(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Byte => Convert.ToByte(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Int16 => Convert.ToInt16(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_UInt16 => Convert.ToUInt16(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Int32 => Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_UInt32 => Convert.ToUInt32(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Int64 => Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_UInt64 => Convert.ToUInt64(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Single => Convert.ToSingle(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Double => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture),
+        SpecialType.System_Decimal => Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture),
+        _ => null,
+      };
+    }
+    catch (Exception exception) when (exception is InvalidCastException or OverflowException or FormatException)
+    {
+      return null;
+    }
   }
 
   private static string Unbound(INamedTypeSymbol stereotypeNamedTypeSymbol, ObjectCreationExpressionSyntax objectCreationExpressionSyntax)

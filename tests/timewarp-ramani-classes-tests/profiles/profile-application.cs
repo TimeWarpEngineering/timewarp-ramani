@@ -3,7 +3,8 @@
 #endregion
 #region Design
 // RolesModel is the well-formed model the generator also reads. The failing chains here are built from a
-// variable, so the generator does not see them as one chain and they need no severity override.
+// variable, so the generator does not see them as one chain and they need no severity override. Widget is
+// a hand-written IModelRecord, so a chain built from a variable can declare an operation.
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -137,6 +138,57 @@ public class ProfileApplication_Given_
     classModelDefinition.ProfileApplications.Single().ProfileName.ShouldBe("StrictProfile");
     classModelDefinition.Classes[0].Has<StrictProfile.Kind>().ShouldBeTrue();
     await Task.CompletedTask;
+  }
+
+  public static async Task NullableTags_Should_ReadTheGivenValues()
+  {
+    ClassModelBuilder classModelBuilder = ClassModel.Named("sized").ApplyProfile<SizingProfile>();
+    ClassModelDefinition classModelDefinition = classModelBuilder
+      .Class("Box", static box => box.Apply(new SizingProfile.Sized(2, Persistence.View, 3)))
+      .Build();
+
+    TaggedValue[] taggedValues = [.. classModelDefinition.Classes[0].Stereotypes[0].TaggedValues];
+    taggedValues.Select(static taggedValue => taggedValue.ToString()).ShouldBe(["Size = 2", "Mode = View", "Rows = 3"]);
+    taggedValues.Select(static taggedValue => taggedValue.IsDefault).ShouldBe([false, false, true]);
+    taggedValues[0].Value.ShouldBe(2);
+    taggedValues[1].Value.ShouldBe(Persistence.View);
+    taggedValues[2].Value.ShouldBe(3L);
+    await Task.CompletedTask;
+  }
+
+  public static async Task RequiredOperationExtension_Should_FailCm014()
+  {
+    ClassModelBuilder classModelBuilder = ClassModel.Named("commands").ApplyProfile<CommandProfile>();
+
+    string message = Should.Throw<InvalidOperationException>
+    (
+      () => classModelBuilder.Class("Widget", static widget => widget.Operation<Widget>("Spin", static _ => { })).Build()
+    ).Message;
+
+    message.ShouldContain("CM014");
+    message.ShouldContain("operation 'Widget.Spin' has no «Command»");
+    await Task.CompletedTask;
+  }
+
+  private sealed record Widget : IModelRecord<Widget>
+  {
+    static string IModelRecord<Widget>.ClassName => "Widget";
+
+    static Widget IModelRecord<Widget>.Materialize(InstanceReader instanceReader) => new();
+
+    static IReadOnlyList<InvariantViolation> IModelRecord<Widget>.Violations(Widget record) => [];
+  }
+
+  public abstract class SizingProfile : Profile
+  {
+    [Extends(Metaclass.Class)]
+    public sealed record Sized(int? Size = null, Persistence? Mode = null, long? Rows = 3) : Stereotype;
+  }
+
+  public abstract class CommandProfile : Profile
+  {
+    [Extends(Metaclass.Operation, IsRequired = true)]
+    public sealed record Command : Stereotype;
   }
 
   public abstract class BrokenProfile : Profile

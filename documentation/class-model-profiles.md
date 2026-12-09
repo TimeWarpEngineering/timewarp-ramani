@@ -48,14 +48,14 @@ ClassModel.Named("roles")
   .Build();
 ```
 
-- `ApplyProfile<T>()` on the model is the UML ProfileApplication.
+- `ApplyProfile<T>()` on the model is the UML ProfileApplication. Apply each profile once: a second `ApplyProfile<T>()` of the same profile throws at run time, and the generator reports it as CM010.
 - `.Apply(new X(...))` applies a stereotype to a class, either inside the configure lambda or between `Class("Name")` and `Done()`, or to an enumeration in the same two ways. Association, Aggregation, Composition and Generalization take a configure lambda after their strings, and `Apply` is the only call allowed in it.
-- An element may carry several stereotypes. Attributes and association ends take stereotypes once they have configure lambdas (task 043).
+- An element may carry several stereotypes. Attributes and association ends take stereotypes once they have configure lambdas (task 043). No builder applies a stereotype to an operation yet. Until then, an `IsRequired` extension of `Property` or `Operation` reports CM014 on every attribute or operation.
 - Write `new X(...)` in the call. The generator reads the tags from that expression. A value typed as a general stereotype throws at run time, and the generator reports CM015 for any argument that is not `new X(...)`.
 
 ## Read the model
 
-`ClassModelDefinition.ProfileApplications` lists the applied profiles and the extensions their stereotypes declare. Every stereotyped element (`ModelClass`, `ModelAttribute`, `ModelEnumeration`, `Association`, `Generalization`) implements `IStereotypedElement`:
+`ClassModelDefinition.ProfileApplications` lists the applied profiles and the extensions their stereotypes declare. Every stereotyped element (`ModelClass`, `ModelAttribute`, `ModelOperation`, `ModelEnumeration`, `Association`, `Generalization`) implements `IStereotypedElement`:
 
 ```csharp
 ModelClass role = definition.Classes.Single(static modelClass => modelClass.Name == "Role");

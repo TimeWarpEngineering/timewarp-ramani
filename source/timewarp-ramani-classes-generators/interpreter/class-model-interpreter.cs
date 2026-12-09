@@ -14,9 +14,10 @@
 // outside lowercase letters and digits. An underscore is written as two underscores. Distinct keys
 // stay distinct under that comparison: a dotted key and an underscored key cannot share a hint,
 // and neither can two keys that differ only by letter case.
-// ApplyProfile<T>() and Apply(new X(...)) go to ProfileInterpreter. Apply in the chain belongs to the open
-// class or enumeration. Association, Aggregation, Composition and Generalization read Apply calls from
-// their configure lambda, the argument after the strings.
+// ApplyProfile<T>() and Apply(new X(...)) go to ProfileInterpreter. A second ApplyProfile<T>() of the same
+// profile is CM010 and is skipped, because ClassModelBuilder.ApplyProfile throws on it. Apply in the chain
+// belongs to the open class or enumeration. Association, Aggregation, Composition and Generalization read
+// Apply calls from their configure lambda, the argument after the strings.
 //
 // Hint:
 // Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
@@ -97,7 +98,22 @@ internal static partial class ClassModelInterpreter
         case "ApplyProfile":
           if (ProfileInterpreter.ReadProfile(semanticModel, callInvocationExpressionSyntax, diagnostics, cancellationToken) is ClassModelProfile classModelProfile)
           {
-            profiles.Add(classModelProfile);
+            if (profiles.Exists(profile => profile.TypeName == classModelProfile.TypeName))
+            {
+              diagnostics.Add
+              (
+                DiagnosticInfo.Create
+                (
+                  ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
+                  LocationInfo.From(callInvocationExpressionSyntax),
+                  "model '" + modelName + "' already applies profile '" + classModelProfile.Name + "'. Call ApplyProfile<" + classModelProfile.TypeName + ">() once"
+                )
+              );
+            }
+            else
+            {
+              profiles.Add(classModelProfile);
+            }
           }
 
           break;

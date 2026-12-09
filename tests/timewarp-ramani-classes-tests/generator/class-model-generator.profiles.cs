@@ -38,6 +38,16 @@ public class ClassModelGeneratorProfiles_Given_
 
       [Extends(Metaclass.Class)]
       public sealed record Tagged(string[]? Tags = null) : Stereotype;
+
+      [Extends(Metaclass.Class)]
+      public sealed record Sized(int? Size = null, Persistence? Mode = null, long? Rows = 3, int? Count = null) : Stereotype;
+    }
+
+    [Profile("Commands")]
+    public abstract class CommandProfile : Profile
+    {
+      [Extends(Metaclass.Operation, IsRequired = true)]
+      public sealed record Command : Stereotype;
     }
 
     [Profile("Strict")]
@@ -260,6 +270,80 @@ public class ClassModelGeneratorProfiles_Given_
     string[] messages = [.. classModelGeneratorRun.GeneratorDiagnostics.Select(static diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))];
     messages.ShouldContain(static message => message.Contains("Call ApplyProfile<DomainProfile>()", StringComparison.Ordinal));
     messages.ShouldContain(static message => message.Contains("«Unowned» on class 'Other' is not owned by a profile", StringComparison.Ordinal));
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task NullableTags_Should_ReadTheGivenValues()
+  {
+    ClassModelGeneratorRun classModelGeneratorRun = Run
+    (
+      """
+      .ApplyProfile<DomainProfile>()
+      .Class("Box", static box => box.Apply(new DomainProfile.Sized(2, Persistence.View, 3, null)))
+      """
+    );
+
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    ClassModelStereotype classModelStereotype = Stereotype(classModelGeneratorRun);
+    classModelStereotype.TagsEquatableArray.Select(static tag => tag.Name + "=" + (tag.Value ?? "null") + (tag.IsDefault ? " default" : "") + (tag.IsEnum ? " enum" : ""))
+      .ShouldBe(["Size=2", "Mode=View enum", "Rows=3 default", "Count=null default"]);
+    classModelStereotype.TagsEquatableArray[0].Value.ShouldBe(2);
+    classModelStereotype.TagsEquatableArray[2].Value.ShouldBe(3L);
+    classModelStereotype.TagsEquatableArray[1].TypeName.ShouldBe("Persistence?");
+    await Task.CompletedTask;
+  }
+
+  public static async Task RequiredOperationExtension_Should_ReportCm014()
+  {
+    ClassModelGeneratorRun classModelGeneratorRun = Run
+    (
+      """
+      .ApplyProfile<CommandProfile>()
+      .Class("Counter", static counter => counter
+        .Attribute("Count", "int")
+        .Operation<Counter>("Reset", static _ => { }))
+      """
+    );
+
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM014"]);
+    classModelGeneratorRun.GeneratorDiagnostics.Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+      .ShouldContain("operation 'Counter.Reset' has no «Command». Profile 'Commands' requires it on every Operation");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task RepeatedApplyProfile_Should_ReportCm010()
+  {
+    ClassModelGeneratorRun classModelGeneratorRun = Run
+    (
+      """
+      .ApplyProfile<StrictProfile>()
+      .ApplyProfile<StrictProfile>()
+      .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
+      """
+    );
+
+    Diagnostic diagnostic = classModelGeneratorRun.GeneratorDiagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe("CM010");
+    diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("model 'profiled' already applies profile 'Strict'");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task StereotypeOutsideAProfile_Should_ReportCm016()
+  {
+    ClassModelGeneratorRun classModelGeneratorRun = Run
+    (
+      """
+      .ApplyProfile<DomainProfile>()
+      .Class("Other", static other => other.Apply(new Unowned()))
+      """
+    );
+
+    Diagnostic diagnostic = classModelGeneratorRun.GeneratorDiagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe("CM016");
+    diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("«Unowned» on class 'Other' is not owned by a profile");
     classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }

@@ -5,6 +5,7 @@
 // Same rules and wording as ProfileRules in TimeWarp.Ramani.Classes, over the equatable model. CM013 and
 // CM016 are reported at the Apply call; CM014 at the chain. Properties are attributes, which carry no
 // stereotypes until attributes take a configure lambda, so a required Property extension flags each one.
+// Operations carry none either, so a required Operation extension flags each operation the same way.
 // Constraints (CM017) need the compiled predicate, so only ClassModelBuilder.Build runs them.
 //
 // Validate:
@@ -85,6 +86,11 @@ internal static class GeneratorProfileValidator
       foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
         elements.Add(("attribute '" + classModelClass.Name + "." + classModelAttribute.Name + "'", "Property", noneEquatableArray));
+      }
+
+      foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
+      {
+        elements.Add(("operation '" + classModelClass.Name + "." + classModelOperation.Name + "'", "Operation", noneEquatableArray));
       }
     }
 

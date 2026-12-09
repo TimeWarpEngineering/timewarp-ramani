@@ -29,11 +29,18 @@
 //
 // IsConstrained:
 // Gets whether the operation has at least one precondition or postcondition.
+//
+// Metaclass:
+// Gets Metaclass.Operation.
+//
+// Stereotypes:
+// Gets the applied stereotypes. Always empty: no builder applies a stereotype to an operation yet, so a
+// required Operation extension reports CM014 on each operation.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Uml;
 
-public sealed class ModelOperation
+public sealed class ModelOperation : IStereotypedElement
 {
   internal ModelOperation
   (
@@ -70,4 +77,8 @@ public sealed class ModelOperation
   public bool IsGuarded { get; }
 
   public bool IsConstrained => Preconditions.Count > 0 || Postconditions.Count > 0;
+
+  public Metaclass Metaclass => Metaclass.Operation;
+
+  public IReadOnlyList<AppliedStereotype> Stereotypes => [];
 }
