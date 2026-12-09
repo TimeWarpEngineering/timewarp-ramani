@@ -16,6 +16,11 @@
 // links loop (a one-to-one pair of required ends), the innermost shell's reference back to a shell
 // still being built is null: no immutable record can hold it.
 // Full records are memoized, so two lines posted to one account share that account's record.
+// A non-navigable end has no property, so the generated Materialize never reads it, no navigation is
+// recorded for it, and no shell is built for it. Marking a composition's part end NonNavigable is how a
+// part avoids the back-reference shell. The End2 navigation is a back-reference only while End1 is
+// navigable too: when End1 is non-navigable, End2's role is the association's only navigation, so it is
+// the full direction and holds full records.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -44,9 +49,21 @@ internal sealed class ObjectMaterializer
         continue;
       }
 
-      Add(instanceLink.End1Instance, association.End1AssociationEnd.Role, instanceLink.End2Instance);
-      Add(instanceLink.End2Instance, association.End2AssociationEnd.Role, instanceLink.End1Instance);
-      BackNavigations.Add((instanceLink.End2Instance, association.End2AssociationEnd.Role));
+      AssociationEnd end1AssociationEnd = association.End1AssociationEnd;
+      AssociationEnd end2AssociationEnd = association.End2AssociationEnd;
+      if (end1AssociationEnd.IsNavigable)
+      {
+        Add(instanceLink.End1Instance, end1AssociationEnd.Role, instanceLink.End2Instance);
+      }
+
+      if (end2AssociationEnd.IsNavigable)
+      {
+        Add(instanceLink.End2Instance, end2AssociationEnd.Role, instanceLink.End1Instance);
+        if (end1AssociationEnd.IsNavigable)
+        {
+          BackNavigations.Add((instanceLink.End2Instance, end2AssociationEnd.Role));
+        }
+      }
     }
   }
 

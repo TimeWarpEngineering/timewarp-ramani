@@ -152,7 +152,7 @@ internal static class StereotypeReader
       {
         throw new InvalidOperationException
         (
-          $"{owner}: constraint '{stereotypeConstraintAttribute.Name}' on «{typeof(TStereotype).Name}» must be public static bool {methodInfo.Name}(element), where element is ModelClass, ModelAttribute, ModelEnumeration, Association, Generalization or IStereotypedElement."
+          $"{owner}: constraint '{stereotypeConstraintAttribute.Name}' on «{typeof(TStereotype).Name}» must be public static bool {methodInfo.Name}(element), where element is ModelClass, ModelAttribute, ModelEnumeration, Association, AssociationEnd, Generalization or IStereotypedElement."
         );
       }
 

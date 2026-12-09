@@ -6,6 +6,11 @@
 // model at run time than the generator can see, so that shape is CM010. Inside the lambda, only a
 // call chain is read. A statement that is not a call chain is CM010. The caller reports a call it
 // does not understand.
+//
+// Parameters:
+// The parameter each argument from index first on binds, with the argument's index, read from the bound method so a named or a
+// positional argument reads the same. When the call does not bind (a broken chain), fallback names it from
+// its position and expression. A `null` literal argument is left out: it configures nothing.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -76,6 +81,36 @@ internal static class ClassModelSyntax
       )
     );
     return true;
+  }
+
+  public static List<KeyValuePair<string, int>> Parameters
+  (
+    SemanticModel semanticModel,
+    InvocationExpressionSyntax invocationExpressionSyntax,
+    int first,
+    Func<int, ExpressionSyntax, string> fallback,
+    CancellationToken cancellationToken
+  )
+  {
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
+    IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
+      ?? (symbolInfo.CandidateSymbols.Length == 1 ? symbolInfo.CandidateSymbols[0] as IMethodSymbol : null);
+    List<KeyValuePair<string, int>> parameters = [];
+    SeparatedSyntaxList<ArgumentSyntax> argumentSeparatedSyntaxList = invocationExpressionSyntax.ArgumentList.Arguments;
+    for (int index = first; index < argumentSeparatedSyntaxList.Count; index++)
+    {
+      ArgumentSyntax argumentSyntax = argumentSeparatedSyntaxList[index];
+      if (Unwrap(argumentSyntax.Expression).IsKind(SyntaxKind.NullLiteralExpression))
+      {
+        continue;
+      }
+
+      string parameter = argumentSyntax.NameColon?.Name.Identifier.ValueText
+        ?? (methodSymbol is not null && index < methodSymbol.Parameters.Length ? methodSymbol.Parameters[index].Name : fallback(index, argumentSyntax.Expression));
+      parameters.Add(new KeyValuePair<string, int>(parameter, index));
+    }
+
+    return parameters;
   }
 
   public static IEnumerable<InvocationExpressionSyntax> Chain(InvocationExpressionSyntax startInvocationExpressionSyntax)

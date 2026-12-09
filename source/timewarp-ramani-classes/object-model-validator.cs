@@ -5,11 +5,13 @@
 // OM001: an instance's classifier is a class in the model, not an enumeration or a stranger.
 // OM002: the class is concrete. An abstract class has no direct instances.
 // OM003: a slot names an attribute of the class or a general. A role is a link, and the message says so.
+// A derived attribute takes no slot: its value is computed, and Materialize does not set it.
 // OM004: each slot value fits the attribute type. A model class takes an InstanceValue of a conforming
 // instance or a record of that type. An enumeration takes one of its literals. A C# type is compared by
 // runtime type name, walking base types, so `decimal` needs 100m and not 100. A type name Ramani cannot
 // read as one type (a generic or an array) is not checked.
-// OM005: the number of values fits the attribute multiplicity. A required attribute with no slot fails.
+// OM005: the number of values fits the attribute multiplicity. A required attribute with no slot fails,
+// unless it is derived.
 // OM006: a link names a role on the source's class, a declared target that conforms to the other end,
 // and is declared once. The opposite end is implied, so writing both directions is a duplicate.
 // OM007: per instance and end, the number of links fits the end multiplicity.
@@ -132,6 +134,12 @@ public static class ObjectModelValidator
           continue;
         }
 
+        if (modelAttribute.IsDerived)
+        {
+          diagnostics.Add(Error("OM003", $"instance '{instanceSpecification.Name}': '{instanceSpecification.ClassName}.{slot.AttributeName}' is derived. Its value is computed, so remove the slot."));
+          continue;
+        }
+
         filled.Add(slot.AttributeName);
         CheckSlot(classHierarchy, instances, instanceSpecification, modelAttribute, slot, diagnostics);
       }
@@ -139,7 +147,7 @@ public static class ObjectModelValidator
       foreach (ModelAttribute modelAttribute in attributes.Values)
       {
         Multiplicity? multiplicity = Multiplicity.TryParse(modelAttribute.Multiplicity);
-        if (!filled.Contains(modelAttribute.Name) && multiplicity is not null && multiplicity.Lower > 0)
+        if (!modelAttribute.IsDerived && !filled.Contains(modelAttribute.Name) && multiplicity is not null && multiplicity.Lower > 0)
         {
           diagnostics.Add(Error("OM005", $"instance '{instanceSpecification.Name}' has no slot for '{instanceSpecification.ClassName}.{modelAttribute.Name}' [{modelAttribute.Multiplicity}]."));
         }

@@ -18,6 +18,10 @@
 // profile is CM010 and is skipped, because ClassModelBuilder.ApplyProfile throws on it. Apply in the chain
 // belongs to the open class or enumeration. Association, Aggregation, Composition and Generalization read
 // Apply calls from their configure lambda, the argument after the strings.
+// Attribute may end with a configure lambda that calls Apply and Derived. Association, Aggregation and
+// Composition may also take one lambda per end (end1 and end2, or wholeEnd and partEnd) that calls Apply
+// and NonNavigable. Arguments after the strings are matched to parameters through the bound method, so
+// named and positional forms read the same.
 //
 // Hint:
 // Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
@@ -304,38 +308,6 @@ internal static partial class ClassModelInterpreter
     }
 
     openEnum = new OpenEnum(name);
-  }
-
-  private static void ReadAttribute
-  (
-    SemanticModel semanticModel,
-    InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
-    List<DiagnosticInfo> diagnostics,
-    OpenClass? openClass,
-    CancellationToken cancellationToken
-  )
-  {
-    if (openClass is null)
-    {
-      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(callInvocationExpressionSyntax), "Attribute is outside a class"));
-      return;
-    }
-
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? typeName = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
-    if (name is null || typeName is null)
-    {
-      return;
-    }
-
-    string multiplicity = "1";
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count >= 3)
-    {
-      multiplicity = RequiredString(semanticModel, callInvocationExpressionSyntax, 2, locationInfo, diagnostics, cancellationToken) ?? "1";
-    }
-
-    openClass.Attributes.Add(new ClassModelAttribute(name, typeName, multiplicity));
   }
 
   private static void ReadInvariant

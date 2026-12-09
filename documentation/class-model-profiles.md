@@ -1,6 +1,6 @@
 # Class model profiles
 
-`TimeWarp.Ramani.Classes` implements UML 2.5.1 profiles (clause 12.3) for class models. A profile adds stereotypes with tags to classes, enumerations, associations and generalizations. A downstream generator can then read those stereotypes from the model, for example to map an aggregate to a database table.
+`TimeWarp.Ramani.Classes` implements UML 2.5.1 profiles (clause 12.3) for class models. A profile adds stereotypes with tags to classes, attributes, enumerations, associations, association ends and generalizations. A downstream generator can then read those stereotypes from the model, for example to map an aggregate to a database table.
 
 ## Declare a profile
 
@@ -31,7 +31,7 @@ public abstract class DomainProfile : Profile
 - **Tag values are compile-time constants**: numbers, `bool`, `char`, `string`, enums, and their nullable forms. An array tag has no constant value, and the generator reports it as CM015.
 - **Extensions**: `[Extends(Metaclass.X)]` names a metaclass the stereotype extends: `Class`, `Property`, `Association`, `Operation`, `Enumeration` or `Generalization`. A stereotype may extend several metaclasses. `IsRequired = true` is UML `isRequired`: in a model that applies the profile, every element of that metaclass carries the stereotype or a specialization of it.
 - **Generalization**: record inheritance. A specific stereotype inherits its general's extensions and constraints. An abstract record is an abstract stereotype and cannot be applied.
-- **Constraints**: a public static `bool` method marked `[StereotypeConstraint("Name")]` that takes the extended element (`ModelClass`, `ModelAttribute`, `ModelEnumeration`, `Association`, `Generalization`, or `IStereotypedElement`). Only `Build()` runs constraints. A constraint that returns false becomes a CM017 warning on `ClassModelDefinition.Diagnostics`. The generator cannot run compiled code, so the model's own `Definition()` test is where a constraint fails.
+- **Constraints**: a public static `bool` method marked `[StereotypeConstraint("Name")]` that takes the extended element (`ModelClass`, `ModelAttribute`, `ModelEnumeration`, `Association`, `AssociationEnd`, `Generalization`, or `IStereotypedElement`). Only `Build()` runs constraints. A constraint that returns false becomes a CM017 warning on `ClassModelDefinition.Diagnostics`. The generator cannot run compiled code, so the model's own `Definition()` test is where a constraint fails.
 
 ## Apply a profile and its stereotypes
 
@@ -50,12 +50,13 @@ ClassModel.Named("roles")
 
 - `ApplyProfile<T>()` on the model is the UML ProfileApplication. Apply each profile once: a second `ApplyProfile<T>()` of the same profile throws at run time, and the generator reports it as CM010.
 - `.Apply(new X(...))` applies a stereotype to a class, either inside the configure lambda or between `Class("Name")` and `Done()`, or to an enumeration in the same two ways. Association, Aggregation, Composition and Generalization take a configure lambda after their strings, and `Apply` is the only call allowed in it.
-- An element may carry several stereotypes. Attributes and association ends take stereotypes once they have configure lambdas (task 043). No builder applies a stereotype to an operation yet. Until then, an `IsRequired` extension of `Property` or `Operation` reports CM014 on every attribute or operation.
+- Attributes and association ends are Properties. `Attribute(name, type[, multiplicity], configure)` and the end lambdas of Association (`end1`, `end2`), Aggregation and Composition (`wholeEnd`, `partEnd`) take `Apply` too. See [Class model properties](class-model-properties.md). An `IsRequired` extension of `Property` applies to every attribute and every association end, navigable or not.
+- An element may carry several stereotypes. No builder applies a stereotype to an operation yet. Until then, an `IsRequired` extension of `Operation` reports CM014 on every operation.
 - Write `new X(...)` in the call. The generator reads the tags from that expression. A value typed as a general stereotype throws at run time, and the generator reports CM015 for any argument that is not `new X(...)`.
 
 ## Read the model
 
-`ClassModelDefinition.ProfileApplications` lists the applied profiles and the extensions their stereotypes declare. Every stereotyped element (`ModelClass`, `ModelAttribute`, `ModelOperation`, `ModelEnumeration`, `Association`, `Generalization`) implements `IStereotypedElement`:
+`ClassModelDefinition.ProfileApplications` lists the applied profiles and the extensions their stereotypes declare. Every stereotyped element (`ModelClass`, `ModelAttribute`, `ModelOperation`, `ModelEnumeration`, `Association`, `AssociationEnd`, `Generalization`) implements `IStereotypedElement`:
 
 ```csharp
 ModelClass role = definition.Classes.Single(static modelClass => modelClass.Name == "Role");
@@ -70,7 +71,7 @@ The class-model generator reads the same applications. For each `Apply`, it reco
 
 ## Diagram
 
-`RamaniClassDiagram` draws each stereotype on a class or enumeration as `«Name»` above the name. Tags that differ from their defaults go in the tagged-value compartment, one `{name = value}` line each. When two stereotypes on one element both have such tags, each line starts with `«Name» `. Attribute stereotypes are drawn before the attribute line. An association or generalization shows its stereotypes as the relation label.
+`RamaniClassDiagram` draws each stereotype on a class or enumeration as `«Name»` above the name. Tags that differ from their defaults go in the tagged-value compartment, one `{name = value}` line each. When two stereotypes on one element both have such tags, each line starts with `«Name» `. Attribute stereotypes are drawn before the attribute line, and a navigable end's stereotypes before its role line. An end's stereotypes also start its relation end label, `«OwnedEnd» Permissions 0..*`. An association or generalization shows its stereotypes as the relation label.
 
 ## Diagnostics
 

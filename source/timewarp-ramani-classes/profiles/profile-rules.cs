@@ -10,8 +10,9 @@
 // CM017: a [StereotypeConstraint] predicate returns false. It is a warning stored on the definition, as
 // CM004 is, because only the run time can execute it. Constraints run only when the model has no error,
 // so a predicate never reads an element the structural rules rejected.
-// Properties are attributes until association ends take a configure lambda (task 043). Attributes and
-// operations carry no stereotypes yet, so a required Property or Operation extension flags each one.
+// Properties are attributes and association ends, navigable or not: a non-navigable end is still a
+// Property, owned by the association. Operations carry no stereotypes yet, so a required Operation
+// extension flags each one.
 // CM015 (a tag argument that is missing, not constant or mistyped) is the generator's; at run time the
 // C# compiler has already checked the call.
 //
@@ -154,6 +155,8 @@ internal static class ProfileRules
           association
         )
       );
+      elements.Add(($"association end '{association.End1AssociationEnd.TypeName}.{association.End1AssociationEnd.Role}'", association.End1AssociationEnd));
+      elements.Add(($"association end '{association.End2AssociationEnd.TypeName}.{association.End2AssociationEnd.Role}'", association.End2AssociationEnd));
     }
 
     foreach (Generalization generalization in classModelDefinition.Generalizations)

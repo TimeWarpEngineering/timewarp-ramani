@@ -14,7 +14,8 @@
 // An operation named NameCore clashes too: the emitter writes NameCore beside it.
 //
 // Features:
-// An invariant is a member name (CM007, CM008) but not something a lambda can read (CM012).
+// An invariant is a member name (CM007, CM008) but not something a lambda can read (CM012). A non-navigable
+// end's role is the same: it names the end, but the generated record has no property for it.
 //
 // IsSingle:
 // Single when the upper bound is 1, as Multiplicity parses it: 1, 1..1, 0..1, and digit spellings such as 01.
@@ -163,7 +164,7 @@ internal static class GeneratorOperationValidator
     {
       read += "." + member;
       Feature? feature = Find(current, member, features, parent);
-      if (feature is null || feature.IsInvariant)
+      if (feature is null || feature.IsInvariant || feature.IsNonNavigable)
       {
         string kind = classModelCondition.Kind == "Pre" ? "precondition" : "postcondition";
         diagnostics.Add
@@ -174,6 +175,7 @@ internal static class GeneratorOperationValidator
             classModelMemberPath.LocationInfo,
             classModelModel.Name,
             kind + " '" + classModelCondition.Name + "' of '" + where + "' reads '" + read + "', and '" + current + "' declares no attribute, role or operation '" + member + "'"
+              + (feature is { IsNonNavigable: true } ? ". '" + member + "' is a non-navigable end, so '" + current + "' has no property for it" : "")
           )
         );
         return;
@@ -246,12 +248,12 @@ internal static class GeneratorOperationValidator
     {
       if (features.TryGetValue(classModelAssociation.Type1, out Dictionary<string, Feature>? first))
       {
-        first[classModelAssociation.Role1] = new Feature(classModelAssociation.Type2, IsSingle(classModelAssociation.Multiplicity1), IsOperation: false);
+        first[classModelAssociation.Role1] = new Feature(classModelAssociation.Type2, IsSingle(classModelAssociation.Multiplicity1), IsOperation: false, IsNonNavigable: !classModelAssociation.IsNavigable1);
       }
 
       if (features.TryGetValue(classModelAssociation.Type2, out Dictionary<string, Feature>? second))
       {
-        second[classModelAssociation.Role2] = new Feature(classModelAssociation.Type1, IsSingle(classModelAssociation.Multiplicity2), IsOperation: false);
+        second[classModelAssociation.Role2] = new Feature(classModelAssociation.Type1, IsSingle(classModelAssociation.Multiplicity2), IsOperation: false, IsNonNavigable: !classModelAssociation.IsNavigable2);
       }
     }
 
@@ -302,5 +304,5 @@ internal static class GeneratorOperationValidator
   private static DiagnosticInfo Detail(DiagnosticDescriptor diagnosticDescriptor, ClassModelModel classModelModel, string detail) =>
     DiagnosticInfo.Create(diagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, detail);
 
-  private sealed record Feature(string? TypeName, bool IsSingle, bool IsOperation, bool IsInvariant = false);
+  private sealed record Feature(string? TypeName, bool IsSingle, bool IsOperation, bool IsInvariant = false, bool IsNonNavigable = false);
 }

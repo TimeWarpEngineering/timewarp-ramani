@@ -3,9 +3,9 @@
 #endregion
 #region Design
 // Same rules and wording as ProfileRules in TimeWarp.Ramani.Classes, over the equatable model. CM013 and
-// CM016 are reported at the Apply call; CM014 at the chain. Properties are attributes, which carry no
-// stereotypes until attributes take a configure lambda, so a required Property extension flags each one.
-// Operations carry none either, so a required Operation extension flags each operation the same way.
+// CM016 are reported at the Apply call; CM014 at the chain. Properties are attributes and association
+// ends, navigable or not, and carry the Apply calls of their configure lambdas. Operations carry no
+// stereotypes yet, so a required Operation extension flags each operation.
 // Constraints (CM017) need the compiled predicate, so only ClassModelBuilder.Build runs them.
 //
 // Validate:
@@ -85,7 +85,7 @@ internal static class GeneratorProfileValidator
       elements.Add(("class '" + classModelClass.Name + "'", "Class", classModelClass.StereotypesEquatableArray));
       foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        elements.Add(("attribute '" + classModelClass.Name + "." + classModelAttribute.Name + "'", "Property", noneEquatableArray));
+        elements.Add(("attribute '" + classModelClass.Name + "." + classModelAttribute.Name + "'", "Property", classModelAttribute.StereotypesEquatableArray));
       }
 
       foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
@@ -103,6 +103,8 @@ internal static class GeneratorProfileValidator
     {
       string name = "association '" + classModelAssociation.Type1 + "." + classModelAssociation.Role1 + "' — '" + classModelAssociation.Type2 + "." + classModelAssociation.Role2 + "'";
       elements.Add((name, "Association", classModelAssociation.StereotypesEquatableArray));
+      elements.Add(("association end '" + classModelAssociation.Type1 + "." + classModelAssociation.Role1 + "'", "Property", classModelAssociation.Stereotypes1EquatableArray));
+      elements.Add(("association end '" + classModelAssociation.Type2 + "." + classModelAssociation.Role2 + "'", "Property", classModelAssociation.Stereotypes2EquatableArray));
     }
 
     foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)

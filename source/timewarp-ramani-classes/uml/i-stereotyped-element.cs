@@ -2,8 +2,8 @@
 // A model element a stereotype can be applied to.
 #endregion
 #region Design
-// ModelClass, ModelAttribute, ModelOperation, ModelEnumeration, Association and Generalization implement
-// it. Has and
+// ModelClass, ModelAttribute, ModelOperation, ModelEnumeration, Association, AssociationEnd and
+// Generalization implement it. Has and
 // Stereotype on StereotypedElements read it by record type, so a constraint can write
 // `attribute.Has<Id>()`.
 //

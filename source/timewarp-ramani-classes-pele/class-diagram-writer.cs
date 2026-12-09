@@ -11,7 +11,9 @@
 //   Pele then draws the line as written. Parsing `Post(...) : T [1] {pre}` as a method would print the
 //   return type after a second colon, and a leading `-` or a trailing `*` would turn into visibility or
 //   an abstract classifier.
-// - Attributes compartment: attributes, then the roles the class navigates (`role : Type [m]`).
+// - Attributes compartment: attributes, then the roles the class navigates (`role : Type [m]`). A derived
+//   attribute is drawn `/name` (UML 2.5.1 9.5.4). A non-navigable end is owned by the association, so it
+//   is not a line in its type's compartment; its role still labels the relation end.
 //   Operations compartment: operations, invariant names, then operation condition names. An operation with
 //   a precondition or postcondition carries a {pre, post} marker, plus guarded when the generated method
 //   checks them.
@@ -21,12 +23,17 @@
 //   multiplicity that navigate to it: End2's role sits at End1's type and End1's role at End2's type. A
 //   composition or aggregation puts the filled or hollow diamond at End1, the whole. A generalization is a
 //   relation from the specific class with the hollow triangle at the general class.
+// - Navigability (UML 2.5.1 11.5.4): when every end is navigable, or none is, no arrowheads are drawn, as
+//   before. When exactly one end is navigable, an open arrowhead (Pele's dependency end on a solid line)
+//   points at the type that end navigates to. The diamond wins at End1: a composition whose only navigable
+//   end is the part's role keeps its diamond and draws no arrowhead.
 // - Profiles (UML 2.5.1 12.3.4): each stereotype applied to a class or enumeration is one annotation, drawn
 //   `«Name»` above the name. Its non-default tags are lines of the tagged-value compartment Pele 1.0.0-beta.5
 //   draws under the name, one `{name = value}` per tag. When two stereotypes on one element both have
 //   non-default tags, each line starts with `«Name» ` so the tags stay apart. An attribute's stereotypes go
-//   to ClassMember.Stereotypes, which Pele draws as `«A, B» ` before the line. An association or
-//   generalization shows its stereotypes as the relation label, `«A» «B»`.
+//   to ClassMember.Stereotypes, which Pele draws as `«A, B» ` before the line, and so do a navigable end's
+//   on its role line. An end's stereotypes also prefix its relation end label, `«Owned» Permissions 0..*`.
+//   An association or generalization shows its stereotypes as the relation label, `«A» «B»`.
 //
 // TaggedValueLines:
 // The tagged-value compartment lines for one element.
@@ -82,7 +89,7 @@ internal sealed class ClassDiagramWriter
 
       foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
-        ClassMember attributeClassMember = Line(modelAttribute.Name + " : " + modelAttribute.TypeName + " [" + modelAttribute.Multiplicity + "]");
+        ClassMember attributeClassMember = Line((modelAttribute.IsDerived ? "/" : "") + modelAttribute.Name + " : " + modelAttribute.TypeName + " [" + modelAttribute.Multiplicity + "]");
         foreach (AppliedStereotype appliedStereotype in modelAttribute.Stereotypes)
         {
           attributeClassMember.Stereotypes.Add(appliedStereotype.Name);
@@ -93,14 +100,14 @@ internal sealed class ClassDiagramWriter
 
       foreach (Association association in ClassModelDefinition.Associations)
       {
-        if (association.End1AssociationEnd.TypeName == modelClass.Name)
+        if (association.End1AssociationEnd.TypeName == modelClass.Name && association.End1AssociationEnd.IsNavigable)
         {
-          classNode.Members.Add(Line(association.End1AssociationEnd.Role + " : " + association.End2AssociationEnd.TypeName + " [" + association.End1AssociationEnd.Multiplicity + "]"));
+          classNode.Members.Add(RoleLine(association.End1AssociationEnd, association.End2AssociationEnd.TypeName));
         }
 
-        if (association.End2AssociationEnd.TypeName == modelClass.Name)
+        if (association.End2AssociationEnd.TypeName == modelClass.Name && association.End2AssociationEnd.IsNavigable)
         {
-          classNode.Members.Add(Line(association.End2AssociationEnd.Role + " : " + association.End1AssociationEnd.TypeName + " [" + association.End2AssociationEnd.Multiplicity + "]"));
+          classNode.Members.Add(RoleLine(association.End2AssociationEnd, association.End1AssociationEnd.TypeName));
         }
       }
 
@@ -157,25 +164,30 @@ internal sealed class ClassDiagramWriter
         continue;
       }
 
+      bool oneWay = association.End1AssociationEnd.IsNavigable != association.End2AssociationEnd.IsNavigable;
       RelationEnd wholeRelationEnd = association.AggregationKind switch
       {
         AggregationKind.Composite => new RelationEnd(ClassDb.RelationComposition),
         AggregationKind.Shared => new RelationEnd(ClassDb.RelationAggregation),
+        _ when oneWay && association.End2AssociationEnd.IsNavigable => new RelationEnd(ClassDb.RelationDependency),
         _ => RelationEnd.NoneRelationEnd,
       };
+      RelationEnd partRelationEnd = oneWay && association.End1AssociationEnd.IsNavigable
+        ? new RelationEnd(ClassDb.RelationDependency)
+        : RelationEnd.NoneRelationEnd;
       classDb.AddRelation
       (
         new ClassRelation
         {
           Id1 = association.End1AssociationEnd.TypeName,
           Id2 = association.End2AssociationEnd.TypeName,
-          RelationTitle1 = association.End2AssociationEnd.Role + " " + association.End2AssociationEnd.Multiplicity,
-          RelationTitle2 = association.End1AssociationEnd.Role + " " + association.End1AssociationEnd.Multiplicity,
+          RelationTitle1 = EndLabel(association.End2AssociationEnd),
+          RelationTitle2 = EndLabel(association.End1AssociationEnd),
           Title = RelationTitle(association),
           ClassRelationEnds = new ClassRelationEnds
           {
             Type1RelationEnd = wholeRelationEnd,
-            Type2RelationEnd = RelationEnd.NoneRelationEnd,
+            Type2RelationEnd = partRelationEnd,
             LineType = ClassDb.LineSolid,
           },
         }
@@ -247,6 +259,21 @@ internal sealed class ClassDiagramWriter
 
     classNode.TaggedValues.AddRange(TaggedValueLines(stereotypedElement));
   }
+
+  private static ClassMember RoleLine(AssociationEnd associationEnd, string typeName)
+  {
+    ClassMember roleClassMember = Line(associationEnd.Role + " : " + typeName + " [" + associationEnd.Multiplicity + "]");
+    foreach (AppliedStereotype appliedStereotype in associationEnd.Stereotypes)
+    {
+      roleClassMember.Stereotypes.Add(appliedStereotype.Name);
+    }
+
+    return roleClassMember;
+  }
+
+  private static string EndLabel(AssociationEnd associationEnd) =>
+    string.Concat(associationEnd.Stereotypes.Select(static appliedStereotype => "«" + appliedStereotype.Name + "» "))
+      + associationEnd.Role + " " + associationEnd.Multiplicity;
 
   private static string? RelationTitle(IStereotypedElement stereotypedElement) =>
     stereotypedElement.Stereotypes.Count == 0
