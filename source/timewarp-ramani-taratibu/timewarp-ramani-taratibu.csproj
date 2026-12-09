@@ -2,7 +2,7 @@
 
   <!-- 060-005: the Taratibu IJournal adapter for Ramani machines. A third project so that
        TimeWarp.Ramani does not reference TimeWarp.Taratibu (see machine-journal.cs, Design).
-       TimeWarp.Taratibu is the 1.0.0-beta.18 package (Directory.Packages.props, github-timewarp).
+       TimeWarp.Taratibu comes from nuget.org (Directory.Packages.props); 1.0.0-beta.18 added the journal surface.
        TimeWarp.Ramani stays a project reference. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>

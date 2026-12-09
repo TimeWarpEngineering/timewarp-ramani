@@ -5,8 +5,7 @@ name: CI/CD
 # `workflow` command self-installs first, then runs ./bin/dev clean|build|test.
 # push/PR: classify (PR only) → self-install → clean → build → test → pack IsPackable into artifacts/packages.
 # release: promote the CI-built Packages-* artifact (no rebuild).
-# Publishing pushes TimeWarp.Ramani, TimeWarp.Ramani.Classes, and TimeWarp.Ramani.UseCases to nuget.org
-# (OIDC trusted publishing) and the full packable set to GitHub Packages.
+# Publishing pushes every packable TimeWarp.Ramani package to nuget.org only (OIDC trusted publishing).
 # probe: OIDC login only, no build and no push.
 on:
   push:
@@ -53,8 +52,7 @@ jobs:
     runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
-      id-token: write  # Required for NuGet Trusted Publishing (OIDC). The minted key pushes only the public packages.
-      packages: write  # Release mode pushes the full nupkg set to GitHub Packages with GITHUB_TOKEN; also restores the private TimeWarp.Pele and TimeWarp.Taratibu packages
+      id-token: write  # Required for NuGet Trusted Publishing (OIDC). The minted key pushes the package set to nuget.org.
       actions: read    # Release mode lists CI runs and downloads their package artifacts
 
     steps:
@@ -142,14 +140,11 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
         env:
           GH_TOKEN: ${{ github.token }}
-          # nuget.config source key github-timewarp serves the private TimeWarp.Pele and TimeWarp.Taratibu packages.
-          # Every nested dotnet restore inherits this. Each package must grant this repo Actions read access.
-          NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
         run: |
           $isRelease = '${{ github.event_name }}' -eq 'release'
           $isBreakGlass = '${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}' -eq 'true'
           if ($isRelease -or $isBreakGlass) {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key '${{ github.token }}' --nuget-api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}'
+            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --nuget-api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}'
           } else {
             # The Mermaid parse check fails instead of skipping without Node or its install.
             $env:RAMANI_REQUIRE_MERMAID = '1'

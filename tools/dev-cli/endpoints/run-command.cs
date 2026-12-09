@@ -6,8 +6,7 @@
 // `dotnet run --project samples/ramani-blazor-demo` from the repository root through TimeWarp.Amuru
 // and streams that process to the terminal. Ctrl+C cancels the command token; Amuru then stops the
 // child. A cancel, or an exit from that signal, is a stop, not a failure.
-// GitHub package credentials are already on the environment: dev.cs calls GitHubPackagesRestore
-// before the app runs, and the child inherits them.
+// Restore needs no feed credential: every package comes from nuget.org (task 046).
 // The launch profile binds HTTPS on 0.0.0.0:5297 and HTTP on 0.0.0.0:5296. Before the child starts,
 // dev run checks the ASP.NET development certificate, creates it with `dotnet dev-certs https` when
 // it is missing, and prints one remedy line when that certificate is still absent. It then prints

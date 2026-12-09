@@ -4,7 +4,7 @@
 #region Design
 // Release: tag-gate → check-version → locate-run → download-artifact → verify → push.
 // Release promotes the CI Packages-* artifact (Nuru 458 build-once/promote) — no rebuild.
-// Push order is nuget.org (public ids only), then GitHub Packages (full set).
+// Push: every packable package to nuget.org only (task 046).
 #endregion
 
 namespace DevCli.Commands;
@@ -240,12 +240,12 @@ public sealed partial class WorkflowCommand
 
       Terminal.WriteLine("");
       Terminal.WriteLine("===============================================================================");
-      Terminal.WriteLine("  Step 6/6: Push public packages to NuGet.org, then the full set to GitHub Packages");
+      Terminal.WriteLine("  Step 6/6: Push every package to NuGet.org");
       Terminal.WriteLine("===============================================================================");
 
       if (string.IsNullOrWhiteSpace(NuGetApiKey))
       {
-        Terminal.WriteErrorLine("Release gate failed: --nuget-api-key is required. It is the short-lived key from nuget/login. Refusing before any push so a GitHub-only push cannot mark the version published.");
+        Terminal.WriteErrorLine("Release gate failed: --nuget-api-key is required. It is the short-lived key from nuget/login. Refusing before any push.");
         AbortPipeline("missing nuget.org API key");
         return;
       }
@@ -253,8 +253,7 @@ public sealed partial class WorkflowCommand
       try
       {
         IReadOnlyList<PackableProject> publicPackages = PublicPackagePublish.PublicPackages(packableProjects);
-        await PushPublicPackagesToNuGetOrgAsync(repoRoot, publicPackages, propsVersion, NuGetApiKey);
-        await PushPackagesAsync(repoRoot, packableProjects, ApiKey);
+        await PushPackagesToNuGetOrgAsync(repoRoot, publicPackages, propsVersion, NuGetApiKey);
       }
       catch (Exception exception) when (exception is InvalidOperationException or FileNotFoundException)
       {
@@ -265,7 +264,7 @@ public sealed partial class WorkflowCommand
 
       Terminal.WriteLine("");
       Terminal.WriteLine("===============================================================================");
-      Terminal.WriteLine("  Pipeline SUCCEEDED - Public packages published to NuGet.org; full set published to GitHub Packages");
+      Terminal.WriteLine("  Pipeline SUCCEEDED - Every package published to NuGet.org");
       Terminal.WriteLine("===============================================================================");
     }
   }

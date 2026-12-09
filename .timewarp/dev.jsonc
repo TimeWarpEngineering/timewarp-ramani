@@ -1,9 +1,8 @@
 // Per-repo dev-cli configuration (TimeWarp.Nuru.DevCli RepoConfigService).
 {
   "checkVersionConfig": {
-    // Public packages go to nuget.org and the full set goes to GitHub Packages.
-    // A version listed on either feed counts as published (kanban task 016).
-    "feeds": "nuget.org,github-packages"
+    // Every packable package goes to nuget.org only (task 046).
+    "feeds": "nuget.org"
   },
   // Additions to the shared pull request build rule (PullRequestBuildClassifier, kanban task 031).
   "pullRequestBuild": {
