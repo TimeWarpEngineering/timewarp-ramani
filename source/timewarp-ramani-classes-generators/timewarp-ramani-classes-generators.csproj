@@ -27,9 +27,16 @@
     <InternalsVisibleTo Include="timewarp-ramani-classes-tests" />
   </ItemGroup>
 
+  <!-- The reader (locator, interpreter, equatable model, resolver, validators) is the source the
+       TimeWarp.Ramani.Classes.Generators.Sources package ships. This generator compiles the same files
+       (task 044), so there is one interpreter. That project lists what it ships, csharp-names.cs and
+       model-types.cs included; this project links that list. -->
+  <Import Project="..\timewarp-ramani-classes-generators-sources\shared-reader.props" />
+
   <ItemGroup>
-    <Compile Include="..\timewarp-ramani-classes\csharp-names.cs" Link="validators\csharp-names.cs" />
-    <Compile Include="..\timewarp-ramani-classes\model-types.cs" Link="validators\model-types.cs" />
+    <Compile Include="@(RamaniClassModelReaderSource)">
+      <Link>reader/%(PackageRelativePath)</Link>
+    </Compile>
   </ItemGroup>
 
   <ItemGroup>

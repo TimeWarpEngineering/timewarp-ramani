@@ -36,6 +36,14 @@
 //
 // ClassModelProfile:
 // One `ApplyProfile<T>()`: the profile class, its name, and the extensions its nested stereotypes declare.
+//
+// ClassModelModel:
+// One chain. ClassModelRecordEmission is read from `.Records(RecordEmission.X)` (On when the chain has no such
+// call). Off means another generator owns the model's code, so Ramani's emitter skips it.
+//
+// ClassModelRecordEmission:
+// The generator's copy of TimeWarp.Ramani.Classes.RecordEmission, in the same member order, so the
+// constant the interpreter reads maps by its underlying value.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -145,8 +153,15 @@ internal sealed record ClassModelModel
   EquatableArray<ClassModelAssociation> AssociationsEquatableArray,
   EquatableArray<ClassModelGeneralization> GeneralizationsEquatableArray,
   EquatableArray<ClassModelProfile> ProfilesEquatableArray,
+  ClassModelRecordEmission ClassModelRecordEmission,
   LocationInfo LocationInfo
 ) : IEquatable<ClassModelModel>;
+
+internal enum ClassModelRecordEmission
+{
+  On,
+  Off,
+}
 
 internal sealed record ClassModelExtraction
 (

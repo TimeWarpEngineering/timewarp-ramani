@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
-using TimeWarp.Ramani.Classes;
-
 internal static class GeneratorModelValidator
 {
   public static List<DiagnosticInfo> Validate(ClassModelModel classModelModel)

@@ -10,6 +10,13 @@
 // test. A compilation without that override, including the in-process driver, still sees the errors.
 // The extraction step is tracked by name (ExtractionTrackingName) so a driver test can show that an
 // unrelated edit leaves an extracted model, applied stereotypes included, cached.
+// The locator, interpreter, equatable model, resolver and validators are not in this project. They
+// are linked from timewarp-ramani-classes-generators-sources, the files the
+// TimeWarp.Ramani.Classes.Generators.Sources package ships, so this generator reads a model with the
+// same code as any generator that compiles that package. Only the emitters live here.
+// A model whose chain calls `.Records(RecordEmission.Off)` belongs to another generator. Its source
+// output is skipped before the emitter runs, so Ramani emits no record and no enumeration for it.
+// Its diagnostics are still reported here, once, so the owning generator need not report them.
 //
 // ClassModelGenerator:
 // Generates records and enumerations for each `ClassModel.Named(...).Build()` chain.
@@ -39,13 +46,13 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
 
     IncrementalValueProvider<ImmutableArray<ClassModelResult>> resultsIncrementalValueProvider = modelsIncrementalValuesProvider
       .Collect()
-      .Select(static (extractions, _) => Resolve(extractions));
+      .Select(static (extractions, _) => ClassModelResolver.Resolve(extractions));
 
     context.RegisterSourceOutput(resultsIncrementalValueProvider, static (productionContext, modelResults) =>
     {
       foreach (ClassModelResult classModelResult in modelResults)
       {
-        if (classModelResult.ClassModelModel is ClassModelModel classModelModel)
+        if (classModelResult.ClassModelModel is ClassModelModel { ClassModelRecordEmission: ClassModelRecordEmission.On } classModelModel)
         {
           productionContext.AddSource(classModelModel.HintName, ClassModelEmitter.Emit(classModelModel));
         }
@@ -64,63 +71,4 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
       }
     });
   }
-
-  private static ImmutableArray<ClassModelResult> Resolve(ImmutableArray<ClassModelExtraction> extractions)
-  {
-    HashSet<string> typeKeys = new(StringComparer.Ordinal);
-    List<ClassModelResult> results = [];
-    IEnumerable<ClassModelExtraction> ordered = extractions
-      .OrderBy(static extraction => extraction.FilePath, StringComparer.Ordinal)
-      .ThenBy(static extraction => extraction.Position);
-
-    foreach (ClassModelExtraction classModelExtraction in ordered)
-    {
-      List<DiagnosticInfo> diagnostics = [];
-      foreach (DiagnosticInfo diagnosticInfo in classModelExtraction.DiagnosticsEquatableArray)
-      {
-        diagnostics.Add(diagnosticInfo);
-      }
-
-      ClassModelModel? classModelModel = classModelExtraction.ClassModelModel;
-      if (classModelExtraction.TypeKey is string typeKey && classModelModel is not null && !typeKeys.Add(typeKey))
-      {
-        diagnostics.Clear();
-        diagnostics.Add
-        (
-          DiagnosticInfo.Create
-          (
-            ClassModelDiagnostics.NotGeneratedDiagnosticDescriptor,
-            classModelModel.LocationInfo,
-            "'" + typeKey + "' already has a class model chain"
-          )
-        );
-        classModelModel = null;
-      }
-
-      if (classModelModel is not null && !HasError(diagnostics))
-      {
-        diagnostics.AddRange(GeneratorModelValidator.Validate(classModelModel));
-      }
-
-      ClassModelModel? emittedClassModelModel = HasError(diagnostics) ? null : classModelModel;
-      results.Add(new ClassModelResult(emittedClassModelModel, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray())));
-    }
-
-    return results.ToImmutableArray();
-  }
-
-  private static bool HasError(List<DiagnosticInfo> diagnostics)
-  {
-    foreach (DiagnosticInfo diagnosticInfo in diagnostics)
-    {
-      if (diagnosticInfo.Id != "CM004" && diagnosticInfo.Id != "CM011")
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private sealed record ClassModelResult(ClassModelModel? ClassModelModel, EquatableArray<DiagnosticInfo> DiagnosticsEquatableArray);
 }

@@ -47,6 +47,11 @@
 // only the part. The association lambda comes last there. A positional seventh lambda binds the older
 // overload's configure when it only calls Apply, because that overload omits no optional parameter.
 //
+// Records:
+// Sets whether Ramani's generator emits records for this model. RecordEmission.Off hands the model's
+// code to another generator. The generator reads the argument from the chain, so it must be
+// a constant. The last call wins.
+//
 // Build:
 // Builds the model. Throws when DefinitionValidator reports an error.
 #endregion
@@ -61,6 +66,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
   private readonly List<Association> Associations = [];
   private readonly List<Generalization> Generalizations = [];
   private readonly List<ProfileApplication> ProfileApplications = [];
+  private RecordEmission RecordEmission = RecordEmission.On;
 
   internal ClassModelBuilder(string name)
   {
@@ -102,6 +108,17 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     }
 
     ProfileApplications.Add(StereotypeReader.Profile<TProfile>());
+    return this;
+  }
+
+  public ClassModelBuilder Records(RecordEmission recordEmission)
+  {
+    if (!Enum.IsDefined(recordEmission))
+    {
+      throw new ArgumentOutOfRangeException(nameof(recordEmission), recordEmission, $"Model '{Name}': unknown RecordEmission value.");
+    }
+
+    RecordEmission = recordEmission;
     return this;
   }
 
@@ -233,7 +250,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     IReadOnlyList<Association> associations = Associations.ToArray();
     IReadOnlyList<Generalization> generalizations = Generalizations.ToArray();
     IReadOnlyList<ProfileApplication> profileApplications = ProfileApplications.ToArray();
-    ClassModelDefinition draftClassModelDefinition = new(Name, classes, enumerations, associations, generalizations, profileApplications, []);
+    ClassModelDefinition draftClassModelDefinition = new(Name, classes, enumerations, associations, generalizations, profileApplications, [], RecordEmission);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftClassModelDefinition);
     ConformanceDiagnostic? errorConformanceDiagnostic = null;
     foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
@@ -250,7 +267,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
       throw new InvalidOperationException(errorConformanceDiagnostic.Message);
     }
 
-    return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, profileApplications, diagnostics.ToArray());
+    return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, profileApplications, diagnostics.ToArray(), RecordEmission);
   }
 
   internal void AddClass(ModelClass modelClass) => Classes.Add(modelClass);

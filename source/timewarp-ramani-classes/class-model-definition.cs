@@ -27,6 +27,9 @@
 //
 // Diagnostics:
 // Gets the conformance findings. Errors never appear here: ClassModelBuilder.Build throws first.
+//
+// RecordEmission:
+// Gets whether Ramani's generator emits records for this model, as set by ClassModelBuilder.Records.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -41,7 +44,8 @@ public sealed class ClassModelDefinition
     IReadOnlyList<Association> associations,
     IReadOnlyList<Generalization> generalizations,
     IReadOnlyList<ProfileApplication> profileApplications,
-    IReadOnlyList<ConformanceDiagnostic> diagnostics
+    IReadOnlyList<ConformanceDiagnostic> diagnostics,
+    RecordEmission recordEmission
   )
   {
     Name = name;
@@ -51,6 +55,7 @@ public sealed class ClassModelDefinition
     Generalizations = generalizations;
     ProfileApplications = profileApplications;
     Diagnostics = diagnostics;
+    RecordEmission = recordEmission;
   }
 
   public string Name { get; }
@@ -66,4 +71,6 @@ public sealed class ClassModelDefinition
   public IReadOnlyList<ProfileApplication> ProfileApplications { get; }
 
   public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
+
+  public RecordEmission RecordEmission { get; }
 }

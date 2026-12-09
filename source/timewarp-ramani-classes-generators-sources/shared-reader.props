@@ -1,0 +1,19 @@
+<Project>
+  <!-- The class-model reader source (task 044): the files the TimeWarp.Ramani.Classes.Generators.Sources
+       package ships under contentFiles, and the files ClassModelGenerator compiles. One list, so the package
+       and Ramani's own generator cannot drift apart. PackageRelativePath is the path under the package's
+       content folder and the Link path in the generator project. csharp-names.cs and model-types.cs live in
+       the runtime project and are shared with DefinitionValidator there. -->
+  <ItemGroup>
+    <RamaniClassModelReaderSource Include="$(MSBuildThisFileDirectory)**/*.cs"
+                                  Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**">
+      <PackageRelativePath>%(RecursiveDir)%(Filename)%(Extension)</PackageRelativePath>
+    </RamaniClassModelReaderSource>
+    <RamaniClassModelReaderSource Include="$(MSBuildThisFileDirectory)../timewarp-ramani-classes/csharp-names.cs">
+      <PackageRelativePath>validators/csharp-names.cs</PackageRelativePath>
+    </RamaniClassModelReaderSource>
+    <RamaniClassModelReaderSource Include="$(MSBuildThisFileDirectory)../timewarp-ramani-classes/model-types.cs">
+      <PackageRelativePath>validators/model-types.cs</PackageRelativePath>
+    </RamaniClassModelReaderSource>
+  </ItemGroup>
+</Project>

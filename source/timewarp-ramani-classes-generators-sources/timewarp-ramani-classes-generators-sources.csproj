@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A source-only package (task 044). The .cs files here are not compiled by this project: they ship as
+       contentFiles with buildAction Compile, so each consumer generator compiles them as its own internal
+       types. ClassModelGenerator compiles the same files through shared-reader.props, which is the build
+       check for them. This project's own assembly is empty and is not packed. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.Classes.Generators.Sources</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Classes.Generators</RootNamespace>
+    <PackageId>TimeWarp.Ramani.Classes.Generators.Sources</PackageId>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <Description>Source package: the TimeWarp.Ramani.Classes class-model reader (chain locator, interpreter, equatable model with applied stereotypes, resolver and validators) as internal C# for a consumer source generator. The same source Ramani's own generator compiles.</Description>
+    <PackageTags>timewarp;ramani;uml;class-model;source-generator;source-only</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <Import Project="shared-reader.props" />
+
+  <ItemGroup>
+    <Content Include="@(RamaniClassModelReaderSource)" Pack="true" BuildAction="Compile" PackageCopyToOutput="false" CopyToOutputDirectory="Never" Visible="false">
+      <PackagePath>contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/%(PackageRelativePath)</PackagePath>
+    </Content>
+    <None Include="readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>
