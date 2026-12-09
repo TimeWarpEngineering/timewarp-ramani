@@ -41,6 +41,11 @@
 //
 // The Association, Aggregation, Composition and Generalization overloads that take a configure lambda
 // let the lambda apply stereotypes to that association or generalization.
+// The Association overload with end1 and end2, and the Aggregation and Composition overloads with wholeEnd
+// and partEnd, take one configure lambda per end (AssociationEndBuilder): stereotypes on the end and
+// NonNavigable. Each end lambda is optional, so `partEnd: static end => end.NonNavigable()` configures
+// only the part. The association lambda comes last there. A positional seventh lambda binds the older
+// overload's configure when it only calls Apply, because that overload omits no optional parameter.
 //
 // Build:
 // Builds the model. Throws when DefinitionValidator reports an error.
@@ -109,7 +114,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string role2,
     string multiplicity2,
     Action<AssociationBuilder> configure
-  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure);
+  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure, end1Configure: null, end2Configure: null);
 
   public ClassModelBuilder Aggregation
   (
@@ -120,7 +125,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string partRole,
     string partMultiplicity,
     Action<AssociationBuilder> configure
-  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure);
+  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, end1Configure: null, end2Configure: null);
 
   public ClassModelBuilder Composition
   (
@@ -131,7 +136,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string partRole,
     string partMultiplicity,
     Action<AssociationBuilder> configure
-  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure);
+  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, end1Configure: null, end2Configure: null);
 
   public ClassModelBuilder Association
   (
@@ -141,7 +146,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string type2,
     string role2,
     string multiplicity2
-  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure: null);
+  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure: null, end1Configure: null, end2Configure: null);
 
   public ClassModelBuilder Aggregation
   (
@@ -151,7 +156,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string part,
     string partRole,
     string partMultiplicity
-  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null);
+  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null, end1Configure: null, end2Configure: null);
 
   public ClassModelBuilder Composition
   (
@@ -161,7 +166,46 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string part,
     string partRole,
     string partMultiplicity
-  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null);
+  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null, end1Configure: null, end2Configure: null);
+
+  public ClassModelBuilder Association
+  (
+    string type1,
+    string role1,
+    string multiplicity1,
+    string type2,
+    string role2,
+    string multiplicity2,
+    Action<AssociationEndBuilder>? end1 = null,
+    Action<AssociationEndBuilder>? end2 = null,
+    Action<AssociationBuilder>? configure = null
+  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure, end1, end2);
+
+  public ClassModelBuilder Aggregation
+  (
+    string whole,
+    string wholeRole,
+    string wholeMultiplicity,
+    string part,
+    string partRole,
+    string partMultiplicity,
+    Action<AssociationEndBuilder>? wholeEnd = null,
+    Action<AssociationEndBuilder>? partEnd = null,
+    Action<AssociationBuilder>? configure = null
+  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, wholeEnd, partEnd);
+
+  public ClassModelBuilder Composition
+  (
+    string whole,
+    string wholeRole,
+    string wholeMultiplicity,
+    string part,
+    string partRole,
+    string partMultiplicity,
+    Action<AssociationEndBuilder>? wholeEnd = null,
+    Action<AssociationEndBuilder>? partEnd = null,
+    Action<AssociationBuilder>? configure = null
+  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, wholeEnd, partEnd);
 
   public ClassModelBuilder Generalization(string specific, string general)
   {
@@ -238,7 +282,9 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string type2,
     string role2,
     string multiplicity2,
-    Action<AssociationBuilder>? configure
+    Action<AssociationBuilder>? configure,
+    Action<AssociationEndBuilder>? end1Configure,
+    Action<AssociationEndBuilder>? end2Configure
   )
   {
     ArgumentException.ThrowIfNullOrEmpty(type1);
@@ -265,12 +311,25 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
       new Association
       (
         aggregationKind,
-        new AssociationEnd(type1, role1, multiplicity1),
-        new AssociationEnd(type2, role2, multiplicity2),
+        End(type1, role1, multiplicity1, end1Configure),
+        End(type2, role2, multiplicity2, end2Configure),
         stereotypes
       )
     );
     return this;
+  }
+
+  private static AssociationEnd End(string typeName, string role, string multiplicity, Action<AssociationEndBuilder>? configure)
+  {
+    if (configure is null)
+    {
+      return new AssociationEnd(typeName, role, multiplicity, isNavigable: true, []);
+    }
+
+    AssociationEndBuilder associationEndBuilder = new($"Association end '{typeName}.{role}'");
+    configure(associationEndBuilder);
+    (bool isNavigable, IReadOnlyList<AppliedStereotype> stereotypes) = associationEndBuilder.Complete();
+    return new AssociationEnd(typeName, role, multiplicity, isNavigable, stereotypes);
   }
 
   private void RequireClassifier(string name)

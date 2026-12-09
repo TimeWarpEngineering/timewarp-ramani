@@ -3,6 +3,15 @@
 #endregion
 
 #region Design
+// ClassModelAttribute:
+// An attribute. IsDerived is set by Derived() in its configure lambda; StereotypesEquatableArray holds the
+// Apply calls of that lambda.
+//
+// ClassModelAssociation:
+// An association. StereotypesEquatableArray is the association's own Apply calls. IsNavigable1 and
+// Stereotypes1EquatableArray come from the end1 (wholeEnd) lambda, the 2 forms from the end2 (partEnd)
+// lambda. A non-navigable end emits no property.
+//
 // ClassModelMemberPath:
 // One `param.A.B` chain read in a condition lambda. CM012 checks it against the model.
 //
@@ -31,7 +40,14 @@
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
-internal sealed record ClassModelAttribute(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelAttribute>;
+internal sealed record ClassModelAttribute
+(
+  string Name,
+  string TypeName,
+  string Multiplicity,
+  bool IsDerived,
+  EquatableArray<ClassModelStereotype> StereotypesEquatableArray
+) : IEquatable<ClassModelAttribute>;
 
 internal sealed record ClassModelInvariant(string Name, string Predicate) : IEquatable<ClassModelInvariant>;
 
@@ -105,7 +121,11 @@ internal sealed record ClassModelAssociation
   string Type2,
   string Role2,
   string Multiplicity2,
-  EquatableArray<ClassModelStereotype> StereotypesEquatableArray
+  EquatableArray<ClassModelStereotype> StereotypesEquatableArray,
+  bool IsNavigable1,
+  EquatableArray<ClassModelStereotype> Stereotypes1EquatableArray,
+  bool IsNavigable2,
+  EquatableArray<ClassModelStereotype> Stereotypes2EquatableArray
 ) : IEquatable<ClassModelAssociation>;
 
 internal sealed record ClassModelGeneralization

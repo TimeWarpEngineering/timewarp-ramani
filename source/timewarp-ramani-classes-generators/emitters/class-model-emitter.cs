@@ -4,7 +4,11 @@
 #region Design
 // The model is the source of the records. A multiplicity of 1 is a required property, 0..1 is nullable,
 // and an upper bound above 1 or unlimited is an IReadOnlyList. Association roles are properties: the
-// role is owned by the type named with it, and its type is the other end.
+// role is owned by the type named with it, and its type is the other end. A non-navigable end has no
+// property and no Materialize read (UML 2.5.1 11.5.3.1: the association owns it).
+// A derived attribute is a `public partial T Name { get; }` declaration. Hand-written code implements it
+// (`public partial T Name => ...;`), the compiler reports a derived attribute that has no implementation,
+// and Materialize does not set it.
 // Each invariant becomes a check inside Violations(). The predicate is pasted as a C# expression.
 // Violations() is virtual on the class that introduces the invariants when a descendant adds its own,
 // and override on a descendant. The descendant starts from base.Violations(), so an inherited constraint
@@ -46,8 +50,15 @@ internal static class ClassModelEmitter
     Dictionary<string, List<Navigation>> navigations = new(StringComparer.Ordinal);
     foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
     {
-      AddNavigation(navigations, classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Type2, classModelAssociation.Multiplicity1);
-      AddNavigation(navigations, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Type1, classModelAssociation.Multiplicity2);
+      if (classModelAssociation.IsNavigable1)
+      {
+        AddNavigation(navigations, classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Type2, classModelAssociation.Multiplicity1);
+      }
+
+      if (classModelAssociation.IsNavigable2)
+      {
+        AddNavigation(navigations, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Type1, classModelAssociation.Multiplicity2);
+      }
     }
 
     Dictionary<string, ClassModelClass> byName = new(StringComparer.Ordinal);
@@ -124,6 +135,12 @@ internal static class ClassModelEmitter
     codeStringBuilder.Append("\n{\n");
     foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
     {
+      if (classModelAttribute.IsDerived)
+      {
+        AppendDerivedProperty(codeStringBuilder, classModelAttribute);
+        continue;
+      }
+
       AppendProperty(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.Multiplicity);
     }
 
@@ -213,7 +230,10 @@ internal static class ClassModelEmitter
         {
           foreach (ClassModelAttribute classModelAttribute in ownerClassModelClass.AttributesEquatableArray)
           {
-            AppendRead(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.Multiplicity);
+            if (!classModelAttribute.IsDerived)
+            {
+              AppendRead(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.Multiplicity);
+            }
           }
         }
 
@@ -353,6 +373,9 @@ internal static class ClassModelEmitter
 
     codeStringBuilder.Append('\n');
   }
+
+  private static void AppendDerivedProperty(StringBuilder codeStringBuilder, ClassModelAttribute classModelAttribute) =>
+    codeStringBuilder.Append("  public partial ").Append(TypeOf(classModelAttribute.TypeName, classModelAttribute.Multiplicity)).Append(' ').Append(classModelAttribute.Name).Append(" { get; }\n");
 
   internal static string TypeOf(string typeName, string multiplicity)
   {

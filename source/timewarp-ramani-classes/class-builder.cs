@@ -11,6 +11,10 @@
 // T names the record by IModelRecord.ClassName, so a different class throws here. Operation names are
 // not checked for duplicates here: DefinitionValidator reports CM008 against every member and general.
 //
+// Attribute:
+// Adds an attribute. The overloads with a configure lambda let it apply stereotypes and mark the attribute
+// Derived (AttributeBuilder).
+//
 // Invariant:
 // Adds an invariant whose predicate is a C# boolean expression over the generated record.
 //
@@ -47,20 +51,19 @@ public sealed class ClassBuilder
     ConfiguredByLambda = configuredByLambda;
   }
 
-  public ClassBuilder Attribute(string name, string typeName, string multiplicity = "1")
-  {
-    ArgumentException.ThrowIfNullOrEmpty(name);
-    ArgumentException.ThrowIfNullOrEmpty(typeName);
-    ArgumentException.ThrowIfNullOrEmpty(multiplicity);
-    RequireOpen();
-    RequireIdentifier(name, "attribute");
-    if (Attributes.Exists(attribute => attribute.Name == name) || Invariants.Exists(invariant => invariant.Name == name))
-    {
-      throw new InvalidOperationException($"Class '{Name}' already has a member named '{name}'.");
-    }
+  public ClassBuilder Attribute(string name, string typeName, string multiplicity = "1") =>
+    AddAttribute(name, typeName, multiplicity, configure: null);
 
-    Attributes.Add(new ModelAttribute(name, typeName, multiplicity, []));
-    return this;
+  public ClassBuilder Attribute(string name, string typeName, Action<AttributeBuilder> configure)
+  {
+    ArgumentNullException.ThrowIfNull(configure);
+    return AddAttribute(name, typeName, "1", configure);
+  }
+
+  public ClassBuilder Attribute(string name, string typeName, string multiplicity, Action<AttributeBuilder> configure)
+  {
+    ArgumentNullException.ThrowIfNull(configure);
+    return AddAttribute(name, typeName, multiplicity, configure);
   }
 
   public ClassBuilder Invariant(string name, string predicate)
@@ -131,6 +134,31 @@ public sealed class ClassBuilder
   {
     RequireOpen();
     Operations.Add(modelOperation);
+  }
+
+  private ClassBuilder AddAttribute(string name, string typeName, string multiplicity, Action<AttributeBuilder>? configure)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(name);
+    ArgumentException.ThrowIfNullOrEmpty(typeName);
+    ArgumentException.ThrowIfNullOrEmpty(multiplicity);
+    RequireOpen();
+    RequireIdentifier(name, "attribute");
+    if (Attributes.Exists(attribute => attribute.Name == name) || Invariants.Exists(invariant => invariant.Name == name))
+    {
+      throw new InvalidOperationException($"Class '{Name}' already has a member named '{name}'.");
+    }
+
+    bool isDerived = false;
+    IReadOnlyList<AppliedStereotype> stereotypes = [];
+    if (configure is not null)
+    {
+      AttributeBuilder attributeBuilder = new($"Attribute '{Name}.{name}'");
+      configure(attributeBuilder);
+      (isDerived, stereotypes) = attributeBuilder.Complete();
+    }
+
+    Attributes.Add(new ModelAttribute(name, typeName, multiplicity, isDerived, stereotypes));
+    return this;
   }
 
   private void StartOperation<T>(string name) where T : class, IModelRecord<T>

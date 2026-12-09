@@ -4,6 +4,9 @@
 #region Design
 // Split from class-model-interpreter.cs to keep each file under the line limit. An association or a
 // generalization may end with a configure lambda, the argument after its strings. Only Apply is read there.
+// An association end lambda reads Apply and NonNavigable into an AssociationEndRead. With exactly seven
+// arguments and no bound method, the seventh is the association's configure lambda (the older overload);
+// otherwise the positional order is end1, end2, configure.
 //
 // ReadApply:
 // Adds one `.Apply(new X(...))` to the open element's stereotypes, or reports CM010 when no class or
@@ -36,6 +39,31 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
+    string label = kind == "None" ? "Association" : kind == "Shared" ? "Aggregation" : "Composition";
+    int count = callInvocationExpressionSyntax.ArgumentList.Arguments.Count;
+    List<ClassModelStereotype> stereotypes = [];
+    AssociationEndRead end1AssociationEndRead = new();
+    AssociationEndRead end2AssociationEndRead = new();
+    foreach (KeyValuePair<string, int> parameterKeyValuePair in ClassModelSyntax.Parameters(semanticModel, callInvocationExpressionSyntax, 6, (index, _) => AssociationParameter(count, index), cancellationToken))
+    {
+      ExpressionSyntax argumentExpressionSyntax = callInvocationExpressionSyntax.ArgumentList.Arguments[parameterKeyValuePair.Value].Expression;
+      switch (parameterKeyValuePair.Key)
+      {
+        case "configure":
+          stereotypes.AddRange(ReadStereotypes(semanticModel, argumentExpressionSyntax, label, diagnostics, cancellationToken));
+          break;
+        case "end1" or "wholeEnd":
+          ReadEnd(semanticModel, argumentExpressionSyntax, label, diagnostics, end1AssociationEndRead, cancellationToken);
+          break;
+        case "end2" or "partEnd":
+          ReadEnd(semanticModel, argumentExpressionSyntax, label, diagnostics, end2AssociationEndRead, cancellationToken);
+          break;
+        default:
+          diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(argumentExpressionSyntax), label + " has an argument the interpreter does not read"));
+          break;
+      }
+    }
+
     associations.Add
     (
       new ClassModelAssociation
@@ -47,10 +75,52 @@ internal static partial class ClassModelInterpreter
         type2,
         role2,
         multiplicity2,
-        ReadConfiguredStereotypes(semanticModel, callInvocationExpressionSyntax, 6, kind == "None" ? "Association" : kind == "Shared" ? "Aggregation" : "Composition", diagnostics, cancellationToken)
+        new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray()),
+        end1AssociationEndRead.IsNavigable,
+        new EquatableArray<ClassModelStereotype>(end1AssociationEndRead.Stereotypes.ToImmutableArray()),
+        end2AssociationEndRead.IsNavigable,
+        new EquatableArray<ClassModelStereotype>(end2AssociationEndRead.Stereotypes.ToImmutableArray())
       )
     );
   }
+
+  private static string AssociationParameter(int count, int index) =>
+    count == 7 ? "configure" : index switch
+    {
+      6 => "end1",
+      7 => "end2",
+      _ => "configure",
+    };
+
+  private static void ReadEnd
+  (
+    SemanticModel semanticModel,
+    ExpressionSyntax argumentExpressionSyntax,
+    string label,
+    List<DiagnosticInfo> diagnostics,
+    AssociationEndRead associationEndRead,
+    CancellationToken cancellationToken
+  ) =>
+    ReadConfigure
+    (
+      argumentExpressionSyntax,
+      label + " end",
+      diagnostics,
+      (method, invocationExpressionSyntax) =>
+      {
+        switch (method)
+        {
+          case "Apply":
+            ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, associationEndRead.Stereotypes, cancellationToken);
+            return true;
+          case "NonNavigable":
+            associationEndRead.IsNavigable = false;
+            return true;
+          default:
+            return false;
+        }
+      }
+    );
 
   private static void ReadGeneralization
   (
@@ -112,31 +182,78 @@ internal static partial class ClassModelInterpreter
   )
   {
     List<ClassModelStereotype> stereotypes = [];
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count <= index
-      || !ClassModelSyntax.TryReadConfigure(callInvocationExpressionSyntax.ArgumentList.Arguments[index].Expression, diagnostics, kind, out List<InvocationExpressionSyntax> calls))
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count > index)
     {
-      return new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray());
+      stereotypes = ReadStereotypes(semanticModel, callInvocationExpressionSyntax.ArgumentList.Arguments[index].Expression, kind, diagnostics, cancellationToken);
+    }
+
+    return new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray());
+  }
+
+  private static List<ClassModelStereotype> ReadStereotypes
+  (
+    SemanticModel semanticModel,
+    ExpressionSyntax argumentExpressionSyntax,
+    string kind,
+    List<DiagnosticInfo> diagnostics,
+    CancellationToken cancellationToken
+  )
+  {
+    List<ClassModelStereotype> stereotypes = [];
+    ReadConfigure
+    (
+      argumentExpressionSyntax,
+      kind,
+      diagnostics,
+      (method, invocationExpressionSyntax) =>
+      {
+        if (method != "Apply")
+        {
+          return false;
+        }
+
+        ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, stereotypes, cancellationToken);
+        return true;
+      }
+    );
+    return stereotypes;
+  }
+
+  private static void ReadConfigure
+  (
+    ExpressionSyntax argumentExpressionSyntax,
+    string kind,
+    List<DiagnosticInfo> diagnostics,
+    Func<string?, InvocationExpressionSyntax, bool> read
+  )
+  {
+    if (!ClassModelSyntax.TryReadConfigure(argumentExpressionSyntax, diagnostics, kind, out List<InvocationExpressionSyntax> calls))
+    {
+      return;
     }
 
     foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
     {
-      if (ClassModelSyntax.MethodName(invocationExpressionSyntax) == "Apply")
+      string? method = ClassModelSyntax.MethodName(invocationExpressionSyntax);
+      if (!read(method, invocationExpressionSyntax))
       {
-        ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, stereotypes, cancellationToken);
-        continue;
-      }
-
-      diagnostics.Add
-      (
-        DiagnosticInfo.Create
+        diagnostics.Add
         (
-          ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
-          LocationInfo.From(invocationExpressionSyntax),
-          "unrecognized call '" + (ClassModelSyntax.MethodName(invocationExpressionSyntax) ?? "?") + "' in a configure lambda"
-        )
-      );
+          DiagnosticInfo.Create
+          (
+            ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
+            LocationInfo.From(invocationExpressionSyntax),
+            "unrecognized call '" + (method ?? "?") + "' in a configure lambda"
+          )
+        );
+      }
     }
+  }
 
-    return new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray());
+  private sealed class AssociationEndRead
+  {
+    public bool IsNavigable { get; set; } = true;
+
+    public List<ClassModelStereotype> Stereotypes { get; } = [];
   }
 }

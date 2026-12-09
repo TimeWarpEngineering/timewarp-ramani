@@ -16,6 +16,8 @@
 // links loop (a one-to-one pair of required ends), the innermost shell's reference back to a shell
 // still being built is null: no immutable record can hold it.
 // Full records are memoized, so two lines posted to one account share that account's record.
+// A non-navigable end has no property, so the generated Materialize never reads it and no shell is built
+// for it. Marking a composition's part end NonNavigable is how a part avoids the back-reference shell.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;

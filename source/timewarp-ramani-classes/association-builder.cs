@@ -3,7 +3,8 @@
 #endregion
 #region Design
 // The association itself is declared by the six-string call. The lambda only adds what has no place in
-// that call. Ends get their own configure lambdas with navigability (task 043).
+// that call. Each end has its own configure lambda (AssociationEndBuilder) for its stereotypes and
+// navigability.
 //
 // Apply:
 // Applies a stereotype to the association. Pass `new X(...)`: the generator reads the tags from that
