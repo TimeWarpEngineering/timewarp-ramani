@@ -51,6 +51,7 @@ consumers and beta.27 is already released. Done when the build and covering test
 - Review round 1: general (grok, session `01a25a82-9948-7e83-86cc-b8e47dc32156`), effort 1, turn cap 80 — 2026-12-09. M1 open. Disposition not written.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a82-9948-7e83-86cc-b8e47dc32156, max-turns 80, artifacts general.md, merged.md — 2026-12-09T11:18:11Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2a111a7a-749e-4583-a91b-0c15d510cfec, max-turns 500, Done — 2026-12-09T11:19:37Z
+- Review round 2: general (grok, session `01a25a87-d219-7020-ac86-c5cabe48807e`), effort 1, turn cap 80 — 2026-12-09. M1 fixed. Disposition clean.
 
 ## Results
 
@@ -90,12 +91,13 @@ Expect: no outdated packages; the build succeeds; `grep Version source/Directory
 
 ### Review
 
-- Round 1, effort 1, roster general (grok session `01a25a82-9948-7e83-86cc-b8e47dc32156`). Raised M1 (bug, open): the recorded suites are pele, taratibu, and classes. The use-case and interaction Pele snapshot projects, and the Ramani, use-case, interaction, and packages suites that consume `TimeWarp.Builder`, have no pass/fail counts.
-- Counts (round 1): bug 1 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 1.
-- Disposition: not written. Open M1 blocks a clean or accepted-exceptions close.
+- Round 1, effort 1, roster general (grok session `01a25a82-9948-7e83-86cc-b8e47dc32156`). Raised M1 (bug): the recorded suites were pele, taratibu, and classes. The use-case and interaction Pele snapshot projects, and the Ramani, use-case, interaction, and packages suites that consume `TimeWarp.Builder`, had no pass/fail counts.
 - Fix pass for round 1 (implement-fix-2, 2026-12-09): M1 fixed. Ran the four omitted suites (575, 45, 35, 39 passed, 0 failed) and corrected the summary sentence; counts are under `### How to validate`.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
-- The restatement misread is under `## Learnings`. The pins and `<Version>` follow the original task. Gates in this section were not re-run.
+- Round 2, effort 1, roster general (grok session `01a25a87-d219-7020-ac86-c5cabe48807e`). Re-checked M1 against that record and the fix delta (`a72961a`..`7b5700b`). Product files are unchanged. M1 stays fixed. No new findings.
+- Counts (final, round 2): bug 0 open / 1 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0.
+- Disposition: clean. `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- The restatement misread is under `## Learnings`. The pins and `<Version>` follow the original task. This review did not re-run build, test, or audit.
 
 ## Learnings
 
@@ -104,3 +106,4 @@ Expect: no outdated packages; the build succeeds; `grep Version source/Directory
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done

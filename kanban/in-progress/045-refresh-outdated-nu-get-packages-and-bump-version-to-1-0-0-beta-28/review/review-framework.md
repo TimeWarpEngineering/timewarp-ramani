@@ -6,11 +6,15 @@
 **Plan / brief:** Move TimeWarp.Builder, TimeWarp.Pele, and TimeWarp.Taratibu to the versions in the task table (or newer if `ganda nuget outdated` shows newer), set `<Version>` to `1.0.0-beta.28`, fix what a bump breaks, and do not cut a release.
 **Effort:** 1 (general only)
 **Reviewer roster:** general
-**Session IDs:** implement fe596bdb-ebec-44f2-89c5-d2d5d9bdcd9a (Claude Opus 5.5); review general `01a25a82-9948-7e83-86cc-b8e47dc32156` (Grok)
+**Session IDs:** implement fe596bdb-ebec-44f2-89c5-d2d5d9bdcd9a (Claude Opus 5.5); review round 1 general `01a25a82-9948-7e83-86cc-b8e47dc32156` (Grok); review round 2 general `01a25a87-d219-7020-ac86-c5cabe48807e` (Grok); implement-fix-2 `2a111a7a-749e-4583-a91b-0c15d510cfec` (Claude Opus 5.5)
+
+## Round 2 scope
+
+Re-review the delta since round 1 base `a72961a`: the suite counts in `task.md` and the M1 status on `review/round-1/merged.md`. Product pins and `<Version>` are unchanged (`6ba5599` and `7b5700b` touch the kitchen only). No screenshots.
 
 ## Budget (by-diff)
 
-- Lines changed: 129
+- Lines changed: 104
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
