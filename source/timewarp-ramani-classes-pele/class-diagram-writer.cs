@@ -21,6 +21,15 @@
 //   multiplicity that navigate to it: End2's role sits at End1's type and End1's role at End2's type. A
 //   composition or aggregation puts the filled or hollow diamond at End1, the whole. A generalization is a
 //   relation from the specific class with the hollow triangle at the general class.
+// - Profiles (UML 2.5.1 12.3.4): each stereotype applied to a class or enumeration is one annotation, drawn
+//   `«Name»` above the name. Its non-default tags are lines of the tagged-value compartment Pele 1.0.0-beta.5
+//   draws under the name, one `{name = value}` per tag. When two stereotypes on one element both have
+//   non-default tags, each line starts with `«Name» ` so the tags stay apart. An attribute's stereotypes go
+//   to ClassMember.Stereotypes, which Pele draws as `«A, B» ` before the line. An association or
+//   generalization shows its stereotypes as the relation label, `«A» «B»`.
+//
+// TaggedValueLines:
+// The tagged-value compartment lines for one element.
 //
 // Signature:
 // The operations compartment line: `Post(period: AccountingPeriod [1]): JournalEntry [1] {pre,
@@ -54,6 +63,7 @@ internal sealed class ClassDiagramWriter
     {
       ClassNode classNode = Declare(classDb, modelEnumeration.Name);
       classNode.Annotations.Add("enumeration");
+      AddStereotypes(classNode, modelEnumeration);
       foreach (string literal in modelEnumeration.Literals)
       {
         classNode.Members.Add(Line(literal));
@@ -68,9 +78,17 @@ internal sealed class ClassDiagramWriter
         classNode.Annotations.Add("abstract");
       }
 
+      AddStereotypes(classNode, modelClass);
+
       foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
-        classNode.Members.Add(Line(modelAttribute.Name + " : " + modelAttribute.TypeName + " [" + modelAttribute.Multiplicity + "]"));
+        ClassMember attributeClassMember = Line(modelAttribute.Name + " : " + modelAttribute.TypeName + " [" + modelAttribute.Multiplicity + "]");
+        foreach (AppliedStereotype appliedStereotype in modelAttribute.Stereotypes)
+        {
+          attributeClassMember.Stereotypes.Add(appliedStereotype.Name);
+        }
+
+        classNode.Members.Add(attributeClassMember);
       }
 
       foreach (Association association in ClassModelDefinition.Associations)
@@ -120,6 +138,7 @@ internal sealed class ClassDiagramWriter
           {
             Id1 = generalization.Specific,
             Id2 = generalization.General,
+            Title = RelationTitle(generalization),
             ClassRelationEnds = new ClassRelationEnds
             {
               Type1RelationEnd = RelationEnd.NoneRelationEnd,
@@ -152,6 +171,7 @@ internal sealed class ClassDiagramWriter
           Id2 = association.End2AssociationEnd.TypeName,
           RelationTitle1 = association.End2AssociationEnd.Role + " " + association.End2AssociationEnd.Multiplicity,
           RelationTitle2 = association.End1AssociationEnd.Role + " " + association.End1AssociationEnd.Multiplicity,
+          Title = RelationTitle(association),
           ClassRelationEnds = new ClassRelationEnds
           {
             Type1RelationEnd = wholeRelationEnd,
@@ -199,6 +219,39 @@ internal sealed class ClassDiagramWriter
 
     return stringBuilder.ToString();
   }
+
+  internal static List<string> TaggedValueLines(IStereotypedElement stereotypedElement)
+  {
+    int tagged = stereotypedElement.Stereotypes.Count(static appliedStereotype => appliedStereotype.TaggedValues.Any(static taggedValue => !taggedValue.IsDefault));
+    List<string> lines = [];
+    foreach (AppliedStereotype appliedStereotype in stereotypedElement.Stereotypes)
+    {
+      foreach (TaggedValue taggedValue in appliedStereotype.TaggedValues)
+      {
+        if (!taggedValue.IsDefault)
+        {
+          lines.Add((tagged > 1 ? "«" + appliedStereotype.Name + "» " : "") + "{" + taggedValue + "}");
+        }
+      }
+    }
+
+    return lines;
+  }
+
+  private static void AddStereotypes(ClassNode classNode, IStereotypedElement stereotypedElement)
+  {
+    foreach (AppliedStereotype appliedStereotype in stereotypedElement.Stereotypes)
+    {
+      classNode.Annotations.Add(appliedStereotype.Name);
+    }
+
+    classNode.TaggedValues.AddRange(TaggedValueLines(stereotypedElement));
+  }
+
+  private static string? RelationTitle(IStereotypedElement stereotypedElement) =>
+    stereotypedElement.Stereotypes.Count == 0
+      ? null
+      : PeleStatements.Text(string.Join(" ", stereotypedElement.Stereotypes.Select(static appliedStereotype => "«" + appliedStereotype.Name + "»")));
 
   private static ClassNode Declare(ClassDb classDb, string name)
   {

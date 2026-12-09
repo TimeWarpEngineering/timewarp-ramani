@@ -14,6 +14,9 @@
 // outside lowercase letters and digits. An underscore is written as two underscores. Distinct keys
 // stay distinct under that comparison: a dotted key and an underscored key cannot share a hint,
 // and neither can two keys that differ only by letter case.
+// ApplyProfile<T>() and Apply(new X(...)) go to ProfileInterpreter. Apply in the chain belongs to the open
+// class or enumeration. Association, Aggregation, Composition and Generalization read Apply calls from
+// their configure lambda, the argument after the strings.
 //
 // Hint:
 // Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
@@ -22,7 +25,7 @@
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
-internal static class ClassModelInterpreter
+internal static partial class ClassModelInterpreter
 {
   public static InvocationExpressionSyntax? FindNamed(InvocationExpressionSyntax buildInvocationExpressionSyntax)
   {
@@ -54,6 +57,7 @@ internal static class ClassModelInterpreter
     List<ClassModelEnum> enumerations = [];
     List<ClassModelAssociation> associations = [];
     List<ClassModelGeneralization> generalizations = [];
+    List<ClassModelProfile> profiles = [];
     string modelName = string.Empty;
     OpenClass? openClass = null;
     OpenEnum? openEnum = null;
@@ -89,6 +93,16 @@ internal static class ClassModelInterpreter
           break;
         case "Operation":
           OperationInterpreter.ReadOperation(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, openClass, cancellationToken);
+          break;
+        case "ApplyProfile":
+          if (ProfileInterpreter.ReadProfile(semanticModel, callInvocationExpressionSyntax, diagnostics, cancellationToken) is ClassModelProfile classModelProfile)
+          {
+            profiles.Add(classModelProfile);
+          }
+
+          break;
+        case "Apply":
+          ReadApply(semanticModel, callInvocationExpressionSyntax, diagnostics, openClass?.OpenOperation is null ? openClass?.Stereotypes ?? openEnum?.Stereotypes : null, cancellationToken);
           break;
         case "Parameter" or "Returns" or "Pre" or "Post" or "Guarded":
           OperationInterpreter.Apply(semanticModel, callInvocationExpressionSyntax, method, locationInfo, diagnostics, openClass?.OpenOperation, cancellationToken);
@@ -138,6 +152,7 @@ internal static class ClassModelInterpreter
       new EquatableArray<ClassModelEnum>(enumerations.ToImmutableArray()),
       new EquatableArray<ClassModelAssociation>(associations.ToImmutableArray()),
       new EquatableArray<ClassModelGeneralization>(generalizations.ToImmutableArray()),
+      new EquatableArray<ClassModelProfile>(profiles.ToImmutableArray()),
       locationInfo
     );
     return new ClassModelExtraction(typeKey, filePath, position, classModelModel, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
@@ -185,6 +200,9 @@ internal static class ClassModelInterpreter
             break;
           case string operationCall when OperationInterpreter.IsOperationCall(operationCall):
             OperationInterpreter.Apply(semanticModel, invocationExpressionSyntax, operationCall, locationInfo, diagnostics, draftedOpenClass.OpenOperation, cancellationToken);
+            break;
+          case "Apply":
+            ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenClass.OpenOperation is null ? draftedOpenClass.Stereotypes : null, cancellationToken);
             break;
           case "Done" when draftedOpenClass.OpenOperation is not null:
             draftedOpenClass.CloseOperation();
@@ -244,6 +262,9 @@ internal static class ClassModelInterpreter
         {
           case "Literal":
             ReadLiteral(semanticModel, invocationExpressionSyntax, locationInfo, diagnostics, draftedOpenEnum, cancellationToken);
+            break;
+          case "Apply":
+            ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenEnum.Stereotypes, cancellationToken);
             break;
           case "Done":
             diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(invocationExpressionSyntax), "Done is not called inside a configure lambda"));
@@ -348,51 +369,6 @@ internal static class ClassModelInterpreter
     {
       openEnum.Literals.Add(name);
     }
-  }
-
-  private static void ReadAssociation
-  (
-    SemanticModel semanticModel,
-    InvocationExpressionSyntax callInvocationExpressionSyntax,
-    string kind,
-    LocationInfo locationInfo,
-    List<DiagnosticInfo> diagnostics,
-    List<ClassModelAssociation> associations,
-    CancellationToken cancellationToken
-  )
-  {
-    string? type1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? role1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
-    string? multiplicity1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 2, locationInfo, diagnostics, cancellationToken);
-    string? type2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 3, locationInfo, diagnostics, cancellationToken);
-    string? role2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 4, locationInfo, diagnostics, cancellationToken);
-    string? multiplicity2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 5, locationInfo, diagnostics, cancellationToken);
-    if (type1 is null || role1 is null || multiplicity1 is null || type2 is null || role2 is null || multiplicity2 is null)
-    {
-      return;
-    }
-
-    associations.Add(new ClassModelAssociation(kind, type1, role1, multiplicity1, type2, role2, multiplicity2));
-  }
-
-  private static void ReadGeneralization
-  (
-    SemanticModel semanticModel,
-    InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
-    List<DiagnosticInfo> diagnostics,
-    List<ClassModelGeneralization> generalizations,
-    CancellationToken cancellationToken
-  )
-  {
-    string? specific = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? general = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
-    if (specific is null || general is null)
-    {
-      return;
-    }
-
-    generalizations.Add(new ClassModelGeneralization(specific, general));
   }
 
   private static void Close

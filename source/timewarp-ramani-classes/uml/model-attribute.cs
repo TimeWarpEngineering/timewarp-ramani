@@ -11,17 +11,25 @@
 //
 // Multiplicity:
 // Gets the multiplicity literal. The default is `1`.
+//
+// Metaclass:
+// Gets Metaclass.Property.
+//
+// Stereotypes:
+// Gets the applied stereotypes, in the order Apply was called. Empty until attributes take a configure
+// lambda.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Uml;
 
-public sealed class ModelAttribute
+public sealed class ModelAttribute : IStereotypedElement
 {
-  internal ModelAttribute(string name, string typeName, string multiplicity)
+  internal ModelAttribute(string name, string typeName, string multiplicity, IReadOnlyList<AppliedStereotype> stereotypes)
   {
     Name = name;
     TypeName = typeName;
     Multiplicity = multiplicity;
+    Stereotypes = stereotypes;
   }
 
   public string Name { get; }
@@ -29,4 +37,8 @@ public sealed class ModelAttribute
   public string TypeName { get; }
 
   public string Multiplicity { get; }
+
+  public Metaclass Metaclass => Metaclass.Property;
+
+  public IReadOnlyList<AppliedStereotype> Stereotypes { get; }
 }

@@ -5,6 +5,9 @@
 #region Design
 // Done:
 // Finishes the enumeration and returns to the model builder.
+//
+// Apply:
+// Applies a stereotype to the enumeration. Pass `new X(...)`: the generator reads the tags from that expression.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -15,6 +18,7 @@ public sealed class EnumerationBuilder
   private readonly string Name;
   private readonly bool ConfiguredByLambda;
   private readonly List<string> Literals = [];
+  private readonly List<AppliedStereotype> Stereotypes = [];
   private bool Completed;
 
   internal EnumerationBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool configuredByLambda)
@@ -46,6 +50,18 @@ public sealed class EnumerationBuilder
     return this;
   }
 
+  public EnumerationBuilder Apply<[DynamicallyAccessedMembers(StereotypeReader.StereotypeDynamicallyAccessedMemberTypes)] TStereotype>(TStereotype stereotype)
+    where TStereotype : Stereotype
+  {
+    if (Completed)
+    {
+      throw new InvalidOperationException($"Enumeration '{Name}' is already complete.");
+    }
+
+    Stereotypes.Add(StereotypeReader.Apply(stereotype, $"Enumeration '{Name}'"));
+    return this;
+  }
+
   public ClassModelBuilder Done()
   {
     if (ConfiguredByLambda)
@@ -68,6 +84,6 @@ public sealed class EnumerationBuilder
     }
 
     Completed = true;
-    return new ModelEnumeration(Name, Literals.ToArray());
+    return new ModelEnumeration(Name, Literals.ToArray(), Stereotypes.ToArray());
   }
 }

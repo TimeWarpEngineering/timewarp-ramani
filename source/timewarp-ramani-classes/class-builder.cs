@@ -20,6 +20,9 @@
 //
 // Done:
 // Finishes the class and returns to the model builder.
+//
+// Apply:
+// Applies a stereotype to the class. Pass `new X(...)`: the generator reads the tags from that expression.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -33,6 +36,7 @@ public sealed class ClassBuilder
   private readonly List<ModelAttribute> Attributes = [];
   private readonly List<ClassInvariant> Invariants = [];
   private readonly List<ModelOperation> Operations = [];
+  private readonly List<AppliedStereotype> Stereotypes = [];
   private bool Completed;
 
   internal ClassBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool isAbstract, bool configuredByLambda)
@@ -55,7 +59,7 @@ public sealed class ClassBuilder
       throw new InvalidOperationException($"Class '{Name}' already has a member named '{name}'.");
     }
 
-    Attributes.Add(new ModelAttribute(name, typeName, multiplicity));
+    Attributes.Add(new ModelAttribute(name, typeName, multiplicity, []));
     return this;
   }
 
@@ -90,6 +94,14 @@ public sealed class ClassBuilder
     return this;
   }
 
+  public ClassBuilder Apply<[DynamicallyAccessedMembers(StereotypeReader.StereotypeDynamicallyAccessedMemberTypes)] TStereotype>(TStereotype stereotype)
+    where TStereotype : Stereotype
+  {
+    RequireOpen();
+    Stereotypes.Add(StereotypeReader.Apply(stereotype, $"Class '{Name}'"));
+    return this;
+  }
+
   public ClassModelBuilder Done()
   {
     if (ConfiguredByLambda)
@@ -112,7 +124,7 @@ public sealed class ClassBuilder
     }
 
     Completed = true;
-    return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray());
+    return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray(), Stereotypes.ToArray());
   }
 
   internal void AddOperation(ModelOperation modelOperation)

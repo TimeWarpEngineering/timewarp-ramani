@@ -26,6 +26,8 @@ internal sealed class OpenClass
 
   public List<ClassModelOperation> Operations { get; } = [];
 
+  public List<ClassModelStereotype> Stereotypes { get; } = [];
+
   public OpenOperation? OpenOperation { get; set; }
 
   public void CloseOperation()
@@ -46,7 +48,8 @@ internal sealed class OpenClass
       IsAbstract,
       new EquatableArray<ClassModelAttribute>(Attributes.ToImmutableArray()),
       new EquatableArray<ClassModelInvariant>(Invariants.ToImmutableArray()),
-      new EquatableArray<ClassModelOperation>(Operations.ToImmutableArray())
+      new EquatableArray<ClassModelOperation>(Operations.ToImmutableArray()),
+      new EquatableArray<ClassModelStereotype>(Stereotypes.ToImmutableArray())
     );
   }
 }

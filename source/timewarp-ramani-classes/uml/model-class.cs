@@ -14,11 +14,17 @@
 //
 // Operations:
 // Gets the operations, in declaration order.
+//
+// Metaclass:
+// Gets Metaclass.Class.
+//
+// Stereotypes:
+// Gets the applied stereotypes, in the order Apply was called.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Uml;
 
-public sealed class ModelClass
+public sealed class ModelClass : IStereotypedElement
 {
   internal ModelClass
   (
@@ -26,7 +32,8 @@ public sealed class ModelClass
     bool isAbstract,
     IReadOnlyList<ModelAttribute> attributes,
     IReadOnlyList<ClassInvariant> invariants,
-    IReadOnlyList<ModelOperation> operations
+    IReadOnlyList<ModelOperation> operations,
+    IReadOnlyList<AppliedStereotype> stereotypes
   )
   {
     Name = name;
@@ -34,6 +41,7 @@ public sealed class ModelClass
     Attributes = attributes;
     Invariants = invariants;
     Operations = operations;
+    Stereotypes = stereotypes;
   }
 
   public string Name { get; }
@@ -45,4 +53,8 @@ public sealed class ModelClass
   public IReadOnlyList<ClassInvariant> Invariants { get; }
 
   public IReadOnlyList<ModelOperation> Operations { get; }
+
+  public Metaclass Metaclass => Metaclass.Class;
+
+  public IReadOnlyList<AppliedStereotype> Stereotypes { get; }
 }

@@ -13,17 +13,24 @@
 //
 // End2AssociationEnd:
 // Gets the second end. For composition this is the part.
+//
+// Metaclass:
+// Gets Metaclass.Association.
+//
+// Stereotypes:
+// Gets the applied stereotypes, in the order Apply was called.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Uml;
 
-public sealed class Association
+public sealed class Association : IStereotypedElement
 {
-  internal Association(AggregationKind aggregationKind, AssociationEnd end1AssociationEnd, AssociationEnd end2AssociationEnd)
+  internal Association(AggregationKind aggregationKind, AssociationEnd end1AssociationEnd, AssociationEnd end2AssociationEnd, IReadOnlyList<AppliedStereotype> stereotypes)
   {
     AggregationKind = aggregationKind;
     End1AssociationEnd = end1AssociationEnd;
     End2AssociationEnd = end2AssociationEnd;
+    Stereotypes = stereotypes;
   }
 
   public AggregationKind AggregationKind { get; }
@@ -31,4 +38,8 @@ public sealed class Association
   public AssociationEnd End1AssociationEnd { get; }
 
   public AssociationEnd End2AssociationEnd { get; }
+
+  public Metaclass Metaclass => Metaclass.Association;
+
+  public IReadOnlyList<AppliedStereotype> Stereotypes { get; }
 }

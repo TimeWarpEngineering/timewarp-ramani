@@ -22,6 +22,9 @@
 // Generalizations:
 // Gets the generalizations, in declaration order.
 //
+// ProfileApplications:
+// Gets the applied profiles, in the order ApplyProfile was called.
+//
 // Diagnostics:
 // Gets the conformance findings. Errors never appear here: ClassModelBuilder.Build throws first.
 #endregion
@@ -37,6 +40,7 @@ public sealed class ClassModelDefinition
     IReadOnlyList<ModelEnumeration> enumerations,
     IReadOnlyList<Association> associations,
     IReadOnlyList<Generalization> generalizations,
+    IReadOnlyList<ProfileApplication> profileApplications,
     IReadOnlyList<ConformanceDiagnostic> diagnostics
   )
   {
@@ -45,6 +49,7 @@ public sealed class ClassModelDefinition
     Enumerations = enumerations;
     Associations = associations;
     Generalizations = generalizations;
+    ProfileApplications = profileApplications;
     Diagnostics = diagnostics;
   }
 
@@ -57,6 +62,8 @@ public sealed class ClassModelDefinition
   public IReadOnlyList<Association> Associations { get; }
 
   public IReadOnlyList<Generalization> Generalizations { get; }
+
+  public IReadOnlyList<ProfileApplication> ProfileApplications { get; }
 
   public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
 }

@@ -35,6 +35,13 @@
 // Composition:
 // Declares a composition. whole is the composite and part is the part.
 //
+// ApplyProfile:
+// Applies a profile (UML ProfileApplication), so the model may use its stereotypes. A stereotype whose
+// profile is not applied is CM016.
+//
+// The Association, Aggregation, Composition and Generalization overloads that take a configure lambda
+// let the lambda apply stereotypes to that association or generalization.
+//
 // Build:
 // Builds the model. Throws when DefinitionValidator reports an error.
 #endregion
@@ -48,6 +55,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
   private readonly List<ModelEnumeration> Enumerations = [];
   private readonly List<Association> Associations = [];
   private readonly List<Generalization> Generalizations = [];
+  private readonly List<ProfileApplication> ProfileApplications = [];
 
   internal ClassModelBuilder(string name)
   {
@@ -80,6 +88,51 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     return this;
   }
 
+  public ClassModelBuilder ApplyProfile<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicNestedTypes)] TProfile>()
+    where TProfile : Profile
+  {
+    if (ProfileApplications.Exists(static profileApplication => profileApplication.ProfileType == typeof(TProfile)))
+    {
+      throw new InvalidOperationException($"Model '{Name}' already applies profile '{typeof(TProfile).Name}'.");
+    }
+
+    ProfileApplications.Add(StereotypeReader.Profile<TProfile>());
+    return this;
+  }
+
+  public ClassModelBuilder Association
+  (
+    string type1,
+    string role1,
+    string multiplicity1,
+    string type2,
+    string role2,
+    string multiplicity2,
+    Action<AssociationBuilder> configure
+  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure);
+
+  public ClassModelBuilder Aggregation
+  (
+    string whole,
+    string wholeRole,
+    string wholeMultiplicity,
+    string part,
+    string partRole,
+    string partMultiplicity,
+    Action<AssociationBuilder> configure
+  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure);
+
+  public ClassModelBuilder Composition
+  (
+    string whole,
+    string wholeRole,
+    string wholeMultiplicity,
+    string part,
+    string partRole,
+    string partMultiplicity,
+    Action<AssociationBuilder> configure
+  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure);
+
   public ClassModelBuilder Association
   (
     string type1,
@@ -88,7 +141,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string type2,
     string role2,
     string multiplicity2
-  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2);
+  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure: null);
 
   public ClassModelBuilder Aggregation
   (
@@ -98,7 +151,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string part,
     string partRole,
     string partMultiplicity
-  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity);
+  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null);
 
   public ClassModelBuilder Composition
   (
@@ -108,13 +161,24 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string part,
     string partRole,
     string partMultiplicity
-  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity);
+  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null);
 
   public ClassModelBuilder Generalization(string specific, string general)
   {
     ArgumentException.ThrowIfNullOrEmpty(specific);
     ArgumentException.ThrowIfNullOrEmpty(general);
-    Generalizations.Add(new Generalization(specific, general));
+    Generalizations.Add(new Generalization(specific, general, []));
+    return this;
+  }
+
+  public ClassModelBuilder Generalization(string specific, string general, Action<GeneralizationBuilder> configure)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(specific);
+    ArgumentException.ThrowIfNullOrEmpty(general);
+    ArgumentNullException.ThrowIfNull(configure);
+    GeneralizationBuilder generalizationBuilder = new($"Generalization '{specific}' → '{general}'");
+    configure(generalizationBuilder);
+    Generalizations.Add(new Generalization(specific, general, generalizationBuilder.Complete()));
     return this;
   }
 
@@ -124,7 +188,8 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     IReadOnlyList<ModelEnumeration> enumerations = Enumerations.ToArray();
     IReadOnlyList<Association> associations = Associations.ToArray();
     IReadOnlyList<Generalization> generalizations = Generalizations.ToArray();
-    ClassModelDefinition draftClassModelDefinition = new(Name, classes, enumerations, associations, generalizations, []);
+    IReadOnlyList<ProfileApplication> profileApplications = ProfileApplications.ToArray();
+    ClassModelDefinition draftClassModelDefinition = new(Name, classes, enumerations, associations, generalizations, profileApplications, []);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftClassModelDefinition);
     ConformanceDiagnostic? errorConformanceDiagnostic = null;
     foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
@@ -141,7 +206,7 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
       throw new InvalidOperationException(errorConformanceDiagnostic.Message);
     }
 
-    return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, diagnostics.ToArray());
+    return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, profileApplications, diagnostics.ToArray());
   }
 
   internal void AddClass(ModelClass modelClass) => Classes.Add(modelClass);
@@ -172,7 +237,8 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
     string multiplicity1,
     string type2,
     string role2,
-    string multiplicity2
+    string multiplicity2,
+    Action<AssociationBuilder>? configure
   )
   {
     ArgumentException.ThrowIfNullOrEmpty(type1);
@@ -186,13 +252,22 @@ public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
       throw new InvalidOperationException($"Association roles '{role1}' and '{role2}' must be C# identifiers.");
     }
 
+    IReadOnlyList<AppliedStereotype> stereotypes = [];
+    if (configure is not null)
+    {
+      AssociationBuilder associationBuilder = new($"Association '{type1}.{role1}' — '{type2}.{role2}'");
+      configure(associationBuilder);
+      stereotypes = associationBuilder.Complete();
+    }
+
     Associations.Add
     (
       new Association
       (
         aggregationKind,
         new AssociationEnd(type1, role1, multiplicity1),
-        new AssociationEnd(type2, role2, multiplicity2)
+        new AssociationEnd(type2, role2, multiplicity2),
+        stereotypes
       )
     );
     return this;

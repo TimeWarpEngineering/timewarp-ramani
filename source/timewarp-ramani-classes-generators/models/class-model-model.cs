@@ -11,6 +11,22 @@
 //
 // ClassModelOperation:
 // An operation. A null `ReturnType` is void.
+//
+// ClassModelTag:
+// One tag of an applied stereotype: the primary-constructor parameter and its constant. An enum tag holds
+// the member name (IsEnum), mapped back from the underlying integer. IsDefault is true when the argument
+// was omitted or equals the declared default.
+//
+// ClassModelStereotype:
+// One `.Apply(new X(...))`: the record's full name and simple name, the profile class that owns it (null
+// when it is not nested in a Profile), the metaclasses it extends with its generals', the record and its
+// general stereotypes (so a required extension is met by a specialization), and its tags in parameter order.
+//
+// ClassModelExtension:
+// One [Extends] a profile's stereotype declares itself.
+//
+// ClassModelProfile:
+// One `ApplyProfile<T>()`: the profile class, its name, and the extensions its nested stereotypes declare.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -41,16 +57,44 @@ internal sealed record ClassModelOperation
   bool IsGuarded
 ) : IEquatable<ClassModelOperation>;
 
+internal sealed record ClassModelTag(string Name, string TypeName, bool IsEnum, object? Value, bool IsDefault) : IEquatable<ClassModelTag>;
+
+internal sealed record ClassModelStereotype
+(
+  string TypeName,
+  string Name,
+  string? ProfileTypeName,
+  EquatableArray<string> MetaclassesEquatableArray,
+  EquatableArray<string> GeneralsEquatableArray,
+  EquatableArray<ClassModelTag> TagsEquatableArray,
+  LocationInfo LocationInfo
+) : IEquatable<ClassModelStereotype>;
+
+internal sealed record ClassModelExtension(string StereotypeTypeName, string StereotypeName, string Metaclass, bool IsRequired) : IEquatable<ClassModelExtension>;
+
+internal sealed record ClassModelProfile
+(
+  string TypeName,
+  string Name,
+  EquatableArray<ClassModelExtension> ExtensionsEquatableArray
+) : IEquatable<ClassModelProfile>;
+
 internal sealed record ClassModelClass
 (
   string Name,
   bool IsAbstract,
   EquatableArray<ClassModelAttribute> AttributesEquatableArray,
   EquatableArray<ClassModelInvariant> InvariantsEquatableArray,
-  EquatableArray<ClassModelOperation> OperationsEquatableArray
+  EquatableArray<ClassModelOperation> OperationsEquatableArray,
+  EquatableArray<ClassModelStereotype> StereotypesEquatableArray
 ) : IEquatable<ClassModelClass>;
 
-internal sealed record ClassModelEnum(string Name, EquatableArray<string> LiteralsEquatableArray) : IEquatable<ClassModelEnum>;
+internal sealed record ClassModelEnum
+(
+  string Name,
+  EquatableArray<string> LiteralsEquatableArray,
+  EquatableArray<ClassModelStereotype> StereotypesEquatableArray
+) : IEquatable<ClassModelEnum>;
 
 internal sealed record ClassModelAssociation
 (
@@ -60,10 +104,16 @@ internal sealed record ClassModelAssociation
   string Multiplicity1,
   string Type2,
   string Role2,
-  string Multiplicity2
+  string Multiplicity2,
+  EquatableArray<ClassModelStereotype> StereotypesEquatableArray
 ) : IEquatable<ClassModelAssociation>;
 
-internal sealed record ClassModelGeneralization(string Specific, string General) : IEquatable<ClassModelGeneralization>;
+internal sealed record ClassModelGeneralization
+(
+  string Specific,
+  string General,
+  EquatableArray<ClassModelStereotype> StereotypesEquatableArray
+) : IEquatable<ClassModelGeneralization>;
 
 internal sealed record ClassModelModel
 (
@@ -74,6 +124,7 @@ internal sealed record ClassModelModel
   EquatableArray<ClassModelEnum> EnumerationsEquatableArray,
   EquatableArray<ClassModelAssociation> AssociationsEquatableArray,
   EquatableArray<ClassModelGeneralization> GeneralizationsEquatableArray,
+  EquatableArray<ClassModelProfile> ProfilesEquatableArray,
   LocationInfo LocationInfo
 ) : IEquatable<ClassModelModel>;
 

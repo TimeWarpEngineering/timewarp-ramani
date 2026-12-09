@@ -2,6 +2,8 @@
 // Diagnostics the class-model generator reports. CM001 to CM009 match DefinitionValidator.
 // CM006 is a class with more than one general. CM003 is only a cycle. CM008 and CM009 are the
 // operation rules, and CM012 (a condition reads an undeclared member) is generator only.
+// CM013, CM014 and CM016 match the profile rules of DefinitionValidator. CM015 (a tag the generator cannot
+// read) is generator only, and CM017 (a failed stereotype constraint) is run time only.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -110,6 +112,46 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
+  public static readonly DiagnosticDescriptor MetaclassDiagnosticDescriptor = new
+  (
+    id: "CM013",
+    title: "Stereotype does not extend the element's metaclass",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor RequiredExtensionDiagnosticDescriptor = new
+  (
+    id: "CM014",
+    title: "Required stereotype is not applied",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor TagDiagnosticDescriptor = new
+  (
+    id: "CM015",
+    title: "Stereotype tag cannot be read",
+    messageFormat: "Class model: {0}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
+  public static readonly DiagnosticDescriptor ProfileApplicationDiagnosticDescriptor = new
+  (
+    id: "CM016",
+    title: "Stereotype's profile is not applied",
+    messageFormat: "Class model '{0}': {1}",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
   public static readonly DiagnosticDescriptor UnreadableChainDiagnosticDescriptor = new
   (
     id: "CM010",
@@ -149,6 +191,10 @@ internal static class ClassModelDiagnostics
     "CM009" => UnresolvedTypeDiagnosticDescriptor,
     "CM012" => UndeclaredMemberDiagnosticDescriptor,
     "CM011" => NotGeneratedDiagnosticDescriptor,
+    "CM013" => MetaclassDiagnosticDescriptor,
+    "CM014" => RequiredExtensionDiagnosticDescriptor,
+    "CM015" => TagDiagnosticDescriptor,
+    "CM016" => ProfileApplicationDiagnosticDescriptor,
     _ => UnreadableChainDiagnosticDescriptor,
   };
 }
