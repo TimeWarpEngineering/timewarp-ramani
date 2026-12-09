@@ -61,6 +61,7 @@ Acceptance:
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ef1f92b5-8f46-490c-8685-8c6a46de8dd7, max-turns 500, Done — 2026-12-09T01:30:56Z
 - Review oracle round 2: claude (vendor anthropic, model claude-opus-5-5), effort 2, roster general, max-turns 120 — 2026-12-09; M1–M3 fixed, 1 new open nit (M4), fix pass requested
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0ba66f82-d593-4406-9f45-404636f0db02, max-turns 500, Done — 2026-12-09T01:34:44Z
+- Review oracle round 3: claude (vendor anthropic, model claude-opus-5-5), effort 1, roster general, max-turns 80 — 2026-12-09; M4 fixed, no new findings, disposition clean
 
 ## Learnings
 
@@ -344,8 +345,14 @@ A parameter rename breaks only a caller that passes that argument by name.
   with `// ,` or `// ).` (`machine-chain-locator.cs`, `machine-step.cs`,
   `state-machine-builder.resolve.cs`, `ramani-generator.exhaustive-diagnostics.cs` twice,
   `machine-refusal.cs`); each now starts with its own text.
+- Round 3 (general, effort 1, fix delta 6d8e7ea): M4 and the six sibling lines re-verified fixed;
+  no new findings.
+- **Review disposition: clean.** 3 rounds, roster general (effort 3 / 2 / 1). Final counts:
+  bug 0; suggestion 2 fixed; nit 2 fixed; 0 open, 0 wontfix. Artifacts:
+  `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- Round 3: Done
