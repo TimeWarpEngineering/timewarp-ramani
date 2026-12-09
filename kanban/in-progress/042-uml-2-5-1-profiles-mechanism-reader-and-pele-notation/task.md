@@ -88,6 +88,10 @@ Acceptance:
 - Groomed: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), Pele notation uses the fields timewarp-pele 053 shipped in 1.0.0-beta.5 (Steven); all other outdated NuGet packages roll into this task (Steven 2026-12-09)
 - Implemented: ganda task work walk (implement oracle), 2026-12-09
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ea557ad7-2922-418d-b058-c2884650a5ab, max-turns 500, Done — 2026-12-09T02:25:11Z
+- Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 3, turn cap 200, 2026-12-09.
+  1 bug, 1 suggestion, 2 nits open; fix pass requested for M1 to M4.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a0c9dd9d-1be1-497c-bb66-cdbe2df85411, max-turns 200, artifacts general.md, merged.md — 2026-12-09T02:28:38Z
+- Fix pass for review round 1 (implement-fix-2 oracle, implementer-claude, claude-opus-5-5), 2026-12-09: M1 to M4 fixed.
 
 ## Results
 
@@ -103,10 +107,12 @@ generalizations through a new configure-lambda overload. `Build()` reports CM013
 is not nested in a profile). It then runs the constraints and records failures as CM017 warnings. The
 generator reads every `Apply` through the bound `IObjectCreationOperation`: named and positional
 arguments, omitted ones from `IParameterSymbol.ExplicitDefaultValue`, and enum tags mapped back to the
-member name. It stores them as equatable `ClassModelStereotype` / `ClassModelTag` records (a driver test
+member name. An explicit argument to a nullable value-type tag (`int?`, `Persistence?`) is read from the
+operand of its nullable conversion. It stores them as equatable `ClassModelStereotype` / `ClassModelTag` records (a driver test
 shows an unrelated edit leaves the extraction cached). It reports CM013, CM014, CM016 and CM015 (a tag that
 is missing, not constant, or mistyped, an `Apply` argument that is not `new X(...)`, an object
-initializer, an abstract stereotype, or an array tag). The class diagram draws `«Stereotype»` through
+initializer, an abstract stereotype, or an array tag), and CM010 for a second `ApplyProfile<T>()` of the
+same profile. The class diagram draws `«Stereotype»` through
 `ClassNode.Annotations`, non-default tags as `{name = value}` lines in Pele 1.0.0-beta.5's
 `ClassNode.TaggedValues` (prefixed with `«Name» ` when two stereotypes on one element both have tags),
 attribute stereotypes in `ClassMember.Stereotypes`, and association and generalization stereotypes as the
@@ -120,7 +126,9 @@ Design choices worth a reviewer's eye:
   `DynamicallyAccessedMembers`. The trim and AOT analyzers report nothing.
 - `ModelAttribute` carries `Stereotypes` (empty) and is a `Metaclass.Property` element now. Applying to
   attributes and association ends waits for their configure lambdas (task 043). The Pele path for
-  property stereotypes is wired but has no test input yet.
+  property stereotypes is wired but has no test input yet. `ModelOperation` is a `Metaclass.Operation`
+  element with no stereotypes, so a required `Property` or `Operation` extension reports CM014 on every
+  attribute or operation, at run time and in the generator.
 - The generator got `InternalsVisibleTo` for the class-model test assembly and a tracking name on the
   extraction step, so the tests read the extracted model.
 - `class-model-interpreter.cs` passed the 500-line limit, so the association, generalization and `Apply`
@@ -162,6 +170,25 @@ Gates:
   - `tests/timewarp-ramani-interactions-tests` (edited `pele/sequence-snapshots.cs`): 35 passed.
 - `deps check`: this dev CLI has no such command. Restore and build on the bumped versions passed.
 
+Review (round 1 fixed in the fix pass, round 2 pending):
+
+- Round 1, effort 3, roster: general. 1 bug, 1 suggestion, 2 nits, all fixed in the fix pass:
+  - M1: `ProfileInterpreter.Constant` reads the operand of a conversion to `Nullable<T>` and converts it
+    to the underlying type (the enum's underlying type for an enum tag), so `int?`, `long?` and `Enum?`
+    arguments are read, not CM015. Generator and run-time tests cover `int?`, `Persistence?` and `long?`.
+  - M2: `ModelOperation` implements `IStereotypedElement` (`Metaclass.Operation`, no stereotypes), and both
+    rule sets list each operation as an element, so a required Operation extension reports CM014.
+    Generator and run-time tests added; docs say so.
+  - M3: the generator reports CM010 for a repeated `ApplyProfile<T>()` and skips the duplicate.
+  - M4: a generator test for a stereotype record outside any profile (CM016) on its own.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Fix pass gates:
+
+- `./bin/dev build`: passed.
+- `tests/timewarp-ramani-classes-tests` runner (edited `generator/class-model-generator.profiles.cs`,
+  `profiles/profile-application.cs`; project-based Jaribu, not standalone runfiles): 164 passed, 0 failed.
+
 ### How to validate
 
 Smoke:
@@ -174,9 +201,15 @@ Expect:
 
 - The build succeeds with no CM013 to CM016 from `roles-model.cs`. The conformance fixtures in
   `conformance/profiles.cs` are silenced only on that file through `.editorconfig`.
-- 158 class-model tests pass, including `Profiles_Given_` (CM013, CM014, CM016 throws; a
+- 164 class-model tests pass, including `Profiles_Given_` (CM013, CM014, CM016 throws; a
   specialization meets a required extension), `ProfileApplication_Given_` (tags given and defaulted,
-  enum tags, `Has<Entity>()` through generalization, CM017 warning), `ClassModelGeneratorProfiles_Given_`
-  (reader values, CM013 to CM016, cached extraction on an unrelated edit) and `StereotypeNotation_Given_`
+  enum tags, nullable tags, a required Operation extension, `Has<Entity>()` through generalization, CM017
+  warning), `ClassModelGeneratorProfiles_Given_` (reader values including nullable tags, CM013 to CM016,
+  CM014 on an operation, CM010 on a repeated `ApplyProfile`, cached extraction on an unrelated edit) and `StereotypeNotation_Given_`
   (`«AggregateRoot»`, `{Table = "roles"}`, default tags left out, `«Owned»` on the relation).
 - The Pele, use-case and interaction suites pass on TimeWarp.Pele 1.0.0-beta.5 with unchanged snapshots.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
+- Fix pass (implement-fix-2): M1, M2, M3, M4 fixed; round 2 pending
