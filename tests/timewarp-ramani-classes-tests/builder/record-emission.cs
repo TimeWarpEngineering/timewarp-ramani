@@ -3,10 +3,12 @@
 #endregion
 #region Design
 // RecordsOff_Should_BeOnTheDefinition is a one-expression chain, so the real generator in this test
-// build reads it. Its class is Role, in the namespace where examples/roles-model.cs already makes Ramani
-// emit a Role. If Ramani ignored `.Records(RecordEmission.Off)` this project would not compile, so the
-// build itself is the end-to-end proof that no second type is emitted. The other tests keep the builder
-// in a variable, so the generator does not read them (one chain per containing type).
+// build reads it, and the test checks the run-time setting. The build is not the proof that no second
+// type is emitted: this chain is in TimeWarp.Ramani.Classes.Tests and examples/roles-model.cs emits Role
+// in TimeWarp.Ramani.Classes.Examples.Profiles, so an ignored Off would add a Tests.Role and still compile.
+// That proof is RecordsOff_Should_EmitNoSecondType in generator/class-model-generator.record-emission.cs.
+// The other tests keep the builder in a variable, so the generator does not read them (one chain per
+// containing type).
 #endregion
 
 using TimeWarp.Ramani.Classes;

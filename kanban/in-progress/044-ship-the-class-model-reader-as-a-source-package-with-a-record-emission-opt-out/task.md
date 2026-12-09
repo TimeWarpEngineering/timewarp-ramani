@@ -61,6 +61,8 @@ Acceptance criteria:
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), filed from a timewarp-architecture session (task 580 fold-in)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f94575b4-d66e-450f-97f5-803a152cade0, max-turns 500, Done — 2026-12-09T03:35:16Z
+- Review round 1: grok session 01a258de-aff3-7b13-a803-e78c8535cba3 (2026-12-09), effort 3, roster general. Open findings M1 and M2. Disposition waits on the fix pass.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a258de-aff3-7b13-a803-e78c8535cba3, max-turns 200, artifacts general.md, merged.md — 2026-12-09T03:46:32Z
 
 ## Depends on
 
@@ -89,12 +91,20 @@ Gates:
 - `./bin/dev build`: passed (0 errors).
 - `tests/timewarp-ramani-classes-tests/generator/class-model-generator.record-emission.cs`: 6 tests passed (`RecordsOff_Should_EmitNoSecondType` and the others).
 - `tests/timewarp-ramani-classes-tests/generator/class-model-reader-sources.cs`: 2 tests passed (shipped source compiles alone with no warnings; no public type).
-- `tests/timewarp-ramani-classes-tests/builder/record-emission.cs`: 4 tests passed. Its one-expression `.Records(RecordEmission.Off)` chain names `Role` in the namespace where `examples/roles-model.cs` already emits `Role`, so the project build is an end-to-end proof that no second type is emitted.
+- `tests/timewarp-ramani-classes-tests/builder/record-emission.cs`: 4 tests passed. They check the builder and the run-time `ClassModelDefinition.RecordEmission`. The proof that no second type is emitted is the driver test `RecordsOff_Should_EmitNoSecondType`.
 - `tests/timewarp-ramani-classes-tests/generator/class-model-generator-driver.cs` (edited: `FindRepoRoot` made internal): covered by the same run.
 - These files are not standalone runfiles (no `#if !JARIBU_MULTI` guard), so `./bin/dev test <file>` does not apply. They ran with `dotnet test --project tests/timewarp-ramani-classes-tests/timewarp-ramani-classes-tests.csproj`: 204 passed, 0 failed (the whole classes project, not the full suite).
 - `./bin/dev deps check`: not applicable (no package reference edited; the dev CLI has no such command).
 - `./bin/dev pack`: packed set verified, `TimeWarp.Ramani.Classes.Generators.Sources.1.0.0-beta.27.nupkg` included, with 22 `contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/...` entries, all `buildAction="Compile"`.
 - Consumer check (manual, outside the repo): a throwaway generator project with `TreatWarningsAsErrors`, `ImplicitUsings` off and a `PackageReference` to the packed nupkg (isolated NuGet cache) used `ClassModelChainLocator`, `ClassModelResolver` and `ClassModelRecordEmission` and built with no warnings.
+
+Fix pass (review round 1):
+
+- M1: `class-model-diagnostics.cs` now carries `#pragma warning disable RS2008` with its reason, so a consumer generator that compiles the shipped file with `Microsoft.CodeAnalysis.Analyzers` gets no RS2008. The `RS2008` NoWarn left `timewarp-ramani-classes-generators.csproj`, so Ramani's generator build (which references `Microsoft.CodeAnalysis.Analyzers`) is the in-repo check that the file's own suppression covers every CM descriptor. `.timewarp/suppression-baseline.json` moves the RS2008 entry from that csproj to the shipped file (no net rise).
+- M2: the `record-emission.cs` design comment and the Results line above no longer claim the build proves no second type; they cite `RecordsOff_Should_EmitNoSecondType`.
+- `./bin/dev build`: passed (0 errors, no RS2008 in the output).
+- `tests/timewarp-ramani-classes-tests/builder/record-emission.cs` and `tests/timewarp-ramani-classes-tests/generator/class-model-reader-sources.cs` (covers the shipped diagnostics file): not standalone runfiles, ran with `dotnet test --project tests/timewarp-ramani-classes-tests/timewarp-ramani-classes-tests.csproj`: 204 passed, 0 failed.
+- Consumer check (manual, `/tmp`, removed after): a net11.0 project with `ImplicitUsings` on, `TreatWarningsAsErrors`, `Microsoft.CodeAnalysis.CSharp` 5.12.0 and the shipped reader files built with 0 warnings and 0 errors. The same project with the pragma line removed failed with 16 RS2008 errors (CM001 to CM016).
 
 ### How to validate
 
@@ -115,3 +125,9 @@ Expect:
 3. The nupkg has no `lib/` and lists the locator, interpreter, models, resolver, validators,
    `global-usings.cs`, `validators/csharp-names.cs` and `validators/model-types.cs` under
    `contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/`, plus `readme.md`.
+4. The step 1 build output has no RS2008 warning, although `timewarp-ramani-classes-generators.csproj`
+   no longer suppresses RS2008: the shipped `class-model-diagnostics.cs` suppresses it itself.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
