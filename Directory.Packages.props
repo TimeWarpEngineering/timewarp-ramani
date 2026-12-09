@@ -27,10 +27,10 @@
     <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.4" />
     <!-- 1.0.0-beta.18 is the newest published TimeWarp.Taratibu and the first with the journal surface. -->
     <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.19" />
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.21" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.6" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.7" />
   </ItemGroup>
   <!-- Blazor component (timewarp-ramani-blazor) and the WebAssembly demo target net11.0 only (task 029). -->
   <ItemGroup>
