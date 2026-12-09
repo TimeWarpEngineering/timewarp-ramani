@@ -2,9 +2,10 @@
 // Failing input for the profile rules: CM013, CM014 and CM016. Build throws each id.
 #endregion
 #region Design
-// Each chain is one expression, so the generator reports the same ids. The project's .editorconfig sets
-// them to none on this file so the throw is the test. The in-process driver asserts the generator side.
-// One chain per type, so the generator does not report CM011.
+// Each failing chain starts from a builder variable, so the generator does not read it as one chain and
+// needs no severity override; the run-time throw is the test. The in-process driver asserts the generator
+// side of the same ids. RequiredMet is well-formed and stays one chain. One chain per type, so the
+// generator does not report CM011.
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -67,21 +68,25 @@ public class Profiles_Given_
 
   private static class WrongMetaclass
   {
-    public static ClassModelDefinition Define() =>
-      ClassModel.Named("wrong")
-        .ApplyProfile<DomainProfile>()
+    public static ClassModelDefinition Define()
+    {
+      ClassModelBuilder classModelBuilder = ClassModel.Named("wrong").ApplyProfile<DomainProfile>();
+      return classModelBuilder
         .Class("Role", static role => role.Apply(new Lookup(3)))
         .Build();
+    }
   }
 
   private static class MissingRequired
   {
-    public static ClassModelDefinition Define() =>
-      ClassModel.Named("missing")
-        .ApplyProfile<StrictProfile>()
+    public static ClassModelDefinition Define()
+    {
+      ClassModelBuilder classModelBuilder = ClassModel.Named("missing").ApplyProfile<StrictProfile>();
+      return classModelBuilder
         .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
         .Class("Loose", static loose => loose.Attribute("Name", "string"))
         .Build();
+    }
   }
 
   private static class RequiredMet
@@ -95,18 +100,24 @@ public class Profiles_Given_
 
   private static class NotApplied
   {
-    public static ClassModelDefinition Define() =>
-      ClassModel.Named("unapplied")
+    public static ClassModelDefinition Define()
+    {
+      ClassModelBuilder classModelBuilder = ClassModel.Named("unapplied");
+      return classModelBuilder
         .Class("Role", static role => role.Apply(new ValueObject()))
         .Build();
+    }
   }
 
   private static class Orphaned
   {
-    public static ClassModelDefinition Define() =>
-      ClassModel.Named("orphaned")
+    public static ClassModelDefinition Define()
+    {
+      ClassModelBuilder classModelBuilder = ClassModel.Named("orphaned");
+      return classModelBuilder
         .Class("Role", static role => role.Apply(new Unowned()))
         .Build();
+    }
   }
 }
 

@@ -5,7 +5,6 @@
 # generalization.cs also raises CM006 (two generals). That id is silenced only on that file.
 # inherited-members.cs raises CM007 (a redeclared inherited name), silenced only on that file.
 # operations.cs raises the operation rules CM008 and CM009 (task 004), silenced only on that file.
-# profiles.cs raises the profile rules CM013, CM014 and CM016, silenced only on that file.
 root = false
 
 [conformance/*.cs]
@@ -22,8 +21,3 @@ dotnet_diagnostic.CM007.severity = none
 [conformance/operations.cs]
 dotnet_diagnostic.CM008.severity = none
 dotnet_diagnostic.CM009.severity = none
-
-[conformance/profiles.cs]
-dotnet_diagnostic.CM013.severity = none
-dotnet_diagnostic.CM014.severity = none
-dotnet_diagnostic.CM016.severity = none
