@@ -6,6 +6,11 @@
 // read) is generator only, and CM017 (a failed stereotype constraint) is run time only.
 #endregion
 
+// RS2008 (analyzer release tracking): these descriptors are not a numbered analyzer release. The suppression
+// lives in this file, not in a project NoWarn, because the Sources package ships this file into each consumer
+// generator, and that generator's Microsoft.CodeAnalysis.Analyzers reports RS2008 once per CM descriptor.
+#pragma warning disable RS2008
+
 namespace TimeWarp.Ramani.Classes.Generators;
 
 internal static class ClassModelDiagnostics

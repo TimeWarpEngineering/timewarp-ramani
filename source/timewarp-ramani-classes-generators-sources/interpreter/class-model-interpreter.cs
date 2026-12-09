@@ -22,6 +22,9 @@
 // Composition may also take one lambda per end (end1 and end2, or wholeEnd and partEnd) that calls Apply
 // and NonNavigable. Arguments after the strings are matched to parameters through the bound method, so
 // named and positional forms read the same.
+// Records(RecordEmission.X) is read from the argument's constant value (the enum's underlying integer),
+// so it reads the same when a later call in the chain is unbound. A non-constant argument is CM010 and
+// leaves the setting as it was. The last Records call wins, as it does in ClassModelBuilder.
 //
 // Hint:
 // Two underscores cannot start a four-digit escape, so '_' stays distinct from '.' and the rest.
@@ -64,6 +67,7 @@ internal static partial class ClassModelInterpreter
     List<ClassModelGeneralization> generalizations = [];
     List<ClassModelProfile> profiles = [];
     string modelName = string.Empty;
+    ClassModelRecordEmission classModelRecordEmission = ClassModelRecordEmission.On;
     OpenClass? openClass = null;
     OpenEnum? openEnum = null;
 
@@ -121,6 +125,9 @@ internal static partial class ClassModelInterpreter
           }
 
           break;
+        case "Records":
+          classModelRecordEmission = ReadRecordEmission(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, classModelRecordEmission, cancellationToken);
+          break;
         case "Apply":
           ReadApply(semanticModel, callInvocationExpressionSyntax, diagnostics, openClass?.OpenOperation is null ? openClass?.Stereotypes ?? openEnum?.Stereotypes : null, cancellationToken);
           break;
@@ -173,6 +180,7 @@ internal static partial class ClassModelInterpreter
       new EquatableArray<ClassModelAssociation>(associations.ToImmutableArray()),
       new EquatableArray<ClassModelGeneralization>(generalizations.ToImmutableArray()),
       new EquatableArray<ClassModelProfile>(profiles.ToImmutableArray()),
+      classModelRecordEmission,
       locationInfo
     );
     return new ClassModelExtraction(typeKey, filePath, position, classModelModel, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
@@ -378,6 +386,41 @@ internal static partial class ClassModelInterpreter
       enumerations.Add(openEnum.ToModel());
       openEnum = null;
     }
+  }
+
+  private static ClassModelRecordEmission ReadRecordEmission
+  (
+    SemanticModel semanticModel,
+    InvocationExpressionSyntax callInvocationExpressionSyntax,
+    LocationInfo locationInfo,
+    List<DiagnosticInfo> diagnostics,
+    ClassModelRecordEmission currentClassModelRecordEmission,
+    CancellationToken cancellationToken
+  )
+  {
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
+    {
+      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, locationInfo, "Records takes one RecordEmission argument"));
+      return currentClassModelRecordEmission;
+    }
+
+    ExpressionSyntax argumentExpressionSyntax = callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
+    Optional<object?> optional = semanticModel.GetConstantValue(argumentExpressionSyntax, cancellationToken);
+    if (optional.HasValue && optional.Value is int value && value is (int)ClassModelRecordEmission.On or (int)ClassModelRecordEmission.Off)
+    {
+      return (ClassModelRecordEmission)value;
+    }
+
+    diagnostics.Add
+    (
+      DiagnosticInfo.Create
+      (
+        ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
+        LocationInfo.From(callInvocationExpressionSyntax),
+        "Records argument must be a constant RecordEmission.On or RecordEmission.Off"
+      )
+    );
+    return currentClassModelRecordEmission;
   }
 
   internal static string? RequiredString

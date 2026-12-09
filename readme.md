@@ -5,6 +5,7 @@ Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral st
 - [Trace coverage](documentation/trace-coverage.md): `TraceCoverage` reports which declared transitions and refusals the trace tests ran, and which observed steps no declaration explains.
 - [Class model profiles](documentation/class-model-profiles.md): UML 2.5.1 profiles on class models: `[Profile]` classes, stereotype records with constant tags, `ApplyProfile<T>()`, `.Apply(new X(...))`, constraints, the diagram notation, and CM013 to CM017.
 - [Class model properties](documentation/class-model-properties.md): attribute and association-end configure lambdas, derived attributes (`Derived()`, drawn `/Name`) and non-navigable ends (`NonNavigable()`), so a composition part has no back-reference to its whole.
+- [Class model reader source package](source/timewarp-ramani-classes-generators-sources/readme.md): `TimeWarp.Ramani.Classes.Generators.Sources` for a consumer source generator (the locator, interpreter, equatable model and applied stereotypes Ramani's own generator compiles), and `.Records(RecordEmission.Off)`, which hands a model's code to that generator.
 
 ## Packages
 
@@ -17,12 +18,13 @@ Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral st
 | `TimeWarp.Ramani.Interactions` | GitHub Packages only |
 | `TimeWarp.Ramani.Pele` | GitHub Packages only |
 | `TimeWarp.Ramani.Classes.Pele` | GitHub Packages only |
+| `TimeWarp.Ramani.Classes.Generators.Sources` | GitHub Packages only |
 | `TimeWarp.Ramani.UseCases.Pele` | GitHub Packages only |
 | `TimeWarp.Ramani.Interactions.Pele` | GitHub Packages only |
 | `TimeWarp.Ramani.Blazor` | GitHub Packages only |
 | `TimeWarp.Ramani.Taratibu` | GitHub Packages only |
 
-`TimeWarp.Ramani`, `TimeWarp.Ramani.Classes`, and `TimeWarp.Ramani.UseCases` depend only on `TimeWarp.Builder` and publish to nuget.org. `TimeWarp.Ramani.Packages` also depends only on `TimeWarp.Builder`. It stays on the org GitHub Packages feed until it is added to the public package list. `TimeWarp.Ramani.Interactions` depends on `TimeWarp.Ramani.Classes`, so it stays on that feed until the public-package check allows a dependency other than `TimeWarp.Builder`. `TimeWarp.Ramani.Pele`, `TimeWarp.Ramani.Classes.Pele`, `TimeWarp.Ramani.UseCases.Pele`, `TimeWarp.Ramani.Interactions.Pele`, `TimeWarp.Ramani.Blazor`, and `TimeWarp.Ramani.Taratibu` depend on private `TimeWarp.Pele` or `TimeWarp.Taratibu`, so they stay on that feed until those dependencies are public.
+`TimeWarp.Ramani`, `TimeWarp.Ramani.Classes`, and `TimeWarp.Ramani.UseCases` depend only on `TimeWarp.Builder` and publish to nuget.org. `TimeWarp.Ramani.Packages` also depends only on `TimeWarp.Builder`. It stays on the org GitHub Packages feed until it is added to the public package list. `TimeWarp.Ramani.Classes.Generators.Sources` is a source-only package with no dependency. It is on the org GitHub Packages feed for the same reason. `TimeWarp.Ramani.Interactions` depends on `TimeWarp.Ramani.Classes`, so it stays on that feed until the public-package check allows a dependency other than `TimeWarp.Builder`. `TimeWarp.Ramani.Pele`, `TimeWarp.Ramani.Classes.Pele`, `TimeWarp.Ramani.UseCases.Pele`, `TimeWarp.Ramani.Interactions.Pele`, `TimeWarp.Ramani.Blazor`, and `TimeWarp.Ramani.Taratibu` depend on private `TimeWarp.Pele` or `TimeWarp.Taratibu`, so they stay on that feed until those dependencies are public.
 
 Install the public packages from nuget.org:
 

@@ -29,10 +29,12 @@
     "samples/ramani-blazor-demo/ramani-blazor-demo.csproj": {
       "SM028": 1
     },
+    "source/timewarp-ramani-classes-generators-sources/diagnostics/class-model-diagnostics.cs": {
+      "RS2008": 1
+    },
     "source/timewarp-ramani-classes-generators/timewarp-ramani-classes-generators.csproj": {
       "CA1305": 1,
-      "RS1041": 1,
-      "RS2008": 1
+      "RS1041": 1
     },
     "source/timewarp-ramani-generators/timewarp-ramani-generators.csproj": {
       "CA1305": 1,

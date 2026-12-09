@@ -146,7 +146,7 @@ internal static class ClassModelGeneratorDriver
     return (int)result!;
   }
 
-  private static string FindRepoRoot()
+  internal static string FindRepoRoot()
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {

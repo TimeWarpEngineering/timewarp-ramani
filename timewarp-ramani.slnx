@@ -6,6 +6,7 @@
   <Folder Name="/source/">
     <Project Path="source/timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
     <Project Path="source/timewarp-ramani-classes-generators/timewarp-ramani-classes-generators.csproj" />
+    <Project Path="source/timewarp-ramani-classes-generators-sources/timewarp-ramani-classes-generators-sources.csproj" />
     <Project Path="source/timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
     <Project Path="source/timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <Project Path="source/timewarp-ramani-generators/timewarp-ramani-generators.csproj" />
