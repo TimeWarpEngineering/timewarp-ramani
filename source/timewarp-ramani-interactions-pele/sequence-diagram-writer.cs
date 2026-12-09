@@ -162,12 +162,12 @@ internal sealed partial class SequenceDiagramWriter
   {
     if (message.MessageSort == MessageSort.Create && message.Receiver is not null)
     {
-      SequenceDb.CreatedActors[message.Receiver] = SequenceDb.Messages.Count;
+      SequenceDb.CreatedActorsOrderedDictionary[message.Receiver] = SequenceDb.Messages.Count;
     }
 
     if (message.MessageSort == MessageSort.Delete && message.Receiver is not null)
     {
-      SequenceDb.DestroyedActors[message.Receiver] = SequenceDb.Messages.Count;
+      SequenceDb.DestroyedActorsOrderedDictionary[message.Receiver] = SequenceDb.Messages.Count;
     }
 
     string from = message.Sender ?? EndId(message, found: true);

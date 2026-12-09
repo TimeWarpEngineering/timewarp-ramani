@@ -34,7 +34,7 @@ public class StatementWriter_Given_
   public static async Task OddNames_Should_UseTheMermaidIds()
   {
     List<Stmt> statements = Statements(OddMachine.Definition());
-    string[] declared = [.. statements.OfType<StateStmt>().Where(static s => s.Description is { Text: { Length: > 0 } }).Select(static s => s.Id).Distinct()];
+    string[] declared = [.. statements.OfType<StateStmt>().Where(static s => s.StateDescription is { Text: { Length: > 0 } }).Select(static s => s.Id).Distinct()];
 
     declared.ShouldBe(["State_2", "Note_2", "end_2", "_coute", "Run_start_2", "Class_2", "Done", "JQ"]);
     await Task.CompletedTask;
@@ -45,13 +45,13 @@ public class StatementWriter_Given_
     List<Stmt> statements = Statements(NestMachine.Definition());
     StateStmt compositeStateStmt = statements.OfType<StateStmt>().Single(static s => s.Doc is not null);
     compositeStateStmt.Id.ShouldBe("Style_2");
-    compositeStateStmt.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Style_H" && s.Description!.Text == "H");
-    compositeStateStmt.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Leaf" && s.Description!.Text == "Back");
-    statements.OfType<StateStmt>().Single(static s => s.Note is not null).Note!.Text.ShouldBe("entry / …\nexit / …");
+    compositeStateStmt.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Style_H" && s.StateDescription!.Text == "H");
+    compositeStateStmt.Doc!.OfType<StateStmt>().ShouldContain(static s => s.Id == "Leaf" && s.StateDescription!.Text == "Back");
+    statements.OfType<StateStmt>().Single(static s => s.StateNote is not null).StateNote!.Text.ShouldBe("entry / …\nexit / …");
     RelationStmt[] relations = [.. statements.OfType<RelationStmt>()];
-    relations.ShouldContain(static r => r.State1.Id == "Style_2" && r.State2.Id == "Other" && r.Description == "«local» Enter");
-    relations.ShouldContain(static r => r.State1.Id == "Away" && r.State2.Id == "Style_H" && r.Description == "Enter");
-    relations.ShouldContain(static r => r.State1.Id == "Style_H" && r.State2.Id == "Leaf" && r.Description == null);
+    relations.ShouldContain(static r => r.State1StateStmt.Id == "Style_2" && r.State2StateStmt.Id == "Other" && r.Description == "«local» Enter");
+    relations.ShouldContain(static r => r.State1StateStmt.Id == "Away" && r.State2StateStmt.Id == "Style_H" && r.Description == "Enter");
+    relations.ShouldContain(static r => r.State1StateStmt.Id == "Style_H" && r.State2StateStmt.Id == "Leaf" && r.Description == null);
     statements.OfType<ApplyClassStmt>().ShouldContain(static a => a.Id == "Style_H" && a.StyleClass == "history");
     await Task.CompletedTask;
   }
@@ -61,9 +61,9 @@ public class StatementWriter_Given_
     RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = Describe };
     List<Stmt> statements = Statements(OddMachine.Definition(), ramaniDiagramOptions);
 
-    statements.OfType<StateStmt>().ShouldContain(static s => s.Id == "JQ" && s.Description!.Text == "«junction»");
-    statements.OfType<RelationStmt>().ShouldContain(static r => r.State1.Id == "JQ" && r.State2.Id == "Run_start_2" && r.Description == "[OddBehaviors.Many]");
-    statements.OfType<RelationStmt>().ShouldContain(static r => r.State1.Id == "JQ" && r.State2.Id == "Class_2" && r.Description == "[else]");
+    statements.OfType<StateStmt>().ShouldContain(static s => s.Id == "JQ" && s.StateDescription!.Text == "«junction»");
+    statements.OfType<RelationStmt>().ShouldContain(static r => r.State1StateStmt.Id == "JQ" && r.State2StateStmt.Id == "Run_start_2" && r.Description == "[OddBehaviors.Many]");
+    statements.OfType<RelationStmt>().ShouldContain(static r => r.State1StateStmt.Id == "JQ" && r.State2StateStmt.Id == "Class_2" && r.Description == "[else]");
     statements.OfType<ClassDefStmt>().ShouldContain(static c => c.Id == "junction" && c.Classes == "fill:black,color:white");
     await Task.CompletedTask;
   }
@@ -72,11 +72,11 @@ public class StatementWriter_Given_
   {
     List<Stmt> statements = Statements(WideMachine.Definition());
 
-    StateStmt noteStateStmt = statements.OfType<StateStmt>().Single(static s => s.Note is not null);
+    StateStmt noteStateStmt = statements.OfType<StateStmt>().Single(static s => s.StateNote is not null);
     noteStateStmt.Id.ShouldBe("Open");
-    noteStateStmt.Note!.Position.ShouldBe("left of");
-    noteStateStmt.Note.Text.ShouldBe("«machine» others / refuse");
-    statements.OfType<StateStmt>().Where(static s => s.Description?.Text == "others / refuse").Select(static s => s.Id).ShouldBe(["Shut"]);
+    noteStateStmt.StateNote!.Position.ShouldBe("left of");
+    noteStateStmt.StateNote.Text.ShouldBe("«machine» others / refuse");
+    statements.OfType<StateStmt>().Where(static s => s.StateDescription?.Text == "others / refuse").Select(static s => s.Id).ShouldBe(["Shut"]);
     await Task.CompletedTask;
   }
 
@@ -115,8 +115,8 @@ public class StatementWriter_Given_
     RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = behavior => behavior.Equals((Action<OddCtx>)OddBehaviors.Remember) ? "a \n\t b" : longText };
     List<Stmt> statements = Statements(OddMachine.Definition(), ramaniDiagramOptions);
 
-    statements.OfType<StateStmt>().ShouldContain(static s => s.Id == "State_2" && s.Description!.Text == "entry / a b");
-    RelationStmt guardedRelationStmt = statements.OfType<RelationStmt>().First(static r => r.State1.Id == "State_2");
+    statements.OfType<StateStmt>().ShouldContain(static s => s.Id == "State_2" && s.StateDescription!.Text == "entry / a b");
+    RelationStmt guardedRelationStmt = statements.OfType<RelationStmt>().First(static r => r.State1StateStmt.Id == "State_2");
     guardedRelationStmt.Description.ShouldBe($"Go [{longText[..79]}…] / {longText[..79]}…");
     await Task.CompletedTask;
   }
@@ -124,7 +124,7 @@ public class StatementWriter_Given_
   public static async Task NoLabels_Should_DrawAnEllipsis()
   {
     List<Stmt> statements = Statements(OddMachine.Definition());
-    statements.OfType<RelationStmt>().First(static r => r.State1.Id == "State_2").Description.ShouldBe("Go […] / …");
+    statements.OfType<RelationStmt>().First(static r => r.State1StateStmt.Id == "State_2").Description.ShouldBe("Go […] / …");
     await Task.CompletedTask;
   }
 
@@ -149,16 +149,16 @@ public class StatementWriter_Given_
   {
     RenderOptions sourceRenderOptions = new()
     {
-      Measurer = MetricsMeasurer.Instance,
+      TextMeasurer = MetricsMeasurer.InstanceMetricsMeasurer,
       FontSize = 12,
       MaxWidth = 500,
       AutoDirection = false,
       DirectionBreakpoint = 300,
       Padding = 4,
       OutputLimit = 1000,
-      Icons = static _ => null,
-      Math = static (_, _) => null,
-      Config = new PeleConfig(),
+      IconResolver = static _ => null,
+      MathResolver = static (_, _) => null,
+      PeleConfig = new PeleConfig(),
       FontFamilyMono = "Courier",
       Monospace = ["members"],
       IdPrefix = "x",

@@ -13,12 +13,12 @@ namespace TimeWarp.Ramani.Classes.Pele;
 
 internal static class PeleStatements
 {
-  public static StateStmt Declared(string id, string name) => new(id) { Type = "default", Description = Text(name) };
+  public static StateStmt Declared(string id, string name) => new(id) { Type = "default", StateDescription = Text(name) };
 
-  public static StateStmt Line(string id, string line) => new(id) { Type = "default", Description = line };
+  public static StateStmt Line(string id, string line) => new(id) { Type = "default", StateDescription = line };
 
   public static RelationStmt Relation(string from, string to, string label) =>
-    new(new StateStmt(from) { Type = "default", Description = "" }, new StateStmt(to) { Type = "default", Description = "" }, label);
+    new(new StateStmt(from) { Type = "default", StateDescription = "" }, new StateStmt(to) { Type = "default", StateDescription = "" }, label);
 
   public static string Text(string text)
   {

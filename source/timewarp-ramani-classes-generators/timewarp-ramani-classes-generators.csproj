@@ -23,6 +23,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The class-model tests read the extracted model (applied stereotypes and tags) from tracked steps. -->
+    <InternalsVisibleTo Include="timewarp-ramani-classes-tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\timewarp-ramani-classes\csharp-names.cs" Link="validators\csharp-names.cs" />
     <Compile Include="..\timewarp-ramani-classes\model-types.cs" Link="validators\model-types.cs" />
   </ItemGroup>

@@ -16,9 +16,11 @@
 // general declares. Ramani has no {redefines}, and a generated record that hid an inherited property
 // would initialize the name twice in Materialize and bind links by the wrong end (task 003 review M1).
 // CM008 and CM009 are the operation rules. They live in OperationRules.
+// CM013, CM014 and CM016 are the profile rules, and CM017 runs the stereotype constraints when nothing
+// else failed. They live in ProfileRules.
 //
 // Validate:
-// Checks definition. Errors reject the model. `CM004` is a warning.
+// Checks definition. Errors reject the model. `CM004` and `CM017` are warnings.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -38,7 +40,13 @@ public static class DefinitionValidator
     CheckGeneralizations(classModelDefinition, classes, diagnostics);
     CheckInheritedMembers(classModelDefinition, classes, diagnostics);
     OperationRules.Check(classModelDefinition, diagnostics);
+    ProfileRules.Check(classModelDefinition, diagnostics);
     CheckAbstractLeaves(classModelDefinition, diagnostics);
+    if (!diagnostics.Exists(static diagnostic => diagnostic.ConformanceSeverity == ConformanceSeverity.Error))
+    {
+      ProfileRules.CheckConstraints(classModelDefinition, diagnostics);
+    }
+
     return diagnostics;
   }
 

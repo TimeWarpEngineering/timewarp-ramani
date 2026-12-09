@@ -53,19 +53,19 @@ internal static class SequenceSnapshots
       stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (KeyValuePair<string, SequenceActor> actorKeyValuePair in sequenceDb.Actors)
+    foreach (KeyValuePair<string, SequenceActor> actorKeyValuePair in sequenceDb.ActorsOrderedDictionary)
     {
       stringBuilder.Append("actor ").Append(actorKeyValuePair.Key).Append(" \"").Append(actorKeyValuePair.Value.Description).Append("\" ")
         .Append(actorKeyValuePair.Value.Type).Append('\n');
     }
 
-    foreach (KeyValuePair<string, int> createdKeyValuePair in sequenceDb.CreatedActors)
+    foreach (KeyValuePair<string, int> createdKeyValuePair in sequenceDb.CreatedActorsOrderedDictionary)
     {
       stringBuilder.Append("create ").Append(createdKeyValuePair.Key).Append(" at ")
         .Append(createdKeyValuePair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
     }
 
-    foreach (KeyValuePair<string, int> destroyedKeyValuePair in sequenceDb.DestroyedActors)
+    foreach (KeyValuePair<string, int> destroyedKeyValuePair in sequenceDb.DestroyedActorsOrderedDictionary)
     {
       stringBuilder.Append("destroy ").Append(destroyedKeyValuePair.Key).Append(" at ")
         .Append(destroyedKeyValuePair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');

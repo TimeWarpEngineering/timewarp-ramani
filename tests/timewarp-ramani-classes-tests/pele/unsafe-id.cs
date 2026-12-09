@@ -23,8 +23,8 @@ public class UnsafeId_Given_
   {
     ClassDb classDb = RamaniClassDiagram.ToClassDb(Ids());
 
-    classDb.Classes.ContainsKey("State").ShouldBeTrue();
-    classDb.Classes.ContainsKey("Order_end").ShouldBeTrue();
+    classDb.ClassesOrderedDictionary.ContainsKey("State").ShouldBeTrue();
+    classDb.ClassesOrderedDictionary.ContainsKey("Order_end").ShouldBeTrue();
     RamaniClassDiagram.Render(Ids()).Svg.ShouldContain("data-id=\"Order_end\"");
     await Task.CompletedTask;
   }

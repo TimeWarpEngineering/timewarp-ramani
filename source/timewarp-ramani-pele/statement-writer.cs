@@ -163,7 +163,7 @@ internal sealed partial class StatementWriter
 
     if (StateMachineDefinition.RefuseOthersDelegate is not null && InitialTarget(topRegion) is Vertex machineNoteTargetVertex)
     {
-      doc.Add(new StateStmt(IdOf(machineNoteTargetVertex)) { Note = new StateNote(Text("«machine» others / refuse"), "left of") });
+      doc.Add(new StateStmt(IdOf(machineNoteTargetVertex)) { StateNote = new StateNote(Text("«machine» others / refuse"), "left of") });
     }
 
     foreach (Pseudostate pointPseudostate in StateMachineDefinition.ConnectionPoints)
@@ -358,7 +358,7 @@ internal sealed partial class StatementWriter
     doc.Add(compositeStateStmt);
     if (compartment.Count > 0)
     {
-      doc.Add(new StateStmt(id) { Note = new StateNote(string.Join("\n", compartment), "right of") });
+      doc.Add(new StateStmt(id) { StateNote = new StateNote(string.Join("\n", compartment), "right of") });
     }
   }
 

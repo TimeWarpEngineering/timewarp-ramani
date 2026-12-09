@@ -26,7 +26,7 @@ public class OperationsCompartment_Given_
     RenderResult renderResult = RamaniClassDiagram.Render(LedgerModel.Definition());
     ClassDb classDb = RamaniClassDiagram.ToClassDb(LedgerModel.Definition());
 
-    Lines(classDb.Classes["JournalEntry"].Methods).ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
+    Lines(classDb.ClassesOrderedDictionary["JournalEntry"].Methods).ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
     renderResult.Svg.ShouldContain("Post() : JournalEntry [1] {pre, post, guarded}");
     renderResult.Svg.ShouldContain("pre Post.Balanced");
     renderResult.Svg.ShouldContain("pre Post.PeriodOpen");
@@ -38,7 +38,7 @@ public class OperationsCompartment_Given_
   public static async Task Operations_Should_FollowTheAttributesAndRoles()
   {
     ClassDb classDb = RamaniClassDiagram.ToClassDb(ValveModel(), new ClassDiagramOptions { ShowTitle = false });
-    ClassNode valveClassNode = classDb.Classes["Valve"];
+    ClassNode valveClassNode = classDb.ClassesOrderedDictionary["Valve"];
 
     Lines(valveClassNode.Members).ShouldBe(["Open : bool [1]"]);
     Lines(valveClassNode.Methods).ShouldBe

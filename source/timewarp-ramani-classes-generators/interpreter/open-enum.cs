@@ -15,5 +15,8 @@ internal sealed class OpenEnum
 
   public List<string> Literals { get; } = [];
 
-  public ClassModelEnum ToModel() => new(Name, new EquatableArray<string>(Literals.ToImmutableArray()));
+  public List<ClassModelStereotype> Stereotypes { get; } = [];
+
+  public ClassModelEnum ToModel() =>
+    new(Name, new EquatableArray<string>(Literals.ToImmutableArray()), new EquatableArray<ClassModelStereotype>(Stereotypes.ToImmutableArray()));
 }

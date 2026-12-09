@@ -11,7 +11,13 @@
 //
 // Run:
 // Runs the generator over source and any hand-written partials, such as an operation's NameCore
-// body.
+// body. Steps are tracked, so a test can read the extracted model and rerun the driver.
+//
+// Extractions:
+// The models the extraction step produced, with the reason each one was produced.
+//
+// Rerun:
+// Runs the same driver over the input compilation plus one more source file.
 #endregion
 
 using System.Collections.Immutable;
@@ -30,7 +36,9 @@ internal sealed record ClassModelGeneratorRun
   GeneratorDriverRunResult GeneratorDriverRunResult,
   ImmutableArray<Diagnostic> GeneratorDiagnostics,
   ImmutableArray<Diagnostic> CompilationDiagnostics,
-  Compilation Compilation
+  Compilation Compilation,
+  GeneratorDriver GeneratorDriver,
+  Compilation InputCompilation
 )
 {
   public ImmutableArray<GeneratedSourceResult> GeneratedSources => GeneratorDriverRunResult.Results.Single().GeneratedSources;
@@ -38,6 +46,13 @@ internal sealed record ClassModelGeneratorRun
   public Exception? Exception => GeneratorDriverRunResult.Results.Single().Exception;
 
   public string[] GeneratorDiagnosticIds => GeneratorDiagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
+
+  public (ClassModelExtraction ClassModelExtraction, IncrementalStepRunReason IncrementalStepRunReason)[] Extractions =>
+  [
+    .. GeneratorDriverRunResult.Results.Single().TrackedSteps[ClassModelGenerator.ExtractionTrackingName]
+      .SelectMany(static step => step.Outputs)
+      .Select(static output => ((ClassModelExtraction)output.Value, output.Reason)),
+  ];
 }
 
 internal static class ClassModelGeneratorDriver
@@ -91,10 +106,22 @@ internal static class ClassModelGeneratorDriver
     GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create
     (
       generators: [new ClassModelGenerator().AsSourceGenerator()],
-      parseOptions: cSharpParseOptions
+      parseOptions: cSharpParseOptions,
+      driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true)
     );
-    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
-    return new ClassModelGeneratorRun(generatorDriver.GetRunResult(), generatorDiagnostics, outputCompilation.GetDiagnostics(), outputCompilation);
+    return Drive(generatorDriver, cSharpCompilation);
+  }
+
+  public static ClassModelGeneratorRun Rerun(ClassModelGeneratorRun classModelGeneratorRun, string source)
+  {
+    SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), "rerun.cs");
+    return Drive(classModelGeneratorRun.GeneratorDriver, classModelGeneratorRun.InputCompilation.AddSyntaxTrees(syntaxTree));
+  }
+
+  private static ClassModelGeneratorRun Drive(GeneratorDriver generatorDriver, Compilation inputCompilation)
+  {
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(inputCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
+    return new ClassModelGeneratorRun(generatorDriver.GetRunResult(), generatorDiagnostics, outputCompilation.GetDiagnostics(), outputCompilation, generatorDriver, inputCompilation);
   }
 
   public static int Invoke(ClassModelGeneratorRun classModelGeneratorRun, string typeName, string methodName)

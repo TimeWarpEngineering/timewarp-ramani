@@ -37,9 +37,9 @@ public class LedgerObjectDiagram_Given_
   {
     StateDb stateDb = RamaniObjectDiagram.ToStateDb(LedgerObjects.Balanced(), new ObjectDiagramOptions { ShowTitle = false });
 
-    stateDb.States.ContainsKey("je-1").ShouldBeFalse();
-    stateDb.States.ContainsKey("je_1_c").ShouldBeTrue();
-    stateDb.States.ContainsKey("cash").ShouldBeTrue();
+    stateDb.StatesOrderedDictionary.ContainsKey("je-1").ShouldBeFalse();
+    stateDb.StatesOrderedDictionary.ContainsKey("je_1_c").ShouldBeTrue();
+    stateDb.StatesOrderedDictionary.ContainsKey("cash").ShouldBeTrue();
     await Task.CompletedTask;
   }
 }

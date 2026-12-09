@@ -10,6 +10,7 @@
 // CM007 also rejects a specific class that reuses an attribute or role name its general declares, so
 // Materialize never initializes a name twice and no generated property hides an inherited one.
 // The operation rules (CM001, CM008, CM009 and the generator-only CM012) are GeneratorOperationValidator.
+// The profile rules (CM013, CM014, CM016) are GeneratorProfileValidator.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -152,6 +153,7 @@ internal static class GeneratorModelValidator
     ReportCycles(diagnostics, classModelModel, parent);
     ReportInheritedMembers(diagnostics, classModelModel, classes, parent);
     GeneratorOperationValidator.Validate(diagnostics, classModelModel, classes, enumerations, parent);
+    GeneratorProfileValidator.Validate(classModelModel, diagnostics);
 
     HashSet<string> generals = new(StringComparer.Ordinal);
     foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)
