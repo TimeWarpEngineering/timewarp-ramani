@@ -4,7 +4,7 @@
 #endregion
 #region Design
 // Statement shapes follow the Mermaid parser (064-001 notes): a state named in a relation is
-// `{ Type = "default", Description = "" }`, `[*]` is a StateStmt with that id, a note is a bare StateStmt
+// `{ Type = "default", StateDescription = "" }`, `[*]` is a StateStmt with that id, a note is a bare StateStmt
 // with Note set, `Id : line` is a StateStmt with that description, and a divider is
 // `{ Type = "divider" }` with its id from StateDb.GetDividerId on the same db.
 // Ids: 063-001's rule, so a state has the same id in both drawings. The id is the state name when it is
@@ -54,14 +54,14 @@ internal sealed partial class StatementWriter
     _ => Ids[vertex],
   };
 
-  private static StateStmt Declared(string id, string name) => new(id) { Type = "default", Description = Text(name) };
+  private static StateStmt Declared(string id, string name) => new(id) { Type = "default", StateDescription = Text(name) };
 
-  private static StateStmt Line(string id, string line) => new(id) { Type = "default", Description = line };
+  private static StateStmt Line(string id, string line) => new(id) { Type = "default", StateDescription = line };
 
   private static RelationStmt Relation(string from, string to, string? label) =>
     new(Named(from), Named(to), string.IsNullOrEmpty(label) ? null : label);
 
-  private static StateStmt Named(string id) => new(id) { Type = "default", Description = "" };
+  private static StateStmt Named(string id) => new(id) { Type = "default", StateDescription = "" };
 
   private string Fresh(string name)
   {

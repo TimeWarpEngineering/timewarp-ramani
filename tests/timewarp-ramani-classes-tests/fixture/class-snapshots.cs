@@ -53,7 +53,7 @@ internal static class ClassSnapshots
       stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (ClassNode classNode in classDb.Classes.Values)
+    foreach (ClassNode classNode in classDb.ClassesOrderedDictionary.Values)
     {
       stringBuilder.Append("class ").Append(classNode.Id).Append(" \"").Append(classNode.Label).Append("\"\n");
       foreach (string annotation in classNode.Annotations)
@@ -74,8 +74,8 @@ internal static class ClassSnapshots
 
     foreach (ClassRelation classRelation in classDb.Relations)
     {
-      stringBuilder.Append(classRelation.Id1).Append(' ').Append(End(classRelation.Relation.Type1)).Append("--")
-        .Append(End(classRelation.Relation.Type2)).Append(' ').Append(classRelation.Id2);
+      stringBuilder.Append(classRelation.Id1).Append(' ').Append(End(classRelation.ClassRelationEnds.Type1RelationEnd)).Append("--")
+        .Append(End(classRelation.ClassRelationEnds.Type2RelationEnd)).Append(' ').Append(classRelation.Id2);
       if (classRelation.RelationTitle1.Length > 0 || classRelation.RelationTitle2.Length > 0)
       {
         stringBuilder.Append(" : \"").Append(classRelation.RelationTitle1).Append("\" \"").Append(classRelation.RelationTitle2).Append('"');

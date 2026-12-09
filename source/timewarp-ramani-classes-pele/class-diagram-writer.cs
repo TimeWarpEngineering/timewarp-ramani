@@ -112,7 +112,7 @@ internal sealed class ClassDiagramWriter
 
     foreach (Generalization generalization in ClassModelDefinition.Generalizations)
     {
-      if (classDb.Classes.ContainsKey(generalization.Specific) && classDb.Classes.ContainsKey(generalization.General))
+      if (classDb.ClassesOrderedDictionary.ContainsKey(generalization.Specific) && classDb.ClassesOrderedDictionary.ContainsKey(generalization.General))
       {
         classDb.AddRelation
         (
@@ -120,10 +120,10 @@ internal sealed class ClassDiagramWriter
           {
             Id1 = generalization.Specific,
             Id2 = generalization.General,
-            Relation = new ClassRelationEnds
+            ClassRelationEnds = new ClassRelationEnds
             {
-              Type1 = RelationEnd.None,
-              Type2 = new RelationEnd(ClassDb.RelationExtension),
+              Type1RelationEnd = RelationEnd.NoneRelationEnd,
+              Type2RelationEnd = new RelationEnd(ClassDb.RelationExtension),
               LineType = ClassDb.LineSolid,
             },
           }
@@ -133,7 +133,7 @@ internal sealed class ClassDiagramWriter
 
     foreach (Association association in ClassModelDefinition.Associations)
     {
-      if (!classDb.Classes.ContainsKey(association.End1AssociationEnd.TypeName) || !classDb.Classes.ContainsKey(association.End2AssociationEnd.TypeName))
+      if (!classDb.ClassesOrderedDictionary.ContainsKey(association.End1AssociationEnd.TypeName) || !classDb.ClassesOrderedDictionary.ContainsKey(association.End2AssociationEnd.TypeName))
       {
         continue;
       }
@@ -142,7 +142,7 @@ internal sealed class ClassDiagramWriter
       {
         AggregationKind.Composite => new RelationEnd(ClassDb.RelationComposition),
         AggregationKind.Shared => new RelationEnd(ClassDb.RelationAggregation),
-        _ => RelationEnd.None,
+        _ => RelationEnd.NoneRelationEnd,
       };
       classDb.AddRelation
       (
@@ -152,10 +152,10 @@ internal sealed class ClassDiagramWriter
           Id2 = association.End2AssociationEnd.TypeName,
           RelationTitle1 = association.End2AssociationEnd.Role + " " + association.End2AssociationEnd.Multiplicity,
           RelationTitle2 = association.End1AssociationEnd.Role + " " + association.End1AssociationEnd.Multiplicity,
-          Relation = new ClassRelationEnds
+          ClassRelationEnds = new ClassRelationEnds
           {
-            Type1 = wholeRelationEnd,
-            Type2 = RelationEnd.None,
+            Type1RelationEnd = wholeRelationEnd,
+            Type2RelationEnd = RelationEnd.NoneRelationEnd,
             LineType = ClassDb.LineSolid,
           },
         }
@@ -204,7 +204,7 @@ internal sealed class ClassDiagramWriter
   {
     classDb.AddClass(name);
     classDb.SetClassLabel(name, PeleStatements.Text(name));
-    return classDb.Classes[name];
+    return classDb.ClassesOrderedDictionary[name];
   }
 
   private static ClassMember Line(string text) => new("", "attribute") { Id = text };

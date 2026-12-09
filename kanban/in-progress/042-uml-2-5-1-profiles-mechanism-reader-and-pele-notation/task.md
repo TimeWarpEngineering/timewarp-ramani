@@ -40,6 +40,39 @@ model and `.Apply(new X(...))` on an element. Constraints are static C# predicat
   Packages feed). List each bump in `## Results`. Fix what a bump breaks. A bump that cannot be
   fixed here stays at its old version, with the reason in `## Results`.
 
+## Goal (implementer restatement)
+
+Give Ramani class models UML 2.5.1 profiles (clause 12.3) in the 1A shape that task 580 settled. A
+profile is a `[Profile]` class deriving `Profile`. A stereotype is a C# record marked
+`[Extends(Metaclass.X)]`; its primary-constructor parameters are its tags, so their defaults are in
+metadata. `ApplyProfile<T>()` on the model builder records the ProfileApplication, and
+`.Apply(new X(...))` applies a stereotype to a class, an enumeration, the last association and the
+last generalization. Constraints are static C# predicates marked `[StereotypeConstraint("Name")]`
+and only `Build()` runs them.
+
+Acceptance:
+
+- Runtime: the built definition carries the profile applications and, per element, the applied
+  stereotypes with their tag values (given or defaulted). `Build()` reports: a stereotype on a
+  metaclass it does not extend (error), an `isRequired` extension missing on an element (error), a
+  stereotype whose profile is not applied (error), and a failed constraint (stored on the
+  definition as a warning, like CM004). Several stereotypes per element, abstract stereotypes (not
+  appliable, the compiler stops `new`) and stereotype generalization (record inheritance; a
+  stereotype's extensions and constraints are inherited) work.
+- Generator: reads `.Apply(new X(...))` through `ObjectCreationExpressionSyntax` and the semantic
+  model: named and positional arguments, omitted arguments from `IParameterSymbol.ExplicitDefaultValue`,
+  enum tags mapped back to the member name. The applied stereotypes are equatable
+  `(TypeName, EquatableArray<(Name, Constant)>)` on the model. It reports the syntactic rules: wrong
+  metaclass, missing `isRequired` application, missing/non-constant/mistyped tag, missing profile
+  application.
+- Pele: `TimeWarp.Pele` 1.0.0-beta.5. A class shows `«Stereotype»` through `Annotations`, its
+  non-default tags as `{name = value}` lines in `TaggedValues`. `ClassMember.Stereotypes` is the slot
+  for property stereotypes; properties cannot take `.Apply` until task 043, so this task only wires
+  the writer path.
+- Every other outdated package in `Directory.Packages.props` moves to its latest version; each bump
+  (or why it stays) is listed in `## Results`.
+- Tests for each diagnostic, the reader, and the diagram; docs describe the profile DSL.
+
 ## Checklist
 
 - [ ] Profile, stereotype, extension and application types with the first-cut rules

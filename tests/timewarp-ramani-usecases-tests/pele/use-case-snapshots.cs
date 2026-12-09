@@ -53,26 +53,26 @@ internal static class UseCaseSnapshots
       stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (UseCaseActor useCaseActor in useCaseModel.Actors.Values)
+    foreach (UseCaseActor useCaseActor in useCaseModel.ActorsOrderedDictionary.Values)
     {
       stringBuilder.Append("actor ").Append(useCaseActor.Id).Append(" \"").Append(useCaseActor.Label).Append("\" ")
-        .Append(useCaseActor.Type.ToString().ToLowerInvariant()).Append('\n');
+        .Append(useCaseActor.UseCaseActorType.ToString().ToLowerInvariant()).Append('\n');
     }
 
-    foreach (UseCaseBoundary useCaseBoundary in useCaseModel.SystemBoundaries.Values)
+    foreach (UseCaseBoundary useCaseBoundary in useCaseModel.SystemBoundariesOrderedDictionary.Values)
     {
       stringBuilder.Append("boundary ").Append(useCaseBoundary.Id).Append(" \"").Append(useCaseBoundary.Label).Append("\" ")
-        .Append(useCaseBoundary.Type.ToString().ToLowerInvariant()).Append('\n');
+        .Append(useCaseBoundary.UseCaseBoundaryType.ToString().ToLowerInvariant()).Append('\n');
       foreach (string member in useCaseBoundary.Members)
       {
         stringBuilder.Append("  member ").Append(member).Append('\n');
       }
     }
 
-    foreach (UseCaseNode useCaseNode in useCaseModel.UseCases.Values)
+    foreach (UseCaseNode useCaseNode in useCaseModel.UseCasesOrderedDictionary.Values)
     {
       stringBuilder.Append("usecase ").Append(useCaseNode.Id).Append(" \"").Append(useCaseNode.Label).Append("\" ")
-        .Append(useCaseNode.Shape.ToString().ToLowerInvariant());
+        .Append(useCaseNode.UseCaseShape.ToString().ToLowerInvariant());
       if (useCaseNode.ParentId is { } parent)
       {
         stringBuilder.Append(" parent ").Append(parent);
@@ -84,11 +84,11 @@ internal static class UseCaseSnapshots
     foreach (UseCaseRelationship useCaseRelationship in useCaseModel.Relationships)
     {
       stringBuilder.Append("edge ").Append(useCaseRelationship.Id).Append(' ').Append(useCaseRelationship.Source).Append(' ')
-        .Append(Arrow(useCaseRelationship.Type)).Append(' ').Append(useCaseRelationship.Target).Append(' ')
-        .Append(useCaseRelationship.Type.ToString().ToLowerInvariant()).Append('\n');
+        .Append(Arrow(useCaseRelationship.UseCaseRelationshipType)).Append(' ').Append(useCaseRelationship.Target).Append(' ')
+        .Append(useCaseRelationship.UseCaseRelationshipType.ToString().ToLowerInvariant()).Append('\n');
     }
 
-    foreach (UseCaseNote useCaseNote in useCaseModel.Notes.Values)
+    foreach (UseCaseNote useCaseNote in useCaseModel.NotesOrderedDictionary.Values)
     {
       stringBuilder.Append("note ").Append(useCaseNote.Id).Append(' ').Append(useCaseNote.Target).Append(" \"")
         .Append(useCaseNote.Label).Append("\"\n");

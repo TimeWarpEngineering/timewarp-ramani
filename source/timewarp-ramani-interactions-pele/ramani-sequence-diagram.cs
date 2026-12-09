@@ -54,16 +54,16 @@ public static class RamaniSequenceDiagram
 
     return new RenderOptions
     {
-      Measurer = renderOptions.Measurer,
+      TextMeasurer = renderOptions.TextMeasurer,
       FontSize = renderOptions.FontSize,
       MaxWidth = renderOptions.MaxWidth,
       AutoDirection = renderOptions.AutoDirection,
       DirectionBreakpoint = renderOptions.DirectionBreakpoint,
       Padding = renderOptions.Padding,
       OutputLimit = renderOptions.OutputLimit,
-      Icons = renderOptions.Icons,
-      Math = renderOptions.Math,
-      Config = renderOptions.Config,
+      IconResolver = renderOptions.IconResolver,
+      MathResolver = renderOptions.MathResolver,
+      PeleConfig = renderOptions.PeleConfig,
       FontFamily = FontFamily,
       FontFamilyMono = renderOptions.FontFamilyMono,
       Monospace = renderOptions.Monospace,

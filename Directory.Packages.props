@@ -24,7 +24,7 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.20" />
     <!-- TimeWarp.Pele and TimeWarp.Taratibu are private, restored from the github-timewarp source (nuget.config). -->
-    <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.4" />
+    <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.5" />
     <!-- 1.0.0-beta.18 is the newest published TimeWarp.Taratibu and the first with the journal surface. -->
     <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.19" />
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.21" />
@@ -34,9 +34,9 @@
   </ItemGroup>
   <!-- Blazor component (timewarp-ramani-blazor) and the WebAssembly demo target net11.0 only (task 029). -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <!-- DevServer is deprecated in .NET 11. Gateway hosts the standalone demo (task 037). -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.1" />
   </ItemGroup>
 </Project>

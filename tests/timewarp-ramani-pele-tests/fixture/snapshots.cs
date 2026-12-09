@@ -71,17 +71,17 @@ internal static class Snapshots
       switch (statementStmt)
       {
         case RelationStmt relationStmt:
-          stringBuilder.Append(indent).Append(relationStmt.State1.Id).Append(" --> ").Append(relationStmt.State2.Id);
+          stringBuilder.Append(indent).Append(relationStmt.State1StateStmt.Id).Append(" --> ").Append(relationStmt.State2StateStmt.Id);
           if (relationStmt.Description is not null) stringBuilder.Append(" : ").Append(relationStmt.Description);
           stringBuilder.Append('\n');
           break;
-        case StateStmt { Note: { } stateNote } stateStmt:
+        case StateStmt { StateNote: { } stateNote } stateStmt:
           stringBuilder.Append(indent).Append("note ").Append(stateNote.Position).Append(' ').Append(stateStmt.Id).Append(" : ")
             .Append(stateNote.Text.Replace("\n", " | ", StringComparison.Ordinal)).Append('\n');
           break;
         case StateStmt stateStmt:
           stringBuilder.Append(indent).Append("state ").Append(stateStmt.Id).Append(" <").Append(stateStmt.Type).Append('>');
-          if (stateStmt.Description is { } stateDescription)
+          if (stateStmt.StateDescription is { } stateDescription)
           {
             stringBuilder.Append(" \"").Append(stateDescription.Text ?? string.Join("\", \"", stateDescription.Lines!)).Append('"');
           }
