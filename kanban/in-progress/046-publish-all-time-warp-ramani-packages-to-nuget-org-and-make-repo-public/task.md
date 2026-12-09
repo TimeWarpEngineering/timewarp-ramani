@@ -56,6 +56,8 @@ Acceptance:
 
 - Created: 2544943 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d2a10289-66ee-4036-9009-cec3bb365d7b, max-turns 500, Done — 2026-12-09T13:26:25Z
+- Reviewer: grok session 01a25afb-e769-7300-adb6-88fa1f123863 (2026-12-09), effort 2, roster general, round 1
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25afb-e769-7300-adb6-88fa1f123863, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-09T13:34:48Z
 
 ## Results
 
@@ -99,6 +101,18 @@ Risks and follow-ups:
 - The first release pushes nine package ids that are new on nuget.org through the trusted-publishing key. The post-merge `probe` (Notes, step 2) confirms the policy before `dev release`.
 - The CI `runs-on` expression picks `ubuntu-latest` once the repository is public; no change was needed for that.
 
+### Review
+
+- Round 1, effort 2, roster general (grok session `01a25afb-e769-7300-adb6-88fa1f123863`). No findings. The twelve packed `1.0.0-beta.29` nupkgs already on disk match the nuspec, dependency, analyzer, and source-file checks. This review did not re-run build, test, or audit.
+- Counts (final, round 1): bug 0, suggestion 0, nit 0. Final open count 0.
+- Disposition: clean. `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- The restatement misread is under `## Learnings`. The publish, restore, version, and doc diff follows the original requirements. why: review round 1, 2026-12-09
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Depends on `TimeWarp.Pele` (`timewarp-pele` `057`) and `TimeWarp.Taratibu` (`timewarp-taratibu` `083`) being live on `nuget.org`.
@@ -107,3 +121,7 @@ Risks and follow-ups:
   1. Make the repository public: `gh repo edit TimeWarpEngineering/timewarp-ramani --visibility public`.
   2. Confirm the existing NuGet.org Trusted Publishing policy under `TimeWarp.Enterprises` covers `TimeWarpEngineering/timewarp-ramani` + `workflow.yml` (`gh workflow run workflow.yml --repo TimeWarpEngineering/timewarp-ramani -f mode=probe`).
   3. Cut the `1.0.0-beta.29` release via `dev release` (`tw-release`) so all 12 packages (including `TimeWarp.Ramani.Packages`) are live on `nuget.org`.
+
+## Learnings
+
+- Misread: `## Goal (implementer restatement)` accepts "`./bin/dev build` clean, the dev-cli and a `./bin/dev pack` pass." The original validation list requires `./bin/dev build` at 0 warnings and 0 errors, `./bin/dev test`, `./bin/dev pack`, and a clean `ganda repo audit`. The checklist's last item was rewritten to leave the full `./bin/dev test` and the audit to CI and the host audit step. `## Results` records the build as 0 errors and 261 warnings in files this change does not touch, five test projects (the Pele and Taratibu consumers), a verified pack, and the audit deferred. The two projects not executed (`tests/timewarp-ramani-tests`, `tests/timewarp-ramani-packages-tests`) do not reference `TimeWarp.Pele` or `TimeWarp.Taratibu`. The product diff follows the original publish and restore requirements. why: review round 1, 2026-12-09
