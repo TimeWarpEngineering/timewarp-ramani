@@ -15,61 +15,54 @@
 // IN008: an InteractionUse names an interaction in the catalog, and the use graph has no cycle.
 // IN009: a typed lifeline names a class on the bound class model.
 // The catalog is the interaction plus the collaborators declared with Also.
+//
+// Validate:
+// Checks definition. Errors reject the interaction.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Checks an <see cref="InteractionDefinition"/> against the interaction rules.
-/// </summary>
 public static partial class DefinitionValidator
 {
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Errors reject the interaction.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="catalog">The interaction and its collaborators, keyed by name. Null uses <paramref name="definition"/> alone.</param>
-  /// <returns>The findings, in rule order.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
   public static IReadOnlyList<ConformanceDiagnostic> Validate
   (
-    InteractionDefinition definition,
+    InteractionDefinition interactionDefinition,
     IReadOnlyDictionary<string, InteractionDefinition>? catalog = null
   )
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(interactionDefinition);
     if (catalog is null)
     {
       catalog = new Dictionary<string, InteractionDefinition>(StringComparer.Ordinal)
       {
-        [definition.Name] = definition,
+        [interactionDefinition.Name] = interactionDefinition,
       };
     }
 
     List<ConformanceDiagnostic> diagnostics = [];
-    CheckEndpoints(definition, diagnostics);
-    CheckReplies(definition, diagnostics);
-    CheckDestruction(definition, diagnostics);
-    CheckCreates(definition, diagnostics);
-    CheckOperands(definition, diagnostics);
-    CheckGuards(definition, diagnostics);
-    CheckLoops(definition, diagnostics);
-    CheckUses(definition, catalog, diagnostics);
-    CheckLifelineTypes(definition, diagnostics);
+    CheckEndpoints(interactionDefinition, diagnostics);
+    CheckReplies(interactionDefinition, diagnostics);
+    CheckDestruction(interactionDefinition, diagnostics);
+    CheckCreates(interactionDefinition, diagnostics);
+    CheckOperands(interactionDefinition, diagnostics);
+    CheckGuards(interactionDefinition, diagnostics);
+    CheckLoops(interactionDefinition, diagnostics);
+    CheckUses(interactionDefinition, catalog, diagnostics);
+    CheckLifelineTypes(interactionDefinition, diagnostics);
     return diagnostics;
   }
 
   internal static ConformanceDiagnostic Error(string id, string text) =>
     new(id, ConformanceSeverity.Error, id + ": " + text);
 
-  private static Message? FindMessage(InteractionDefinition definition, string? name)
+  private static Message? FindMessage(InteractionDefinition interactionDefinition, string? name)
   {
     if (name is null)
     {
       return null;
     }
 
-    foreach (Message message in definition.Messages)
+    foreach (Message message in interactionDefinition.Messages)
     {
       if (message.Name == name)
       {

@@ -53,13 +53,13 @@ public sealed class RunCommand : ICommand<Unit>
         foreach (string url in DemoReachableUrls.ForHost(httpsPort))
           Terminal.WriteLine(url);
 
-        CommandResult demo = DotNet.Run()
+        CommandResult demoCommandResult = DotNet.Run()
           .WithProject(Path.Combine("samples", "ramani-blazor-demo"))
           .WithWorkingDirectory(root)
           .WithNoValidation()
           .Build();
 
-        int exitCode = await demo.RunAsync(cancellationToken);
+        int exitCode = await demoCommandResult.RunAsync(cancellationToken);
         if (exitCode is 0 or 130 or 143)
         {
           Terminal.WriteLine("Demo stopped.");
@@ -95,11 +95,11 @@ public sealed class RunCommand : ICommand<Unit>
 
     private static async Task<bool> DevCertificateExistsAsync(CancellationToken cancellationToken)
     {
-      CommandOutput check = await DotNet.DevCerts().Https()
+      CommandOutput checkCommandOutput = await DotNet.DevCerts().Https()
         .WithCheck()
         .WithNoValidation()
         .CaptureAsync(cancellationToken);
-      return check.Success;
+      return checkCommandOutput.Success;
     }
   }
 }

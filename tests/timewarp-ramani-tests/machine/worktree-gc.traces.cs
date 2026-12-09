@@ -11,6 +11,57 @@
 // priority, UML 2.5.1 14.2.3.8.3).
 // The invariant traces (A3, A5, unknown proof) assert the central requirement: the violation is found
 // before ReleaseClaim runs, so the claim and the branch are untouched.
+//
+// A1_Normal_Should_ReleaseRemoveDeleteAndCollect:
+// A1: Merged, path present, clean, proof ok. One step runs the whole collection, in the code's
+// order: release claim, remove worktree, delete branch (worktree-gc-service.cs 217-232).
+//
+// A2_Deferral_Should_RecallTheRequestAfterMergeAndCheckInvariantsThen:
+// A2: a GcRequest while the PR is open is deferred; PrMerged recalls it and it runs as A1. The
+// invariants run at recall time: the proof is re-read (Unknown at request time, Proven at merge).
+//
+// A2_ClosedUnmerged_Should_KeepTheRequestUntilAbandonReplacesIt:
+// A2, closed unmerged: the queued request is not recalled by PrClosedUnmerged (Abandonable still
+// defers it); a fresh Abandon archives the task, and the request is then discarded.
+//
+// A3_PathMissingWithoutProof_Should_RefuseBeforeReleasingTheClaim:
+// A3: worktree directory gone, claim present, branch known, proof fails. The invariant is checked
+// before Collecting is entered, so ReleaseClaim never runs; the declared violation transition goes
+// to GcRefused, which reports and completes back to Merged.
+//
+// A4_PathMissingWithProof_Should_ReleaseAndDeleteWithoutRemove:
+// A4: path missing with proof: release the claim, skip remove and the dirty check, delete the branch.
+// Dirty is set so the test locks the skip: CleanTree holds because the path is missing (review M7).
+//
+// A5_Dirty_Should_RefuseBeforeReleasingTheClaim:
+// A5: dirty tree. CleanTree is declared on Collecting, the first state whose substate has an
+// irreversible entry, so the refusal comes before ReleaseClaim, as in the code (gc-service 194-201).
+//
+// UnknownProof_Should_RefuseLikeAFailedProof:
+// Unknown never passes: an unknown merge proof refuses like a failed one (node-contract 236-237).
+//
+// SkipProofWithUnknownRead_Should_RefuseOnProofIsNotUnknown:
+// SkipMergeProof (publish and delete): the proof is not required, but an unknown read still refuses.
+//
+// RefusedThenFixed_Should_CollectOnTheNextRequest:
+// A refusal returns to Merged, so a later GcRequest with the facts fixed is accepted.
+//
+// A6_ForeignClaim_Should_SkipWithoutSideEffects:
+// A6: foreign claim: internal Skip, no state change, no side effects (SkipForeignClaim).
+//
+// A7_WriteAfterCollected_Should_BeDroppedAndReported:
+// A7: a progress write after Collected is an outside event: the host raises it and Collected drops
+// and reports it (ganda 444: retarget, never recreate the directory). A second gc reports "already gone".
+//
+// FullLifecycle_Should_HoldTheEarlyRequestUntilMerged:
+// The whole lifecycle from Start: a request while in progress survives InProgress -> PrOpen ->
+// Merged and is replayed once the PR merges.
+//
+// AbandonWhileMerged_Should_BeRefusedByState:
+// Abandon outside Abandonable is refused by state (task-finish-service.cs 1720).
+//
+// DeferredRequest_Should_SurviveRestore:
+// A deferred request survives a restore: the snapshot carries it, and the next step recalls it.
 #endregion
 
 using RamaniExamples;
@@ -27,267 +78,244 @@ public class WorktreeGcTrace_Given_
   {
     public List<MachineStep> Steps { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 
-  private static (WorktreeGcMachine Machine, StepRecorder Steps) RestoredIn(GcState state, GcCtx context)
+  private static (WorktreeGcMachine Machine, StepRecorder Steps) RestoredIn(GcState gcState, GcCtx contextGcCtx)
   {
-    WorktreeGcMachine machine = new();
-    StepRecorder steps = new();
-    machine.StepObserver = steps;
-    machine.Restore(state, context);
-    TraceCoverageScope.Track(machine);
-    return (machine, steps);
+    WorktreeGcMachine worktreeGcMachine = new();
+    StepRecorder stepsStepRecorder = new();
+    worktreeGcMachine.MachineStepObserver = stepsStepRecorder;
+    worktreeGcMachine.Restore(gcState, contextGcCtx);
+    TraceCoverageScope.Track(worktreeGcMachine);
+    return (worktreeGcMachine, stepsStepRecorder);
   }
 
-  // A1: Merged, path present, clean, proof ok. One step runs the whole collection, in the code's
-  // order: release claim, remove worktree, delete branch (worktree-gc-service.cs 217-232).
   public static async Task A1_Normal_Should_ReleaseRemoveDeleteAndCollect()
   {
-    GcCtx context = new();
-    (WorktreeGcMachine machine, StepRecorder steps) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new();
+    (WorktreeGcMachine worktreeGcMachine, StepRecorder stepsStepRecorder) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Collected"]);
-    context.ClaimHeld.ShouldBeFalse();
-    context.PathPresent.ShouldBeFalse();
-    context.BranchExists.ShouldBeFalse();
-    MachineStep step = steps.Steps.ShouldHaveSingleItem();
-    step.Outcome.ShouldBe(MachineStepOutcome.Taken);
-    step.Configuration.ActiveStates.ShouldBe(["Collected"]);
-    step.Violations.ShouldBeEmpty();
+    contextGcCtx.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
+    contextGcCtx.ClaimHeld.ShouldBeFalse();
+    contextGcCtx.PathPresent.ShouldBeFalse();
+    contextGcCtx.BranchExists.ShouldBeFalse();
+    MachineStep machineStep = stepsStepRecorder.Steps.ShouldHaveSingleItem();
+    machineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Taken);
+    machineStep.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
+    machineStep.Violations.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // A2: a GcRequest while the PR is open is deferred; PrMerged recalls it and it runs as A1. The
-  // invariants run at recall time: the proof is re-read (Unknown at request time, Proven at merge).
   public static async Task A2_Deferral_Should_RecallTheRequestAfterMergeAndCheckInvariantsThen()
   {
-    GcCtx context = new() { Proof = ProofRead.Unknown };
-    (WorktreeGcMachine machine, StepRecorder steps) = RestoredIn(GcState.PrOpen, context);
+    GcCtx contextGcCtx = new() { ProofRead = ProofRead.Unknown };
+    (WorktreeGcMachine worktreeGcMachine, StepRecorder stepsStepRecorder) = RestoredIn(GcState.PrOpen, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    machine.Configuration.ActiveStates.ShouldBe(["PrOpen"]);
-    machine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
-    context.Log.ShouldBeEmpty();
-    steps.Steps.ShouldHaveSingleItem().Outcome.ShouldBe(MachineStepOutcome.Deferred);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["PrOpen"]);
+    worktreeGcMachine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
+    contextGcCtx.Log.ShouldBeEmpty();
+    stepsStepRecorder.Steps.ShouldHaveSingleItem().MachineStepOutcome.ShouldBe(MachineStepOutcome.Deferred);
 
-    context.Proof = ProofRead.Proven;
-    machine.Send(new PrMerged());
+    contextGcCtx.ProofRead = ProofRead.Proven;
+    worktreeGcMachine.Send(new PrMerged());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Collected"]);
-    machine.Deferred.ShouldBeEmpty();
-    context.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
-    steps.Steps.Count.ShouldBe(3);
-    steps.Steps[1].Signal.ShouldBeOfType<PrMerged>();
-    steps.Steps[1].Configuration.ActiveStates.ShouldBe(["Merged"]);
-    steps.Steps[1].Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
-    steps.Steps[2].Signal.ShouldBeOfType<GcRequest>();
-    steps.Steps[2].Outcome.ShouldBe(MachineStepOutcome.Taken);
-    steps.Steps[2].Deferred.ShouldBeEmpty();
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
+    worktreeGcMachine.Deferred.ShouldBeEmpty();
+    contextGcCtx.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
+    stepsStepRecorder.Steps.Count.ShouldBe(3);
+    stepsStepRecorder.Steps[1].Signal.ShouldBeOfType<PrMerged>();
+    stepsStepRecorder.Steps[1].MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
+    stepsStepRecorder.Steps[1].Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
+    stepsStepRecorder.Steps[2].Signal.ShouldBeOfType<GcRequest>();
+    stepsStepRecorder.Steps[2].MachineStepOutcome.ShouldBe(MachineStepOutcome.Taken);
+    stepsStepRecorder.Steps[2].Deferred.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // A2, closed unmerged: the queued request is not recalled by PrClosedUnmerged (Abandonable still
-  // defers it); a fresh Abandon archives the task, and the request is then discarded.
   public static async Task A2_ClosedUnmerged_Should_KeepTheRequestUntilAbandonReplacesIt()
   {
-    GcCtx context = new();
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.PrOpen, context);
+    GcCtx contextGcCtx = new();
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.PrOpen, contextGcCtx);
 
-    machine.Send(new GcRequest());
-    machine.Send(new PrClosedUnmerged());
+    worktreeGcMachine.Send(new GcRequest());
+    worktreeGcMachine.Send(new PrClosedUnmerged());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Abandonable"]);
-    machine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
-    context.Log.ShouldBeEmpty();
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Abandonable"]);
+    worktreeGcMachine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
+    contextGcCtx.Log.ShouldBeEmpty();
 
-    machine.Send(new AbandonRequest());
+    worktreeGcMachine.Send(new AbandonRequest());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Archived"]);
-    machine.IsCompleted.ShouldBeTrue();
-    machine.Deferred.ShouldBeEmpty();
-    context.Log.ShouldBe(["unhandled GcRequest in Archived"]);
-    context.ClaimHeld.ShouldBeTrue();
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Archived"]);
+    worktreeGcMachine.IsCompleted.ShouldBeTrue();
+    worktreeGcMachine.Deferred.ShouldBeEmpty();
+    contextGcCtx.Log.ShouldBe(["unhandled GcRequest in Archived"]);
+    contextGcCtx.ClaimHeld.ShouldBeTrue();
     await Task.CompletedTask;
   }
 
-  // A3: worktree directory gone, claim present, branch known, proof fails. The invariant is checked
-  // before Collecting is entered, so ReleaseClaim never runs; the declared violation transition goes
-  // to GcRefused, which reports and completes back to Merged.
   public static async Task A3_PathMissingWithoutProof_Should_RefuseBeforeReleasingTheClaim()
   {
-    GcCtx context = new() { PathPresent = false, Proof = ProofRead.Failed };
-    (WorktreeGcMachine machine, StepRecorder steps) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new() { PathPresent = false, ProofRead = ProofRead.Failed };
+    (WorktreeGcMachine worktreeGcMachine, StepRecorder stepsStepRecorder) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe
+    contextGcCtx.Log.ShouldBe
     ([
       "violation Collecting.NoReleaseWithoutProof",
       "refused: worktree missing and branch 'task/123-x' is not proven merged into origin/master",
     ]);
-    context.ClaimHeld.ShouldBeTrue();
-    context.BranchExists.ShouldBeTrue();
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
-    MachineStep step = steps.Steps.ShouldHaveSingleItem();
-    step.Violations.ShouldBe([new InvariantViolated("Collecting", "NoReleaseWithoutProof")]);
+    contextGcCtx.ClaimHeld.ShouldBeTrue();
+    contextGcCtx.BranchExists.ShouldBeTrue();
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
+    MachineStep machineStep = stepsStepRecorder.Steps.ShouldHaveSingleItem();
+    machineStep.Violations.ShouldBe([new InvariantViolated("Collecting", "NoReleaseWithoutProof")]);
     await Task.CompletedTask;
   }
 
-  // A4: path missing with proof: release the claim, skip remove and the dirty check, delete the branch.
-  // Dirty is set so the test locks the skip: CleanTree holds because the path is missing (review M7).
   public static async Task A4_PathMissingWithProof_Should_ReleaseAndDeleteWithoutRemove()
   {
-    GcCtx context = new() { PathPresent = false, Dirty = true };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new() { PathPresent = false, Dirty = true };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["ReleaseClaim", "DeleteLocalBranch", "entry Collected"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Collected"]);
+    contextGcCtx.Log.ShouldBe(["ReleaseClaim", "DeleteLocalBranch", "entry Collected"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
     await Task.CompletedTask;
   }
 
-  // A5: dirty tree. CleanTree is declared on Collecting, the first state whose substate has an
-  // irreversible entry, so the refusal comes before ReleaseClaim, as in the code (gc-service 194-201).
   public static async Task A5_Dirty_Should_RefuseBeforeReleasingTheClaim()
   {
-    GcCtx context = new() { Dirty = true };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new() { Dirty = true };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["violation Collecting.CleanTree", "refused: worktree has uncommitted changes"]);
-    context.ClaimHeld.ShouldBeTrue();
-    context.PathPresent.ShouldBeTrue();
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
+    contextGcCtx.Log.ShouldBe(["violation Collecting.CleanTree", "refused: worktree has uncommitted changes"]);
+    contextGcCtx.ClaimHeld.ShouldBeTrue();
+    contextGcCtx.PathPresent.ShouldBeTrue();
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
     await Task.CompletedTask;
   }
 
-  // Unknown never passes: an unknown merge proof refuses like a failed one (node-contract 236-237).
   public static async Task UnknownProof_Should_RefuseLikeAFailedProof()
   {
-    GcCtx context = new() { Proof = ProofRead.Unknown };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new() { ProofRead = ProofRead.Unknown };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["violation Collecting.NoReleaseWithoutProof", "refused: branch 'task/123-x' is not proven merged into origin/master"]);
-    context.ClaimHeld.ShouldBeTrue();
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
+    contextGcCtx.Log.ShouldBe(["violation Collecting.NoReleaseWithoutProof", "refused: branch 'task/123-x' is not proven merged into origin/master"]);
+    contextGcCtx.ClaimHeld.ShouldBeTrue();
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
     await Task.CompletedTask;
   }
 
-  // skipMergeProof (publish and delete): the proof is not required, but an unknown read still refuses.
   public static async Task SkipProofWithUnknownRead_Should_RefuseOnProofIsNotUnknown()
   {
-    GcCtx context = new() { Proof = ProofRead.Unknown, SkipProof = true };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new() { ProofRead = ProofRead.Unknown, SkipProof = true };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["violation Collecting.ProofIsNotUnknown", "refused: merge proof is unknown; refusing"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
+    contextGcCtx.Log.ShouldBe(["violation Collecting.ProofIsNotUnknown", "refused: merge proof is unknown; refusing"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
     await Task.CompletedTask;
   }
 
-  // A refusal returns to Merged, so a later GcRequest with the facts fixed is accepted.
   public static async Task RefusedThenFixed_Should_CollectOnTheNextRequest()
   {
-    GcCtx context = new() { Dirty = true };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
-    machine.Send(new GcRequest());
-    context.Log.Clear();
+    GcCtx contextGcCtx = new() { Dirty = true };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
+    worktreeGcMachine.Send(new GcRequest());
+    contextGcCtx.Log.Clear();
 
-    context.Dirty = false;
-    machine.Send(new GcRequest());
+    contextGcCtx.Dirty = false;
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Collected"]);
+    contextGcCtx.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
     await Task.CompletedTask;
   }
 
-  // A6: foreign claim: internal Skip, no state change, no side effects (SkipForeignClaim).
   public static async Task A6_ForeignClaim_Should_SkipWithoutSideEffects()
   {
-    GcCtx context = new() { Foreign = true };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new() { Foreign = true };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["Skip foreign claim"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
-    context.ClaimHeld.ShouldBeTrue();
+    contextGcCtx.Log.ShouldBe(["Skip foreign claim"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
+    contextGcCtx.ClaimHeld.ShouldBeTrue();
     await Task.CompletedTask;
   }
 
-  // A7: a progress write after Collected is an outside event: the host raises it and Collected drops
-  // and reports it (ganda 444: retarget, never recreate the directory). A second gc reports "already gone".
   public static async Task A7_WriteAfterCollected_Should_BeDroppedAndReported()
   {
-    GcCtx context = new() { PathPresent = false, ClaimHeld = false };
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Collected, context);
+    GcCtx contextGcCtx = new() { PathPresent = false, ClaimHeld = false };
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Collected, contextGcCtx);
 
-    machine.Send(new ProgressWrite("task-123-x/task-work.progress.log"));
-    machine.Send(new GcRequest());
+    worktreeGcMachine.Send(new ProgressWrite("task-123-x/task-work.progress.log"));
+    worktreeGcMachine.Send(new GcRequest());
 
-    context.Log.ShouldBe(["dropped write under removed worktree: task-123-x/task-work.progress.log", "already gone"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Collected"]);
+    contextGcCtx.Log.ShouldBe(["dropped write under removed worktree: task-123-x/task-work.progress.log", "already gone"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
     await Task.CompletedTask;
   }
 
-  // The whole lifecycle from Start: a request while in progress survives InProgress -> PrOpen ->
-  // Merged and is replayed once the PR merges.
   public static async Task FullLifecycle_Should_HoldTheEarlyRequestUntilMerged()
   {
-    GcCtx context = new();
-    WorktreeGcMachine machine = new();
-    TraceCoverageScope.Track(machine);
-    machine.Start(context);
+    GcCtx contextGcCtx = new();
+    WorktreeGcMachine worktreeGcMachine = new();
+    TraceCoverageScope.Track(worktreeGcMachine);
+    worktreeGcMachine.Start(contextGcCtx);
 
-    machine.Send(new GcRequest());
-    machine.Send(new PrOpened());
-    machine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
-    machine.Send(new PrMerged());
+    worktreeGcMachine.Send(new GcRequest());
+    worktreeGcMachine.Send(new PrOpened());
+    worktreeGcMachine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
+    worktreeGcMachine.Send(new PrMerged());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Collected"]);
-    context.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
+    contextGcCtx.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
     await Task.CompletedTask;
   }
 
-  // Abandon outside Abandonable is refused by state (task-finish-service.cs 1720).
   public static async Task AbandonWhileMerged_Should_BeRefusedByState()
   {
-    GcCtx context = new();
-    (WorktreeGcMachine machine, _) = RestoredIn(GcState.Merged, context);
+    GcCtx contextGcCtx = new();
+    (WorktreeGcMachine worktreeGcMachine, _) = RestoredIn(GcState.Merged, contextGcCtx);
 
-    machine.Send(new AbandonRequest());
+    worktreeGcMachine.Send(new AbandonRequest());
 
-    context.Log.ShouldBe(["unhandled AbandonRequest in Merged"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
+    contextGcCtx.Log.ShouldBe(["unhandled AbandonRequest in Merged"]);
+    worktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
     await Task.CompletedTask;
   }
 
-  // A deferred request survives a restore: the snapshot carries it, and the next step recalls it.
   public static async Task DeferredRequest_Should_SurviveRestore()
   {
-    GcCtx context = new();
-    (WorktreeGcMachine first, _) = RestoredIn(GcState.PrOpen, context);
-    first.Send(new GcRequest());
-    MachineSnapshot snapshot = new(WorktreeGcMachine.DefinitionHash, first.Configuration) { Deferred = first.Deferred };
+    GcCtx contextGcCtx = new();
+    (WorktreeGcMachine firstWorktreeGcMachine, _) = RestoredIn(GcState.PrOpen, contextGcCtx);
+    firstWorktreeGcMachine.Send(new GcRequest());
+    MachineSnapshot machineSnapshot = new(WorktreeGcMachine.DefinitionHash, firstWorktreeGcMachine.MachineConfiguration) { Deferred = firstWorktreeGcMachine.Deferred };
 
-    WorktreeGcMachine second = new();
-    second.Restore(snapshot, context);
-    TraceCoverageScope.Track(second);
-    second.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
-    second.Send(new PrMerged());
+    WorktreeGcMachine secondWorktreeGcMachine = new();
+    secondWorktreeGcMachine.Restore(machineSnapshot, contextGcCtx);
+    TraceCoverageScope.Track(secondWorktreeGcMachine);
+    secondWorktreeGcMachine.Deferred.ShouldHaveSingleItem().ShouldBeOfType<GcRequest>();
+    secondWorktreeGcMachine.Send(new PrMerged());
 
-    second.Configuration.ActiveStates.ShouldBe(["Collected"]);
-    context.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
+    secondWorktreeGcMachine.MachineConfiguration.ActiveStates.ShouldBe(["Collected"]);
+    contextGcCtx.Log.ShouldBe(["ReleaseClaim", "RemoveWorktree", "DeleteLocalBranch", "entry Collected"]);
     await Task.CompletedTask;
   }
 }

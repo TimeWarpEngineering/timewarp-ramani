@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the dispatch of a machine with an orthogonal state (060-010): the per-region plan, the
+// Emits the dispatch of a machine with an orthogonal state: the per-region plan, the
 // conflict check, the firing order, deferral and release.
 #endregion
 #region Design
@@ -32,33 +32,37 @@
 // - Refusals (task 008, machine-emitter.refusals.cs). A walk that reaches a state refusing the signal
 //   explicitly stops there and blocks the containers' transitions, like a holding state. With nothing
 //   left to fire and no deferral, the first explicit refusal answers, then the innermost RefuseOthers of
-//   each active leaf in configuration order, then (task 012) the machine-wide RefuseOthers with the first
+//   each active leaf in configuration order, then the machine-wide RefuseOthers with the first
 //   active leaf as its state; only then is the signal ignored (OnUnhandled, SignalIgnored).
 // - Release. The step compares the whole configuration (every region slot) before and after; any change
 //   in any region releases the deferred queue, as 060-007 does for a single region.
+//
+// EmitOrthogonalDispatch:
+// Plan selects one transition per region walk, applies deferral and the conflict rule; Dispatch fires
+// what is left, in configuration order.
+// The machine-wide RefuseOthers answers last; its state is the first active leaf.
+// An explicit refusal stops the walk, like a deferral, and blocks the containers.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Plan selects one transition per region walk, applies deferral and the conflict rule; Dispatch fires
-  // what is left, in configuration order.
   private static void EmitOrthogonalDispatch
   (
     Writer writer,
-    MachineModel model,
-    OrthogonalLayout layout,
+    MachineModel machineModel,
+    OrthogonalLayout orthogonalLayout,
     TransitionModel[] transitions,
     TriggerModel[] triggers,
     string state,
     string nameText
   )
   {
-    EmitSignalsHandledIn(writer, model.States.ToArray(), transitions, state);
-    EmitSignalsEffectiveIn(writer, model.States.ToArray(), transitions, triggers, state);
-    EmitRefusalSurface(writer, model, state, isHierarchical: true);
-    bool hasExplicitRefusals = HasExplicitRefusals(model);
+    EmitSignalsHandledIn(writer, machineModel.StatesEquatableArray.ToArray(), transitions, state);
+    EmitSignalsEffectiveIn(writer, machineModel.StatesEquatableArray.ToArray(), transitions, triggers, state);
+    EmitRefusalSurface(writer, machineModel, state, isHierarchical: true);
+    bool hasExplicitRefusals = HasExplicitRefusals(machineModel);
     string refusalOut = hasExplicitRefusals ? ", out string? refusal" : string.Empty;
 
     writer.Line("/// <summary>");
@@ -75,12 +79,12 @@ internal static partial class MachineEmitter
     writer.Line($"{state}[] leaves = ActiveLeaves();");
     writer.Line($"{state}[] sources = new {state}[leaves.Length];");
     writer.Line("int[] rows = new int[leaves.Length];");
-    writer.Line(model.HasDeferrals
+    writer.Line(machineModel.HasDeferrals
       ? $"int count = Plan(signal, leaves, sources, rows, out {state}? holder{refusalOut});"
       : $"int count = Plan(signal, leaves, sources, rows, out _{refusalOut});");
     writer.Line("if (count == 0)");
     writer.Open();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line($"if (holder is {state} deferring)");
       writer.Open();
@@ -99,7 +103,7 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.HasRefuseOthers)
+    if (machineModel.HasRefuseOthers)
     {
       writer.Line($"foreach ({state} leaf in leaves)");
       writer.Open();
@@ -111,26 +115,25 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.MachineRefuseOthers is ActivityModel machineWide)
+    if (machineModel.MachineRefuseOthersActivityModel is ActivityModel machineWideActivityModel)
     {
-      // Task 012: the machine-wide RefuseOthers answers last; its state is the first active leaf.
-      writer.Line(MachineRefusal(machineWide, "leaves[0]"));
+      writer.Line(MachineRefusal(machineWideActivityModel, "leaves[0]"));
     }
     else
     {
-      if (model.HasDeferrals)
+      if (machineModel.HasDeferrals)
       {
         writer.Line("ReleasedInFlight = null;");
       }
 
       writer.Line("OnUnhandled(signal, leaves);");
-      writer.Line(IgnoredEvent(model));
+      writer.Line(IgnoredEvent(machineModel));
       writer.Line($"return {OutcomeType}.Ignored;");
     }
 
     writer.Close();
     writer.Blank();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("ReleasedInFlight = null;");
     }
@@ -154,7 +157,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("int count = 0;");
     writer.Line("holder = null;");
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line($"global::System.Collections.Generic.List<{state}>? holding = null;");
     }
@@ -188,7 +191,6 @@ internal static partial class MachineEmitter
     writer.Close();
     if (hasExplicitRefusals)
     {
-      // Task 008: an explicit refusal stops the walk, like a deferral, and blocks the containers.
       writer.Blank();
       writer.Line("if (ExplicitRefusalOf(source, signal) is string reason)");
       writer.Open();
@@ -198,7 +200,7 @@ internal static partial class MachineEmitter
       writer.Close();
     }
 
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Blank();
       writer.Line("if (Defers(source, signal))");
@@ -211,7 +213,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Close();
     writer.Blank();
-    if (model.HasDeferrals)
+    if (machineModel.HasDeferrals)
     {
       writer.Line("if (holding is not null)");
       writer.Open();
@@ -341,9 +343,9 @@ internal static partial class MachineEmitter
     writer.Line("// The listed signal type a signal matches first, by name, for messages (no reflection).");
     writer.Line($"private static string SignalNameOf({SignalType} signal) => SignalIdOf(signal) switch");
     writer.Open();
-    foreach (TriggerModel trigger in triggers)
+    foreach (TriggerModel triggerModel in triggers)
     {
-      writer.Line($"{trigger.ConstName} => \"{trigger.SimpleName}\",");
+      writer.Line($"{triggerModel.ConstName} => \"{triggerModel.SimpleName}\",");
     }
 
     writer.Line("_ => \"an unlisted signal\",");
@@ -356,13 +358,13 @@ internal static partial class MachineEmitter
     writer.Open();
     for (int i = 0; i < transitions.Length; i++)
     {
-      TransitionModel row = transitions[i];
-      if (!row.IsSignalRow || row.IsInternal)
+      TransitionModel rowTransitionModel = transitions[i];
+      if (!rowTransitionModel.IsSignalRow || rowTransitionModel.IsInternal)
       {
         continue;
       }
 
-      string root = row.IsLocal ? $"ActiveIn[{layout.LocalRegionId(row).ToString(System.Globalization.CultureInfo.InvariantCulture)}]" : $"{state}.{layout.ExitRoot(row)}";
+      string root = rowTransitionModel.IsLocal ? $"ActiveIn[{orthogonalLayout.LocalRegionId(rowTransitionModel).ToString(System.Globalization.CultureInfo.InvariantCulture)}]" : $"{state}.{orthogonalLayout.ExitRoot(rowTransitionModel)}";
       writer.Line($"{i.ToString(System.Globalization.CultureInfo.InvariantCulture)} => {root},");
     }
 

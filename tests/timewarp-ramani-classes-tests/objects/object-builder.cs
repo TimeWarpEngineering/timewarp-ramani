@@ -15,18 +15,18 @@ public class ObjectBuilder_Given_
 
   public static async Task DuplicateInstanceName_Should_Throw()
   {
-    ObjectModelBuilder builder = ObjectModel.Of(RosterModel.Definition())
+    ObjectModelBuilder objectModelBuilder = ObjectModel.Of(RosterModel.Definition())
       .Instance<Member>("ada", static member => member.Slot("Name", "Ada"));
 
-    Should.Throw<InvalidOperationException>(() => builder.Instance<Member>("ada").Done()).Message.ShouldContain("already declared");
+    Should.Throw<InvalidOperationException>(() => objectModelBuilder.Instance<Member>("ada").Done()).Message.ShouldContain("already declared");
     await Task.CompletedTask;
   }
 
   public static async Task DuplicateSlot_Should_Throw()
   {
-    InstanceBuilder ada = ObjectModel.Of(RosterModel.Definition()).Instance<Member>("ada").Slot("Name", "Ada");
+    InstanceBuilder adaInstanceBuilder = ObjectModel.Of(RosterModel.Definition()).Instance<Member>("ada").Slot("Name", "Ada");
 
-    Should.Throw<InvalidOperationException>(() => ada.Slot("Name", "Bo")).Message.ShouldContain("already has a slot");
+    Should.Throw<InvalidOperationException>(() => adaInstanceBuilder.Slot("Name", "Bo")).Message.ShouldContain("already has a slot");
     await Task.CompletedTask;
   }
 
@@ -41,34 +41,34 @@ public class ObjectBuilder_Given_
 
   public static async Task CompletedInstance_Should_RefuseMoreSlots()
   {
-    InstanceBuilder ada = ObjectModel.Of(RosterModel.Definition()).Instance<Member>("ada").Slot("Name", "Ada");
-    ada.Done();
+    InstanceBuilder adaInstanceBuilder = ObjectModel.Of(RosterModel.Definition()).Instance<Member>("ada").Slot("Name", "Ada");
+    adaInstanceBuilder.Done();
 
-    Should.Throw<InvalidOperationException>(() => ada.Slot("Position", Position.Striker)).Message.ShouldContain("already complete");
-    Should.Throw<InvalidOperationException>(() => ada.Done()).Message.ShouldContain("already complete");
+    Should.Throw<InvalidOperationException>(() => adaInstanceBuilder.Slot("Position", Position.Striker)).Message.ShouldContain("already complete");
+    Should.Throw<InvalidOperationException>(() => adaInstanceBuilder.Done()).Message.ShouldContain("already complete");
     await Task.CompletedTask;
   }
 
   public static async Task UnfinishedInstance_Should_NotBeInTheModel()
   {
-    ObjectModelBuilder builder = ObjectModel.Of(RosterModel.Definition());
-    builder.Instance<Member>("ghost").Slot("Name", "Ghost");
+    ObjectModelBuilder objectModelBuilder = ObjectModel.Of(RosterModel.Definition());
+    objectModelBuilder.Instance<Member>("ghost").Slot("Name", "Ghost");
 
-    builder.Build().Instances.ShouldBeEmpty();
+    objectModelBuilder.Build().Instances.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task LaterInstance_Should_NotChangeABuiltDefinition()
   {
-    ObjectModelBuilder builder = ObjectModel.Of(RosterModel.Definition())
+    ObjectModelBuilder objectModelBuilder = ObjectModel.Of(RosterModel.Definition())
       .Instance<Member>("ada", static member => member.Slot("Name", "Ada"));
-    ObjectModelDefinition built = builder.Build();
+    ObjectModelDefinition objectModelDefinition = objectModelBuilder.Build();
 
-    builder.Instance<Member>("bo", static member => member.Slot("Name", "Bo"));
+    objectModelBuilder.Instance<Member>("bo", static member => member.Slot("Name", "Bo"));
 
-    built.Instances.ShouldHaveSingleItem().Name.ShouldBe("ada");
-    built.Instances[0].ClassName.ShouldBe("Member");
-    built.Instances[0].Slots.ShouldHaveSingleItem().Values.ShouldBe(["Ada"]);
+    objectModelDefinition.Instances.ShouldHaveSingleItem().Name.ShouldBe("ada");
+    objectModelDefinition.Instances[0].ClassName.ShouldBe("Member");
+    objectModelDefinition.Instances[0].Slots.ShouldHaveSingleItem().Values.ShouldBe(["Ada"]);
     await Task.CompletedTask;
   }
 

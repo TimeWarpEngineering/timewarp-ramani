@@ -11,7 +11,7 @@ partial class OracleRunMachine : global::TimeWarp.Ramani.IRestorableMachine<glob
   public const string MachineName = "oracle-run";
 
   /// <summary>The lowercase hex SHA-256 of this machine's canonical definition (060-005). Restore refuses a snapshot taken under another.</summary>
-  public const string DefinitionHash = "30d07d38b746611a8ea7c444ec67f550e503385148bbea7c11848ca57571d961";
+  public const string DefinitionHash = "b34ad517302755559c98b3497051f70dc29f626ecdde3af01c0e9c721853c948";
 
   /// <summary>This machine as a Mermaid stateDiagram-v2, built from the same model as this code (063-001; mapping in mermaid-emitter.cs).</summary>
   public const string Mermaid = @"---
@@ -21,7 +21,7 @@ stateDiagram-v2
   [*] --> Implementing
   state ""Implementing"" as Implementing
   Implementing : entry / OracleActions.WriteStartLine
-  Implementing : do / ctx.Launcher.RunAsync(ctx.LogId, ct)
+  Implementing : do / ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct)
   Implementing : exit / OracleActions.WriteEndLine
   Implementing : LivenessReport / OracleActions.RecordLiveness
   Implementing : Heartbeat / OracleActions.WriteHeartbeat
@@ -30,9 +30,9 @@ stateDiagram-v2
   state ""Done"" as Done
   state ""Failed"" as Failed
   state ""Stopped"" as Stopped
-  Implementing --> Done : [ctx.Outcome is OracleDone #amp;#amp; !OracleRules.IsHollow(ctx.Outcome)] / ctx.Log.Add(""ok"")
-  Implementing --> ParkedBlocked : [ctx.Outcome is OracleBlocked #amp;#amp; !OracleRules.IsHollow(ctx.Outcome)]
-  Implementing --> Implementing : [OracleRules.IsHollow(ctx.Outcome) #amp;#amp; !ctx.Retried] / ctx.Retried = true
+  Implementing --> Done : [ctx.OracleOutcome is OracleDone #amp;#amp; !OracleRules.IsHollow(ctx.OracleOutcome)] / ctx.Log.Add(""ok"")
+  Implementing --> ParkedBlocked : [ctx.OracleOutcome is OracleBlocked #amp;#amp; !OracleRules.IsHollow(ctx.OracleOutcome)]
+  Implementing --> Implementing : [OracleRules.IsHollow(ctx.OracleOutcome) #amp;#amp; !ctx.Retried] / ctx.Retried = true
   Implementing --> Failed : [else] / ctx.Log.Add(""failed#58; hollow twice"")
   Implementing --> Failed : DoActivityFaulted(OracleMaxTurnsException) / OracleActions.WriteMaxTurns
   Implementing --> Failed : DoActivityFaulted(Exception) / OracleActions.WriteFailed
@@ -71,10 +71,10 @@ stateDiagram-v2
   public bool IsCompleted => IsStarted && State is global::RamaniExamples.OracleState.Done or global::RamaniExamples.OracleState.Failed or global::RamaniExamples.OracleState.Stopped;
 
   /// <summary>Gets or sets the observer told about each completed run-to-completion step (060-005).</summary>
-  public global::TimeWarp.Ramani.IMachineStepObserver? StepObserver { get; set; }
+  public global::TimeWarp.Ramani.IMachineStepObserver? MachineStepObserver { get; set; }
 
   /// <summary>Gets the active state configuration; empty before Start or Restore (UML 2.5.1 14.2.3.1).</summary>
-  public global::TimeWarp.Ramani.MachineConfiguration Configuration => IsStarted ? new global::TimeWarp.Ramani.MachineConfiguration(new string[] { StateNameOf(State) }) : global::TimeWarp.Ramani.MachineConfiguration.Empty;
+  public global::TimeWarp.Ramani.MachineConfiguration MachineConfiguration => IsStarted ? new global::TimeWarp.Ramani.MachineConfiguration(new string[] { StateNameOf(State) }) : global::TimeWarp.Ramani.MachineConfiguration.EmptyMachineConfiguration;
 
   string global::TimeWarp.Ramani.IRestorableMachine<global::RamaniExamples.RunCtx>.Name => MachineName;
 
@@ -162,22 +162,22 @@ stateDiagram-v2
 
     if (snapshot.Deferred.Count != 0)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "the machine defers no signal, but the snapshot holds deferred signals");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "the machine defers no signal, but the snapshot holds deferred signals");
     }
 
-    if (snapshot.Configuration.ActiveStates.Count != 1)
+    if (snapshot.MachineConfiguration.ActiveStates.Count != 1)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "a flat machine has exactly one active state");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "a flat machine has exactly one active state");
     }
 
-    if (!TryStateOf(snapshot.Configuration.ActiveStates[0], out global::RamaniExamples.OracleState state))
+    if (!TryStateOf(snapshot.MachineConfiguration.ActiveStates[0], out global::RamaniExamples.OracleState state))
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "'" + snapshot.Configuration.ActiveStates[0] + "' is not a state of machine 'oracle-run'");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "'" + snapshot.MachineConfiguration.ActiveStates[0] + "' is not a state of machine 'oracle-run'");
     }
 
-    if (snapshot.Configuration.History.Count != 0)
+    if (snapshot.MachineConfiguration.History.Count != 0)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "the machine has no history pseudostate");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "the machine has no history pseudostate");
     }
 
     MachineContext = context;
@@ -322,13 +322,13 @@ stateDiagram-v2
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
-    if (StepObserver is null && !required)
+    if (MachineStepObserver is null && !required)
     {
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration);
-    StepObserver?.OnStep(step);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    MachineStepObserver?.OnStep(step);
     return step;
   }
 
@@ -640,7 +640,7 @@ stateDiagram-v2
   {
     if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.RunCtx>> handler)
     {
-      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.RunCtx>(signal, Configuration, MachineContext));
+      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.RunCtx>(signal, MachineConfiguration, MachineContext));
     }
   }
 
@@ -665,8 +665,8 @@ stateDiagram-v2
   /// discarded (UML 2.5.1 14.2.3.9.1). Implement it to log the signal, or throw to refuse it.
   /// </summary>
   /// <param name="signal">The discarded signal.</param>
-  /// <param name="state">The active state.</param>
-  partial void OnUnhandled(global::TimeWarp.Ramani.ISignal signal, global::RamaniExamples.OracleState state);
+  /// <param name="oracleState">The active state.</param>
+  partial void OnUnhandled(global::TimeWarp.Ramani.ISignal signal, global::RamaniExamples.OracleState oracleState);
 
   private global::TimeWarp.Ramani.MachineStepOutcome Dispatch(global::TimeWarp.Ramani.ISignal signal)
   {
@@ -814,17 +814,17 @@ stateDiagram-v2
     State = global::RamaniExamples.OracleState.Stopped;
   }
 
-  private static global::System.Threading.Tasks.Task<global::RamaniExamples.OracleOutcome> ImplementingDoActivity(global::RamaniExamples.RunCtx ctx, global::System.Threading.CancellationToken ct) => ctx.Launcher.RunAsync(ctx.LogId, ct);
+  private static global::System.Threading.Tasks.Task<global::RamaniExamples.OracleOutcome> ImplementingDoActivity(global::RamaniExamples.RunCtx ctx, global::System.Threading.CancellationToken ct) => ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct);
 
-  private static void ImplementingDoResult(global::RamaniExamples.RunCtx ctx, global::RamaniExamples.OracleOutcome outcome) => ctx.Outcome = outcome;
+  private static void ImplementingDoResult(global::RamaniExamples.RunCtx ctx, global::RamaniExamples.OracleOutcome outcome) => ctx.OracleOutcome = outcome;
 
-  private static bool ImplementingCompletionGuard0(global::RamaniExamples.RunCtx ctx) => ctx.Outcome is OracleDone && !OracleRules.IsHollow(ctx.Outcome);
+  private static bool ImplementingCompletionGuard0(global::RamaniExamples.RunCtx ctx) => ctx.OracleOutcome is OracleDone && !OracleRules.IsHollow(ctx.OracleOutcome);
 
   private static void ImplementingCompletionEffect0(global::RamaniExamples.RunCtx ctx) => ctx.Log.Add("ok");
 
-  private static bool ImplementingCompletionGuard1(global::RamaniExamples.RunCtx ctx) => ctx.Outcome is OracleBlocked && !OracleRules.IsHollow(ctx.Outcome);
+  private static bool ImplementingCompletionGuard1(global::RamaniExamples.RunCtx ctx) => ctx.OracleOutcome is OracleBlocked && !OracleRules.IsHollow(ctx.OracleOutcome);
 
-  private static bool ImplementingCompletionGuard2(global::RamaniExamples.RunCtx ctx) => OracleRules.IsHollow(ctx.Outcome) && !ctx.Retried;
+  private static bool ImplementingCompletionGuard2(global::RamaniExamples.RunCtx ctx) => OracleRules.IsHollow(ctx.OracleOutcome) && !ctx.Retried;
 
   private static void ImplementingCompletionEffect2(global::RamaniExamples.RunCtx ctx) => ctx.Retried = true;
 

@@ -16,33 +16,33 @@ public class LedgerDiagram_Given_
 
   public static async Task Render_Should_DrawTheJournalEntryAggregate()
   {
-    RenderResult result = RamaniClassDiagram.Render(LedgerModel.Definition());
+    RenderResult renderResult = RamaniClassDiagram.Render(LedgerModel.Definition());
 
-    result.Svg.ShouldContain("<svg");
-    result.Svg.ShouldContain("JournalEntry");
-    result.Svg.ShouldContain("JournalLine");
-    result.Svg.ShouldContain("<g class=\"pele-node pele-class\" data-id=\"JournalEntry\"");
-    result.Svg.ShouldContain("«abstract»");
-    result.Svg.ShouldContain("«enumeration»");
-    result.Svg.ShouldContain("Lines : JournalLine [1..*]");
-    result.Svg.ShouldContain("inv DebitsEqualCredits");
-    result.Svg.ShouldContain("data-id=\"id_JournalEntry_JournalLine_3\"");
-    result.Svg.ShouldContain(">Lines 1..*</text>");
-    result.Svg.ShouldContain(">Entry 1</text>");
-    result.Svg.ShouldContain("class=\"pele-marker\"");
-    result.Svg.ShouldContain(RamaniClassDiagram.FontFamily);
-    result.Width.ShouldBeGreaterThan(0);
-    result.Height.ShouldBeGreaterThan(0);
+    renderResult.Svg.ShouldContain("<svg");
+    renderResult.Svg.ShouldContain("JournalEntry");
+    renderResult.Svg.ShouldContain("JournalLine");
+    renderResult.Svg.ShouldContain("<g class=\"pele-node pele-class\" data-id=\"JournalEntry\"");
+    renderResult.Svg.ShouldContain("«abstract»");
+    renderResult.Svg.ShouldContain("«enumeration»");
+    renderResult.Svg.ShouldContain("Lines : JournalLine [1..*]");
+    renderResult.Svg.ShouldContain("inv DebitsEqualCredits");
+    renderResult.Svg.ShouldContain("data-id=\"id_JournalEntry_JournalLine_3\"");
+    renderResult.Svg.ShouldContain(">Lines 1..*</text>");
+    renderResult.Svg.ShouldContain(">Entry 1</text>");
+    renderResult.Svg.ShouldContain("class=\"pele-marker\"");
+    renderResult.Svg.ShouldContain(RamaniClassDiagram.FontFamily);
+    renderResult.Width.ShouldBeGreaterThan(0);
+    renderResult.Height.ShouldBeGreaterThan(0);
     await Task.CompletedTask;
   }
 
   public static async Task RenderOptions_Should_KeepMonospaceWhenTheFontIsPinned()
   {
-    RenderResult plain = RamaniClassDiagram.Render(LedgerModel.Definition());
-    RenderResult mono = RamaniClassDiagram.Render(LedgerModel.Definition(), renderOptions: new RenderOptions { Monospace = ["members"] });
+    RenderResult plainRenderResult = RamaniClassDiagram.Render(LedgerModel.Definition());
+    RenderResult monoRenderResult = RamaniClassDiagram.Render(LedgerModel.Definition(), renderOptions: new RenderOptions { Monospace = ["members"] });
 
-    mono.Svg.ShouldContain(RamaniClassDiagram.FontFamily);
-    mono.Svg.ShouldNotBe(plain.Svg);
+    monoRenderResult.Svg.ShouldContain(RamaniClassDiagram.FontFamily);
+    monoRenderResult.Svg.ShouldNotBe(plainRenderResult.Svg);
     await Task.CompletedTask;
   }
 }

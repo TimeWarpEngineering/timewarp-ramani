@@ -1,7 +1,7 @@
 #region Purpose
 // UML 2.5.1 conformance: the doActivity (14.2.3.4.3, 14.2.3.4.6), its completion event (14.2.3.8.3)
 // and run-to-completion with the event pump (14.2.3.9.1), on DoLogMachine, CompositeDoMachine and
-// DoFaultMachine (060-008).
+// DoFaultMachine.
 #endregion
 #region Design
 // One test per normative rule, named after the rule, citing the sub-clause. Ramani decisions (stale
@@ -9,6 +9,80 @@
 // "Ramani". The activity is ActivityProbe, so the test decides when each run ends. Waits use the
 // machine's surface (SendAsync, WhenIdleAsync, Completion); where a test must know that an activity
 // end is queued behind a blocked step, it polls the mailbox's QueuedCount through a test seam.
+//
+// DoActivity_Should_StartAfterTheEntryBehaviorCompletes:
+// 14.2.3.4.3: "the doActivity Behavior commences execution when the State is entered but only after
+// the State entry Behavior has completed."
+//
+// DoActivity_Should_ExecuteConcurrentlyWithItsState:
+// 14.2.3.4.3: the doActivity "executes concurrently with the State": signals are handled while it runs.
+//
+// OngoingDoActivity_Should_BeAbortedBeforeTheExitBehavior:
+// 14.2.3.4.6: "If there is an ongoing doActivity Behavior, it is aborted before the exit Behavior
+// is executed." Ramani: abort is the activity's token, cancelled before Exit_ runs the exit behavior.
+//
+// SimpleStateWithDoActivity_Should_CompleteWhenTheDoActivityCompletes:
+// 14.2.3.8.3: "In case of simple States, a completion event is generated when the associated entry
+// and doActivity Behaviors have completed executing." Not on entry, as for a state without one.
+//
+// CompositeWithDoActivity_Should_WaitForTheDoActivityAfterItsRegionIsFinal:
+// 14.2.3.8.3: a composite State completes when its Region has reached a FinalState and its entry
+// and doActivity Behaviors have completed. Region first, activity second.
+//
+// CompositeWithDoActivity_Should_WaitForItsRegionAfterTheDoActivityCompletes:
+// 14.2.3.8.3, the other order: the activity completes first, the region reaches its FinalState later.
+//
+// InternalTransition_Should_NotAbortTheDoActivity:
+// 14.2.3.8.1: an internal transition "does not exit or enter" its State, so the doActivity keeps running.
+//
+// ExternalSelfTransition_Should_AbortAndRestartTheDoActivity:
+// 14.2.3.8.1: an external self-transition exits and re-enters its State, so the doActivity is
+// aborted and started again; Ramani gives the new run a new activation id.
+//
+// ActivityEnd_Should_WaitUntilTheRunningStepCompletes:
+// 14.2.3.9.1: an event is dispatched only when the previous one is fully processed. A doActivity
+// that ends while a step runs is handled after that step, never on its own thread.
+//
+// ActivityEnd_Should_BeDispatchedBeforePendingSignals:
+// 14.2.3.8.3: "Completion events have dispatching priority": the activity's end is dispatched ahead
+// of a signal that was queued before it.
+//
+// SignalSentByABehavior_Should_RunAfterItsStepBeforeQueuedSignals:
+// 14.2.3.9.1 (Ramani): a signal a behavior sends during a step is not handled re-entrantly; it runs
+// right after that step, before signals queued on the pump earlier.
+//
+// StaleActivityEnd_Should_BeDroppedAndCounted:
+// Ramani: an activity end whose activation is not current (its state was exited) is dropped and counted.
+//
+// HostCancellation_Should_EndTheDoActivityWithoutAFault:
+// Ramani (example.md): a host shutdown is not a fault. The activity ends with OperationCanceledException,
+// nothing is posted, the state stays, and Completion is cancelled.
+//
+// Fault_Should_BeHandledByTheOwningStateFirst:
+// Ramani fault policy (14.2.3.9.4 priority): a fault goes to the owning state's rows first, most
+// specific exception type first.
+//
+// Fault_Should_FallThroughToTheContainer:
+// Ramani fault policy: a false guard falls through; the container's rows come next (14.2.3.9.4).
+//
+// UnhandledFault_Should_FailTheMachineWithATypedException:
+// Ramani fault policy (060-007 violation policy): no enabled fault row fails the machine with a typed
+// exception on Completion; nothing rolls back and the state stays active.
+//
+// FailedStepSentWithSendAsync_Should_FaultTheCallerOnly:
+// Ramani (MachineMailbox): a step that throws reaches the SendAsync caller, and the machine keeps running.
+//
+// FailedStepSentWithSend_Should_FailTheMachine:
+// Ramani (MachineMailbox): a failed step nobody awaits fails the machine: Completion faults and the
+// pump refuses later signals.
+//
+// ActivityEndAfterThePumpStopped_Should_BeIgnoredWithoutThrowing:
+// Ramani (MachineMailbox): an activity end that arrives after the pump stopped is ignored. It does
+// not throw into the activity's wrapper, which would post a fault for an end that was never queued.
+//
+// Restore_Should_RestartTheDoActivityWithoutTheEntryBehavior:
+// 14.2.3.4.5 (Ramani): restore runs no entry behavior, but a restored state with a doActivity starts
+// it again: the activity is execution, not configuration.
 #endregion
 
 using RamaniExamples;
@@ -27,11 +101,11 @@ public class DoActivity_Given_
   {
     private readonly List<string> Steps = [];
 
-    public void OnStep(MachineStep step)
+    public void OnStep(MachineStep machineStep)
     {
       lock (Steps)
       {
-        Steps.Add(step.Signal is null ? "Started" : $"{step.Signal.GetType().Name}:{step.Outcome}");
+        Steps.Add(machineStep.Signal is null ? "Started" : $"{machineStep.Signal.GetType().Name}:{machineStep.MachineStepOutcome}");
       }
     }
 
@@ -44,15 +118,15 @@ public class DoActivity_Given_
     }
   }
 
-  private static (DoLogMachine Machine, DoLogCtx Context, StepLog Steps) Started(CancellationToken host = default)
+  private static (DoLogMachine Machine, DoLogCtx Context, StepLog Steps) Started(CancellationToken hostCancellationToken = default)
   {
-    DoLogCtx context = new();
-    StepLog steps = new();
-    DoLogMachine machine = new() { StepObserver = steps, HostCancellation = host };
-    context.Machine = machine;
-    context.Raise = machine.Send;
-    machine.Start(context);
-    return (machine, context, steps);
+    DoLogCtx contextDoLogCtx = new();
+    StepLog stepsStepLog = new();
+    DoLogMachine doLogMachine = new() { MachineStepObserver = stepsStepLog, HostCancellation = hostCancellationToken };
+    contextDoLogCtx.DoLogMachine = doLogMachine;
+    contextDoLogCtx.Raise = doLogMachine.Send;
+    doLogMachine.Start(contextDoLogCtx);
+    return (doLogMachine, contextDoLogCtx, stepsStepLog);
   }
 
   private static async Task UntilAsync(Func<bool> condition)
@@ -65,321 +139,287 @@ public class DoActivity_Given_
     }
   }
 
-  // 14.2.3.4.3: "the doActivity Behavior commences execution when the State is entered but only after
-  // the State entry Behavior has completed."
   public static async Task DoActivity_Should_StartAfterTheEntryBehaviorCompletes()
   {
-    (_, DoLogCtx context, _) = Started();
+    (_, DoLogCtx contextDoLogCtx, _) = Started();
 
-    ProbeRun run = await context.Probe.RunAsync(0);
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    run.LogAtStart.ShouldBe(["entry Working"]);
+    probeRun.LogAtStart.ShouldBe(["entry Working"]);
   }
 
-  // 14.2.3.4.3: the doActivity "executes concurrently with the State": signals are handled while it runs.
   public static async Task DoActivity_Should_ExecuteConcurrentlyWithItsState()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    ProbeRun run = await context.Probe.RunAsync(0);
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    await machine.SendAsync(new DoPing()).WaitAsync(Timeout);
-    await machine.SendAsync(new DoPing()).WaitAsync(Timeout);
+    await doLogMachine.SendAsync(new DoPing()).WaitAsync(Timeout);
+    await doLogMachine.SendAsync(new DoPing()).WaitAsync(Timeout);
 
-    run.Result.Task.IsCompleted.ShouldBeFalse();
-    context.Log.Snapshot().ShouldBe(["entry Working", "ping", "ping"]);
-    machine.State.ShouldBe(DoLog.Working);
+    probeRun.ResultTaskCompletionSource.Task.IsCompleted.ShouldBeFalse();
+    contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["entry Working", "ping", "ping"]);
+    doLogMachine.State.ShouldBe(DoLog.Working);
   }
 
-  // 14.2.3.4.6: "If there is an ongoing doActivity Behavior, it is aborted before the exit Behavior
-  // is executed." Ramani: abort is the activity's token, cancelled before Exit_ runs the exit behavior.
   public static async Task OngoingDoActivity_Should_BeAbortedBeforeTheExitBehavior()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    ProbeRun run = await context.Probe.RunAsync(0);
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    await machine.SendAsync(new DoLeave()).WaitAsync(Timeout);
-    await machine.WhenIdleAsync().WaitAsync(Timeout);
+    await doLogMachine.SendAsync(new DoLeave()).WaitAsync(Timeout);
+    await doLogMachine.WhenIdleAsync().WaitAsync(Timeout);
 
-    machine.State.ShouldBe(DoLog.Left);
-    context.WasAbortedAtExit.ShouldBe(true);
-    run.Unwound.Task.IsCompleted.ShouldBeTrue("WhenIdleAsync waits for an exited state's activity to unwind");
+    doLogMachine.State.ShouldBe(DoLog.Left);
+    contextDoLogCtx.WasAbortedAtExit.ShouldBe(true);
+    probeRun.UnwoundTaskCompletionSource.Task.IsCompleted.ShouldBeTrue("WhenIdleAsync waits for an exited state's activity to unwind");
   }
 
-  // 14.2.3.8.3: "In case of simple States, a completion event is generated when the associated entry
-  // and doActivity Behaviors have completed executing." Not on entry, as for a state without one.
   public static async Task SimpleStateWithDoActivity_Should_CompleteWhenTheDoActivityCompletes()
   {
-    (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started();
-    ProbeRun run = await context.Probe.RunAsync(0);
-    machine.State.ShouldBe(DoLog.Working);
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, StepLog stepsStepLog) = Started();
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    doLogMachine.State.ShouldBe(DoLog.Working);
 
-    run.Result.SetResult(42);
-    await machine.Completion.WaitAsync(Timeout);
+    probeRun.ResultTaskCompletionSource.SetResult(42);
+    await doLogMachine.Completion.WaitAsync(Timeout);
 
-    machine.State.ShouldBe(DoLog.Finished);
-    context.Log.Snapshot().ShouldBe(["entry Working", "exit Working", "completion Working result 42"]);
-    steps.Snapshot().ShouldBe(["Started", "DoActivityCompleted:Taken"]);
+    doLogMachine.State.ShouldBe(DoLog.Finished);
+    contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["entry Working", "exit Working", "completion Working result 42"]);
+    stepsStepLog.Snapshot().ShouldBe(["Started", "DoActivityCompleted:Taken"]);
   }
 
-  // 14.2.3.8.3: a composite State completes when its Region has reached a FinalState and its entry
-  // and doActivity Behaviors have completed. Region first, activity second.
   public static async Task CompositeWithDoActivity_Should_WaitForTheDoActivityAfterItsRegionIsFinal()
   {
-    CompositeDoCtx context = new();
-    CompositeDoMachine machine = new();
-    machine.Start(context);
-    ProbeRun run = await context.Probe.RunAsync(0);
+    CompositeDoCtx contextCompositeDoCtx = new();
+    CompositeDoMachine compositeDoMachine = new();
+    compositeDoMachine.Start(contextCompositeDoCtx);
+    ProbeRun probeRun = await contextCompositeDoCtx.ActivityProbe.RunAsync(0);
 
-    await machine.SendAsync(new BoxNext()).WaitAsync(Timeout);
-    machine.Configuration.ActiveStates.ShouldBe(["Box", "BoxEnd"]);
+    await compositeDoMachine.SendAsync(new BoxNext()).WaitAsync(Timeout);
+    compositeDoMachine.MachineConfiguration.ActiveStates.ShouldBe(["Box", "BoxEnd"]);
 
-    run.Result.SetResult(1);
-    await machine.Completion.WaitAsync(Timeout);
-    machine.State.ShouldBe(CompositeDo.After);
-    context.Log.Snapshot().ShouldBe(["entry Box", "entry BoxA", "completion Box"]);
+    probeRun.ResultTaskCompletionSource.SetResult(1);
+    await compositeDoMachine.Completion.WaitAsync(Timeout);
+    compositeDoMachine.State.ShouldBe(CompositeDo.After);
+    contextCompositeDoCtx.SyncLog.Snapshot().ShouldBe(["entry Box", "entry BoxA", "completion Box"]);
   }
 
-  // 14.2.3.8.3, the other order: the activity completes first, the region reaches its FinalState later.
   public static async Task CompositeWithDoActivity_Should_WaitForItsRegionAfterTheDoActivityCompletes()
   {
-    CompositeDoCtx context = new();
-    CompositeDoMachine machine = new();
-    machine.Start(context);
-    ProbeRun run = await context.Probe.RunAsync(0);
+    CompositeDoCtx contextCompositeDoCtx = new();
+    CompositeDoMachine compositeDoMachine = new();
+    compositeDoMachine.Start(contextCompositeDoCtx);
+    ProbeRun probeRun = await contextCompositeDoCtx.ActivityProbe.RunAsync(0);
 
-    run.Result.SetResult(1);
-    await run.Unwound.Task.WaitAsync(Timeout);
-    await UntilAsync(() => machine.Completion.IsCompleted || machine.Configuration.ActiveStates.Contains("BoxA"));
-    await machine.WhenIdleAsync().WaitAsync(Timeout);
-    machine.Configuration.ActiveStates.ShouldBe(["Box", "BoxA"]);
+    probeRun.ResultTaskCompletionSource.SetResult(1);
+    await probeRun.UnwoundTaskCompletionSource.Task.WaitAsync(Timeout);
+    await UntilAsync(() => compositeDoMachine.Completion.IsCompleted || compositeDoMachine.MachineConfiguration.ActiveStates.Contains("BoxA"));
+    await compositeDoMachine.WhenIdleAsync().WaitAsync(Timeout);
+    compositeDoMachine.MachineConfiguration.ActiveStates.ShouldBe(["Box", "BoxA"]);
 
-    await machine.SendAsync(new BoxNext()).WaitAsync(Timeout);
-    await machine.Completion.WaitAsync(Timeout);
-    machine.State.ShouldBe(CompositeDo.After);
+    await compositeDoMachine.SendAsync(new BoxNext()).WaitAsync(Timeout);
+    await compositeDoMachine.Completion.WaitAsync(Timeout);
+    compositeDoMachine.State.ShouldBe(CompositeDo.After);
   }
 
-  // 14.2.3.8.1: an internal transition "does not exit or enter" its State, so the doActivity keeps running.
   public static async Task InternalTransition_Should_NotAbortTheDoActivity()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    ProbeRun run = await context.Probe.RunAsync(0);
-    long activation = machine.WorkingActivationId;
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    long activation = doLogMachine.WorkingActivationId;
 
-    await machine.SendAsync(new DoPing()).WaitAsync(Timeout);
+    await doLogMachine.SendAsync(new DoPing()).WaitAsync(Timeout);
 
-    run.Token.IsCancellationRequested.ShouldBeFalse();
-    machine.WorkingActivationId.ShouldBe(activation);
+    probeRun.CancellationToken.IsCancellationRequested.ShouldBeFalse();
+    doLogMachine.WorkingActivationId.ShouldBe(activation);
   }
 
-  // 14.2.3.8.1: an external self-transition exits and re-enters its State, so the doActivity is
-  // aborted and started again; Ramani gives the new run a new activation id.
   public static async Task ExternalSelfTransition_Should_AbortAndRestartTheDoActivity()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    ProbeRun first = await context.Probe.RunAsync(0);
-    long a1 = machine.WorkingActivationId;
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    ProbeRun firstProbeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    long a1 = doLogMachine.WorkingActivationId;
 
-    await machine.SendAsync(new DoRestart()).WaitAsync(Timeout);
-    ProbeRun second = await context.Probe.RunAsync(1);
+    await doLogMachine.SendAsync(new DoRestart()).WaitAsync(Timeout);
+    ProbeRun secondProbeRun = await contextDoLogCtx.ActivityProbe.RunAsync(1);
 
-    first.Token.IsCancellationRequested.ShouldBeTrue();
-    second.Token.IsCancellationRequested.ShouldBeFalse();
-    machine.WorkingActivationId.ShouldNotBe(a1);
-    context.Log.Snapshot().ShouldBe(["entry Working", "exit Working", "entry Working"]);
+    firstProbeRun.CancellationToken.IsCancellationRequested.ShouldBeTrue();
+    secondProbeRun.CancellationToken.IsCancellationRequested.ShouldBeFalse();
+    doLogMachine.WorkingActivationId.ShouldNotBe(a1);
+    contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["entry Working", "exit Working", "entry Working"]);
   }
 
-  // 14.2.3.9.1: an event is dispatched only when the previous one is fully processed. A doActivity
-  // that ends while a step runs is handled after that step, never on its own thread.
   public static async Task ActivityEnd_Should_WaitUntilTheRunningStepCompletes()
   {
-    (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started();
-    ProbeRun run = await context.Probe.RunAsync(0);
-    machine.Send(new DoHold());
-    await context.Holding.Task.WaitAsync(Timeout);
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, StepLog stepsStepLog) = Started();
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    doLogMachine.Send(new DoHold());
+    await contextDoLogCtx.HoldingTaskCompletionSource.Task.WaitAsync(Timeout);
 
-    run.Result.SetResult(7);
-    await UntilAsync(() => machine.QueuedItems == 1);
-    machine.State.ShouldBe(DoLog.Working);
-    context.Log.Snapshot().ShouldBe(["entry Working", "hold"]);
+    probeRun.ResultTaskCompletionSource.SetResult(7);
+    await UntilAsync(() => doLogMachine.QueuedItems == 1);
+    doLogMachine.State.ShouldBe(DoLog.Working);
+    contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["entry Working", "hold"]);
 
-    context.Release.Set();
-    await machine.Completion.WaitAsync(Timeout);
-    steps.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken"]);
+    contextDoLogCtx.ReleaseManualResetEventSlim.Set();
+    await doLogMachine.Completion.WaitAsync(Timeout);
+    stepsStepLog.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken"]);
   }
 
-  // 14.2.3.8.3: "Completion events have dispatching priority": the activity's end is dispatched ahead
-  // of a signal that was queued before it.
   public static async Task ActivityEnd_Should_BeDispatchedBeforePendingSignals()
   {
-    (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started();
-    ProbeRun run = await context.Probe.RunAsync(0);
-    machine.Send(new DoHold());
-    await context.Holding.Task.WaitAsync(Timeout);
-    machine.Send(new DoLeave());
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, StepLog stepsStepLog) = Started();
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    doLogMachine.Send(new DoHold());
+    await contextDoLogCtx.HoldingTaskCompletionSource.Task.WaitAsync(Timeout);
+    doLogMachine.Send(new DoLeave());
 
-    run.Result.SetResult(7);
-    await UntilAsync(() => machine.QueuedItems == 2);
-    context.Release.Set();
-    await machine.Completion.WaitAsync(Timeout);
-    await machine.WhenIdleAsync().WaitAsync(Timeout);
+    probeRun.ResultTaskCompletionSource.SetResult(7);
+    await UntilAsync(() => doLogMachine.QueuedItems == 2);
+    contextDoLogCtx.ReleaseManualResetEventSlim.Set();
+    await doLogMachine.Completion.WaitAsync(Timeout);
+    await doLogMachine.WhenIdleAsync().WaitAsync(Timeout);
 
-    machine.State.ShouldBe(DoLog.Finished);
-    steps.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken", "DoLeave:Ignored"]);
+    doLogMachine.State.ShouldBe(DoLog.Finished);
+    stepsStepLog.Snapshot().ShouldBe(["Started", "DoHold:Taken", "DoActivityCompleted:Taken", "DoLeave:Ignored"]);
   }
 
-  // 14.2.3.9.1 (Ramani): a signal a behavior sends during a step is not handled re-entrantly; it runs
-  // right after that step, before signals queued on the pump earlier.
   public static async Task SignalSentByABehavior_Should_RunAfterItsStepBeforeQueuedSignals()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    await context.Probe.RunAsync(0);
-    machine.Send(new DoHold());
-    await context.Holding.Task.WaitAsync(Timeout);
-    machine.Send(new DoRaise());
-    machine.Send(new DoLeave());
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    doLogMachine.Send(new DoHold());
+    await contextDoLogCtx.HoldingTaskCompletionSource.Task.WaitAsync(Timeout);
+    doLogMachine.Send(new DoRaise());
+    doLogMachine.Send(new DoLeave());
 
-    context.Release.Set();
-    await machine.Completion.WaitAsync(Timeout);
+    contextDoLogCtx.ReleaseManualResetEventSlim.Set();
+    await doLogMachine.Completion.WaitAsync(Timeout);
 
-    context.Log.Snapshot().ShouldBe(["entry Working", "hold", "raised", "ping", "exit Working"]);
+    contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["entry Working", "hold", "raised", "ping", "exit Working"]);
   }
 
-  // Ramani: an activity end whose activation is not current (its state was exited) is dropped and counted.
   public static async Task StaleActivityEnd_Should_BeDroppedAndCounted()
   {
-    DoLogCtx context = new();
-    context.Probe.IgnoreCancellation = true;
-    DoLogMachine machine = new();
-    machine.Start(context);
-    ProbeRun run = await context.Probe.RunAsync(0);
-    await machine.SendAsync(new DoLeave()).WaitAsync(Timeout);
+    DoLogCtx contextDoLogCtx = new();
+    contextDoLogCtx.ActivityProbe.IgnoreCancellation = true;
+    DoLogMachine doLogMachine = new();
+    doLogMachine.Start(contextDoLogCtx);
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    await doLogMachine.SendAsync(new DoLeave()).WaitAsync(Timeout);
 
-    run.Result.SetResult(5);
-    await machine.WhenIdleAsync().WaitAsync(Timeout);
+    probeRun.ResultTaskCompletionSource.SetResult(5);
+    await doLogMachine.WhenIdleAsync().WaitAsync(Timeout);
 
-    machine.DroppedActivityEnds.ShouldBe(1);
-    machine.State.ShouldBe(DoLog.Left);
-    context.Result.ShouldBe(0, "a dropped end runs no result behavior");
+    doLogMachine.DroppedActivityEnds.ShouldBe(1);
+    doLogMachine.State.ShouldBe(DoLog.Left);
+    contextDoLogCtx.Result.ShouldBe(0, "a dropped end runs no result behavior");
   }
 
-  // Ramani (example.md): a host shutdown is not a fault. The activity ends with OperationCanceledException,
-  // nothing is posted, the state stays, and Completion is cancelled.
   public static async Task HostCancellation_Should_EndTheDoActivityWithoutAFault()
   {
-    using CancellationTokenSource host = new();
-    (DoLogMachine machine, DoLogCtx context, StepLog steps) = Started(host.Token);
-    ProbeRun run = await context.Probe.RunAsync(0);
+    using CancellationTokenSource hostCancellationTokenSource = new();
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, StepLog stepsStepLog) = Started(hostCancellationTokenSource.Token);
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    await host.CancelAsync();
-    await run.Unwound.Task.WaitAsync(Timeout);
-    await machine.WhenIdleAsync().WaitAsync(Timeout);
+    await hostCancellationTokenSource.CancelAsync();
+    await probeRun.UnwoundTaskCompletionSource.Task.WaitAsync(Timeout);
+    await doLogMachine.WhenIdleAsync().WaitAsync(Timeout);
     await Task.Delay(50);
 
-    machine.Completion.IsCanceled.ShouldBeTrue();
-    machine.State.ShouldBe(DoLog.Working);
-    machine.DroppedActivityEnds.ShouldBe(0);
-    steps.Snapshot().ShouldBe(["Started"]);
+    doLogMachine.Completion.IsCanceled.ShouldBeTrue();
+    doLogMachine.State.ShouldBe(DoLog.Working);
+    doLogMachine.DroppedActivityEnds.ShouldBe(0);
+    stepsStepLog.Snapshot().ShouldBe(["Started"]);
   }
 
-  // Ramani fault policy (14.2.3.9.4 priority): a fault goes to the owning state's rows first, most
-  // specific exception type first.
   public static async Task Fault_Should_BeHandledByTheOwningStateFirst()
   {
-    DoFaultCtx context = new() { ToThrow = new ArgumentNullException("path") };
-    DoFaultMachine machine = new();
-    machine.Start(context);
+    DoFaultCtx contextDoFaultCtx = new() { ToThrowException = new ArgumentNullException("path") };
+    DoFaultMachine doFaultMachine = new();
+    doFaultMachine.Start(contextDoFaultCtx);
 
-    await machine.Completion.WaitAsync(Timeout);
+    await doFaultMachine.Completion.WaitAsync(Timeout);
 
-    machine.State.ShouldBe(DoFault.ArgumentCaught);
-    context.Log.Snapshot().ShouldBe(["Inner caught ArgumentNullException from Inner"]);
+    doFaultMachine.State.ShouldBe(DoFault.ArgumentCaught);
+    contextDoFaultCtx.SyncLog.Snapshot().ShouldBe(["Inner caught ArgumentNullException from Inner"]);
   }
 
-  // Ramani fault policy: a false guard falls through; the container's rows come next (14.2.3.9.4).
   public static async Task Fault_Should_FallThroughToTheContainer()
   {
-    DoFaultCtx context = new() { ToThrow = new InvalidOperationException("broken") };
-    DoFaultMachine machine = new();
-    machine.Start(context);
+    DoFaultCtx contextDoFaultCtx = new() { ToThrowException = new InvalidOperationException("broken") };
+    DoFaultMachine doFaultMachine = new();
+    doFaultMachine.Start(contextDoFaultCtx);
 
-    await machine.Completion.WaitAsync(Timeout);
+    await doFaultMachine.Completion.WaitAsync(Timeout);
 
-    machine.State.ShouldBe(DoFault.Caught);
-    context.Log.Snapshot().ShouldBe(["Outer caught InvalidOperationException from Inner"]);
+    doFaultMachine.State.ShouldBe(DoFault.Caught);
+    contextDoFaultCtx.SyncLog.Snapshot().ShouldBe(["Outer caught InvalidOperationException from Inner"]);
   }
 
-  // Ramani fault policy (060-007 violation policy): no enabled fault row fails the machine with a typed
-  // exception on Completion; nothing rolls back and the state stays active.
   public static async Task UnhandledFault_Should_FailTheMachineWithATypedException()
   {
-    DoFaultCtx context = new() { ToThrow = new ArgumentException("bad"), TakeArgument = false };
-    DoFaultMachine machine = new();
-    machine.Start(context);
+    DoFaultCtx contextDoFaultCtx = new() { ToThrowException = new ArgumentException("bad"), TakeArgument = false };
+    DoFaultMachine doFaultMachine = new();
+    doFaultMachine.Start(contextDoFaultCtx);
 
-    MachineDoActivityFaultedException failure = await Should.ThrowAsync<MachineDoActivityFaultedException>(machine.Completion.WaitAsync(Timeout));
+    MachineDoActivityFaultedException failureMachineDoActivityFaultedException = await Should.ThrowAsync<MachineDoActivityFaultedException>(doFaultMachine.Completion.WaitAsync(Timeout));
 
-    failure.State.ShouldBe("Inner");
-    failure.InnerException.ShouldBeOfType<ArgumentException>();
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "Inner"]);
-    Should.Throw<InvalidOperationException>(() => machine.Send(new BoxNext()));
+    failureMachineDoActivityFaultedException.State.ShouldBe("Inner");
+    failureMachineDoActivityFaultedException.InnerException.ShouldBeOfType<ArgumentException>();
+    doFaultMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "Inner"]);
+    Should.Throw<InvalidOperationException>(() => doFaultMachine.Send(new BoxNext()));
   }
 
-  // Ramani (MachineMailbox): a step that throws reaches the SendAsync caller, and the machine keeps running.
   public static async Task FailedStepSentWithSendAsync_Should_FaultTheCallerOnly()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    await context.Probe.RunAsync(0);
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    InvalidOperationException failure = await Should.ThrowAsync<InvalidOperationException>(machine.SendAsync(new DoBoom()).WaitAsync(Timeout));
-    failure.Message.ShouldBe("boom");
+    InvalidOperationException failureInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(doLogMachine.SendAsync(new DoBoom()).WaitAsync(Timeout));
+    failureInvalidOperationException.Message.ShouldBe("boom");
 
-    await machine.SendAsync(new DoPing()).WaitAsync(Timeout);
-    context.Log.Snapshot().ShouldContain("ping");
-    machine.Completion.IsCompleted.ShouldBeFalse();
+    await doLogMachine.SendAsync(new DoPing()).WaitAsync(Timeout);
+    contextDoLogCtx.SyncLog.Snapshot().ShouldContain("ping");
+    doLogMachine.Completion.IsCompleted.ShouldBeFalse();
   }
 
-  // Ramani (MachineMailbox): a failed step nobody awaits fails the machine: Completion faults and the
-  // pump refuses later signals.
   public static async Task FailedStepSentWithSend_Should_FailTheMachine()
   {
-    (DoLogMachine machine, DoLogCtx context, _) = Started();
-    await context.Probe.RunAsync(0);
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    machine.Send(new DoBoom());
+    doLogMachine.Send(new DoBoom());
 
-    InvalidOperationException failure = await Should.ThrowAsync<InvalidOperationException>(machine.Completion.WaitAsync(Timeout));
-    failure.Message.ShouldBe("boom");
-    Should.Throw<InvalidOperationException>(() => machine.Send(new DoPing()));
+    InvalidOperationException failureInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(doLogMachine.Completion.WaitAsync(Timeout));
+    failureInvalidOperationException.Message.ShouldBe("boom");
+    Should.Throw<InvalidOperationException>(() => doLogMachine.Send(new DoPing()));
   }
 
-  // Ramani (MachineMailbox): an activity end that arrives after the pump stopped is ignored. It does
-  // not throw into the activity's wrapper, which would post a fault for an end that was never queued.
   public static async Task ActivityEndAfterThePumpStopped_Should_BeIgnoredWithoutThrowing()
   {
-    MachineMailbox mailbox = new("Stopped", static (_, _) => throw new InvalidOperationException("boom"));
-    mailbox.Post(new DoActivityCompleted("Working", 1, null));
-    await Should.ThrowAsync<InvalidOperationException>(mailbox.Completion.WaitAsync(Timeout));
+    MachineMailbox machineMailbox = new("Stopped", static (_, _) => throw new InvalidOperationException("boom"));
+    machineMailbox.Post(new DoActivityCompleted("Working", 1, null));
+    await Should.ThrowAsync<InvalidOperationException>(machineMailbox.Completion.WaitAsync(Timeout));
 
-    Should.NotThrow(() => mailbox.PostActivityEnd(new DoActivityCompleted("Working", 2, null)));
-    Should.NotThrow(() => mailbox.PostActivityEnd(new DoActivityFaulted("Working", 2, new InvalidOperationException("late"))));
-    mailbox.QueuedCount.ShouldBe(0);
-    Should.Throw<InvalidOperationException>(() => mailbox.Post(new DoActivityCompleted("Working", 3, null)));
+    Should.NotThrow(() => machineMailbox.PostActivityEnd(new DoActivityCompleted("Working", 2, null)));
+    Should.NotThrow(() => machineMailbox.PostActivityEnd(new DoActivityFaulted("Working", 2, new InvalidOperationException("late"))));
+    machineMailbox.QueuedCount.ShouldBe(0);
+    Should.Throw<InvalidOperationException>(() => machineMailbox.Post(new DoActivityCompleted("Working", 3, null)));
   }
 
-  // 14.2.3.4.5 (Ramani): restore runs no entry behavior, but a restored state with a doActivity starts
-  // it again: the activity is execution, not configuration.
   public static async Task Restore_Should_RestartTheDoActivityWithoutTheEntryBehavior()
   {
-    DoLogCtx context = new();
-    DoLogMachine machine = new();
-    machine.Restore(new MachineSnapshot(DoLogMachine.DefinitionHash, new MachineConfiguration(["Working"])), context);
+    DoLogCtx contextDoLogCtx = new();
+    DoLogMachine doLogMachine = new();
+    doLogMachine.Restore(new MachineSnapshot(DoLogMachine.DefinitionHash, new MachineConfiguration(["Working"])), contextDoLogCtx);
 
-    ProbeRun run = await context.Probe.RunAsync(0);
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
-    run.LogAtStart.ShouldBeEmpty();
-    run.Result.SetResult(3);
-    await machine.Completion.WaitAsync(Timeout);
-    machine.State.ShouldBe(DoLog.Finished);
-    context.Log.Snapshot().ShouldBe(["exit Working", "completion Working result 3"]);
+    probeRun.LogAtStart.ShouldBeEmpty();
+    probeRun.ResultTaskCompletionSource.SetResult(3);
+    await doLogMachine.Completion.WaitAsync(Timeout);
+    doLogMachine.State.ShouldBe(DoLog.Finished);
+    contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["exit Working", "completion Working result 3"]);
   }
 }

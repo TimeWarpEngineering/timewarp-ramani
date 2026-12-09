@@ -44,60 +44,60 @@ internal static class UseCaseSnapshots
     received.ShouldBe(verified, $"Output differs from the snapshot. Review {receivedPath} and copy it over {verifiedPath} to accept.");
   }
 
-  public static string Dump(TimeWarp.Pele.Diagrams.UseCase.UseCaseModel model)
+  public static string Dump(TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel)
   {
-    StringBuilder text = new();
-    text.Append("direction ").Append(model.Direction).Append('\n');
-    if (model.Title is { } title)
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("direction ").Append(useCaseModel.Direction).Append('\n');
+    if (useCaseModel.Title is { } title)
     {
-      text.Append("title ").Append(title).Append('\n');
+      stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (UseCaseActor actor in model.Actors.Values)
+    foreach (UseCaseActor useCaseActor in useCaseModel.Actors.Values)
     {
-      text.Append("actor ").Append(actor.Id).Append(" \"").Append(actor.Label).Append("\" ")
-        .Append(actor.Type.ToString().ToLowerInvariant()).Append('\n');
+      stringBuilder.Append("actor ").Append(useCaseActor.Id).Append(" \"").Append(useCaseActor.Label).Append("\" ")
+        .Append(useCaseActor.Type.ToString().ToLowerInvariant()).Append('\n');
     }
 
-    foreach (UseCaseBoundary boundary in model.SystemBoundaries.Values)
+    foreach (UseCaseBoundary useCaseBoundary in useCaseModel.SystemBoundaries.Values)
     {
-      text.Append("boundary ").Append(boundary.Id).Append(" \"").Append(boundary.Label).Append("\" ")
-        .Append(boundary.Type.ToString().ToLowerInvariant()).Append('\n');
-      foreach (string member in boundary.Members)
+      stringBuilder.Append("boundary ").Append(useCaseBoundary.Id).Append(" \"").Append(useCaseBoundary.Label).Append("\" ")
+        .Append(useCaseBoundary.Type.ToString().ToLowerInvariant()).Append('\n');
+      foreach (string member in useCaseBoundary.Members)
       {
-        text.Append("  member ").Append(member).Append('\n');
+        stringBuilder.Append("  member ").Append(member).Append('\n');
       }
     }
 
-    foreach (UseCaseNode useCase in model.UseCases.Values)
+    foreach (UseCaseNode useCaseNode in useCaseModel.UseCases.Values)
     {
-      text.Append("usecase ").Append(useCase.Id).Append(" \"").Append(useCase.Label).Append("\" ")
-        .Append(useCase.Shape.ToString().ToLowerInvariant());
-      if (useCase.ParentId is { } parent)
+      stringBuilder.Append("usecase ").Append(useCaseNode.Id).Append(" \"").Append(useCaseNode.Label).Append("\" ")
+        .Append(useCaseNode.Shape.ToString().ToLowerInvariant());
+      if (useCaseNode.ParentId is { } parent)
       {
-        text.Append(" parent ").Append(parent);
+        stringBuilder.Append(" parent ").Append(parent);
       }
 
-      text.Append('\n');
+      stringBuilder.Append('\n');
     }
 
-    foreach (UseCaseRelationship relationship in model.Relationships)
+    foreach (UseCaseRelationship useCaseRelationship in useCaseModel.Relationships)
     {
-      text.Append("edge ").Append(relationship.Id).Append(' ').Append(relationship.Source).Append(' ')
-        .Append(Arrow(relationship.Type)).Append(' ').Append(relationship.Target).Append(' ')
-        .Append(relationship.Type.ToString().ToLowerInvariant()).Append('\n');
+      stringBuilder.Append("edge ").Append(useCaseRelationship.Id).Append(' ').Append(useCaseRelationship.Source).Append(' ')
+        .Append(Arrow(useCaseRelationship.Type)).Append(' ').Append(useCaseRelationship.Target).Append(' ')
+        .Append(useCaseRelationship.Type.ToString().ToLowerInvariant()).Append('\n');
     }
 
-    foreach (UseCaseNote note in model.Notes.Values)
+    foreach (UseCaseNote useCaseNote in useCaseModel.Notes.Values)
     {
-      text.Append("note ").Append(note.Id).Append(' ').Append(note.Target).Append(" \"")
-        .Append(note.Label).Append("\"\n");
+      stringBuilder.Append("note ").Append(useCaseNote.Id).Append(' ').Append(useCaseNote.Target).Append(" \"")
+        .Append(useCaseNote.Label).Append("\"\n");
     }
 
-    return text.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static string Arrow(UseCaseRelationshipType type) => type switch
+  private static string Arrow(UseCaseRelationshipType useCaseRelationshipType) => useCaseRelationshipType switch
   {
     UseCaseRelationshipType.Include => "..>",
     UseCaseRelationshipType.Extend => "..>",
@@ -109,11 +109,11 @@ internal static class UseCaseSnapshots
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {
-      for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+      for (DirectoryInfo? directoryInfo = new(start); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-ramani.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-ramani.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
       }
     }

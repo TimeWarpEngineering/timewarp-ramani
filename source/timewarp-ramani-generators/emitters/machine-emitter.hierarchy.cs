@@ -1,9 +1,9 @@
 #region Purpose
-// Emits the composite-state (060-006) support of a hierarchical machine: the parent and history
+// Emits the composite-state support of a hierarchical machine: the parent and history
 // tables, Restore's hierarchy checks, and the precomputed entry and exit paths.
 #endregion
 #region Design
-// Composite states (060-006), emitted only when the model is hierarchical (some state has a parent);
+// Composite states, emitted only when the model is hierarchical (some state has a parent);
 // a flat machine's code is unchanged apart from Restore refusing history slots. See
 // machine-hierarchy.cs for the LCA rules.
 // - State is the innermost active state. The active configuration is State and its ancestors,
@@ -28,20 +28,35 @@
 //   history transition, else default entry. A deep value whose leaf is a FinalState below a nested
 //   composite P enters down to P and gives P default entry (the rule applied at that level).
 // - Choice and junction targets are entered from the top region (EnterTarget).
+//
+// EmitRestoreHierarchy:
+// The configuration is a chain from a top-level state down to a simple or final state,
+// each the child of the one before (14.2.3.4.4: one active substate per active composite's
+// region), and each history slot names a composite with a history pseudostate and a remembered
+// path below it. Every check runs before anything changes.
+// A shallow slot is one direct substate; a deep slot is a chain down to a simple or final state.
+//
+// EmitHierarchyTables:
+// The parent table and the configuration readers built on it.
+//
+// EmitHierarchyEntries:
+// ExitBelow/ExitState (run-time exit of the active states below a composite source),
+// EnterInitial_<C> (default entry) and EnterHistory_<C> (history entry).
+// Deep: a FinalState below a nested composite P; P gets default entry.
+//
+// EmitEnterPath:
+// Enter_ for each state from below `from` down to target, outermost first, then the target's
+// default entry when it is composite. `from` null means the top region.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-006: the configuration is a chain from a top-level state down to a simple or final state,
-  // each the child of the one before (14.2.3.4.4: one active substate per active composite's
-  // region), and each history slot names a composite with a history pseudostate and a remembered
-  // path below it. Every check runs before anything changes.
-  private static void EmitRestoreHierarchy(Writer writer, MachineModel model, string state, string nameText, StateModel[] histories)
+  private static void EmitRestoreHierarchy(Writer writer, MachineModel machineModel, string state, string nameText, StateModel[] histories)
   {
     const string NotValid = "global::TimeWarp.Ramani.MachineConfigurationNotValidException";
-    writer.Line("global::TimeWarp.Ramani.MachineConfiguration configuration = snapshot.Configuration;");
+    writer.Line("global::TimeWarp.Ramani.MachineConfiguration configuration = snapshot.MachineConfiguration;");
     writer.Line("if (configuration.ActiveStates.Count == 0)");
     writer.Open();
     writer.Line($"throw new {NotValid}(MachineName, configuration, \"a started machine has at least one active state\");");
@@ -66,21 +81,21 @@ internal static partial class MachineEmitter
     writer.Line($"throw new {NotValid}(MachineName, configuration, \"composite state '\" + StateNameOf(leaf) + \"' has no active substate\");");
     writer.Close();
     writer.Blank();
-    foreach (StateModel composite in histories)
+    foreach (StateModel compositeStateModel in histories)
     {
-      writer.Line($"{state}? {Camel(composite.Name)}History = null;");
+      writer.Line($"{state}? {Camel(compositeStateModel.Name)}History = null;");
     }
 
     writer.Line("foreach (global::TimeWarp.Ramani.MachineHistorySlot slot in configuration.History)");
     writer.Open();
     writer.Line("switch (slot.State)");
     writer.Open();
-    foreach (StateModel composite in histories)
+    foreach (StateModel compositeStateModel in histories)
     {
-      string local = $"{Camel(composite.Name)}History";
-      writer.Line($"case \"{composite.Name}\" when {local} is null:");
+      string local = $"{Camel(compositeStateModel.Name)}History";
+      writer.Line($"case \"{compositeStateModel.Name}\" when {local} is null:");
       writer.Indent();
-      writer.Line($"{local} = RememberedOf({state}.{composite.Name}, slot, isDeep: {(composite.History!.IsDeep ? "true" : "false")}, configuration);");
+      writer.Line($"{local} = RememberedOf({state}.{compositeStateModel.Name}, slot, isDeep: {(compositeStateModel.HistoryModel!.IsDeep ? "true" : "false")}, configuration);");
       writer.Line("break;");
       writer.Outdent();
     }
@@ -92,16 +107,16 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Close();
     writer.Blank();
-    EmitRestoreSubmachines(writer, model, "configuration", "leaf", "context");
+    EmitRestoreSubmachines(writer, machineModel, "configuration", "leaf", "context");
     writer.Line("MachineContext = context;");
     writer.Line("State = leaf;");
-    foreach (StateModel composite in histories)
+    foreach (StateModel compositeStateModel in histories)
     {
-      writer.Line($"{composite.Name}History = {Camel(composite.Name)}History;");
+      writer.Line($"{compositeStateModel.Name}History = {Camel(compositeStateModel.Name)}History;");
     }
 
-    EmitRestoreDeferred(writer, model);
-    EmitRestoreTail(writer, model);
+    EmitRestoreDeferred(writer, machineModel);
+    EmitRestoreTail(writer, machineModel);
     writer.Close();
     writer.Blank();
 
@@ -110,7 +125,6 @@ internal static partial class MachineEmitter
       return;
     }
 
-    // A shallow slot is one direct substate; a deep slot is a chain down to a simple or final state.
     writer.Line($"private static {state} RememberedOf({state} composite, global::TimeWarp.Ramani.MachineHistorySlot slot, bool isDeep, global::TimeWarp.Ramani.MachineConfiguration configuration)");
     writer.Open();
     writer.Line("if (slot.Configuration.Count == 0 || !isDeep && slot.Configuration.Count != 1)");
@@ -139,22 +153,21 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-006: the parent table and the configuration readers built on it.
-  private static void EmitHierarchyTables(Writer writer, MachineHierarchy hierarchy, StateModel[] histories, string state)
+  private static void EmitHierarchyTables(Writer writer, MachineHierarchy machineHierarchy, StateModel[] histories, string state)
   {
     writer.Line("// Parent table: the composite state whose region owns each state; null in the top region.");
     writer.Line($"private static {state}? ParentOf({state} state) => state switch");
     writer.Open();
-    foreach (IGrouping<string?, StateModel> group in hierarchy.States.Where(static s => s.Parent is not null).GroupBy(static s => s.Parent))
+    foreach (IGrouping<string?, StateModel> groupGrouping in machineHierarchy.States.Where(static s => s.Parent is not null).GroupBy(static s => s.Parent))
     {
-      writer.Line($"{string.Join(" or ", group.Select(s => $"{state}.{s.Name}"))} => {state}.{group.Key},");
+      writer.Line($"{string.Join(" or ", groupGrouping.Select(s => $"{state}.{s.Name}"))} => {state}.{groupGrouping.Key},");
     }
 
     writer.Line("_ => null,");
     writer.Close(";");
     writer.Blank();
 
-    StateModel[] composites = hierarchy.States.Where(static s => s.IsComposite).ToArray();
+    StateModel[] composites = machineHierarchy.States.Where(static s => s.IsComposite).ToArray();
     writer.Line($"private static bool IsComposite({state} state) => state is {string.Join(" or ", composites.Select(s => $"{state}.{s.Name}"))};");
     writer.Blank();
 
@@ -194,12 +207,12 @@ internal static partial class MachineEmitter
     writer.Line("private global::TimeWarp.Ramani.MachineHistorySlot[] HistorySlots()");
     writer.Open();
     writer.Line("global::System.Collections.Generic.List<global::TimeWarp.Ramani.MachineHistorySlot> slots = new();");
-    foreach (StateModel composite in histories)
+    foreach (StateModel compositeStateModel in histories)
     {
-      string local = $"remembered{composite.Name}";
-      writer.Line($"if ({composite.Name}History is {state} {local})");
+      string local = $"remembered{compositeStateModel.Name}";
+      writer.Line($"if ({compositeStateModel.Name}History is {state} {local})");
       writer.Open();
-      writer.Line($"slots.Add(new global::TimeWarp.Ramani.MachineHistorySlot(\"{composite.Name}\", PathBelow({state}.{composite.Name}, {local})));");
+      writer.Line($"slots.Add(new global::TimeWarp.Ramani.MachineHistorySlot(\"{compositeStateModel.Name}\", PathBelow({state}.{compositeStateModel.Name}, {local})));");
       writer.Close();
       writer.Blank();
     }
@@ -209,12 +222,10 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-006: ExitBelow/ExitState (run-time exit of the active states below a composite source),
-  // EnterInitial_<C> (default entry) and EnterHistory_<C> (history entry).
-  private static void EmitHierarchyEntries(Writer writer, MachineHierarchy hierarchy, TransitionModel[] transitions, string state, string nameText)
+  private static void EmitHierarchyEntries(Writer writer, MachineHierarchy machineHierarchy, TransitionModel[] transitions, string state, string nameText)
   {
-    StateModel[] nested = hierarchy.States.Where(static s => s.Parent is not null).ToArray();
-    bool hasCompositeSource = transitions.Any(row => !row.IsInternal && hierarchy[row.Source].IsComposite);
+    StateModel[] nested = machineHierarchy.States.Where(static s => s.Parent is not null).ToArray();
+    bool hasCompositeSource = transitions.Any(row => !row.IsInternal && machineHierarchy[row.Source].IsComposite);
     if (hasCompositeSource)
     {
       writer.Line("// Exits the active states below source, innermost first (UML 2.5.1 14.2.3.4.6).");
@@ -230,11 +241,11 @@ internal static partial class MachineEmitter
       writer.Open();
       writer.Line("switch (state)");
       writer.Open();
-      foreach (StateModel s in nested)
+      foreach (StateModel stateModel in nested)
       {
-        writer.Line($"case {state}.{s.Name}:");
+        writer.Line($"case {state}.{stateModel.Name}:");
         writer.Indent();
-        writer.Line($"Exit_{s.Name}({(s.History is null ? string.Empty : "leaf")});");
+        writer.Line($"Exit_{stateModel.Name}({(stateModel.HistoryModel is null ? string.Empty : "leaf")});");
         writer.Line("return;");
         writer.Outdent();
       }
@@ -248,48 +259,47 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    foreach (StateModel composite in hierarchy.States.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in machineHierarchy.States.Where(static s => s.IsComposite))
     {
-      string initial = composite.InitialSubstate!;
-      writer.Line($"// Default entry of {composite.Name}: its region's initial transition (UML 2.5.1 14.2.3.4.5).");
-      writer.Line($"private void EnterInitial_{composite.Name}()");
+      string initial = compositeStateModel.InitialSubstate!;
+      writer.Line($"// Default entry of {compositeStateModel.Name}: its region's initial transition (UML 2.5.1 14.2.3.4.5).");
+      writer.Line($"private void EnterInitial_{compositeStateModel.Name}()");
       writer.Open();
-      EmitEnterPath(writer, hierarchy, composite.Name, initial);
+      EmitEnterPath(writer, machineHierarchy, compositeStateModel.Name, initial);
       writer.Close();
       writer.Blank();
 
-      if (composite.History is not HistoryModel history)
+      if (compositeStateModel.HistoryModel is not HistoryModel historyModel)
       {
         continue;
       }
 
-      string kind = history.IsDeep ? "deep" : "shallow";
-      writer.Line($"// History entry of {composite.Name} ({kind}): restore the remembered {(history.IsDeep ? "configuration" : "direct substate")}; on first");
+      string kind = historyModel.IsDeep ? "deep" : "shallow";
+      writer.Line($"// History entry of {compositeStateModel.Name} ({kind}): restore the remembered {(historyModel.IsDeep ? "configuration" : "direct substate")}; on first");
       writer.Line("// entry, or when it was a FinalState, take the default history transition (UML 2.5.1 14.2.3.4.5).");
-      writer.Line($"private void EnterHistory_{composite.Name}()");
+      writer.Line($"private void EnterHistory_{compositeStateModel.Name}()");
       writer.Open();
-      writer.Line($"switch ({composite.Name}History)");
+      writer.Line($"switch ({compositeStateModel.Name}History)");
       writer.Open();
-      IEnumerable<StateModel> remembered = history.IsDeep
-        ? hierarchy.DescendantsOf(composite.Name).Where(static s => !s.IsComposite)
-        : hierarchy.ChildrenOf(composite.Name);
-      foreach (StateModel s in remembered)
+      IEnumerable<StateModel> remembered = historyModel.IsDeep
+        ? machineHierarchy.DescendantsOf(compositeStateModel.Name).Where(static s => !s.IsComposite)
+        : machineHierarchy.ChildrenOf(compositeStateModel.Name);
+      foreach (StateModel stateModel in remembered)
       {
-        if (s.IsFinal && s.Parent == composite.Name)
+        if (stateModel.IsFinal && stateModel.Parent == compositeStateModel.Name)
         {
           continue;
         }
 
-        writer.Line($"case {state}.{s.Name}:");
+        writer.Line($"case {state}.{stateModel.Name}:");
         writer.Indent();
-        if (s.IsFinal)
+        if (stateModel.IsFinal)
         {
-          // Deep: a FinalState below a nested composite P; P gets default entry.
-          EmitEnterPath(writer, hierarchy, composite.Name, s.Parent!);
+          EmitEnterPath(writer, machineHierarchy, compositeStateModel.Name, stateModel.Parent!);
         }
         else
         {
-          EmitEnterPath(writer, hierarchy, composite.Name, s.Name);
+          EmitEnterPath(writer, machineHierarchy, compositeStateModel.Name, stateModel.Name);
         }
 
         writer.Line("return;");
@@ -298,13 +308,13 @@ internal static partial class MachineEmitter
 
       writer.Line("default:");
       writer.Indent();
-      if (history.Default is string @default)
+      if (historyModel.Default is string @default)
       {
-        EmitEnterPath(writer, hierarchy, composite.Name, @default);
+        EmitEnterPath(writer, machineHierarchy, compositeStateModel.Name, @default);
       }
       else
       {
-        writer.Line($"EnterInitial_{composite.Name}();");
+        writer.Line($"EnterInitial_{compositeStateModel.Name}();");
       }
 
       writer.Line("return;");
@@ -315,16 +325,14 @@ internal static partial class MachineEmitter
     }
   }
 
-  // Enter_ for each state from below `from` down to target, outermost first, then the target's
-  // default entry when it is composite. `from` null means the top region.
-  private static void EmitEnterPath(Writer writer, MachineHierarchy hierarchy, string? from, string target)
+  private static void EmitEnterPath(Writer writer, MachineHierarchy machineHierarchy, string? from, string target)
   {
-    foreach (string level in hierarchy.EntryPath(from, target))
+    foreach (string level in machineHierarchy.EntryPath(from, target))
     {
       writer.Line($"Enter_{level}();");
     }
 
-    if (hierarchy[target].IsComposite)
+    if (machineHierarchy[target].IsComposite)
     {
       writer.Line($"EnterInitial_{target}();");
     }

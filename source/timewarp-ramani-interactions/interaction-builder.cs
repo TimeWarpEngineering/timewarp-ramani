@@ -10,15 +10,40 @@
 // on the root builder. A collaborator that calls Also throws.
 // A lifeline name is an identifier so Mermaid can use it as a participant id. Guards and note text
 // are free text and are escaped at export.
+//
+// BoundTo:
+// Binds a class model. A typed lifeline must name a class in this model.
+//
+// Lifeline:
+// Declares an untyped lifeline drawn as a participant.
+//
+// Actor:
+// Declares a lifeline drawn as an actor.
+//
+// Participant:
+// Declares a lifeline drawn as a participant.
+//
+// Note:
+// Declares a state invariant. Mermaid draws it as a note on the lifeline.
+//
+// Gate:
+// Declares a gate. A lost or found message with this message name uses the gate as its missing
+// end.
+//
+// Use:
+// Refers to another interaction. The target is this interaction or one declared with Also.
+//
+// Also:
+// Declares a collaborator interaction that an Use may name.
+//
+// Build:
+// Builds the interaction. Throws when DefinitionValidator reports an error.
 #endregion
 
 using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Interactions;
 
-/// <summary>
-/// Builds an <see cref="InteractionDefinition"/> from a fluent chain.
-/// </summary>
 public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
 {
   private readonly string Name;
@@ -39,7 +64,7 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
   private readonly HashSet<string> InvariantNames = new(StringComparer.Ordinal);
   private readonly HashSet<string> GateNames = new(StringComparer.Ordinal);
   private readonly HashSet<string> CollaboratorNames = new(StringComparer.Ordinal);
-  private ClassModelDefinition? ClassModel;
+  private ClassModelDefinition? ClassModelDefinition;
   private int NextOrder;
   private bool Completed;
 
@@ -49,37 +74,16 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     Collaborator = collaborator;
   }
 
-  /// <summary>
-  /// Binds a class model. A typed lifeline must name a class in this model.
-  /// </summary>
-  /// <param name="classModel">The class model.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="classModel"/> is null.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when this builder is already complete.</exception>
-  public InteractionBuilder BoundTo(ClassModelDefinition classModel)
+  public InteractionBuilder BoundTo(ClassModelDefinition classModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(classModel);
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
     RequireOpen();
-    ClassModel = classModel;
+    ClassModelDefinition = classModelDefinition;
     return this;
   }
 
-  /// <summary>
-  /// Declares an untyped lifeline drawn as a participant.
-  /// </summary>
-  /// <param name="name">The lifeline name.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Lifeline(string name) => Lifeline(name, className: null, actor: false);
 
-  /// <summary>
-  /// Declares a lifeline.
-  /// </summary>
-  /// <param name="name">The lifeline name, unique in this interaction.</param>
-  /// <param name="className">The class that types the lifeline, or null when it is untyped.</param>
-  /// <param name="actor">Whether Mermaid draws an actor.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty or not an identifier.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the lifeline is already declared, or this builder is complete.</exception>
   public InteractionBuilder Lifeline(string name, string? className, bool actor = false)
   {
     RequireIdentifier(name, "lifeline");
@@ -98,38 +102,13 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares a lifeline drawn as an actor.
-  /// </summary>
-  /// <param name="name">The lifeline name.</param>
-  /// <param name="className">The class that types the lifeline, or null.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Actor(string name, string? className = null) => Lifeline(name, className, actor: true);
 
-  /// <summary>
-  /// Declares a lifeline drawn as a participant.
-  /// </summary>
-  /// <param name="name">The lifeline name.</param>
-  /// <param name="className">The class that types the lifeline, or null.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Participant(string name, string? className = null) => Lifeline(name, className, actor: false);
 
-  /// <summary>
-  /// Declares a state invariant. Mermaid draws it as a note on the lifeline.
-  /// </summary>
-  /// <param name="name">The invariant name.</param>
-  /// <param name="lifeline">The lifeline the note sits on.</param>
-  /// <param name="constraint">The note text.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Note(string name, string lifeline, string constraint) =>
     AddNote(name, lifeline, constraint, enclosingOperand: null);
 
-  /// <summary>
-  /// Declares a gate. A lost or found message with this message name uses the gate as its missing end.
-  /// </summary>
-  /// <param name="name">The gate name.</param>
-  /// <param name="messageName">The message that passes the gate, or null.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Gate(string name, string? messageName = null)
   {
     RequireIdentifier(name, "gate");
@@ -148,23 +127,9 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Refers to another interaction. The target is this interaction or one declared with <see cref="Also"/>.
-  /// </summary>
-  /// <param name="name">The use name.</param>
-  /// <param name="refersTo">The interaction name.</param>
-  /// <param name="lifelines">The lifelines the use covers.</param>
-  /// <returns>This builder.</returns>
   public InteractionBuilder Use(string name, string refersTo, params string[] lifelines) =>
     AddUse(name, refersTo, lifelines, enclosingOperand: null);
 
-  /// <summary>
-  /// Declares a collaborator interaction that an <see cref="Use"/> may name.
-  /// </summary>
-  /// <param name="name">The collaborator name, unique among this model.</param>
-  /// <param name="configure">Builds the collaborator. Do not call <see cref="Build"/> inside it.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a collaborator calls Also, or the name is already used.</exception>
   public InteractionBuilder Also(string name, Action<InteractionBuilder> configure)
   {
     RequireIdentifier(name, "interaction");
@@ -180,18 +145,13 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
       throw new InvalidOperationException($"Interaction '{name}' is already declared.");
     }
 
-    InteractionBuilder collaborator = new(name, collaborator: true);
-    configure(collaborator);
-    collaborator.Completed = true;
-    Collaborators.Add(collaborator);
+    InteractionBuilder collaboratorInteractionBuilder = new(name, collaborator: true);
+    configure(collaboratorInteractionBuilder);
+    collaboratorInteractionBuilder.Completed = true;
+    Collaborators.Add(collaboratorInteractionBuilder);
     return this;
   }
 
-  /// <summary>
-  /// Builds the interaction. Throws when <see cref="DefinitionValidator"/> reports an error.
-  /// </summary>
-  /// <returns>The immutable definition.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the interaction breaks a conformance rule.</exception>
   public InteractionDefinition Build()
   {
     RequireOpen();
@@ -203,22 +163,22 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
       catalog.Add(bareCollaborators[index].Name, bareCollaborators[index]);
     }
 
-    InteractionDefinition bareSelf = Materialize([], []);
-    catalog.Add(bareSelf.Name, bareSelf);
+    InteractionDefinition bareSelfInteractionDefinition = Materialize([], []);
+    catalog.Add(bareSelfInteractionDefinition.Name, bareSelfInteractionDefinition);
 
-    IReadOnlyList<ConformanceDiagnostic> selfDiagnostics = DefinitionValidator.Validate(bareSelf, catalog);
-    ConformanceDiagnostic? error = FirstError(selfDiagnostics);
+    IReadOnlyList<ConformanceDiagnostic> selfDiagnostics = DefinitionValidator.Validate(bareSelfInteractionDefinition, catalog);
+    ConformanceDiagnostic? errorConformanceDiagnostic = FirstError(selfDiagnostics);
     InteractionDefinition[] collaborators = new InteractionDefinition[Collaborators.Count];
     for (int index = 0; index < Collaborators.Count; index++)
     {
       IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(bareCollaborators[index], catalog);
-      error ??= FirstError(diagnostics);
+      errorConformanceDiagnostic ??= FirstError(diagnostics);
       collaborators[index] = Collaborators[index].Materialize([], diagnostics);
     }
 
-    if (error is not null)
+    if (errorConformanceDiagnostic is not null)
     {
-      throw new InvalidOperationException(error.Message);
+      throw new InvalidOperationException(errorConformanceDiagnostic.Message);
     }
 
     return Materialize(collaborators, selfDiagnostics);
@@ -264,17 +224,17 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     string? current = operandName;
     while (current is not null)
     {
-      if (!OperandDrafts.TryGetValue(current, out OperandDraft? operand))
+      if (!OperandDrafts.TryGetValue(current, out OperandDraft? operandDraft))
       {
         throw new InvalidOperationException($"Operand '{current}' is not declared.");
       }
 
-      if (!operand.Messages.Contains(messageName))
+      if (!operandDraft.Messages.Contains(messageName))
       {
-        operand.Messages.Add(messageName);
+        operandDraft.Messages.Add(messageName);
       }
 
-      current = operand.ParentOperand;
+      current = operandDraft.ParentOperand;
     }
   }
 
@@ -299,30 +259,30 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
     CombinedFragment[] fragments = new CombinedFragment[Fragments.Count];
     for (int index = 0; index < Fragments.Count; index++)
     {
-      FragmentDraft draft = Fragments[index];
-      InteractionOperand[] operands = new InteractionOperand[draft.Operands.Count];
-      for (int operandIndex = 0; operandIndex < draft.Operands.Count; operandIndex++)
+      FragmentDraft fragmentDraft = Fragments[index];
+      InteractionOperand[] operands = new InteractionOperand[fragmentDraft.Operands.Count];
+      for (int operandIndex = 0; operandIndex < fragmentDraft.Operands.Count; operandIndex++)
       {
-        OperandDraft operand = OperandDrafts[draft.Operands[operandIndex]];
-        operands[operandIndex] = new InteractionOperand(operand.Name, operand.Guard, operand.Messages.ToArray());
+        OperandDraft operandDraft = OperandDrafts[fragmentDraft.Operands[operandIndex]];
+        operands[operandIndex] = new InteractionOperand(operandDraft.Name, operandDraft.Guard, operandDraft.Messages.ToArray());
       }
 
       fragments[index] = new CombinedFragment
       (
-        draft.Name,
-        draft.Operator,
+        fragmentDraft.Name,
+        fragmentDraft.InteractionOperator,
         operands,
-        draft.Minimum,
-        draft.Maximum,
-        draft.Order,
-        draft.EnclosingOperand
+        fragmentDraft.Minimum,
+        fragmentDraft.Maximum,
+        fragmentDraft.Order,
+        fragmentDraft.EnclosingOperand
       );
     }
 
     return new InteractionDefinition
     (
       Name,
-      ClassModel,
+      ClassModelDefinition,
       Lifelines.ToArray(),
       messages,
       OccurrencesOf(messages),
@@ -359,29 +319,29 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
   private static ExecutionSpecification[] ExecutionsOf(IReadOnlyList<Message> messages)
   {
     List<ExecutionSpecification> executions = [];
-    foreach (Message reply in messages)
+    foreach (Message replyMessage in messages)
     {
-      if (reply.Sort != MessageSort.Reply || reply.ReplyTo is null || reply.Sender is null)
+      if (replyMessage.MessageSort != MessageSort.Reply || replyMessage.ReplyTo is null || replyMessage.Sender is null)
       {
         continue;
       }
 
-      Message? call = null;
-      foreach (Message candidate in messages)
+      Message? callMessage = null;
+      foreach (Message candidateMessage in messages)
       {
-        if (candidate.Name == reply.ReplyTo)
+        if (candidateMessage.Name == replyMessage.ReplyTo)
         {
-          call = candidate;
+          callMessage = candidateMessage;
           break;
         }
       }
 
-      if (call is null || call.Sort != MessageSort.SynchronousCall || call.Receiver is null)
+      if (callMessage is null || callMessage.MessageSort != MessageSort.SynchronousCall || callMessage.Receiver is null)
       {
         continue;
       }
 
-      executions.Add(new ExecutionSpecification(call.Name + "/" + reply.Name, call.Receiver, call.Name, reply.Name));
+      executions.Add(new ExecutionSpecification(callMessage.Name + "/" + replyMessage.Name, callMessage.Receiver, callMessage.Name, replyMessage.Name));
     }
 
     return executions.ToArray();
@@ -389,11 +349,11 @@ public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
 
   private static ConformanceDiagnostic? FirstError(IReadOnlyList<ConformanceDiagnostic> diagnostics)
   {
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
-        return diagnostic;
+        return conformanceDiagnostic;
       }
     }
 

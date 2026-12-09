@@ -25,11 +25,11 @@ public class SequenceDiagram_Given_
 
   public static async Task Definition_Should_RenderTheSvgAsMarkup()
   {
-    InteractionDefinition definition = Pair();
+    InteractionDefinition interactionDefinition = Pair();
 
-    string html = await Render(new Dictionary<string, object?> { [nameof(BlazorSequenceDiagram.Definition)] = definition });
+    string html = await Render(new Dictionary<string, object?> { [nameof(BlazorSequenceDiagram.Definition)] = interactionDefinition });
 
-    string svg = RamaniSequenceDiagram.Render(definition).Svg;
+    string svg = RamaniSequenceDiagram.Render(interactionDefinition).Svg;
     html.ShouldContain(svg);
     html.ShouldStartWith("<div class=\"ramani-sequence-diagram\"");
     html.ShouldContain("style=\"--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;\"");
@@ -79,16 +79,16 @@ public class SequenceDiagram_Given_
 
   private static async Task<string> Render(Dictionary<string, object?> parameters)
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    ILoggerFactory loggerFactory = provider.GetRequiredService<ILoggerFactory>();
-    await using HtmlRenderer renderer = new(provider, loggerFactory);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
+    ServiceCollection servicesServiceCollection = new();
+    servicesServiceCollection.AddLogging();
+    await using ServiceProvider serviceProvider = servicesServiceCollection.BuildServiceProvider();
+    ILoggerFactory loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, loggerFactory);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent root =
-        await renderer.RenderComponentAsync<BlazorSequenceDiagram>(ParameterView.FromDictionary(parameters));
-      return root.ToHtmlString();
+      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent rootHtmlRootComponent =
+        await htmlRenderer.RenderComponentAsync<BlazorSequenceDiagram>(ParameterView.FromDictionary(parameters));
+      return rootHtmlRootComponent.ToHtmlString();
     });
   }
 }

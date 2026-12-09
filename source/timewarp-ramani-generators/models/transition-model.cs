@@ -4,19 +4,19 @@
 #region Design
 // One trigger (TriggerId points into MachineModel.Triggers). Location is the `.On<TSignal>()` call,
 // where SM002 and SM003 are reported.
-// Target forms (060-004):
+// Target forms:
 //   TargetKind State    external transition; Target is the state name.
 //   IsInternal          internal transition (14.2.3.8.1); Target is the source state name and no
 //                       exit or entry runs.
 //   TargetKind Choice/Junction  first segment of a compound transition; Target is the pseudostate
 //                       name (see PseudostateModel).
-//   TargetKind History  (060-006) a transition into the history pseudostate of the composite state
+//   TargetKind History a transition into the history pseudostate of the composite state
 //                       named by Target (`.GoToHistory(state)`).
-//   TargetKind ExitPoint (060-009) a transition of a submachine to its exit point named by Target
+//   TargetKind ExitPoint a transition of a submachine to its exit point named by Target
 //                       (`.ExitVia(name)`): every active state is exited and the containing state continues.
-//   IsViaExit           (060-009) a `.ViaExit(name, ...)` binding of a submachine state: no trigger,
+//   IsViaExit a `.ViaExit(name, ...)` binding of a submachine state: no trigger,
 //                       context-only guard and effect, TriggerId -2 - k (k distinct per exit point).
-//   IsLocal             (060-006) a local transition (`.GoToLocal(state)`, 14.2.3.8.1): Target is a
+//   IsLocal a local transition (`.GoToLocal(state)`, 14.2.3.8.1): Target is a
 //                       state inside the composite Source, and Source is not exited.
 // Guard is the `.When(...)` guard (null when unguarded); IsElse marks `.Else()`. Never both.
 // 060-007:
@@ -31,6 +31,13 @@
 //                       exception type and FaultDepth its distance from System.Exception; two types
 //                       that both match one exception are on one inheritance chain, so the deeper one
 //                       is the more specific and is tried first.
+//
+// ViaExitPoint:
+// The exit point whose ConnectionPointReference this `.ViaExit(name,...)` row leaves from.
+// TriggerId is negative and distinct per (source, exit point), so each binding group is its own group.
+//
+// IsSignalRow:
+// A row of the signal dispatch switch: not a completion, violation, fault or exit point transition.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -48,13 +55,13 @@ internal sealed record TransitionModel
 (
   string Source,
   string Target,
-  TransitionTargetKind TargetKind,
+  TransitionTargetKind TransitionTargetKind,
   bool IsInternal,
   int TriggerId,
-  ActivityModel? Guard,
+  ActivityModel? GuardActivityModel,
   bool IsElse,
-  ActivityModel? Effect,
-  LocationInfo Location
+  ActivityModel? EffectActivityModel,
+  LocationInfo LocationInfo
 )
 {
   public bool IsLocal { get; init; }
@@ -69,14 +76,11 @@ internal sealed record TransitionModel
 
   public bool IsFault => FaultType is not null;
 
-  // 060-009: the exit point whose ConnectionPointReference this `.ViaExit(name, ...)` row leaves from.
-  // TriggerId is negative and distinct per (source, exit point), so each binding group is its own group.
   public string? ViaExitPoint { get; init; }
 
   public bool IsViaExit => ViaExitPoint is not null;
 
-  // A row of the signal dispatch switch: not a completion, violation, fault or exit point transition.
   public bool IsSignalRow => !IsCompletion && !IsViolation && !IsFault && !IsViaExit;
 
-  public bool IsUnguarded => Guard is null && !IsElse || Guard is { IsConstantTrue: true };
+  public bool IsUnguarded => GuardActivityModel is null && !IsElse || GuardActivityModel is { IsConstantTrue: true };
 }

@@ -15,19 +15,13 @@
 
 namespace TimeWarp.Ramani.Uml;
 
-/// <summary>
-/// A transient vertex that chains transitions (UML 2.5.1 Pseudostate, 14.2.3.7).
-/// </summary>
 public sealed class Pseudostate : Vertex
 {
-  internal Pseudostate(PseudostateKind kind, string? name = null)
+  internal Pseudostate(PseudostateKind pseudostateKind, string? name = null)
     : base(name)
   {
-    Kind = kind;
+    PseudostateKind = pseudostateKind;
   }
 
-  /// <summary>
-  /// Gets the pseudostate kind.
-  /// </summary>
-  public PseudostateKind Kind { get; }
+  public PseudostateKind PseudostateKind { get; }
 }

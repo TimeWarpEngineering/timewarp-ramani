@@ -4,6 +4,9 @@
 #region Design
 // Moved out of ClassDiagramWriter by task 003 so both writers declare boxes, compartment lines and
 // edges the same way. Since task 023 the class diagram fills a ClassDb and uses only Text, for class labels.
+//
+// Text:
+// Text as Pele label text. Characters Pele reads as markup are numeric entities.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
@@ -17,15 +20,12 @@ internal static class PeleStatements
   public static RelationStmt Relation(string from, string to, string label) =>
     new(new StateStmt(from) { Type = "default", Description = "" }, new StateStmt(to) { Type = "default", Description = "" }, label);
 
-  /// <summary>
-  /// <paramref name="text"/> as Pele label text. Characters Pele reads as markup are numeric entities.
-  /// </summary>
   public static string Text(string text)
   {
-    StringBuilder escaped = new(text.Length);
+    StringBuilder escapedStringBuilder = new(text.Length);
     foreach (char character in text.Trim())
     {
-      escaped.Append
+      escapedStringBuilder.Append
       (
         character switch
         {
@@ -43,6 +43,6 @@ internal static class PeleStatements
       );
     }
 
-    return escaped.ToString().Trim();
+    return escapedStringBuilder.ToString().Trim();
   }
 }

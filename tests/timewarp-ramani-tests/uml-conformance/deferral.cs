@@ -1,6 +1,6 @@
 #region Purpose
 // UML 2.5.1 conformance: deferred events (14.2.3.4.4 "Deferred Events", 14.5.9 deferrableTrigger,
-// 14.2.3.9.1 discard rule) and Ramani's release and priority decisions (060-007), on DeferLogMachine,
+// 14.2.3.9.1 discard rule) and Ramani's release and priority decisions, on DeferLogMachine,
 // plus the review fixes on GuardedDeferMachine (a full queue refuses before a violation transition
 // runs; a released signal survives a step that fails before it is committed, and is not run again
 // when it fails after) and the step rows' accepted requests.
@@ -9,6 +9,77 @@
 // One test per normative rule, named after the rule, citing the sub-clause. Ramani decisions that the
 // spec leaves open (front-of-pool release, priority between a substate's transition and a composite's
 // deferral, the queue bound, persistence) are tested too and marked "Ramani".
+//
+// DeferredEvent_Should_NotBeDispatchedWhileTheDeferringStateIsActive:
+// 14.2.3.4.4 Deferred Events: "Event occurrences of those types will not be dispatched as long as
+// that State remains active. Instead, these Event occurrences remain in the event pool."
+//
+// DeferredEvent_Should_StayDeferredWhileTheNewConfigurationDefersIt:
+// 14.2.3.4.4: deferred "until a state configuration is reached where these Event types are no
+// longer deferred". Busy defers it too, so it stays deferred, and re-deferring it is not a new step.
+//
+// DeferringStatesOwnTransition_Should_OverrideTheDeferral:
+// 14.2.3.4.4 override option: a deferred type "used explicitly in a Trigger of a Transition whose
+// source is the deferring State" is taken by that transition when it is enabled.
+//
+// CompositeDeferral_Should_HoldAcrossSubstateChanges:
+// 14.2.3.4.4: "An Event may be deferred by a composite State ..., in which case it remains deferred
+// as long as the composite State remains in the active configuration."
+//
+// SubstateTransition_Should_TakeASignalItsCompositeDefers:
+// Ramani, from 14.2.3.9.4 firing priorities: a substate's transition has priority over its
+// composite, so it takes a signal the composite defers.
+//
+// ContainerTransition_Should_NotTakeASignalItsSubstateDefers:
+// Ramani, from 14.2.3.9.4 and 14.2.3.4.4: a container's transition does not take a signal an
+// active substate defers ("will not be dispatched as long as that State remains active").
+//
+// NotDeferredUnhandledEvent_Should_BeDiscarded:
+// 14.2.3.9.1: "If no Transition is enabled and the corresponding Event type is not in any of the
+// deferrableTriggers lists of the active state configuration, the dispatched Event occurrence is
+// discarded." A deferred signal released into such a configuration is discarded too.
+//
+// DeferredSignals_Should_SurviveSeveralStateChangesAndReplayInOrder:
+// Acceptance: deferred signals survive several state changes and are replayed in order.
+//
+// ReleasedSignals_Should_BeDispatchedBeforeQueuedSignals:
+// Ramani: released signals go back to the front of the pool, ahead of signals queued during the
+// step (Taker's entry raises DeferJob(99)).
+//
+// FullDeferredQueue_Should_RefuseTheNextDeferral:
+// Ramani: the deferred queue is bounded; one more deferral fails the step and changes nothing.
+//
+// StepRow_Should_HoldReleasedSignalsNotYetDispatched:
+// Ramani (review M1): a step's row holds every accepted request, including released signals still
+// waiting at the front of the pool behind the one just taken, oldest first.
+//
+// FullDeferredQueue_Should_RefuseBeforeAViolationTransitionRuns:
+// Ramani (review M3): a full queue refuses the deferral before any behavior runs, so a violation
+// transition that the step's start-of-step invariant check would fire does not run either.
+//
+// ReleasedSignal_Should_ReturnToTheDeferredQueueWhenItsStepFailsBeforeDispatch:
+// Ramani (review M6): a released signal whose step fails before it is dispatched (an unhandled
+// invariant at the start of the step) goes back to the deferred queue; it is never lost.
+//
+// ReleasedSignal_Should_NotRunAgainWhenItsEffectThrows:
+// Ramani (review M9): a released signal is committed once its transition starts. When its effect
+// throws, nothing rolls back, so it is not parked again and the next Send does not rerun the effect.
+//
+// ReleasedSignal_Should_NotBeDeliveredAgainWhenOnUnhandledThrows:
+// Ramani (review M9): a released signal no active state takes or defers is discarded before
+// OnUnhandled runs. A throwing hook does not park it, so the next Send does not deliver it again.
+//
+// DeferredQueue_Should_RoundTripThroughASnapshot:
+// Ramani: the deferred queue is part of the snapshot; a restored machine releases it at its next step.
+//
+// Restore_Should_RefuseASignalNoStateDefers:
+// Ramani: Restore refuses a deferred signal no state defers, before anything changes.
+//
+// MachineWithoutDeferral_Should_RefuseDeferredSignalsOnRestore:
+// Ramani: a machine that defers nothing refuses a snapshot holding deferred signals.
+//
+// State_deferrableTrigger_Should_ListTheDeferredSignalTypes:
+// 14.5.9 deferrableTrigger: Build lowers `.Defer<T>()` into the State's deferrable triggers.
 #endregion
 
 using RamaniExamples;
@@ -25,224 +96,203 @@ public class Deferral_Given_
   {
     public List<MachineStep> Steps { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 
   private static (DeferLogMachine Machine, DeferCtx Context, StepRecorder Steps) Started()
   {
-    DeferLogMachine machine = new();
-    DeferCtx context = new();
-    context.Raise = signal => machine.Send(signal);
-    StepRecorder steps = new();
-    machine.StepObserver = steps;
-    machine.Start(context);
-    return (machine, context, steps);
+    DeferLogMachine deferLogMachine = new();
+    DeferCtx contextDeferCtx = new();
+    contextDeferCtx.Raise = signal => deferLogMachine.Send(signal);
+    StepRecorder stepsStepRecorder = new();
+    deferLogMachine.MachineStepObserver = stepsStepRecorder;
+    deferLogMachine.Start(contextDeferCtx);
+    return (deferLogMachine, contextDeferCtx, stepsStepRecorder);
   }
 
-  // 14.2.3.4.4 Deferred Events: "Event occurrences of those types will not be dispatched as long as
-  // that State remains active. Instead, these Event occurrences remain in the event pool."
   public static async Task DeferredEvent_Should_NotBeDispatchedWhileTheDeferringStateIsActive()
   {
-    (DeferLogMachine machine, DeferCtx context, StepRecorder steps) = Started();
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, StepRecorder stepsStepRecorder) = Started();
 
-    machine.Send(new DeferJob(1));
+    deferLogMachine.Send(new DeferJob(1));
 
-    machine.Configuration.ActiveStates.ShouldBe(["Idle"]);
-    machine.Deferred.ShouldBe([new DeferJob(1)]);
-    context.Log.ShouldBeEmpty();
-    steps.Steps[^1].Outcome.ShouldBe(MachineStepOutcome.Deferred);
-    steps.Steps[^1].Deferred.ShouldBe([new DeferJob(1)]);
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Idle"]);
+    deferLogMachine.Deferred.ShouldBe([new DeferJob(1)]);
+    contextDeferCtx.Log.ShouldBeEmpty();
+    stepsStepRecorder.Steps[^1].MachineStepOutcome.ShouldBe(MachineStepOutcome.Deferred);
+    stepsStepRecorder.Steps[^1].Deferred.ShouldBe([new DeferJob(1)]);
     await Task.CompletedTask;
   }
 
-  // 14.2.3.4.4: deferred "until a state configuration is reached where these Event types are no
-  // longer deferred". Busy defers it too, so it stays deferred, and re-deferring it is not a new step.
   public static async Task DeferredEvent_Should_StayDeferredWhileTheNewConfigurationDefersIt()
   {
-    (DeferLogMachine machine, DeferCtx context, StepRecorder steps) = Started();
-    machine.Send(new DeferJob(1));
-    int before = steps.Steps.Count;
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, StepRecorder stepsStepRecorder) = Started();
+    deferLogMachine.Send(new DeferJob(1));
+    int before = stepsStepRecorder.Steps.Count;
 
-    machine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Busy"]);
-    machine.Deferred.ShouldBe([new DeferJob(1)]);
-    context.Log.ShouldBeEmpty();
-    steps.Steps.Count.ShouldBe(before + 1);
-    steps.Steps[^1].Signal.ShouldBeOfType<DeferNext>();
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Busy"]);
+    deferLogMachine.Deferred.ShouldBe([new DeferJob(1)]);
+    contextDeferCtx.Log.ShouldBeEmpty();
+    stepsStepRecorder.Steps.Count.ShouldBe(before + 1);
+    stepsStepRecorder.Steps[^1].Signal.ShouldBeOfType<DeferNext>();
     await Task.CompletedTask;
   }
 
-  // 14.2.3.4.4 override option: a deferred type "used explicitly in a Trigger of a Transition whose
-  // source is the deferring State" is taken by that transition when it is enabled.
   public static async Task DeferringStatesOwnTransition_Should_OverrideTheDeferral()
   {
-    (DeferLogMachine machine, DeferCtx context, _) = Started();
-    machine.Send(new DeferNext());
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, _) = Started();
+    deferLogMachine.Send(new DeferNext());
 
-    machine.Send(new DeferJob(2));
-    machine.Deferred.ShouldBe([new DeferJob(2)]);
+    deferLogMachine.Send(new DeferJob(2));
+    deferLogMachine.Deferred.ShouldBe([new DeferJob(2)]);
 
-    context.AllowTake = true;
-    machine.Send(new DeferJob(3));
+    contextDeferCtx.AllowTake = true;
+    deferLogMachine.Send(new DeferJob(3));
 
-    context.Log.ShouldBe(["override 3"]);
-    machine.Deferred.ShouldBe([new DeferJob(2)]);
+    contextDeferCtx.Log.ShouldBe(["override 3"]);
+    deferLogMachine.Deferred.ShouldBe([new DeferJob(2)]);
     await Task.CompletedTask;
   }
 
-  // 14.2.3.4.4: "An Event may be deferred by a composite State ..., in which case it remains deferred
-  // as long as the composite State remains in the active configuration."
   public static async Task CompositeDeferral_Should_HoldAcrossSubstateChanges()
   {
-    (DeferLogMachine machine, DeferCtx context, _) = Started();
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Send(new DeferJob(1));
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, _) = Started();
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferJob(1));
 
-    machine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Group", "Inner2"]);
-    machine.Deferred.ShouldBe([new DeferJob(1)]);
-    context.Log.ShouldBeEmpty();
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Group", "Inner2"]);
+    deferLogMachine.Deferred.ShouldBe([new DeferJob(1)]);
+    contextDeferCtx.Log.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Ramani, from 14.2.3.9.4 firing priorities: a substate's transition has priority over its
-  // composite, so it takes a signal the composite defers.
   public static async Task SubstateTransition_Should_TakeASignalItsCompositeDefers()
   {
-    (DeferLogMachine machine, DeferCtx context, _) = Started();
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    context.Log.Clear();
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, _) = Started();
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    contextDeferCtx.Log.Clear();
 
-    machine.Send(new DeferJob(5));
+    deferLogMachine.Send(new DeferJob(5));
 
-    machine.Configuration.ActiveStates.ShouldBe(["Group", "Taker"]);
-    context.Log.ShouldBe(["taker 5"]);
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Group", "Taker"]);
+    contextDeferCtx.Log.ShouldBe(["taker 5"]);
     await Task.CompletedTask;
   }
 
-  // Ramani, from 14.2.3.9.4 and 14.2.3.4.4: a container's transition does not take a signal an
-  // active substate defers ("will not be dispatched as long as that State remains active").
   public static async Task ContainerTransition_Should_NotTakeASignalItsSubstateDefers()
   {
-    (DeferLogMachine machine, DeferCtx context, _) = Started();
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, _) = Started();
     for (int i = 0; i < 6; i++)
     {
-      machine.Send(new DeferNext());
+      deferLogMachine.Send(new DeferNext());
     }
 
-    context.Log.Clear();
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
+    contextDeferCtx.Log.Clear();
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
 
-    machine.Send(new DeferHold());
+    deferLogMachine.Send(new DeferHold());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
-    machine.Deferred.ShouldBe([new DeferHold()]);
-    context.Log.ShouldBeEmpty();
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
+    deferLogMachine.Deferred.ShouldBe([new DeferHold()]);
+    contextDeferCtx.Log.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // 14.2.3.9.1: "If no Transition is enabled and the corresponding Event type is not in any of the
-  // deferrableTriggers lists of the active state configuration, the dispatched Event occurrence is
-  // discarded." A deferred signal released into such a configuration is discarded too.
   public static async Task NotDeferredUnhandledEvent_Should_BeDiscarded()
   {
-    (DeferLogMachine machine, DeferCtx context, StepRecorder steps) = Started();
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, StepRecorder stepsStepRecorder) = Started();
     for (int i = 0; i < 6; i++)
     {
-      machine.Send(new DeferNext());
+      deferLogMachine.Send(new DeferNext());
     }
 
-    machine.Send(new DeferHold());
-    context.Log.Clear();
+    deferLogMachine.Send(new DeferHold());
+    contextDeferCtx.Log.Clear();
 
-    machine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Done"]);
-    machine.Deferred.ShouldBeEmpty();
-    context.Log.ShouldBe(["discarded DeferHold in Done"]);
-    steps.Steps[^1].Outcome.ShouldBe(MachineStepOutcome.Ignored);
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Done"]);
+    deferLogMachine.Deferred.ShouldBeEmpty();
+    contextDeferCtx.Log.ShouldBe(["discarded DeferHold in Done"]);
+    stepsStepRecorder.Steps[^1].MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
     await Task.CompletedTask;
   }
 
-  // Acceptance (060-007): deferred signals survive several state changes and are replayed in order.
   public static async Task DeferredSignals_Should_SurviveSeveralStateChangesAndReplayInOrder()
   {
-    (DeferLogMachine machine, DeferCtx context, _) = Started();
-    context.Raise = null;
-    machine.Send(new DeferJob(1));
-    machine.Send(new DeferJob(2));
-    machine.Send(new DeferJob(3));
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, _) = Started();
+    contextDeferCtx.Raise = null;
+    deferLogMachine.Send(new DeferJob(1));
+    deferLogMachine.Send(new DeferJob(2));
+    deferLogMachine.Send(new DeferJob(3));
 
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Deferred.ShouldBe([new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
-    context.Log.ShouldBeEmpty();
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Deferred.ShouldBe([new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
+    contextDeferCtx.Log.ShouldBeEmpty();
 
-    machine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    machine.Configuration.ActiveStates.ShouldBe(["Group", "Taker"]);
-    context.Log.ShouldBe(["taker 1", "taker 2", "taker 3"]);
-    machine.Deferred.ShouldBeEmpty();
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Group", "Taker"]);
+    contextDeferCtx.Log.ShouldBe(["taker 1", "taker 2", "taker 3"]);
+    deferLogMachine.Deferred.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Ramani: released signals go back to the front of the pool, ahead of signals queued during the
-  // step (Taker's entry raises DeferJob(99)).
   public static async Task ReleasedSignals_Should_BeDispatchedBeforeQueuedSignals()
   {
-    (DeferLogMachine machine, DeferCtx context, _) = Started();
-    machine.Send(new DeferJob(1));
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, _) = Started();
+    deferLogMachine.Send(new DeferJob(1));
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    machine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    context.Log.ShouldBe(["taker 1", "taker 99"]);
+    contextDeferCtx.Log.ShouldBe(["taker 1", "taker 99"]);
     await Task.CompletedTask;
   }
 
-  // Ramani: the deferred queue is bounded; one more deferral fails the step and changes nothing.
   public static async Task FullDeferredQueue_Should_RefuseTheNextDeferral()
   {
-    (DeferLogMachine machine, _, _) = Started();
+    (DeferLogMachine deferLogMachine, _, _) = Started();
     for (int i = 0; i < MachineLimits.DeferredQueueCapacity; i++)
     {
-      machine.Send(new DeferJob(i));
+      deferLogMachine.Send(new DeferJob(i));
     }
 
-    InvalidOperationException refusal = Should.Throw<InvalidOperationException>(() => machine.Send(new DeferJob(-1)));
+    InvalidOperationException refusalInvalidOperationException = Should.Throw<InvalidOperationException>(() => deferLogMachine.Send(new DeferJob(-1)));
 
-    refusal.Message.ShouldContain("deferred queue is full");
-    machine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
-    machine.Configuration.ActiveStates.ShouldBe(["Idle"]);
+    refusalInvalidOperationException.Message.ShouldContain("deferred queue is full");
+    deferLogMachine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Idle"]);
     await Task.CompletedTask;
   }
 
-  // Ramani (review M1): a step's row holds every accepted request, including released signals still
-  // waiting at the front of the pool behind the one just taken, oldest first.
   public static async Task StepRow_Should_HoldReleasedSignalsNotYetDispatched()
   {
-    (DeferLogMachine machine, DeferCtx context, StepRecorder steps) = Started();
-    context.Raise = null;
-    machine.Send(new DeferJob(1));
-    machine.Send(new DeferJob(2));
-    machine.Send(new DeferJob(3));
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    machine.Send(new DeferNext());
-    int before = steps.Steps.Count;
+    (DeferLogMachine deferLogMachine, DeferCtx contextDeferCtx, StepRecorder stepsStepRecorder) = Started();
+    contextDeferCtx.Raise = null;
+    deferLogMachine.Send(new DeferJob(1));
+    deferLogMachine.Send(new DeferJob(2));
+    deferLogMachine.Send(new DeferJob(3));
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
+    int before = stepsStepRecorder.Steps.Count;
 
-    machine.Send(new DeferNext());
+    deferLogMachine.Send(new DeferNext());
 
-    MachineStep[] rows = steps.Steps.Skip(before).ToArray();
+    MachineStep[] rows = stepsStepRecorder.Steps.Skip(before).ToArray();
     rows.Select(static row => row.Signal).ShouldBe<ISignal?>([new DeferNext(), new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
     rows[0].Deferred.ShouldBe([new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
     rows[1].Deferred.ShouldBe([new DeferJob(2), new DeferJob(3)]);
@@ -251,142 +301,130 @@ public class Deferral_Given_
     await Task.CompletedTask;
   }
 
-  // Ramani (review M3): a full queue refuses the deferral before any behavior runs, so a violation
-  // transition that the step's start-of-step invariant check would fire does not run either.
   public static async Task FullDeferredQueue_Should_RefuseBeforeAViolationTransitionRuns()
   {
-    GuardedDeferMachine machine = new();
-    GuardedDeferCtx context = new();
-    machine.Start(context);
-    machine.Send(new GuardedNext());
-    machine.Send(new GuardedNext());
+    GuardedDeferMachine guardedDeferMachine = new();
+    GuardedDeferCtx contextGuardedDeferCtx = new();
+    guardedDeferMachine.Start(contextGuardedDeferCtx);
+    guardedDeferMachine.Send(new GuardedNext());
+    guardedDeferMachine.Send(new GuardedNext());
     for (int i = 0; i < MachineLimits.DeferredQueueCapacity; i++)
     {
-      machine.Send(new GuardedJob(i));
+      guardedDeferMachine.Send(new GuardedJob(i));
     }
 
-    context.HoldOk = false;
+    contextGuardedDeferCtx.HoldOk = false;
 
-    InvalidOperationException refusal = Should.Throw<InvalidOperationException>(() => machine.Send(new GuardedJob(-1)));
+    InvalidOperationException refusalInvalidOperationException = Should.Throw<InvalidOperationException>(() => guardedDeferMachine.Send(new GuardedJob(-1)));
 
-    refusal.Message.ShouldContain("deferred queue is full");
-    context.Log.ShouldBeEmpty();
-    machine.Configuration.ActiveStates.ShouldBe(["Hold"]);
-    machine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
-    machine.Deferred.ShouldNotContain(new GuardedJob(-1));
+    refusalInvalidOperationException.Message.ShouldContain("deferred queue is full");
+    contextGuardedDeferCtx.Log.ShouldBeEmpty();
+    guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Hold"]);
+    guardedDeferMachine.Deferred.Count.ShouldBe(MachineLimits.DeferredQueueCapacity);
+    guardedDeferMachine.Deferred.ShouldNotContain(new GuardedJob(-1));
     await Task.CompletedTask;
   }
 
-  // Ramani (review M6): a released signal whose step fails before it is dispatched (an unhandled
-  // invariant at the start of the step) goes back to the deferred queue; it is never lost.
   public static async Task ReleasedSignal_Should_ReturnToTheDeferredQueueWhenItsStepFailsBeforeDispatch()
   {
-    MachineSnapshot snapshot = new(GuardedDeferMachine.DefinitionHash, new MachineConfiguration(["Wait"])) { Deferred = [new GuardedJob(1)] };
-    GuardedDeferMachine machine = new();
-    GuardedDeferCtx context = new() { WaitOk = false };
-    machine.Restore(snapshot, context);
+    MachineSnapshot machineSnapshot = new(GuardedDeferMachine.DefinitionHash, new MachineConfiguration(["Wait"])) { Deferred = [new GuardedJob(1)] };
+    GuardedDeferMachine guardedDeferMachine = new();
+    GuardedDeferCtx contextGuardedDeferCtx = new() { WaitOk = false };
+    guardedDeferMachine.Restore(machineSnapshot, contextGuardedDeferCtx);
 
-    Should.Throw<MachineInvariantViolatedException>(() => machine.Send(new GuardedNext()));
+    Should.Throw<MachineInvariantViolatedException>(() => guardedDeferMachine.Send(new GuardedNext()));
 
-    machine.Deferred.ShouldBe([new GuardedJob(1)]);
-    context.WaitOk = true;
-    machine.Send(new GuardedNext());
-    context.Log.ShouldBe(["job 1"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Work"]);
-    machine.Deferred.ShouldBeEmpty();
+    guardedDeferMachine.Deferred.ShouldBe([new GuardedJob(1)]);
+    contextGuardedDeferCtx.WaitOk = true;
+    guardedDeferMachine.Send(new GuardedNext());
+    contextGuardedDeferCtx.Log.ShouldBe(["job 1"]);
+    guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Work"]);
+    guardedDeferMachine.Deferred.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Ramani (review M9): a released signal is committed once its transition starts. When its effect
-  // throws, nothing rolls back, so it is not parked again and the next Send does not rerun the effect.
   public static async Task ReleasedSignal_Should_NotRunAgainWhenItsEffectThrows()
   {
-    MachineSnapshot snapshot = new(GuardedDeferMachine.DefinitionHash, new MachineConfiguration(["Wait"])) { Deferred = [new GuardedJob(1)] };
-    GuardedDeferMachine machine = new();
-    GuardedDeferCtx context = new() { ThrowOnJob = true };
-    machine.Restore(snapshot, context);
+    MachineSnapshot machineSnapshot = new(GuardedDeferMachine.DefinitionHash, new MachineConfiguration(["Wait"])) { Deferred = [new GuardedJob(1)] };
+    GuardedDeferMachine guardedDeferMachine = new();
+    GuardedDeferCtx contextGuardedDeferCtx = new() { ThrowOnJob = true };
+    guardedDeferMachine.Restore(machineSnapshot, contextGuardedDeferCtx);
 
-    Should.Throw<InvalidOperationException>(() => machine.Send(new GuardedNext())).Message.ShouldBe("job 1 failed");
+    Should.Throw<InvalidOperationException>(() => guardedDeferMachine.Send(new GuardedNext())).Message.ShouldBe("job 1 failed");
 
-    machine.Deferred.ShouldBeEmpty();
-    machine.Configuration.ActiveStates.ShouldBe(["Work"]);
-    context.ThrowOnJob = false;
-    machine.Send(new GuardedNext());
-    context.Log.ShouldBe(["job 1"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Hold"]);
+    guardedDeferMachine.Deferred.ShouldBeEmpty();
+    guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Work"]);
+    contextGuardedDeferCtx.ThrowOnJob = false;
+    guardedDeferMachine.Send(new GuardedNext());
+    contextGuardedDeferCtx.Log.ShouldBe(["job 1"]);
+    guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Hold"]);
     await Task.CompletedTask;
   }
 
-  // Ramani (review M9): a released signal no active state takes or defers is discarded before
-  // OnUnhandled runs. A throwing hook does not park it, so the next Send does not deliver it again.
   public static async Task ReleasedSignal_Should_NotBeDeliveredAgainWhenOnUnhandledThrows()
   {
-    MachineSnapshot snapshot = new(DeferLogMachine.DefinitionHash, new MachineConfiguration(["Ready"])) { Deferred = [new DeferHold()] };
-    DeferLogMachine machine = new();
-    DeferCtx context = new() { ThrowOnUnhandled = true };
-    machine.Restore(snapshot, context);
+    MachineSnapshot machineSnapshot = new(DeferLogMachine.DefinitionHash, new MachineConfiguration(["Ready"])) { Deferred = [new DeferHold()] };
+    DeferLogMachine deferLogMachine = new();
+    DeferCtx contextDeferCtx = new() { ThrowOnUnhandled = true };
+    deferLogMachine.Restore(machineSnapshot, contextDeferCtx);
 
-    Should.Throw<InvalidOperationException>(() => machine.Send(new DeferNext())).Message.ShouldBe("unhandled hook failed");
+    Should.Throw<InvalidOperationException>(() => deferLogMachine.Send(new DeferNext())).Message.ShouldBe("unhandled hook failed");
 
-    machine.Deferred.ShouldBeEmpty();
-    context.ThrowOnUnhandled = false;
-    machine.Send(new DeferNext());
-    context.Log.ShouldBe(["discarded DeferHold in Ready"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
+    deferLogMachine.Deferred.ShouldBeEmpty();
+    contextDeferCtx.ThrowOnUnhandled = false;
+    deferLogMachine.Send(new DeferNext());
+    contextDeferCtx.Log.ShouldBe(["discarded DeferHold in Ready"]);
+    deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
     await Task.CompletedTask;
   }
 
-  // Ramani: the deferred queue is part of the snapshot; a restored machine releases it at its next step.
   public static async Task DeferredQueue_Should_RoundTripThroughASnapshot()
   {
-    (DeferLogMachine first, _, _) = Started();
-    first.Send(new DeferJob(7));
-    first.Send(new DeferNext());
-    first.Send(new DeferNext());
-    first.Send(new DeferNext());
-    MachineSnapshot snapshot = new(DeferLogMachine.DefinitionHash, first.Configuration) { Deferred = first.Deferred };
+    (DeferLogMachine firstDeferLogMachine, _, _) = Started();
+    firstDeferLogMachine.Send(new DeferJob(7));
+    firstDeferLogMachine.Send(new DeferNext());
+    firstDeferLogMachine.Send(new DeferNext());
+    firstDeferLogMachine.Send(new DeferNext());
+    MachineSnapshot machineSnapshot = new(DeferLogMachine.DefinitionHash, firstDeferLogMachine.MachineConfiguration) { Deferred = firstDeferLogMachine.Deferred };
 
-    DeferLogMachine second = new();
-    DeferCtx context = new();
-    second.Restore(snapshot, context);
-    second.Deferred.ShouldBe([new DeferJob(7)]);
-    second.Send(new DeferNext());
+    DeferLogMachine secondDeferLogMachine = new();
+    DeferCtx contextDeferCtx = new();
+    secondDeferLogMachine.Restore(machineSnapshot, contextDeferCtx);
+    secondDeferLogMachine.Deferred.ShouldBe([new DeferJob(7)]);
+    secondDeferLogMachine.Send(new DeferNext());
 
-    context.Log.ShouldBe(["taker 7"]);
+    contextDeferCtx.Log.ShouldBe(["taker 7"]);
     await Task.CompletedTask;
   }
 
-  // Ramani: Restore refuses a deferred signal no state defers, before anything changes.
   public static async Task Restore_Should_RefuseASignalNoStateDefers()
   {
-    MachineSnapshot snapshot = new(DeferLogMachine.DefinitionHash, new MachineConfiguration(["Idle"])) { Deferred = [new DeferNext()] };
-    DeferLogMachine machine = new();
+    MachineSnapshot machineSnapshot = new(DeferLogMachine.DefinitionHash, new MachineConfiguration(["Idle"])) { Deferred = [new DeferNext()] };
+    DeferLogMachine deferLogMachine = new();
 
-    MachineConfigurationNotValidException refusal = Should.Throw<MachineConfigurationNotValidException>(() => machine.Restore(snapshot, new DeferCtx()));
+    MachineConfigurationNotValidException refusalMachineConfigurationNotValidException = Should.Throw<MachineConfigurationNotValidException>(() => deferLogMachine.Restore(machineSnapshot, new DeferCtx()));
 
-    refusal.Message.ShouldContain("DeferNext");
-    machine.IsStarted.ShouldBeFalse();
+    refusalMachineConfigurationNotValidException.Message.ShouldContain("DeferNext");
+    deferLogMachine.IsStarted.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
-  // Ramani: a machine that defers nothing refuses a snapshot holding deferred signals.
   public static async Task MachineWithoutDeferral_Should_RefuseDeferredSignalsOnRestore()
   {
-    MachineSnapshot snapshot = new(CompletionLogMachine.DefinitionHash, new MachineConfiguration(["Start"])) { Deferred = [new CompletionGo()] };
-    CompletionLogMachine machine = new();
+    MachineSnapshot machineSnapshot = new(CompletionLogMachine.DefinitionHash, new MachineConfiguration(["Start"])) { Deferred = [new CompletionGo()] };
+    CompletionLogMachine completionLogMachine = new();
 
-    Should.Throw<MachineConfigurationNotValidException>(() => machine.Restore(snapshot, new CompletionCtx()))
+    Should.Throw<MachineConfigurationNotValidException>(() => completionLogMachine.Restore(machineSnapshot, new CompletionCtx()))
       .Message.ShouldContain("defers no signal");
     await Task.CompletedTask;
   }
 
-  // 14.5.9 deferrableTrigger: Build lowers `.Defer<T>()` into the State's deferrable triggers.
   public static async Task State_deferrableTrigger_Should_ListTheDeferredSignalTypes()
   {
-    Region top = DeferLogMachine.Definition().Regions[0];
-    State idle = top.Subvertices.OfType<State>().Single(state => state.Name == "Idle");
+    Region topRegion = DeferLogMachine.Definition().Regions[0];
+    State idleState = topRegion.Subvertices.OfType<State>().Single(state => state.Name == "Idle");
 
-    idle.DeferrableTriggers.Select(static trigger => trigger.SignalType).ShouldBe([typeof(DeferJob)]);
+    idleState.DeferrableTriggers.Select(static trigger => trigger.SignalType).ShouldBe([typeof(DeferJob)]);
     await Task.CompletedTask;
   }
 }

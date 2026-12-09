@@ -3,14 +3,14 @@
 // hands readable chains to MachineInterpreter. Returns one MachineExtraction per chain.
 #endregion
 #region Design
-// Pattern copied from Nuru's BuildLocator (decision (c), 060-001): a cheap syntax predicate on any
+// Pattern copied from Nuru's BuildLocator (decision (c)): a cheap syntax predicate on any
 // zero-argument `.Build()` member call, then a semantic transform that confirms the call binds to
 // TimeWarp.Ramani.StateMachineBuilder<TState, TContext>.Build. The transform walks the receiver
 // chain inward (each `x.M(...)` step) to the `Machine.Named<,>(name)` call. Unrelated `.Build()`
 // calls (StringBuilder-like APIs, other builders) fail the symbol check and produce nothing.
 // A `.Build()` that does not bind at all, because an earlier call in the chain does not exist (a
 // guard on the initial transition, SM005; a misspelled call, SM012), is still read when the walk
-// reaches a Ramani `Machine.Named`, so the interpreter can name the root cause (060-004). TState and
+// reaches a Ramani `Machine.Named`, so the interpreter can name the root cause. TState and
 // TContext then come from Named's type arguments.
 //
 // A Build() whose receiver is not a Machine.Named chain in the same expression (for example
@@ -18,7 +18,7 @@
 // the builders that way. The generator ignores it without a diagnostic. Only a single fluent
 // expression from Named to Build defines a generated machine.
 //
-// Placement (decision (b), 060-001): the chain maps to the type that lexically contains it. Phase 1
+// Placement (decision (b)): the chain maps to the type that lexically contains it. Phase 1
 // emits instance state (the active configuration, the event pool, the bound context), so the
 // machine type must be a non-static partial class (or record class); every containing type must
 // be partial. Otherwise SM022 (Warning: Build() still works at run time, only generation is
@@ -32,6 +32,17 @@
 //
 // The author file's non-global using directives (compilation unit and enclosing namespaces) go into
 // the model, so lambda bodies copied by the emitter bind the same way as in the author's file.
+//
+// Extract:
+// A Build that does not bind sits on a chain broken by an earlier call (SM005 or SM012); the
+// type arguments then come from Named, which still binds.
+// SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
+// implemented can never run. The generator's own defining declaration is not in this compilation, so
+// every OnUnhandled member found here is the author's.
+//
+// ReceiverOf:
+// The receiver of a member call (`x` in `x.M(...)`), with parentheses and null-forgiving `!`
+// removed; null when the call is not a member access.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -42,190 +53,185 @@ internal static class MachineChainLocator
   private const string BuildMethodName = "Build";
   private const string NamedMethodName = "Named";
 
-  public static bool IsPotentialMatch(SyntaxNode node, CancellationToken cancellationToken)
+  public static bool IsPotentialMatch(SyntaxNode syntaxNode, CancellationToken cancellationToken)
   {
     _ = cancellationToken;
-    return node is InvocationExpressionSyntax
+    return syntaxNode is InvocationExpressionSyntax
     {
       Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: BuildMethodName },
       ArgumentList.Arguments.Count: 0
     };
   }
 
-  public static MachineExtraction? Extract(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+  public static MachineExtraction? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
-    InvocationExpressionSyntax build = (InvocationExpressionSyntax)context.Node;
-    SemanticModel semanticModel = context.SemanticModel;
+    InvocationExpressionSyntax buildInvocationExpressionSyntax = (InvocationExpressionSyntax)generatorSyntaxContext.Node;
+    SemanticModel semanticModel = generatorSyntaxContext.SemanticModel;
 
-    SymbolInfo buildInfo = semanticModel.GetSymbolInfo(build, cancellationToken);
-    if (buildInfo.Symbol is IMethodSymbol buildMethod
-      && (buildMethod.Name != BuildMethodName || !IsRamaniType(buildMethod.ContainingType, "StateMachineBuilder", arity: 2)))
+    SymbolInfo buildSymbolInfo = semanticModel.GetSymbolInfo(buildInvocationExpressionSyntax, cancellationToken);
+    if (buildSymbolInfo.Symbol is IMethodSymbol buildMethodSymbol
+      && (buildMethodSymbol.Name != BuildMethodName || !IsRamaniType(buildMethodSymbol.ContainingType, "StateMachineBuilder", arity: 2)))
     {
       return null;
     }
 
-    if (buildInfo.Symbol is null && !buildInfo.CandidateSymbols.IsEmpty)
+    if (buildSymbolInfo.Symbol is null && !buildSymbolInfo.CandidateSymbols.IsEmpty)
     {
       return null;
     }
 
-    if (FindNamedCall(build, semanticModel, cancellationToken) is not (InvocationExpressionSyntax named, IMethodSymbol namedMethod))
+    if (FindNamedCall(buildInvocationExpressionSyntax, semanticModel, cancellationToken) is not (InvocationExpressionSyntax namedInvocationExpressionSyntax, IMethodSymbol namedMethodSymbol))
     {
       return null;
     }
 
-    string filePath = build.SyntaxTree.FilePath;
-    int position = build.SpanStart;
-    LocationInfo chainLocation = LocationInfo.From(named);
+    string filePath = buildInvocationExpressionSyntax.SyntaxTree.FilePath;
+    int position = buildInvocationExpressionSyntax.SpanStart;
+    LocationInfo chainLocationInfo = LocationInfo.From(namedInvocationExpressionSyntax);
 
-    TypeDeclarationSyntax? machineType = build.FirstAncestorOrSelf<TypeDeclarationSyntax>();
-    if (machineType is null || semanticModel.GetDeclaredSymbol(machineType, cancellationToken) is not INamedTypeSymbol machineSymbol)
+    TypeDeclarationSyntax? machineTypeDeclarationSyntax = buildInvocationExpressionSyntax.FirstAncestorOrSelf<TypeDeclarationSyntax>();
+    if (machineTypeDeclarationSyntax is null || semanticModel.GetDeclaredSymbol(machineTypeDeclarationSyntax, cancellationToken) is not INamedTypeSymbol machineNamedTypeSymbol)
     {
-      return NotGenerated(filePath, position, chainLocation, "the chain is not inside a type; put it in a non-static partial class");
+      return NotGenerated(filePath, position, chainLocationInfo, "the chain is not inside a type; put it in a non-static partial class");
     }
 
-    string typeKey = machineSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    if (PlacementProblem(machineType) is string problem)
+    string typeKey = machineNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    if (PlacementProblem(machineTypeDeclarationSyntax) is string problem)
     {
-      return NotGenerated(filePath, position, chainLocation, problem, typeKey);
+      return NotGenerated(filePath, position, chainLocationInfo, problem, typeKey);
     }
 
-    ImmutableArray<string>.Builder headers = ImmutableArray.CreateBuilder<string>();
+    ImmutableArray<string>.Builder headersBuilder = ImmutableArray.CreateBuilder<string>();
     List<string> typeNames = [];
-    for (SyntaxNode? node = machineType; node is not null; node = node.Parent)
+    for (SyntaxNode? syntaxNode = machineTypeDeclarationSyntax; syntaxNode is not null; syntaxNode = syntaxNode.Parent)
     {
-      if (node is TypeDeclarationSyntax declaration)
+      if (syntaxNode is TypeDeclarationSyntax declarationTypeDeclarationSyntax)
       {
-        headers.Insert(0, Header(declaration));
-        int arity = declaration.TypeParameterList?.Parameters.Count ?? 0;
-        typeNames.Insert(0, arity == 0 ? declaration.Identifier.ValueText : $"{declaration.Identifier.ValueText}-{arity}");
+        headersBuilder.Insert(0, Header(declarationTypeDeclarationSyntax));
+        int arity = declarationTypeDeclarationSyntax.TypeParameterList?.Parameters.Count ?? 0;
+        typeNames.Insert(0, arity == 0 ? declarationTypeDeclarationSyntax.Identifier.ValueText : $"{declarationTypeDeclarationSyntax.Identifier.ValueText}-{arity}");
       }
     }
 
     List<DiagnosticInfo> diagnostics = [];
-    ExpressionSyntax? nameArgument = named.ArgumentList.Arguments.Count == 1 ? named.ArgumentList.Arguments[0].Expression : null;
-    Optional<object?> nameValue = nameArgument is null ? default : semanticModel.GetConstantValue(nameArgument, cancellationToken);
-    string machineName = nameValue.HasValue && nameValue.Value is string constant ? constant : string.Empty;
+    ExpressionSyntax? nameArgumentExpressionSyntax = namedInvocationExpressionSyntax.ArgumentList.Arguments.Count == 1 ? namedInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression : null;
+    Optional<object?> nameValueOptional = nameArgumentExpressionSyntax is null ? default : semanticModel.GetConstantValue(nameArgumentExpressionSyntax, cancellationToken);
+    string machineName = nameValueOptional.HasValue && nameValueOptional.Value is string constant ? constant : string.Empty;
     if (machineName.Length == 0)
     {
       diagnostics.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.UnreadableChain,
-          LocationInfo.From((SyntaxNode?)nameArgument ?? named),
+          RamaniDiagnostics.UnreadableChainDiagnosticDescriptor,
+          LocationInfo.From((SyntaxNode?)nameArgumentExpressionSyntax ?? namedInvocationExpressionSyntax),
           "the machine name must be a non-empty compile-time constant string"
         )
       );
     }
 
-    // A Build that does not bind sits on a chain broken by an earlier call (SM005 or SM012); the
-    // type arguments then come from Named, which still binds.
-    ImmutableArray<ITypeSymbol> typeArguments = buildInfo.Symbol is IMethodSymbol bound ? bound.ContainingType.TypeArguments : namedMethod.TypeArguments;
-    if (typeArguments[0] is not INamedTypeSymbol { TypeKind: TypeKind.Enum } stateType)
+    ImmutableArray<ITypeSymbol> typeArguments = buildSymbolInfo.Symbol is IMethodSymbol boundMethodSymbol ? boundMethodSymbol.ContainingType.TypeArguments : namedMethodSymbol.TypeArguments;
+    if (typeArguments[0] is not INamedTypeSymbol { TypeKind: TypeKind.Enum } stateTypeNamedTypeSymbol)
     {
       diagnostics.Add
       (
-        DiagnosticInfo.Create(RamaniDiagnostics.UnreadableChain, chainLocation, "TState must be a concrete enum type")
+        DiagnosticInfo.Create(RamaniDiagnostics.UnreadableChainDiagnosticDescriptor, chainLocationInfo, "TState must be a concrete enum type")
       );
       return new MachineExtraction(typeKey, filePath, position, null, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
     }
 
-    InterpretedMachine interpreted = MachineInterpreter.Interpret
+    InterpretedMachine interpretedMachine = MachineInterpreter.Interpret
     (
       semanticModel,
-      named,
-      build,
+      namedInvocationExpressionSyntax,
+      buildInvocationExpressionSyntax,
       machineName.Length == 0 ? "?" : machineName,
-      stateType,
+      stateTypeNamedTypeSymbol,
       cancellationToken
     );
-    diagnostics.AddRange(interpreted.Diagnostics);
+    diagnostics.AddRange(interpretedMachine.Diagnostics);
 
-    (ImmutableArray<string> compilationUnitUsings, ImmutableArray<string> namespaceUsings) = Usings(build);
-    string? ns = machineSymbol.ContainingNamespace.IsGlobalNamespace ? null : machineSymbol.ContainingNamespace.ToDisplayString();
-    MachineModel model = new
+    (ImmutableArray<string> compilationUnitUsings, ImmutableArray<string> namespaceUsings) = Usings(buildInvocationExpressionSyntax);
+    string? ns = machineNamedTypeSymbol.ContainingNamespace.IsGlobalNamespace ? null : machineNamedTypeSymbol.ContainingNamespace.ToDisplayString();
+    MachineModel machineModel = new
     (
       ns,
-      new EquatableArray<string>(headers.ToImmutable()),
+      new EquatableArray<string>(headersBuilder.ToImmutable()),
       string.Join(".", typeNames),
       machineName,
-      stateType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+      stateTypeNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       typeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       new EquatableArray<string>(compilationUnitUsings),
       new EquatableArray<string>(namespaceUsings),
-      interpreted.InitialState,
-      interpreted.States,
-      interpreted.Transitions,
-      interpreted.Pseudostates,
-      interpreted.Triggers,
-      chainLocation
+      interpretedMachine.InitialState,
+      interpretedMachine.StatesEquatableArray,
+      interpretedMachine.TransitionsEquatableArray,
+      interpretedMachine.PseudostatesEquatableArray,
+      interpretedMachine.TriggersEquatableArray,
+      chainLocationInfo
     )
     {
-      ConnectionPoints = interpreted.ConnectionPoints,
-      MachineRefuseOthers = interpreted.MachineRefuseOthers,
+      ConnectionPointsEquatableArray = interpretedMachine.ConnectionPointsEquatableArray,
+      MachineRefuseOthersActivityModel = interpretedMachine.MachineRefuseOthersActivityModel,
     };
 
-    // Task 012, SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
-    // implemented can never run. The generator's own defining declaration is not in this compilation, so
-    // every OnUnhandled member found here is the author's.
-    if (interpreted.MachineRefuseOthersLocation is not null)
+    if (interpretedMachine.MachineRefuseOthersLocationInfo is not null)
     {
-      foreach (IMethodSymbol hook in machineSymbol.GetMembers("OnUnhandled").OfType<IMethodSymbol>())
+      foreach (IMethodSymbol hookMethodSymbol in machineNamedTypeSymbol.GetMembers("OnUnhandled").OfType<IMethodSymbol>())
       {
-        Location? hookLocation = hook.Locations.FirstOrDefault(static location => location.IsInSource);
+        Location? hookLocation = hookMethodSymbol.Locations.FirstOrDefault(static location => location.IsInSource);
         if (hookLocation is not null)
         {
-          diagnostics.Add(DiagnosticInfo.Create(RefusalDiagnostics.DeadOnUnhandled, LocationInfo.From(hookLocation), machineName, machineSymbol.Name));
+          diagnostics.Add(DiagnosticInfo.Create(RefusalDiagnostics.DeadOnUnhandledDiagnosticDescriptor, LocationInfo.From(hookLocation), machineName, machineNamedTypeSymbol.Name));
         }
       }
     }
 
-    return new MachineExtraction(typeKey, filePath, position, model, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
+    return new MachineExtraction(typeKey, filePath, position, machineModel, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
   }
 
-  private static MachineExtraction NotGenerated(string filePath, int position, LocationInfo location, string reason, string? typeKey = null) =>
+  private static MachineExtraction NotGenerated(string filePath, int position, LocationInfo locationInfo, string reason, string? typeKey = null) =>
     new
     (
       typeKey,
       filePath,
       position,
       null,
-      new EquatableArray<DiagnosticInfo>(ImmutableArray.Create(DiagnosticInfo.Create(RamaniDiagnostics.NotGenerated, location, reason)))
+      new EquatableArray<DiagnosticInfo>(ImmutableArray.Create(DiagnosticInfo.Create(RamaniDiagnostics.NotGeneratedDiagnosticDescriptor, locationInfo, reason)))
     );
 
-  private static string? PlacementProblem(TypeDeclarationSyntax machineType)
+  private static string? PlacementProblem(TypeDeclarationSyntax machineTypeDeclarationSyntax)
   {
-    string name = machineType.Identifier.ValueText;
-    bool isClass = machineType is ClassDeclarationSyntax
-      || machineType is RecordDeclarationSyntax record && !record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
+    string name = machineTypeDeclarationSyntax.Identifier.ValueText;
+    bool isClass = machineTypeDeclarationSyntax is ClassDeclarationSyntax
+      || machineTypeDeclarationSyntax is RecordDeclarationSyntax recordDeclarationSyntax && !recordDeclarationSyntax.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
     if (!isClass)
     {
       return $"'{name}' is not a class; the generated machine holds its state configuration, so its type must be a class";
     }
 
-    if (machineType.Modifiers.Any(SyntaxKind.StaticKeyword))
+    if (machineTypeDeclarationSyntax.Modifiers.Any(SyntaxKind.StaticKeyword))
     {
       return $"'{name}' is static; the generated machine has instance state, so make the class non-static";
     }
 
-    for (SyntaxNode? node = machineType; node is not null; node = node.Parent)
+    for (SyntaxNode? syntaxNode = machineTypeDeclarationSyntax; syntaxNode is not null; syntaxNode = syntaxNode.Parent)
     {
-      if (node is TypeDeclarationSyntax declaration && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+      if (syntaxNode is TypeDeclarationSyntax declarationTypeDeclarationSyntax && !declarationTypeDeclarationSyntax.Modifiers.Any(SyntaxKind.PartialKeyword))
       {
-        return $"'{declaration.Identifier.ValueText}' is not partial; add the partial modifier";
+        return $"'{declarationTypeDeclarationSyntax.Identifier.ValueText}' is not partial; add the partial modifier";
       }
     }
 
     return null;
   }
 
-  private static (ImmutableArray<string> CompilationUnit, ImmutableArray<string> Namespace) Usings(SyntaxNode node)
+  private static (ImmutableArray<string> CompilationUnit, ImmutableArray<string> Namespace) Usings(SyntaxNode syntaxNode)
   {
-    ImmutableArray<string> compilationUnit = node.SyntaxTree.GetRoot() is CompilationUnitSyntax root
-      ? root.Usings.Where(static u => !u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)).Select(static u => u.ToString()).ToImmutableArray()
+    ImmutableArray<string> compilationUnit = syntaxNode.SyntaxTree.GetRoot() is CompilationUnitSyntax rootCompilationUnitSyntax
+      ? rootCompilationUnitSyntax.Usings.Where(static u => !u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)).Select(static u => u.ToString()).ToImmutableArray()
       : ImmutableArray<string>.Empty;
-    ImmutableArray<string> namespaces = node.Ancestors()
+    ImmutableArray<string> namespaces = syntaxNode.Ancestors()
       .OfType<BaseNamespaceDeclarationSyntax>()
       .Reverse()
       .SelectMany(static declaration => declaration.Usings)
@@ -236,73 +242,69 @@ internal static class MachineChainLocator
 
   private static (InvocationExpressionSyntax Call, IMethodSymbol Method)? FindNamedCall
   (
-    InvocationExpressionSyntax build,
+    InvocationExpressionSyntax buildInvocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    ExpressionSyntax? receiver = ReceiverOf(build);
-    while (receiver is InvocationExpressionSyntax invocation)
+    ExpressionSyntax? receiverExpressionSyntax = ReceiverOf(buildInvocationExpressionSyntax);
+    while (receiverExpressionSyntax is InvocationExpressionSyntax invocationExpressionSyntax)
     {
-      SimpleNameSyntax? methodName = invocation.Expression switch
+      SimpleNameSyntax? methodNameSimpleNameSyntax = invocationExpressionSyntax.Expression switch
       {
-        MemberAccessExpressionSyntax memberAccess => memberAccess.Name,
-        SimpleNameSyntax simpleName => simpleName,
+        MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name,
+        SimpleNameSyntax simpleNameSyntax => simpleNameSyntax,
         _ => null
       };
 
-      if (methodName?.Identifier.ValueText == NamedMethodName
-        && semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is IMethodSymbol method
-        && IsRamaniType(method.ContainingType, "Machine", arity: 0))
+      if (methodNameSimpleNameSyntax?.Identifier.ValueText == NamedMethodName
+        && semanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken).Symbol is IMethodSymbol methodSymbol
+        && IsRamaniType(methodSymbol.ContainingType, "Machine", arity: 0))
       {
-        return (invocation, method);
+        return (invocationExpressionSyntax, methodSymbol);
       }
 
-      receiver = ReceiverOf(invocation);
+      receiverExpressionSyntax = ReceiverOf(invocationExpressionSyntax);
     }
 
     return null;
   }
 
-  /// <summary>
-  /// The receiver of a member call (`x` in `x.M(...)`), with parentheses and null-forgiving `!`
-  /// removed; null when the call is not a member access.
-  /// </summary>
-  internal static ExpressionSyntax? ReceiverOf(InvocationExpressionSyntax call)
+  internal static ExpressionSyntax? ReceiverOf(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    ExpressionSyntax? receiver = (call.Expression as MemberAccessExpressionSyntax)?.Expression;
+    ExpressionSyntax? receiverExpressionSyntax = (callInvocationExpressionSyntax.Expression as MemberAccessExpressionSyntax)?.Expression;
     while (true)
     {
-      switch (receiver)
+      switch (receiverExpressionSyntax)
       {
-        case ParenthesizedExpressionSyntax parenthesized:
-          receiver = parenthesized.Expression;
+        case ParenthesizedExpressionSyntax parenthesizedExpressionSyntax:
+          receiverExpressionSyntax = parenthesizedExpressionSyntax.Expression;
           break;
-        case PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression):
-          receiver = postfix.Operand;
+        case PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression):
+          receiverExpressionSyntax = postfixUnaryExpressionSyntax.Operand;
           break;
         default:
-          return receiver;
+          return receiverExpressionSyntax;
       }
     }
   }
 
-  private static bool IsRamaniType(INamedTypeSymbol? type, string name, int arity) =>
-    type is not null
-    && type.Name == name
-    && type.Arity == arity
-    && type.ContainingNamespace.ToDisplayString() == RamaniNamespace;
+  private static bool IsRamaniType(INamedTypeSymbol? typeNamedTypeSymbol, string name, int arity) =>
+    typeNamedTypeSymbol is not null
+    && typeNamedTypeSymbol.Name == name
+    && typeNamedTypeSymbol.Arity == arity
+    && typeNamedTypeSymbol.ContainingNamespace.ToDisplayString() == RamaniNamespace;
 
-  private static string Header(TypeDeclarationSyntax declaration)
+  private static string Header(TypeDeclarationSyntax declarationTypeDeclarationSyntax)
   {
-    string keyword = declaration switch
+    string keyword = declarationTypeDeclarationSyntax switch
     {
-      RecordDeclarationSyntax record when record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) => "record struct",
+      RecordDeclarationSyntax recordDeclarationSyntax when recordDeclarationSyntax.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) => "record struct",
       RecordDeclarationSyntax => "record",
-      _ => declaration.Keyword.ValueText
+      _ => declarationTypeDeclarationSyntax.Keyword.ValueText
     };
 
-    string staticModifier = declaration.Modifiers.Any(SyntaxKind.StaticKeyword) ? "static " : string.Empty;
-    return $"{staticModifier}partial {keyword} {declaration.Identifier.ValueText}{declaration.TypeParameterList}";
+    string staticModifier = declarationTypeDeclarationSyntax.Modifiers.Any(SyntaxKind.StaticKeyword) ? "static " : string.Empty;
+    return $"{staticModifier}partial {keyword} {declarationTypeDeclarationSyntax.Identifier.ValueText}{declarationTypeDeclarationSyntax.TypeParameterList}";
   }
 }

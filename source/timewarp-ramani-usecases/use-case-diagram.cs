@@ -17,98 +17,89 @@
 
 namespace TimeWarp.Ramani.UseCases;
 
-/// <summary>
-/// Writes a <see cref="UseCaseModelDefinition"/> as a Pele use case diagram.
-/// </summary>
 public static class UseCaseDiagram
 {
   private const string Indent = "  ";
 
-  /// <summary>
-  /// Writes <paramref name="definition"/> as <c>usecase-beta</c> text.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <returns>The diagram text, ending in a newline.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
-  public static string Emit(UseCaseModelDefinition definition)
+  public static string Emit(UseCaseModelDefinition useCaseModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    StringBuilder text = new();
-    text.Append("usecase-beta\n");
-    text.Append("%% ").Append(OneLine(definition.Name)).Append('\n');
-    foreach (Actor actor in definition.Actors)
+    ArgumentNullException.ThrowIfNull(useCaseModelDefinition);
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("usecase-beta\n");
+    stringBuilder.Append("%% ").Append(OneLine(useCaseModelDefinition.Name)).Append('\n');
+    foreach (Actor actor in useCaseModelDefinition.Actors)
     {
-      text.Append("actor ").Append(actor.Name);
+      stringBuilder.Append("actor ").Append(actor.Name);
       if (actor.Label != actor.Name)
       {
-        text.Append("(\"").Append(Escape(actor.Label)).Append("\")");
+        stringBuilder.Append("(\"").Append(Escape(actor.Label)).Append("\")");
       }
 
-      text.Append('\n');
+      stringBuilder.Append('\n');
     }
 
-    foreach (Subject subject in definition.Subjects)
+    foreach (Subject subject in useCaseModelDefinition.Subjects)
     {
-      text.Append("systemBoundary ").Append(subject.Name);
+      stringBuilder.Append("systemBoundary ").Append(subject.Name);
       if (subject.Label != subject.Name)
       {
-        text.Append("[\"").Append(Escape(subject.Label)).Append("\"]");
+        stringBuilder.Append("[\"").Append(Escape(subject.Label)).Append("\"]");
       }
 
-      text.Append('\n');
-      foreach (UseCase useCase in definition.UseCases)
+      stringBuilder.Append('\n');
+      foreach (UseCase useCase in useCaseModelDefinition.UseCases)
       {
         if (useCase.Subjects.Count > 0 && useCase.Subjects[0] == subject.Name)
         {
-          WriteUseCase(text, useCase, Indent);
+          WriteUseCase(stringBuilder, useCase, Indent);
         }
       }
 
-      text.Append("end\n");
+      stringBuilder.Append("end\n");
     }
 
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
       if (useCase.Subjects.Count == 0)
       {
-        WriteUseCase(text, useCase, string.Empty);
+        WriteUseCase(stringBuilder, useCase, string.Empty);
       }
     }
 
-    WriteRelationships(text, definition);
-    WriteNotes(text, definition);
-    return text.ToString();
+    WriteRelationships(stringBuilder, useCaseModelDefinition);
+    WriteNotes(stringBuilder, useCaseModelDefinition);
+    return stringBuilder.ToString();
   }
 
-  private static void WriteUseCase(StringBuilder text, UseCase useCase, string indent) =>
-    text.Append(indent).Append(useCase.Name).Append("(\"").Append(Escape(useCase.Label)).Append("\")\n");
+  private static void WriteUseCase(StringBuilder stringBuilder, UseCase useCase, string indent) =>
+    stringBuilder.Append(indent).Append(useCase.Name).Append("(\"").Append(Escape(useCase.Label)).Append("\")\n");
 
-  private static void WriteRelationships(StringBuilder text, UseCaseModelDefinition definition)
+  private static void WriteRelationships(StringBuilder stringBuilder, UseCaseModelDefinition useCaseModelDefinition)
   {
-    foreach (Association association in definition.Associations)
+    foreach (Association association in useCaseModelDefinition.Associations)
     {
-      text.Append(association.Actor).Append(" --> ").Append(association.UseCase).Append('\n');
+      stringBuilder.Append(association.Actor).Append(" --> ").Append(association.UseCase).Append('\n');
     }
 
-    foreach (Include include in definition.Includes)
+    foreach (Include include in useCaseModelDefinition.Includes)
     {
-      text.Append(include.IncludingCase).Append(" ..> : include ").Append(include.Addition).Append('\n');
+      stringBuilder.Append(include.IncludingCase).Append(" ..> : include ").Append(include.Addition).Append('\n');
     }
 
-    foreach (Extend extend in definition.Extends)
+    foreach (Extend extend in useCaseModelDefinition.Extends)
     {
-      text.Append(extend.Extension).Append(" ..> : extend ").Append(extend.ExtendedCase).Append('\n');
+      stringBuilder.Append(extend.Extension).Append(" ..> : extend ").Append(extend.ExtendedCase).Append('\n');
     }
 
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in useCaseModelDefinition.Generalizations)
     {
-      text.Append(generalization.Specific).Append(" --|> ").Append(generalization.General).Append('\n');
+      stringBuilder.Append(generalization.Specific).Append(" --|> ").Append(generalization.General).Append('\n');
     }
   }
 
-  private static void WriteNotes(StringBuilder text, UseCaseModelDefinition definition)
+  private static void WriteNotes(StringBuilder stringBuilder, UseCaseModelDefinition useCaseModelDefinition)
   {
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
       if (useCase.ExtensionPoints.Count == 0)
       {
@@ -116,61 +107,61 @@ public static class UseCaseDiagram
       }
 
       List<string> labels = [];
-      foreach (ExtensionPoint point in useCase.ExtensionPoints)
+      foreach (ExtensionPoint extensionPoint in useCase.ExtensionPoints)
       {
-        labels.Add(point.Label);
+        labels.Add(extensionPoint.Label);
       }
 
-      Note(text, useCase.Name, "extension points: " + string.Join(", ", labels));
+      Note(stringBuilder, useCase.Name, "extension points: " + string.Join(", ", labels));
     }
 
-    foreach (Extend extend in definition.Extends)
+    foreach (Extend extend in useCaseModelDefinition.Extends)
     {
       if (extend.Condition is null)
       {
         continue;
       }
 
-      UseCase? extended = definition.FindUseCase(extend.ExtendedCase);
+      UseCase? extendedUseCase = useCaseModelDefinition.FindUseCase(extend.ExtendedCase);
       List<string> labels = [];
       foreach (string name in extend.ExtensionPoints)
       {
-        ExtensionPoint? point = extended?.ExtensionPoints.FirstOrDefault(candidate => candidate.Name == name);
-        labels.Add(point?.Label ?? name);
+        ExtensionPoint? extensionPoint = extendedUseCase?.ExtensionPoints.FirstOrDefault(candidate => candidate.Name == name);
+        labels.Add(extensionPoint?.Label ?? name);
       }
 
-      Note(text, extend.Extension, $"condition: {{{extend.Condition}}} extension point: {string.Join(", ", labels)}");
+      Note(stringBuilder, extend.Extension, $"condition: {{{extend.Condition}}} extension point: {string.Join(", ", labels)}");
     }
   }
 
-  private static void Note(StringBuilder text, string target, string body) =>
-    text.Append("note for ").Append(target).Append(" \"").Append(Escape(body)).Append("\"\n");
+  private static void Note(StringBuilder stringBuilder, string target, string body) =>
+    stringBuilder.Append("note for ").Append(target).Append(" \"").Append(Escape(body)).Append("\"\n");
 
   private static string OneLine(string value) =>
     value.Replace("\r\n", " ", StringComparison.Ordinal).Replace('\r', ' ').Replace('\n', ' ');
 
   private static string Escape(string value)
   {
-    StringBuilder text = new(value.Length);
+    StringBuilder stringBuilder = new(value.Length);
     foreach (char character in OneLine(value))
     {
       switch (character)
       {
         case '#':
-          text.Append("#35;");
+          stringBuilder.Append("#35;");
           break;
         case '"':
-          text.Append("#quot;");
+          stringBuilder.Append("#quot;");
           break;
         case '`':
-          text.Append("#96;");
+          stringBuilder.Append("#96;");
           break;
         default:
-          text.Append(character);
+          stringBuilder.Append(character);
           break;
       }
     }
 
-    return text.ToString();
+    return stringBuilder.ToString();
   }
 }

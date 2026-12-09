@@ -14,37 +14,37 @@ public class SelfDependency_Given_
 
   public static async Task DependencyOnItself_Should_FailPk004()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Pair().Depends("A", "A", allowCycle: true).Build()
     );
 
-    exception.Message.ShouldStartWith("PK004");
-    exception.Message.ShouldContain("names its own package");
+    invalidOperationException.Message.ShouldStartWith("PK004");
+    invalidOperationException.Message.ShouldContain("names its own package");
     await Task.CompletedTask;
   }
 
   public static async Task ImportOfItself_Should_FailPk004()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Pair().Import("A", "A").Build()
     );
 
-    exception.Message.ShouldStartWith("PK004");
-    exception.Message.ShouldContain("Package import 'A' of 'A'");
+    invalidOperationException.Message.ShouldStartWith("PK004");
+    invalidOperationException.Message.ShouldContain("Package import 'A' of 'A'");
     await Task.CompletedTask;
   }
 
   public static async Task MergeOfItself_Should_FailPk004()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Pair().Merge("B", "B").Build()
     );
 
-    exception.Message.ShouldStartWith("PK004");
-    exception.Message.ShouldContain("Package merge of 'B' into 'B'");
+    invalidOperationException.Message.ShouldStartWith("PK004");
+    invalidOperationException.Message.ShouldContain("Package merge of 'B' into 'B'");
     await Task.CompletedTask;
   }
 }

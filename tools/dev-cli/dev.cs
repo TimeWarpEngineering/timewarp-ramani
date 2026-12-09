@@ -1,19 +1,4 @@
 #!/usr/bin/env -S dotnet --
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEV CLI - timewarp-ramani DEVELOPMENT TOOL
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// Usage:
-//   As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
-//   As AOT:      ./bin/dev <command>
-//
-// Run `./bin/dev --help` for available commands.
-//
-// To bootstrap:
-//   dotnet run tools/dev-cli/dev.cs -- self-install
-//   direnv allow
-//   dev --help
-// ═══════════════════════════════════════════════════════════════════════════════
 
 #region Purpose
 // Entry point for the dev CLI
@@ -27,14 +12,31 @@
 // route. The OTLP endpoint stays unset here: an unset OTEL_EXPORTER_OTLP_ENDPOINT exports nothing.
 // ServiceName is the literal timewarp-ramani-dev; OTEL_SERVICE_NAME overrides it (ganda repo audit
 // dev-cli-telemetry, task 034).
-#endregion
-
+//
+// ═══════════════════════════════════════════════════════════════════════════════
+// DEV CLI - timewarp-ramani DEVELOPMENT TOOL
+// ═══════════════════════════════════════════════════════════════════════════════
+//
+// Usage:
+//   As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
+// As AOT:      ./bin/dev <command>
+//
+// Run `./bin/dev --help` for available commands.
+//
+// To bootstrap:
+//   dotnet run tools/dev-cli/dev.cs -- self-install
+//   direnv allow
+//   dev --help
+// ═══════════════════════════════════════════════════════════════════════════════
+//
 // TimeWarp.Pele and TimeWarp.Taratibu restore from the private github-timewarp source (nuget.config).
 // When NuGetPackageSourceCredentials_github-timewarp is unset, fill it from `gh auth token`.
 // Nested dotnet processes inherit it. The token is never printed.
+#endregion
+
 await GitHubPackagesRestore.PrepareAsync();
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-ramani")
   .UseTelemetry(options => options.ServiceName = "timewarp-ramani-dev")
@@ -48,4 +50,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);

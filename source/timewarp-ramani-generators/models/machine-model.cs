@@ -10,10 +10,10 @@
 // RegionModel yet): States (State and FinalState), Transitions, Triggers (deduplicated by signal
 // type, as the metamodel's GetEnsuredSignalTrigger does), and InitialState, the target of the
 // region's initial pseudostate (null when the chain has no `.Initial`, reported as SM004).
-// Pseudostates (060-004) are the region's choice and junction vertices with their branches.
+// Pseudostates are the region's choice and junction vertices with their branches.
 // 060-006: States is every state of every region, in declaration order (a composite before its
 // substates); each StateModel names its Parent, so the hierarchy is a parent table rather than a
-// RegionModel tree (one region per composite until 060-010). IsHierarchical is true when any state
+// RegionModel tree (one region per composite until then). IsHierarchical is true when any state
 // has a parent; the emitter keeps the flat dispatch code for machines where it is false.
 //
 // 060-007: HasDeferrals, HasInvariants and HasCompletions select the phase-4 event pump in the
@@ -27,12 +27,48 @@
 //
 // 060-010: HasOrthogonalStates selects the orthogonal emitter (machine-emitter.orthogonal.cs); a
 // machine without a state of two or more regions keeps the code above.
-// Task 012: MachineRefuseOthers is the machine builder's `.RefuseOthers(...)`; it counts as a refusal
-// (HasRefusals), so Dispatch returns the step outcome.
+// Task 012: MachineRefuseOthersActivityModel is the machine builder's `.RefuseOthers(...)`; it counts as
+// a refusal (HasRefusals), so Dispatch returns the step outcome.
 //
 // Usings are the author file's non-global using directives, copied into the generated file so
 // lambda bodies bind the same way. Everything is strings, records and EquatableArray, so equality
 // is by value and incremental caching works.
+//
+// HasDeferrals:
+// Features. A machine that uses none of them is emitted exactly as before.
+//
+// HasRefusals:
+// A state with `.Refuse<T>(reason)` or `.RefuseOthers(...)`. Dispatch then returns the step
+// outcome (Refused is a third answer), even without the run-to-completion pump.
+//
+// HasRefuseOthers:
+// A state-level `.RefuseOthers(...)` (DefaultRefusalOf); the machine-wide one is
+// MachineRefuseOthersActivityModel.
+//
+// MachineRefuseOthersActivityModel:
+// The machine-wide `.RefuseOthers(...)` reason factory of (context, state, signal), or null.
+// Dispatch asks it after the whole active chain, state-level RefuseOthers included, so with it no
+// signal is ever Ignored.
+//
+// HasRefuseStep:
+// A step of this machine can be Refused, by its own rows or by a submachine that
+// refused the signal (the containing machine reports it). Emits StepRefusal, Refuse and the step's Reason.
+//
+// HasCompletions:
+// A submachine's exit or completion reaches its submachine state through the completion pool.
+//
+// ConnectionPointsEquatableArray:
+// The machine's entry and exit points, in declaration order.
+//
+// IsSubmachine:
+// Set by RamaniGenerator.Resolve when another machine of the compilation uses this one as a submachine.
+//
+// HasSubmachineProtocol:
+// The submachine protocol (EnterVia_, DispatchAsSubmachine, ...) is emitted for a machine that declares
+// a connection point or is used as a submachine; any other machine keeps its code.
+//
+// HasOrthogonalStates:
+// A state with two or more regions.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -40,69 +76,54 @@ namespace TimeWarp.Ramani.Generators;
 internal sealed record MachineModel
 (
   string? Namespace,
-  EquatableArray<string> TypeHeaders,
+  EquatableArray<string> TypeHeadersEquatableArray,
   string TypeName,
   string MachineName,
   string StateTypeName,
   string ContextTypeName,
-  EquatableArray<string> CompilationUnitUsings,
-  EquatableArray<string> NamespaceUsings,
+  EquatableArray<string> CompilationUnitUsingsEquatableArray,
+  EquatableArray<string> NamespaceUsingsEquatableArray,
   string? InitialState,
-  EquatableArray<StateModel> States,
-  EquatableArray<TransitionModel> Transitions,
-  EquatableArray<PseudostateModel> Pseudostates,
-  EquatableArray<TriggerModel> Triggers,
-  LocationInfo Location
+  EquatableArray<StateModel> StatesEquatableArray,
+  EquatableArray<TransitionModel> TransitionsEquatableArray,
+  EquatableArray<PseudostateModel> PseudostatesEquatableArray,
+  EquatableArray<TriggerModel> TriggersEquatableArray,
+  LocationInfo LocationInfo
 )
 {
-  public bool IsHierarchical => States.Any(static state => state.Parent is not null);
+  public bool IsHierarchical => StatesEquatableArray.Any(static state => state.Parent is not null);
 
-  // 060-007 features. A machine that uses none of them is emitted exactly as before.
-  public bool HasDeferrals => States.Any(static state => state.Deferred.Length > 0);
+  public bool HasDeferrals => StatesEquatableArray.Any(static state => state.DeferredEquatableArray.Length > 0);
 
-  public bool HasInvariants => States.Any(static state => state.Invariants.Length > 0);
+  public bool HasInvariants => StatesEquatableArray.Any(static state => state.InvariantsEquatableArray.Length > 0);
 
-  // Task 008: a state with `.Refuse<T>(reason)` or `.RefuseOthers(...)`. Dispatch then returns the step
-  // outcome (Refused is a third answer), even without the run-to-completion pump.
-  public bool HasRefusals => States.Any(static state => state.HasRefusals) || MachineRefuseOthers is not null;
+  public bool HasRefusals => StatesEquatableArray.Any(static state => state.HasRefusals) || MachineRefuseOthersActivityModel is not null;
 
-  // A state-level `.RefuseOthers(...)` (DefaultRefusalOf); the machine-wide one is MachineRefuseOthers.
-  public bool HasRefuseOthers => States.Any(static state => state.RefuseOthers is not null);
+  public bool HasRefuseOthers => StatesEquatableArray.Any(static state => state.RefuseOthersActivityModel is not null);
 
-  // Task 012: the machine-wide `.RefuseOthers(...)` reason factory of (context, state, signal), or null.
-  // Dispatch asks it after the whole active chain, state-level RefuseOthers included, so with it no
-  // signal is ever Ignored.
-  public ActivityModel? MachineRefuseOthers { get; init; }
+  public ActivityModel? MachineRefuseOthersActivityModel { get; init; }
 
   public bool DispatchReturnsOutcome => HasRunToCompletionPump || HasRefusals;
 
-  // Task 008 review M3: a step of this machine can be Refused, by its own rows or by a submachine that
-  // refused the signal (the containing machine reports it). Emits StepRefusal, Refuse and the step's Reason.
   public bool HasRefuseStep => HasRefusals || HasSubmachineStates;
 
-  // 060-009: a submachine's exit or completion reaches its submachine state through the completion pool.
-  public bool HasCompletions => Transitions.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
+  public bool HasCompletions => TransitionsEquatableArray.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
 
-  public bool HasDoActivities => States.Any(static state => state.DoActivity is not null);
+  public bool HasDoActivities => StatesEquatableArray.Any(static state => state.DoActivityModel is not null);
 
-  public bool HasFaults => Transitions.Any(static transition => transition.IsFault);
+  public bool HasFaults => TransitionsEquatableArray.Any(static transition => transition.IsFault);
 
   public bool HasRunToCompletionPump => HasDeferrals || HasInvariants || HasCompletions || HasDoActivities;
 
-  // 060-009: the machine's entry and exit points, in declaration order.
-  public EquatableArray<ConnectionPointModel> ConnectionPoints { get; init; }
+  public EquatableArray<ConnectionPointModel> ConnectionPointsEquatableArray { get; init; }
 
-  // 060-009: set by RamaniGenerator.Resolve when another machine of the compilation uses this one as a submachine.
   public bool IsSubmachine { get; init; }
 
-  public bool HasSubmachineStates => States.Any(static state => state.Submachine is not null);
+  public bool HasSubmachineStates => StatesEquatableArray.Any(static state => state.SubmachineModel is not null);
 
-  // The submachine protocol (EnterVia_, DispatchAsSubmachine, ...) is emitted for a machine that declares
-  // a connection point or is used as a submachine; any other machine keeps its code.
-  public bool HasSubmachineProtocol => ConnectionPoints.Length > 0 || IsSubmachine;
+  public bool HasSubmachineProtocol => ConnectionPointsEquatableArray.Length > 0 || IsSubmachine;
 
-  // 060-010: a state with two or more regions.
-  public bool HasOrthogonalStates => States.Any(static state => state.IsOrthogonal);
+  public bool HasOrthogonalStates => StatesEquatableArray.Any(static state => state.IsOrthogonal);
 
   public string HintName => $"{(Namespace is null ? string.Empty : Namespace + ".")}{TypeName}.Ramani.g.cs";
 }

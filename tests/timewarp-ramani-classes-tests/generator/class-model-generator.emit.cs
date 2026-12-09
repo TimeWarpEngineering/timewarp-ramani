@@ -14,11 +14,11 @@ public class ClassModelGenerator_Given_
 
   public static async Task LedgerExample_Should_EmitTheJournalEntryRecord()
   {
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.RunExample();
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.RunExample();
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldBeEmpty();
-    string source = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     source.ShouldContain("using System;");
     source.ShouldContain("partial record JournalEntry");
     source.ShouldContain("abstract partial record Account");
@@ -28,7 +28,7 @@ public class ClassModelGenerator_Given_
     source.ShouldContain("static JournalEntry global::TimeWarp.Ramani.Classes.IModelRecord<JournalEntry>.Materialize(global::TimeWarp.Ramani.Classes.InstanceReader reader)");
     source.ShouldContain("Lines = reader.List<JournalLine>(\"Lines\"),");
     source.ShouldContain(".Violations(JournalEntry record) => record.Violations();");
-    run.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+    classModelGeneratorRun.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -44,11 +44,11 @@ public class ClassModelGenerator_Given_
       }
       """;
 
-    ClassModelGeneratorRun run = ClassModelGeneratorDriver.Run(Source);
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnosticIds.ShouldContain("CM001");
-    run.GeneratedSources.ShouldBeEmpty();
+    classModelGeneratorRun.Exception.ShouldBeNull();
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM001");
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

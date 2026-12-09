@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the invariant checks of a machine with an orthogonal state (060-010), over the whole
+// Emits the invariant checks of a machine with an orthogonal state, over the whole
 // configuration, and the queued refused entries.
 #endregion
 #region Design
@@ -16,7 +16,7 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  private static void EmitOrthogonalInvariants(Writer writer, MachineModel model, string state, string nameText)
+  private static void EmitOrthogonalInvariants(Writer writer, MachineModel machineModel, string state, string nameText)
   {
     const string Violated = "global::TimeWarp.Ramani.InvariantViolated";
     writer.Line("// Handles invariant violations until every active state's invariants hold: a refused entry (the state was");
@@ -54,7 +54,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Close();
     writer.Blank();
-    writer.Line($"if (handled > {model.States.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)})");
+    writer.Line($"if (handled > {machineModel.StatesEquatableArray.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)})");
     writer.Open();
     writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': violation transitions keep entering states whose invariants do not hold; the configuration does not settle.\");");
     writer.Close();
@@ -91,14 +91,14 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
-    foreach (StateModel s in model.States.Where(static s => s.Invariants.Length > 0))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static s => s.InvariantsEquatableArray.Length > 0))
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
-      InvariantModel[] invariants = s.Invariants.ToArray();
+      InvariantModel[] invariants = stateModel.InvariantsEquatableArray.ToArray();
       for (int i = 0; i < invariants.Length; i++)
       {
-        writer.Line($"if (!{CallTarget(invariants[i].Condition, InvariantMemberName(s, i))}(MachineContext))");
+        writer.Line($"if (!{CallTarget(invariants[i].ConditionActivityModel, InvariantMemberName(stateModel, i))}(MachineContext))");
         writer.Open();
         writer.Line($"return {SymbolDisplay.FormatLiteral(invariants[i].Name, quote: true)};");
         writer.Close();

@@ -15,46 +15,46 @@ public class ExtensionPoints_Given_
 
   public static async Task ExtendAtUndeclaredPoint_Should_FailUc003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Start().Extend("b", "a", "missing").Build()
     );
 
-    exception.Message.ShouldBe("UC003: Extend 'b' of 'a' names extension point 'missing', which 'a' does not declare.");
+    invalidOperationException.Message.ShouldBe("UC003: Extend 'b' of 'a' names extension point 'missing', which 'a' does not declare.");
     await Task.CompletedTask;
   }
 
   public static async Task ExtendOfUseCaseWithoutPoints_Should_FailUc003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Start().Extend("a", "b", "hook").Build()
     );
 
-    exception.Message.ShouldStartWith("UC003");
-    exception.Message.ShouldContain("'b' does not declare");
+    invalidOperationException.Message.ShouldStartWith("UC003");
+    invalidOperationException.Message.ShouldContain("'b' does not declare");
     await Task.CompletedTask;
   }
 
   public static async Task ExtendWithNoPoints_Should_FailUc003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => SampleModel.Start().Extend("b", "a", Array.Empty<string>()).Build()
     );
 
-    exception.Message.ShouldBe("UC003: Extend 'b' of 'a' names no extension point.");
+    invalidOperationException.Message.ShouldBe("UC003: Extend 'b' of 'a' names no extension point.");
     await Task.CompletedTask;
   }
 
   public static async Task ExtendAtDeclaredPoint_Should_Build()
   {
-    UseCaseModelDefinition definition = SampleModel.Start().Extend("b", "a", "hook", "ready").Build();
+    UseCaseModelDefinition useCaseModelDefinition = SampleModel.Start().Extend("b", "a", "hook", "ready").Build();
 
-    Extend extend = definition.Extends.ShouldHaveSingleItem();
+    Extend extend = useCaseModelDefinition.Extends.ShouldHaveSingleItem();
     extend.ExtensionPoints.ShouldBe(["hook"]);
     extend.Condition.ShouldBe("ready");
-    definition.Diagnostics.ShouldBeEmpty();
+    useCaseModelDefinition.Diagnostics.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

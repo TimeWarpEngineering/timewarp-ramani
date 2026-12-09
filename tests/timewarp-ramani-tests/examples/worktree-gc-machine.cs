@@ -31,6 +31,22 @@
 // - The deferral of gc is a proposal (example.md); ganda's gc is a one-shot function that refuses an
 //   open PR. These tests check the proposal's semantics, not current ganda behavior.
 // Entry behaviors log their action, so a trace asserts the order of irreversible steps.
+//
+// GcRequest:
+// A request to collect the task's worktree (ganda worktree gc).
+//
+// ProgressWrite:
+// A progress writer tried to append under the worktree path (example A7).
+//
+// NoReleaseWithoutProof:
+// Unknown is not Proven, so it never passes (example.md: "Unknown must not count as holding").
+//
+// Refuse:
+// The refusal texts of task-finish-service.cs and worktree-gc-service.cs, by failed invariant.
+//
+// OnUnhandled:
+// Abandon in any other state is refused by state (task-finish-service.cs:1720); a GcRequest
+// released into Archived is discarded. Both are reported here.
 #endregion
 
 namespace RamaniExamples;
@@ -57,7 +73,6 @@ public enum ProofRead
   Failed,
 }
 
-/// <summary>A request to collect the task's worktree (ganda worktree gc).</summary>
 public sealed record GcRequest : ISignal;
 
 public sealed record PrOpened : ISignal;
@@ -68,7 +83,6 @@ public sealed record PrClosedUnmerged : ISignal;
 
 public sealed record AbandonRequest : ISignal;
 
-/// <summary>A progress writer tried to append under the worktree path (example A7).</summary>
 public sealed record ProgressWrite(string Path) : ISignal;
 
 public sealed class GcCtx
@@ -77,7 +91,7 @@ public sealed class GcCtx
 
   public bool Foreign { get; set; }
 
-  public ProofRead Proof { get; set; } = ProofRead.Proven;
+  public ProofRead ProofRead { get; set; } = ProofRead.Proven;
 
   public bool SkipProof { get; set; }
 
@@ -96,50 +110,48 @@ public sealed class GcCtx
 
 public static class GcInvariants
 {
-  // Unknown is not Proven, so it never passes (example.md: "Unknown must not count as holding").
-  public static bool NoReleaseWithoutProof(GcCtx ctx) => ctx.Proof == ProofRead.Proven || ctx.SkipProof;
+  public static bool NoReleaseWithoutProof(GcCtx gcCtx) => gcCtx.ProofRead == ProofRead.Proven || gcCtx.SkipProof;
 
-  public static bool ProofIsNotUnknown(GcCtx ctx) => ctx.Proof != ProofRead.Unknown;
+  public static bool ProofIsNotUnknown(GcCtx gcCtx) => gcCtx.ProofRead != ProofRead.Unknown;
 
-  public static bool CleanTree(GcCtx ctx) => !ctx.PathPresent || !ctx.Dirty;
+  public static bool CleanTree(GcCtx gcCtx) => !gcCtx.PathPresent || !gcCtx.Dirty;
 
-  public static bool OwnClaim(GcCtx ctx) => !ctx.Foreign;
+  public static bool OwnClaim(GcCtx gcCtx) => !gcCtx.Foreign;
 
-  public static bool IsCollected(GcCtx ctx) => !ctx.PathPresent && !ctx.ClaimHeld;
+  public static bool IsCollected(GcCtx gcCtx) => !gcCtx.PathPresent && !gcCtx.ClaimHeld;
 }
 
 public static class GcActions
 {
-  public static void ReleaseClaim(GcCtx ctx)
+  public static void ReleaseClaim(GcCtx gcCtx)
   {
-    ctx.ClaimHeld = false;
-    ctx.Log.Add("ReleaseClaim");
+    gcCtx.ClaimHeld = false;
+    gcCtx.Log.Add("ReleaseClaim");
   }
 
-  public static void RemoveWorktree(GcCtx ctx)
+  public static void RemoveWorktree(GcCtx gcCtx)
   {
-    ctx.PathPresent = false;
-    ctx.Log.Add("RemoveWorktree");
+    gcCtx.PathPresent = false;
+    gcCtx.Log.Add("RemoveWorktree");
   }
 
-  public static void DeleteLocalBranch(GcCtx ctx)
+  public static void DeleteLocalBranch(GcCtx gcCtx)
   {
-    ctx.BranchExists = false;
-    ctx.Log.Add("DeleteLocalBranch");
+    gcCtx.BranchExists = false;
+    gcCtx.Log.Add("DeleteLocalBranch");
   }
 
-  // The refusal texts of task-finish-service.cs and worktree-gc-service.cs, by failed invariant.
-  public static void Refuse(GcCtx ctx, InvariantViolated violation)
+  public static void Refuse(GcCtx gcCtx, InvariantViolated violationInvariantViolated)
   {
-    ctx.Refusal = violation.Invariant switch
+    gcCtx.Refusal = violationInvariantViolated.Invariant switch
     {
-      "NoReleaseWithoutProof" when !ctx.PathPresent => $"worktree missing and branch '{ctx.Branch}' is not proven merged into origin/master",
-      "NoReleaseWithoutProof" => $"branch '{ctx.Branch}' is not proven merged into origin/master",
+      "NoReleaseWithoutProof" when !gcCtx.PathPresent => $"worktree missing and branch '{gcCtx.Branch}' is not proven merged into origin/master",
+      "NoReleaseWithoutProof" => $"branch '{gcCtx.Branch}' is not proven merged into origin/master",
       "ProofIsNotUnknown" => "merge proof is unknown; refusing",
       "CleanTree" => "worktree has uncommitted changes",
-      _ => violation.Invariant,
+      _ => violationInvariantViolated.Invariant,
     };
-    ctx.Log.Add($"violation {violation.State}.{violation.Invariant}");
+    gcCtx.Log.Add($"violation {violationInvariantViolated.State}.{violationInvariantViolated.Invariant}");
   }
 }
 
@@ -189,7 +201,5 @@ public sealed partial class WorktreeGcMachine
       .Final(GcState.Archived)
       .Build();
 
-  // Abandon in any other state is refused by state (task-finish-service.cs:1720); a GcRequest
-  // released into Archived is discarded. Both are reported here.
-  partial void OnUnhandled(ISignal signal, GcState state) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, GcState gcState) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {gcState}");
 }

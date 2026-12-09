@@ -47,7 +47,7 @@ public enum PrState
 
 public sealed record MoveDone(bool MergedToDefault) : ISignal;
 
-public sealed record Abandon(PrState Pr) : ISignal;
+public sealed record Abandon(PrState PrState) : ISignal;
 
 public sealed record OpenPr : ISignal;
 
@@ -57,7 +57,7 @@ public sealed record Merge : ISignal;
 
 public sealed record StackCascade(bool FeatureChainMerged) : ISignal;
 
-public sealed record ObservePr(PrState Pr) : ISignal;
+public sealed record ObservePr(PrState PrState) : ISignal;
 
 public sealed record Refusal(string Reason, string Legal);
 
@@ -83,7 +83,7 @@ public sealed class TaskTransitionContext
 {
   public string TaskId { get; init; } = "060-004";
 
-  public PrState PullRequest { get; set; }
+  public PrState PullRequestPrState { get; set; }
 
   public List<string> Log { get; } = [];
 
@@ -125,15 +125,15 @@ public sealed partial class TaskTransitionMachine
         .On<MoveDone>().When(static (_, done) => done.MergedToDefault).GoTo(TaskPhase.Done).Done()
         .On<MoveDone>().Else().Internal()
           .Effect(static (ctx, _) => ctx.Refuse(TaskRefusals.FinishNeedsMergeProof, TaskRefusals.MergeThenDone)).Done()
-        .On<Abandon>().When(static (_, abandon) => abandon.Pr == PrState.ClosedUnmerged).GoTo(TaskPhase.Archived).Done()
+        .On<Abandon>().When(static (_, abandon) => abandon.PrState == PrState.ClosedUnmerged).GoTo(TaskPhase.Archived).Done()
         .On<OpenPr>().GoTo(TaskPhase.PrOpen).Done()
         .On<HumanMerge>().Internal().Effect(static (ctx, _) => ctx.Write("park for human merge")).Done()
         .On<Merge>().Internal().Effect(static (ctx, _) => ctx.Write("stacked child merged into feature branch")).Done()
         .On<Claim>().Internal().Effect(static (ctx, _) => ctx.Write("write claim")).Done()
         .On<StackCascade>().Internal()
           .Effect(static (ctx, _) => ctx.Refuse(TaskRefusals.CascadeWaitsForFeature, TaskRefusals.None)).Done()
-        .On<ObservePr>().When(static (_, observed) => observed.Pr is PrState.Open or PrState.MergedToDefault).GoToChoice("pr-phase")
-          .Effect(static (ctx, observed) => ctx.PullRequest = observed.Pr).Done()
+        .On<ObservePr>().When(static (_, observed) => observed.PrState is PrState.Open or PrState.MergedToDefault).GoToChoice("pr-phase")
+          .Effect(static (ctx, observed) => ctx.PullRequestPrState = observed.PrState).Done()
         .On<ObservePr>().Else().Internal().Done()
         .On<Archive>().GoTo(TaskPhase.Archived).Done()
         .Done()
@@ -175,14 +175,14 @@ public sealed partial class TaskTransitionMachine
         .On<Claim>().Internal().Effect(static (ctx, _) => ctx.Refuse(TaskRefusals.ClosedIsNotClaimed, TaskRefusals.None)).Done()
         .Done()
       .Choice("pr-phase")
-        .When(static (ctx, _) => ctx.PullRequest == PrState.Open, TaskPhase.PrOpen)
+        .When(static (ctx, _) => ctx.PullRequestPrState == PrState.Open, TaskPhase.PrOpen)
         .Else(TaskPhase.Merged)
         .Done()
       .Build();
 
-  partial void OnUnhandled(ISignal signal, TaskPhase state)
+  partial void OnUnhandled(ISignal signal, TaskPhase taskPhase)
   {
-    string legal = string.Join(", ", SignalsHandledIn(state).Select(static type => type.Name));
-    Discarded.Add($"{state} + {signal.GetType().Name} (legal: {legal})");
+    string legal = string.Join(", ", SignalsHandledIn(taskPhase).Select(static type => type.Name));
+    Discarded.Add($"{taskPhase} + {signal.GetType().Name} (legal: {legal})");
   }
 }

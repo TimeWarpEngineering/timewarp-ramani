@@ -6,6 +6,9 @@
 // same thing in both. Attribute types are not checked this way (task 001 accepts any C# type there).
 // The list is the C# keyword types and the System value types a model commonly needs. A trailing ?
 // is ignored, and so is a System. or global::System. prefix.
+//
+// Bare:
+// TypeName without a trailing ? and a System namespace prefix.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -21,7 +24,6 @@ internal static class ModelTypes
 
   public static bool IsBuiltIn(string typeName) => BuiltIn.Contains(Bare(typeName));
 
-  /// <summary><paramref name="typeName"/> without a trailing ? and a System namespace prefix.</summary>
   public static string Bare(string typeName)
   {
     string bare = typeName.Trim();

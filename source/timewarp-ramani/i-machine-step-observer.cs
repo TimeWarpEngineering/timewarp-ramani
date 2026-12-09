@@ -10,14 +10,7 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Receives completed run-to-completion steps from a machine.
-/// </summary>
 public interface IMachineStepObserver
 {
-  /// <summary>
-  /// Called after a step completes.
-  /// </summary>
-  /// <param name="step">The completed step.</param>
-  void OnStep(MachineStep step);
+  void OnStep(MachineStep machineStep);
 }

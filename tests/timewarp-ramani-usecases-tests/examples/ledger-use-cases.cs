@@ -13,15 +13,8 @@ using TimeWarp.Ramani.UseCases;
 
 namespace TimeWarp.Ramani.UseCases.Examples;
 
-/// <summary>
-/// The ledger use case model used to prove the use case DSL.
-/// </summary>
 public static class LedgerUseCases
 {
-  /// <summary>
-  /// The ledger model.
-  /// </summary>
-  /// <returns>The built definition.</returns>
   public static UseCaseModelDefinition Definition() =>
     UseCaseModel.Named("ledger")
       .Actor("Bookkeeper")

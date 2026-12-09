@@ -11,6 +11,9 @@
 // record itself, that is, the operation returns its own class with one required value (1, 1..1),
 // because records are immutable and a changing operation returns the new state. Otherwise it is this. Each condition is the author's static lambda, pasted and cast to its Func type,
 // so its text compiles here exactly as it did in the chain.
+//
+// AppendGuarded:
+// TypeOf yields the bare class name only for one required value (1, 1..1, 01), not 0..1 or a list.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -19,89 +22,88 @@ internal static class OperationEmitter
 {
   private const string Guard = "global::TimeWarp.Ramani.Classes.ContractGuard";
 
-  public static void Append(StringBuilder code, ClassModelClass modelClass)
+  public static void Append(StringBuilder codeStringBuilder, ClassModelClass classModelClass)
   {
-    foreach (ClassModelOperation operation in modelClass.Operations)
+    foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
     {
-      AppendOperation(code, modelClass.Name, operation);
+      AppendOperation(codeStringBuilder, classModelClass.Name, classModelOperation);
     }
   }
 
-  private static void AppendOperation(StringBuilder code, string self, ClassModelOperation operation)
+  private static void AppendOperation(StringBuilder codeStringBuilder, string self, ClassModelOperation classModelOperation)
   {
-    string returnType = operation.ReturnType is string declared
-      ? ClassModelEmitter.TypeOf(declared, operation.ReturnMultiplicity)
+    string returnType = classModelOperation.ReturnType is string declared
+      ? ClassModelEmitter.TypeOf(declared, classModelOperation.ReturnMultiplicity)
       : "void";
-    string parameters = string.Join(", ", operation.Parameters.Select(static parameter => ClassModelEmitter.TypeOf(parameter.TypeName, parameter.Multiplicity) + " " + parameter.Name));
-    string arguments = string.Join(", ", operation.Parameters.Select(static parameter => parameter.Name));
-    string signature = operation.Name + "(" + parameters + ")";
-    string core = operation.Name + "Core(" + arguments + ")";
+    string parameters = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static parameter => ClassModelEmitter.TypeOf(parameter.TypeName, parameter.Multiplicity) + " " + parameter.Name));
+    string arguments = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static parameter => parameter.Name));
+    string signature = classModelOperation.Name + "(" + parameters + ")";
+    string core = classModelOperation.Name + "Core(" + arguments + ")";
     bool returns = returnType != "void";
 
-    if (code[code.Length - 2] != '{')
+    if (codeStringBuilder[codeStringBuilder.Length - 2] != '{')
     {
-      code.Append('\n');
+      codeStringBuilder.Append('\n');
     }
 
-    code.Append("  /// <summary>Operation <c>").Append(operation.Name).Append("</c> of the model. Implement <c>").Append(operation.Name).Append("Core</c>.</summary>\n");
-    code.Append("  public ").Append(returnType).Append(' ').Append(signature);
-    if (!operation.IsGuarded || operation.Conditions.Length == 0)
+    codeStringBuilder.Append("  /// <summary>Operation <c>").Append(classModelOperation.Name).Append("</c> of the model. Implement <c>").Append(classModelOperation.Name).Append("Core</c>.</summary>\n");
+    codeStringBuilder.Append("  public ").Append(returnType).Append(' ').Append(signature);
+    if (!classModelOperation.IsGuarded || classModelOperation.ConditionsEquatableArray.Length == 0)
     {
-      code.Append(" => ").Append(core).Append(";\n");
+      codeStringBuilder.Append(" => ").Append(core).Append(";\n");
     }
     else
     {
-      AppendGuarded(code, self, operation, returnType, returns, core);
+      AppendGuarded(codeStringBuilder, self, classModelOperation, returnType, returns, core);
     }
 
-    code.Append("\n  private partial ").Append(returnType).Append(' ').Append(operation.Name).Append("Core(").Append(parameters).Append(");\n");
+    codeStringBuilder.Append("\n  private partial ").Append(returnType).Append(' ').Append(classModelOperation.Name).Append("Core(").Append(parameters).Append(");\n");
   }
 
-  private static void AppendGuarded(StringBuilder code, string self, ClassModelOperation operation, string returnType, bool returns, string core)
+  private static void AppendGuarded(StringBuilder codeStringBuilder, string self, ClassModelOperation classModelOperation, string returnType, bool returns, string core)
   {
-    code.Append("\n  {\n");
-    foreach (ClassModelCondition condition in operation.Conditions)
+    codeStringBuilder.Append("\n  {\n");
+    foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
     {
-      if (condition.Kind == "Pre")
+      if (classModelCondition.Kind == "Pre")
       {
-        code.Append("    ").Append(Guard).Append(".Require(((global::System.Func<").Append(self).Append(", bool>)(");
-        code.Append(condition.Lambda).Append("))(this), ");
-        AppendNames(code, self, operation.Name, condition.Name);
+        codeStringBuilder.Append("    ").Append(Guard).Append(".Require(((global::System.Func<").Append(self).Append(", bool>)(");
+        codeStringBuilder.Append(classModelCondition.Lambda).Append("))(this), ");
+        AppendNames(codeStringBuilder, self, classModelOperation.Name, classModelCondition.Name);
       }
     }
 
-    bool hasPost = operation.Conditions.Any(static condition => condition.Kind == "Post");
-    code.Append("    ");
+    bool hasPost = classModelOperation.ConditionsEquatableArray.Any(static condition => condition.Kind == "Post");
+    codeStringBuilder.Append("    ");
     if (returns)
     {
-      code.Append(returnType).Append(" ramaniResult = ");
+      codeStringBuilder.Append(returnType).Append(" ramaniResult = ");
     }
 
-    code.Append(core).Append(";\n");
+    codeStringBuilder.Append(core).Append(";\n");
     if (hasPost)
     {
-      // TypeOf yields the bare class name only for one required value (1, 1..1, 01), not 0..1 or a list.
       bool selfIsAfter = returns && returnType == self;
       string after = selfIsAfter ? "ramaniResult" : "this";
-      foreach (ClassModelCondition condition in operation.Conditions)
+      foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
       {
-        if (condition.Kind == "Post")
+        if (classModelCondition.Kind == "Post")
         {
-          code.Append("    ").Append(Guard).Append(".Ensure(((global::System.Func<").Append(self).Append(", ").Append(self).Append(", bool>)(");
-          code.Append(condition.Lambda).Append("))(this, ").Append(after).Append("), ");
-          AppendNames(code, self, operation.Name, condition.Name);
+          codeStringBuilder.Append("    ").Append(Guard).Append(".Ensure(((global::System.Func<").Append(self).Append(", ").Append(self).Append(", bool>)(");
+          codeStringBuilder.Append(classModelCondition.Lambda).Append("))(this, ").Append(after).Append("), ");
+          AppendNames(codeStringBuilder, self, classModelOperation.Name, classModelCondition.Name);
         }
       }
     }
 
     if (returns)
     {
-      code.Append("    return ramaniResult;\n");
+      codeStringBuilder.Append("    return ramaniResult;\n");
     }
 
-    code.Append("  }\n");
+    codeStringBuilder.Append("  }\n");
   }
 
-  private static void AppendNames(StringBuilder code, string self, string operation, string condition) =>
-    code.Append('"').Append(self).Append("\", \"").Append(operation).Append("\", \"").Append(condition).Append("\");\n");
+  private static void AppendNames(StringBuilder codeStringBuilder, string self, string operation, string condition) =>
+    codeStringBuilder.Append('"').Append(self).Append("\", \"").Append(operation).Append("\", \"").Append(condition).Append("\");\n");
 }

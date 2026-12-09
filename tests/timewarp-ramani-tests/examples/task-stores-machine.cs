@@ -21,7 +21,7 @@
 //   keeps the distinct column folders, a path added twice is not a second root (its guard is false, so the
 //   signal is discarded), and the MultiPath rows read how many roots stay after a removal.
 // - `.Invariant("one-column-path", cfg => ...)` and `.Observe("phase", cfg => ...)` are not Ramani forms
-//   (060-010 Results): Ramani's state invariants are context conditions checked per state (060-007), and
+//   (060-010 Results): Ramani's state invariants are context conditions checked per state, and
 //   NoPath / MultiPath are legal configurations here, not violations, because the example derives
 //   `unknown` from them instead of refusing the step. TaskPhases.Of is the pure observation over the
 //   configuration, written beside the machine against the generated IsActive.
@@ -30,6 +30,18 @@
 // The three-region shape keeps the coupling example.md flags: WorktreeRemoved moves the worktree-pr region
 // to NoWorktree and the pull request fact is lost (Trace 1 step 8). The trace still derives `collected`; the
 // lost fact shows as an inconsistency the four-region split would avoid (see the traces file).
+//
+// RemainingAfter:
+// The distinct roots left after removing one path of the folder (contract.cs ColumnPaths: distinct roots).
+//
+// TaskPhaseReading:
+// The derived phase: a name computed from the whole configuration, not a state of any region (example.md
+// "Table: derived phase from the configuration"). Reason is set for `unknown`; IsInconsistent is the
+// `gc/merged-or-abandoned` inconsistency of `done` and `collected`.
+//
+// Of:
+// One-column-path (contract.cs OneColumnPath): exactly one distinct column root, else unknown.
+// InProgress.
 #endregion
 
 namespace RamaniExamples.TaskStores;
@@ -100,9 +112,8 @@ public sealed class TaskFacts
 
   public bool MergeProven { get; set; }
 
-  // The distinct roots left after removing one path of the folder (contract.cs ColumnPaths: distinct roots).
-  public string[] RemainingAfter(KanbanPathRemoved removed) =>
-    ColumnFolders.Where(folder => folder != removed.Folder).Distinct().ToArray();
+  public string[] RemainingAfter(KanbanPathRemoved kanbanPathRemoved) =>
+    ColumnFolders.Where(folder => folder != kanbanPathRemoved.Folder).Distinct().ToArray();
 
   public bool HasFolder(string folder) => ColumnFolders.Contains(folder);
 
@@ -196,9 +207,6 @@ public sealed partial class TaskStoresMachine
     Discarded.Add($"{string.Join("/", leaves)} + {signal.GetType().Name}");
 }
 
-// The derived phase: a name computed from the whole configuration, not a state of any region (example.md
-// "Table: derived phase from the configuration"). Reason is set for `unknown`; IsInconsistent is the
-// `gc/merged-or-abandoned` inconsistency of `done` and `collected`.
 public sealed record TaskPhaseReading(string Phase, string? Reason = null, bool IsInconsistent = false);
 
 public static class TaskPhases
@@ -207,49 +215,47 @@ public static class TaskPhases
   public const string DuplicateColumnReason = "duplicate-column";
   public const string PullRequestUnreadReason = "pull-request-unread";
 
-  public static TaskPhaseReading Of(TaskStoresMachine machine, TaskFacts facts)
+  public static TaskPhaseReading Of(TaskStoresMachine taskStoresMachine, TaskFacts taskFacts)
   {
-    // one-column-path (contract.cs OneColumnPath): exactly one distinct column root, else unknown.
-    if (machine.IsActive(TaskStore.NoPath))
+    if (taskStoresMachine.IsActive(TaskStore.NoPath))
     {
       return new("unknown", NoColumnReason);
     }
 
-    if (machine.IsActive(TaskStore.MultiPath))
+    if (taskStoresMachine.IsActive(TaskStore.MultiPath))
     {
       return new("unknown", DuplicateColumnReason);
     }
 
-    bool isClaimed = machine.IsActive(TaskStore.Claimed);
-    bool hasWorktree = !machine.IsActive(TaskStore.NoWorktree);
-    bool provesMerge = machine.IsActive(TaskStore.PrMergedDefault) || machine.IsActive(TaskStore.PrMergedElsewhere) && facts.MergeProven;
-    if (machine.IsActive(TaskStore.Backlog))
+    bool isClaimed = taskStoresMachine.IsActive(TaskStore.Claimed);
+    bool hasWorktree = !taskStoresMachine.IsActive(TaskStore.NoWorktree);
+    bool provesMerge = taskStoresMachine.IsActive(TaskStore.PrMergedDefault) || taskStoresMachine.IsActive(TaskStore.PrMergedElsewhere) && taskFacts.MergeProven;
+    if (taskStoresMachine.IsActive(TaskStore.Backlog))
     {
       return new(isClaimed ? "claimed" : "backlog");
     }
 
-    if (machine.IsActive(TaskStore.ToDo))
+    if (taskStoresMachine.IsActive(TaskStore.ToDo))
     {
       return new(isClaimed ? "claimed" : "to-do");
     }
 
-    if (machine.IsActive(TaskStore.Archived))
+    if (taskStoresMachine.IsActive(TaskStore.Archived))
     {
       return new("archived");
     }
 
-    if (machine.IsActive(TaskStore.Done))
+    if (taskStoresMachine.IsActive(TaskStore.Done))
     {
       return new(isClaimed || hasWorktree ? "done" : "collected", IsInconsistent: !provesMerge);
     }
 
-    // InProgress.
-    if (machine.IsActive(TaskStore.PrUnread))
+    if (taskStoresMachine.IsActive(TaskStore.PrUnread))
     {
       return new("unknown", PullRequestUnreadReason);
     }
 
-    if (machine.IsActive(TaskStore.PrOpen))
+    if (taskStoresMachine.IsActive(TaskStore.PrOpen))
     {
       return new("pr-open");
     }

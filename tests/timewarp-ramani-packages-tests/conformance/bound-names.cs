@@ -14,7 +14,7 @@ public class BoundNames_Given_
 
   public static async Task BoundNameDeclaredTwice_Should_FailPk003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => PackageModel.Named("m")
         .Package("Domain").BoundTo("App.Domain").Done()
@@ -22,26 +22,26 @@ public class BoundNames_Given_
         .Build()
     );
 
-    exception.Message.ShouldStartWith("PK003");
-    exception.Message.ShouldContain("'App.Domain' is declared on 'Domain' and 'Application'");
+    invalidOperationException.Message.ShouldStartWith("PK003");
+    invalidOperationException.Message.ShouldContain("'App.Domain' is declared on 'Domain' and 'Application'");
     await Task.CompletedTask;
   }
 
   public static async Task MergeOfADistinctBoundName_Should_Build()
   {
-    PackageModelDefinition definition = PackageModel.Named("m")
+    PackageModelDefinition packageModelDefinition = PackageModel.Named("m")
       .Package("Host").BoundTo("App.Host").Done()
       .Package("DevCli").BoundTo("App.DevCli").Done()
       .Merge("Host", "DevCli")
       .Build();
 
-    definition.Merges.ShouldHaveSingleItem().MergedPackage.ShouldBe("DevCli");
+    packageModelDefinition.Merges.ShouldHaveSingleItem().MergedPackage.ShouldBe("DevCli");
     await Task.CompletedTask;
   }
 
   public static async Task SameBoundNameOnAMerge_Should_FailPk003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => PackageModel.Named("m")
         .Package("Host").BoundTo("App.Shared").Done()
@@ -50,7 +50,7 @@ public class BoundNames_Given_
         .Build()
     );
 
-    exception.Message.ShouldStartWith("PK003");
+    invalidOperationException.Message.ShouldStartWith("PK003");
     await Task.CompletedTask;
   }
 }

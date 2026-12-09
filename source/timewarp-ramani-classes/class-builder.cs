@@ -7,19 +7,26 @@
 // An attribute or invariant that never reaches the class is not in the model.
 // Complete copies the lists. Attribute and Invariant throw once the class is complete, so a later
 // call cannot change the class that was handed to the model.
-// Operation<T> takes the generated record of this class so its conditions are typed lambdas (task 004).
+// Operation<T> takes the generated record of this class so its conditions are typed lambdas.
 // T names the record by IModelRecord.ClassName, so a different class throws here. Operation names are
 // not checked for duplicates here: DefinitionValidator reports CM008 against every member and general.
+//
+// Invariant:
+// Adds an invariant whose predicate is a C# boolean expression over the generated record.
+//
+// Operation:
+// Starts an operation. Call OperationBuilder{T}.Done to return here.
+// Declares an operation configured by configure.
+//
+// Done:
+// Finishes the class and returns to the model builder.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Builds one class inside a <see cref="ClassModelBuilder"/>.
-/// </summary>
 public sealed class ClassBuilder
 {
-  private readonly ClassModelBuilder Parent;
+  private readonly ClassModelBuilder ParentClassModelBuilder;
   private readonly string Name;
   private readonly bool IsAbstract;
   private readonly bool ConfiguredByLambda;
@@ -28,23 +35,14 @@ public sealed class ClassBuilder
   private readonly List<ModelOperation> Operations = [];
   private bool Completed;
 
-  internal ClassBuilder(ClassModelBuilder parent, string name, bool isAbstract, bool configuredByLambda)
+  internal ClassBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool isAbstract, bool configuredByLambda)
   {
-    Parent = parent;
+    ParentClassModelBuilder = parentClassModelBuilder;
     Name = name;
     IsAbstract = isAbstract;
     ConfiguredByLambda = configuredByLambda;
   }
 
-  /// <summary>
-  /// Adds an attribute.
-  /// </summary>
-  /// <param name="name">The attribute name. It becomes the generated property name.</param>
-  /// <param name="typeName">The type name, a model classifier or a C# type.</param>
-  /// <param name="multiplicity">The multiplicity literal. The default is <c>1</c>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> or <paramref name="typeName"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the class is already complete, or when <paramref name="name"/> is not a C# identifier or is already used on this class.</exception>
   public ClassBuilder Attribute(string name, string typeName, string multiplicity = "1")
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -61,14 +59,6 @@ public sealed class ClassBuilder
     return this;
   }
 
-  /// <summary>
-  /// Adds an invariant whose predicate is a C# boolean expression over the generated record.
-  /// </summary>
-  /// <param name="name">The invariant name.</param>
-  /// <param name="predicate">The expression, reading the generated properties. <c>this</c> is the record.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> or <paramref name="predicate"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the class is already complete, or when <paramref name="name"/> is already used on this class.</exception>
   public ClassBuilder Invariant(string name, string predicate)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -84,44 +74,22 @@ public sealed class ClassBuilder
     return this;
   }
 
-  /// <summary>
-  /// Starts an operation. Call <see cref="OperationBuilder{T}.Done"/> to return here.
-  /// </summary>
-  /// <typeparam name="T">The generated record of this class.</typeparam>
-  /// <param name="name">The operation name. It becomes the generated method name.</param>
-  /// <returns>The nested operation builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the class is already complete, <paramref name="name"/> is not a C# identifier, or <typeparamref name="T"/> is not this class's record.</exception>
   public OperationBuilder<T> Operation<T>(string name) where T : class, IModelRecord<T>
   {
     StartOperation<T>(name);
     return new OperationBuilder<T>(this, name, configuredByLambda: false);
   }
 
-  /// <summary>
-  /// Declares an operation configured by <paramref name="configure"/>.
-  /// </summary>
-  /// <typeparam name="T">The generated record of this class.</typeparam>
-  /// <param name="name">The operation name.</param>
-  /// <param name="configure">Adds parameters, the return type and conditions. Do not call <see cref="OperationBuilder{T}.Done"/> inside it.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the class is already complete, <paramref name="name"/> is not a C# identifier, or <typeparamref name="T"/> is not this class's record.</exception>
   public ClassBuilder Operation<T>(string name, Action<OperationBuilder<T>> configure) where T : class, IModelRecord<T>
   {
     ArgumentNullException.ThrowIfNull(configure);
     StartOperation<T>(name);
-    OperationBuilder<T> operation = new(this, name, configuredByLambda: true);
-    configure(operation);
-    AddOperation(operation.Complete());
+    OperationBuilder<T> operationBuilder = new(this, name, configuredByLambda: true);
+    configure(operationBuilder);
+    AddOperation(operationBuilder.Complete());
     return this;
   }
 
-  /// <summary>
-  /// Finishes the class and returns to the model builder.
-  /// </summary>
-  /// <returns>The model builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the class was opened with a lambda, or Done was already called.</exception>
   public ClassModelBuilder Done()
   {
     if (ConfiguredByLambda)
@@ -132,8 +100,8 @@ public sealed class ClassBuilder
       );
     }
 
-    Parent.AddClass(Complete());
-    return Parent;
+    ParentClassModelBuilder.AddClass(Complete());
+    return ParentClassModelBuilder;
   }
 
   internal ModelClass Complete()
@@ -147,10 +115,10 @@ public sealed class ClassBuilder
     return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray());
   }
 
-  internal void AddOperation(ModelOperation operation)
+  internal void AddOperation(ModelOperation modelOperation)
   {
     RequireOpen();
-    Operations.Add(operation);
+    Operations.Add(modelOperation);
   }
 
   private void StartOperation<T>(string name) where T : class, IModelRecord<T>

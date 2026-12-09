@@ -1,6 +1,6 @@
 #region Purpose
 // The 060-005 validation machine from example.md: the 060-002 task-phase machine plus the guarded
-// `InProgress + MoveDone -> Done` row from 060-004, modelled locally (no ganda reference).
+// `InProgress + MoveDone -> Done` row from then, modelled locally (no ganda reference).
 #endregion
 #region Design
 // Every state logs its entry and exit to JournalTaskContext.Log, so a test sees exactly which

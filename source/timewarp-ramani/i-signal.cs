@@ -7,18 +7,12 @@
 // whose properties are the signal's attributes. `On<TSignal>()` constrains TSignal to ISignal so
 // the generator can match a dispatched instance by type with a switch, without reflection.
 // Call, change and time events are later work (parent 060 decision map).
+//
+// Marker interface: the generator matches signals by this constraint
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Marks a type as a signal that can trigger transitions in a Ramani state machine.
-/// </summary>
-/// <example>
-/// <code>
-/// public sealed record Toggle : ISignal;
-/// </code>
-/// </example>
-#pragma warning disable CA1040 // Marker interface: the generator matches signals by this constraint
+#pragma warning disable CA1040
 public interface ISignal;
 #pragma warning restore CA1040

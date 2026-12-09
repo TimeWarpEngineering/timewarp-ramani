@@ -9,12 +9,7 @@
 
 namespace TimeWarp.Ramani.Classes.Uml;
 
-/// <summary>
-/// A reference from a slot to an instance specification (UML 2.5.1 InstanceValue).
-/// </summary>
-/// <param name="InstanceName">The name of the referenced instance.</param>
 public sealed record InstanceValue(string InstanceName)
 {
-  /// <summary>The referenced instance name.</summary>
   public override string ToString() => InstanceName;
 }

@@ -8,5 +8,5 @@
 
 namespace TimeWarp.Ramani;
 
-internal sealed record PseudostateDeclaration<TState>(string Name, PseudostateKind Kind, IReadOnlyList<BranchDeclaration<TState>> Branches)
+internal sealed record PseudostateDeclaration<TState>(string Name, PseudostateKind PseudostateKind, IReadOnlyList<BranchDeclaration<TState>> Branches)
   where TState : struct, Enum;

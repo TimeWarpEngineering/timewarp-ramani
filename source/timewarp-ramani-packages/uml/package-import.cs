@@ -6,28 +6,28 @@
 // the same: the importer may depend on the imported package. A public import does not let a
 // further package depend on the imported package. PK005 includes this edge. It cannot be marked
 // AllowCycle, so a cycle that contains an import is an error.
+//
+// ImportingPackage:
+// Gets the package that imports the other.
+//
+// PackageImportVisibility:
+// Gets whether the import is public or private.
 #endregion
 
 namespace TimeWarp.Ramani.Packages.Uml;
 
-/// <summary>
-/// A package import (UML 2.5.1 PackageImport). <see cref="ImportingPackage"/> imports <see cref="ImportedPackage"/>.
-/// </summary>
 public sealed class PackageImport
 {
-  internal PackageImport(string importingPackage, string importedPackage, PackageImportVisibility visibility)
+  internal PackageImport(string importingPackage, string importedPackage, PackageImportVisibility packageImportVisibility)
   {
     ImportingPackage = importingPackage;
     ImportedPackage = importedPackage;
-    Visibility = visibility;
+    PackageImportVisibility = packageImportVisibility;
   }
 
-  /// <summary>Gets the package that imports the other.</summary>
   public string ImportingPackage { get; }
 
-  /// <summary>Gets the imported package.</summary>
   public string ImportedPackage { get; }
 
-  /// <summary>Gets whether the import is public or private.</summary>
-  public PackageImportVisibility Visibility { get; }
+  public PackageImportVisibility PackageImportVisibility { get; }
 }

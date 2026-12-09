@@ -11,8 +11,8 @@
 //     (Nuru does the same with handler lambda bodies). The author file's using directives are copied
 //     into the generated file so names in the body resolve the same way.
 // Anything else (a delegate variable, a capturing lambda, an instance method) is SM012: the
-// generator cannot turn it into a static call. Only a doActivity may be an async lambda (060-008).
-// Guards (060-004) use the same record: a guard is a Boolean behavior with the same two forms
+// generator cannot turn it into a static call. Only a doActivity may be an async lambda.
+// Guards use the same record: a guard is a Boolean behavior with the same two forms
 // (SM013 instead of SM012 when it is neither). IsConstantTrue recognizes the one guard the
 // generator can prove always holds, an expression lambda whose body is the literal `true`; SM003
 // and SM006 treat it as unguarded and exhaustive (on a choice or junction branch, exhaustive only
@@ -31,16 +31,16 @@ internal enum ActivityForm
 
 internal sealed record ActivityModel
 (
-  ActivityForm Form,
+  ActivityForm ActivityForm,
   string? MethodName,
-  EquatableArray<string> ParameterNames,
+  EquatableArray<string> ParameterNamesEquatableArray,
   string? Body,
   bool IsExpressionBody
 )
 {
   public bool IsAsync { get; init; }
 
-  public bool IsConstantTrue => Form == ActivityForm.Lambda && IsExpressionBody && Body == "true";
+  public bool IsConstantTrue => ActivityForm == ActivityForm.Lambda && IsExpressionBody && Body == "true";
 
-  public string Display => Form == ActivityForm.MethodGroup ? MethodName! : Body!;
+  public string Display => ActivityForm == ActivityForm.MethodGroup ? MethodName! : Body!;
 }

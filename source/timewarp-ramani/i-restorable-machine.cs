@@ -15,7 +15,7 @@
 //     state, and a history slot that names no composite with a history pseudostate or remembers a
 //     path that does not fit it.
 // A restored machine also restores its history slots, so a later history entry resumes where the
-// composite was left (060-006), and its deferred queue (060-007, MachineSnapshot.Deferred): the
+// composite was left, and its deferred queue (060-007, MachineSnapshot.Deferred): the
 // signals stay deferred and are released to the front of the pool at the next Send. A snapshot with a
 // deferred signal no state can defer, or more than MachineLimits.DeferredQueueCapacity, is refused.
 // Restore checks no invariant and generates no completion event: nothing is entered.
@@ -25,60 +25,50 @@
 // Send returns the MachineStep on a machine with no do-activity (null when a behavior queued the
 // signal). A machine with a do-activity implements this with its public void Send; SendAsync returns
 // the step.
+//
+// Name:
+// Gets the machine name given to Machine.Named{TState, TContext}(string).
+//
+// DefinitionHash:
+// Gets the lowercase hex SHA-256 of the machine definition, computed by the generator.
+//
+// IsStarted:
+// Gets a value indicating whether Start or Restore has run.
+//
+// MachineConfiguration:
+// Gets the active configuration; MachineConfiguration.EmptyMachineConfiguration before Start or Restore.
+//
+// MachineStepObserver:
+// Gets or sets the observer told about each completed step.
+//
+// Start:
+// Binds the context and runs the initial transition.
+//
+// Send:
+// Sends a signal (run-to-completion). The step comes back from the generated public Send (no
+// do-activity) or from SendAsync (a do-activity). This member stays void.
+//
+// Restore:
+// Binds the context and restores the snapshot without running any behavior.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// A generated state machine whose steps can be observed and whose configuration can be restored.
-/// </summary>
-/// <typeparam name="TContext">The context type passed to the machine's behaviors.</typeparam>
 public interface IRestorableMachine<in TContext>
 {
-  /// <summary>
-  /// Gets the machine name given to <see cref="Machine.Named{TState, TContext}(string)"/>.
-  /// </summary>
   string Name { get; }
 
-  /// <summary>
-  /// Gets the lowercase hex SHA-256 of the machine definition, computed by the generator.
-  /// </summary>
   string DefinitionHash { get; }
 
-  /// <summary>
-  /// Gets a value indicating whether Start or Restore has run.
-  /// </summary>
   bool IsStarted { get; }
 
-  /// <summary>
-  /// Gets the active configuration; <see cref="MachineConfiguration.Empty"/> before Start or Restore.
-  /// </summary>
-  MachineConfiguration Configuration { get; }
+  MachineConfiguration MachineConfiguration { get; }
 
-  /// <summary>
-  /// Gets or sets the observer told about each completed step.
-  /// </summary>
-  IMachineStepObserver? StepObserver { get; set; }
+  IMachineStepObserver? MachineStepObserver { get; set; }
 
-  /// <summary>
-  /// Binds the context and runs the initial transition.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
   void Start(TContext context);
 
-  /// <summary>
-  /// Sends a signal (run-to-completion). The step comes back from the generated public Send
-  /// (no do-activity) or from SendAsync (a do-activity). This member stays void.
-  /// </summary>
-  /// <param name="signal">The signal.</param>
   void Send(ISignal signal);
 
-  /// <summary>
-  /// Binds the context and restores <paramref name="snapshot"/> without running any behavior.
-  /// </summary>
-  /// <param name="snapshot">The stored definition hash and configuration.</param>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <exception cref="MachineDefinitionChangedException">The snapshot was taken under another definition.</exception>
-  /// <exception cref="MachineConfigurationNotValidException">The configuration is not valid for this definition.</exception>
-  void Restore(MachineSnapshot snapshot, TContext context);
+  void Restore(MachineSnapshot machineSnapshot, TContext context);
 }

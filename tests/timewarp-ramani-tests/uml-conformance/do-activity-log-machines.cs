@@ -14,6 +14,15 @@
 //   Caught, ArgumentCaught (final).
 // The log is locked: the probe reads it from the activity's thread, behaviors write it on the pump.
 // Signal names carry a prefix: the example machines share the RamaniExamples namespace.
+//
+// SyncLog:
+// A thread-safe log.
+//
+// ProbeRun:
+// One run of a probed doActivity, controlled by the test.
+//
+// ActivityProbe:
+// A doActivity whose runs the test ends: complete, fail, or cancel through the token.
 #endregion
 
 namespace RamaniExamples;
@@ -39,7 +48,6 @@ public sealed record DoBoom : ISignal;
 
 public sealed record DoMiss : ISignal;
 
-/// <summary>A thread-safe log.</summary>
 public sealed class SyncLog
 {
   private readonly List<string> Lines = [];
@@ -61,19 +69,17 @@ public sealed class SyncLog
   }
 }
 
-/// <summary>One run of a probed doActivity, controlled by the test.</summary>
-public sealed class ProbeRun(CancellationToken token, string[] logAtStart)
+public sealed class ProbeRun(CancellationToken cancellationToken, string[] logAtStart)
 {
-  public CancellationToken Token { get; } = token;
+  public CancellationToken CancellationToken { get; } = cancellationToken;
 
   public string[] LogAtStart { get; } = logAtStart;
 
-  public TaskCompletionSource<int> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public TaskCompletionSource<int> ResultTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public TaskCompletionSource Unwound { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public TaskCompletionSource UnwoundTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
-/// <summary>A doActivity whose runs the test ends: complete, fail, or cancel through the token.</summary>
 public sealed class ActivityProbe
 {
   private readonly object Gate = new();
@@ -82,7 +88,7 @@ public sealed class ActivityProbe
 
   public bool IgnoreCancellation { get; set; }
 
-  public CancellationToken LatestToken { get; private set; }
+  public CancellationToken LatestCancellationToken { get; private set; }
 
   public Task<ProbeRun> RunAsync(int index)
   {
@@ -92,25 +98,25 @@ public sealed class ActivityProbe
     }
   }
 
-  public async Task<int> RunAsync(SyncLog log, CancellationToken cancellationToken)
+  public async Task<int> RunAsync(SyncLog syncLog, CancellationToken cancellationToken)
   {
-    ProbeRun run = new(cancellationToken, log.Snapshot());
+    ProbeRun probeRun = new(cancellationToken, syncLog.Snapshot());
     lock (Gate)
     {
-      LatestToken = cancellationToken;
-      Slot(Started++).SetResult(run);
+      LatestCancellationToken = cancellationToken;
+      Slot(Started++).SetResult(probeRun);
     }
 
     try
     {
-      using CancellationTokenRegistration registration = IgnoreCancellation
+      using CancellationTokenRegistration cancellationTokenRegistration = IgnoreCancellation
         ? default
-        : cancellationToken.Register(() => run.Result.TrySetCanceled(cancellationToken));
-      return await run.Result.Task.ConfigureAwait(false);
+        : cancellationToken.Register(() => probeRun.ResultTaskCompletionSource.TrySetCanceled(cancellationToken));
+      return await probeRun.ResultTaskCompletionSource.Task.ConfigureAwait(false);
     }
     finally
     {
-      run.Unwound.TrySetResult();
+      probeRun.UnwoundTaskCompletionSource.TrySetResult();
     }
   }
 
@@ -127,21 +133,21 @@ public sealed class ActivityProbe
 
 public sealed class DoLogCtx
 {
-  public SyncLog Log { get; } = new();
+  public SyncLog SyncLog { get; } = new();
 
-  public ActivityProbe Probe { get; } = new();
+  public ActivityProbe ActivityProbe { get; } = new();
 
   public int Result { get; set; }
 
   public bool? WasAbortedAtExit { get; set; }
 
-  public TaskCompletionSource Holding { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public TaskCompletionSource HoldingTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public ManualResetEventSlim Release { get; } = new();
+  public ManualResetEventSlim ReleaseManualResetEventSlim { get; } = new();
 
   public Action<ISignal>? Raise { get; set; }
 
-  public DoLogMachine? Machine { get; set; }
+  public DoLogMachine? DoLogMachine { get; set; }
 
   public Task<MachineStep>? Raised { get; set; }
 }
@@ -152,35 +158,35 @@ public sealed partial class DoLogMachine
     Machine.Named<DoLog, DoLogCtx>("do-log")
       .Initial(DoLog.Working)
       .State(DoLog.Working, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Working"))
-        .Do<int>(static (ctx, ct) => ctx.Probe.RunAsync(ctx.Log, ct), static (ctx, result) => ctx.Result = result)
+        .Entry(static ctx => ctx.SyncLog.Add("entry Working"))
+        .Do<int>(static (ctx, ct) => ctx.ActivityProbe.RunAsync(ctx.SyncLog, ct), static (ctx, result) => ctx.Result = result)
         .Exit(static ctx =>
         {
-          ctx.WasAbortedAtExit = ctx.Probe.LatestToken.IsCancellationRequested;
-          ctx.Log.Add("exit Working");
+          ctx.WasAbortedAtExit = ctx.ActivityProbe.LatestCancellationToken.IsCancellationRequested;
+          ctx.SyncLog.Add("exit Working");
         })
-        .OnCompletion().GoTo(DoLog.Finished).Effect(static ctx => ctx.Log.Add($"completion Working result {ctx.Result}")).Done()
+        .OnCompletion().GoTo(DoLog.Finished).Effect(static ctx => ctx.SyncLog.Add($"completion Working result {ctx.Result}")).Done()
         .On<DoLeave>().GoTo(DoLog.Left).Done()
         .On<DoRestart>().GoTo(DoLog.Working).Done()
-        .On<DoPing>().Internal().Effect(static (ctx, _) => ctx.Log.Add("ping")).Done()
+        .On<DoPing>().Internal().Effect(static (ctx, _) => ctx.SyncLog.Add("ping")).Done()
         .Refuse<DoMiss>("not while working")
         .On<DoHold>().Internal().Effect(static (ctx, _) =>
         {
-          ctx.Log.Add("hold");
-          ctx.Holding.TrySetResult();
-          ctx.Release.Wait(TimeSpan.FromSeconds(10));
+          ctx.SyncLog.Add("hold");
+          ctx.HoldingTaskCompletionSource.TrySetResult();
+          ctx.ReleaseManualResetEventSlim.Wait(TimeSpan.FromSeconds(10));
         }).Done()
         .On<DoRaise>().Internal().Effect(static (ctx, _) =>
         {
           ctx.Raise!(new DoPing());
-          ctx.Log.Add("raised");
+          ctx.SyncLog.Add("raised");
         }).Done()
         .On<DoBoom>().Internal().Effect(static (_, _) => throw new InvalidOperationException("boom")).Done())
       .Final(DoLog.Finished)
       .Final(DoLog.Left)
       .Build();
 
-  partial void OnUnhandled(ISignal signal, DoLog state) => MachineContext.Log.Add($"unhandled {signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, DoLog doLog) => MachineContext.SyncLog.Add($"unhandled {signal.GetType().Name} in {doLog}");
 
   internal long WorkingActivationId => WorkingActivation;
 
@@ -199,9 +205,9 @@ public sealed record BoxNext : ISignal;
 
 public sealed class CompositeDoCtx
 {
-  public SyncLog Log { get; } = new();
+  public SyncLog SyncLog { get; } = new();
 
-  public ActivityProbe Probe { get; } = new();
+  public ActivityProbe ActivityProbe { get; } = new();
 }
 
 public sealed partial class CompositeDoMachine
@@ -210,14 +216,14 @@ public sealed partial class CompositeDoMachine
     Machine.Named<CompositeDo, CompositeDoCtx>("composite-do")
       .Initial(CompositeDo.Box)
       .State(CompositeDo.Box, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Box"))
-        .Do(static async (ctx, ct) => await ctx.Probe.RunAsync(ctx.Log, ct).ConfigureAwait(false))
+        .Entry(static ctx => ctx.SyncLog.Add("entry Box"))
+        .Do(static async (ctx, ct) => await ctx.ActivityProbe.RunAsync(ctx.SyncLog, ct).ConfigureAwait(false))
         .Initial(CompositeDo.BoxA)
         .State(CompositeDo.BoxA, a => a
-          .Entry(static ctx => ctx.Log.Add("entry BoxA"))
+          .Entry(static ctx => ctx.SyncLog.Add("entry BoxA"))
           .On<BoxNext>().GoTo(CompositeDo.BoxEnd).Done())
         .Final(CompositeDo.BoxEnd)
-        .OnCompletion().GoTo(CompositeDo.After).Effect(static ctx => ctx.Log.Add("completion Box")).Done())
+        .OnCompletion().GoTo(CompositeDo.After).Effect(static ctx => ctx.SyncLog.Add("completion Box")).Done())
       .Final(CompositeDo.After)
       .Build();
 }
@@ -232,9 +238,9 @@ public enum DoFault
 
 public sealed class DoFaultCtx
 {
-  public SyncLog Log { get; } = new();
+  public SyncLog SyncLog { get; } = new();
 
-  public Exception ToThrow { get; set; } = new InvalidOperationException("broken");
+  public Exception ToThrowException { get; set; } = new InvalidOperationException("broken");
 
   public bool TakeArgument { get; set; } = true;
 }
@@ -250,12 +256,12 @@ public sealed partial class DoFaultMachine
           .Do(static async (ctx, _) =>
           {
             await Task.Yield();
-            throw ctx.ToThrow;
+            throw ctx.ToThrowException;
           })
           .OnFault<ArgumentException>().When(static (ctx, _) => ctx.TakeArgument).GoTo(DoFault.ArgumentCaught)
-            .Effect(static (ctx, fault) => ctx.Log.Add($"Inner caught {fault.Exception.GetType().Name} from {fault.State}")).Done())
+            .Effect(static (ctx, fault) => ctx.SyncLog.Add($"Inner caught {fault.Exception.GetType().Name} from {fault.State}")).Done())
         .OnFault<InvalidOperationException>().GoTo(DoFault.Caught)
-          .Effect(static (ctx, fault) => ctx.Log.Add($"Outer caught {fault.Exception.GetType().Name} from {fault.State}")).Done())
+          .Effect(static (ctx, fault) => ctx.SyncLog.Add($"Outer caught {fault.Exception.GetType().Name} from {fault.State}")).Done())
       .Final(DoFault.Caught)
       .Final(DoFault.ArgumentCaught)
       .Build();

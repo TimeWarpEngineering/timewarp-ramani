@@ -8,13 +8,22 @@
 // build the duplicate and read the rule. Relationship ends are not resolved here.
 // DefinitionValidator reports an unresolved name (PK001). Build copies the lists. The definition
 // does not share the builder's storage. Build throws on the first error.
+//
+// Package:
+// Starts a package. Call PackageBuilder.Done to add it to the model.
+//
+// Depends:
+// Declares that client may depend on supplier.
+//
+// IsolateChildren:
+// States that the children of parent do not depend on each other.
+//
+// Build:
+// Builds the definition and checks it with DefinitionValidator.
 #endregion
 
 namespace TimeWarp.Ramani.Packages;
 
-/// <summary>
-/// Builds a <see cref="PackageModelDefinition"/> from a fluent chain.
-/// </summary>
 public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
 {
   private readonly string Name;
@@ -31,13 +40,6 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     Name = name;
   }
 
-  /// <summary>
-  /// Starts a package. Call <see cref="PackageBuilder.Done"/> to add it to the model.
-  /// </summary>
-  /// <param name="name">The package name, an identifier unique in the model.</param>
-  /// <returns>The nested package builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty or not an identifier.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the name is already declared.</exception>
   public PackageBuilder Package(string name)
   {
     RequireIdentifier(name, "package");
@@ -49,14 +51,6 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     return new PackageBuilder(this, name);
   }
 
-  /// <summary>
-  /// Declares that <paramref name="client"/> may depend on <paramref name="supplier"/>.
-  /// </summary>
-  /// <param name="client">The depending package.</param>
-  /// <param name="supplier">The package the client may depend on.</param>
-  /// <param name="allowCycle">Whether this edge may sit on a dependency cycle.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public PackageModelBuilder Depends(string client, string supplier, bool allowCycle = false)
   {
     ArgumentException.ThrowIfNullOrEmpty(client);
@@ -65,34 +59,19 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Declares that <paramref name="importing"/> imports <paramref name="imported"/>.
-  /// </summary>
-  /// <param name="importing">The importing package.</param>
-  /// <param name="imported">The imported package.</param>
-  /// <param name="visibility">Whether the import is public or private.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public PackageModelBuilder Import
   (
     string importing,
     string imported,
-    PackageImportVisibility visibility = PackageImportVisibility.Public
+    PackageImportVisibility packageImportVisibility = PackageImportVisibility.Public
   )
   {
     ArgumentException.ThrowIfNullOrEmpty(importing);
     ArgumentException.ThrowIfNullOrEmpty(imported);
-    Imports.Add(new PackageImport(importing, imported, visibility));
+    Imports.Add(new PackageImport(importing, imported, packageImportVisibility));
     return this;
   }
 
-  /// <summary>
-  /// Declares that <paramref name="receiving"/> merges <paramref name="merged"/>.
-  /// </summary>
-  /// <param name="receiving">The package that receives the merged contents.</param>
-  /// <param name="merged">The package whose contents are merged.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when a name is null or empty.</exception>
   public PackageModelBuilder Merge(string receiving, string merged)
   {
     ArgumentException.ThrowIfNullOrEmpty(receiving);
@@ -101,13 +80,6 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// States that the children of <paramref name="parent"/> do not depend on each other.
-  /// </summary>
-  /// <param name="parent">The parent whose children are isolated.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="parent"/> is null or empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when that parent is already isolated.</exception>
   public PackageModelBuilder IsolateChildren(string parent)
   {
     ArgumentException.ThrowIfNullOrEmpty(parent);
@@ -120,11 +92,6 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     return this;
   }
 
-  /// <summary>
-  /// Builds the definition and checks it with <see cref="DefinitionValidator"/>.
-  /// </summary>
-  /// <returns>The built definition. Its diagnostics hold warnings only.</returns>
-  /// <exception cref="InvalidOperationException">Thrown with the first error when the model breaks a rule.</exception>
   public PackageModelDefinition Build()
   {
     Package[] packages = Packages.ToArray();
@@ -132,13 +99,13 @@ public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
     PackageMerge[] merges = Merges.ToArray();
     Dependency[] dependencies = Dependencies.ToArray();
     string[] isolatedParents = IsolatedParents.ToArray();
-    PackageModelDefinition draft = new(Name, packages, imports, merges, dependencies, isolatedParents, []);
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draft);
-    foreach (ConformanceDiagnostic diagnostic in diagnostics)
+    PackageModelDefinition draftPackageModelDefinition = new(Name, packages, imports, merges, dependencies, isolatedParents, []);
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftPackageModelDefinition);
+    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (diagnostic.Severity == ConformanceSeverity.Error)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
-        throw new InvalidOperationException(diagnostic.Message);
+        throw new InvalidOperationException(conformanceDiagnostic.Message);
       }
     }
 

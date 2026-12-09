@@ -12,6 +12,15 @@
 // does not end in `_start` or `_end` (Pele's ids for `[*]`); any other name, and every pseudostate,
 // history vertex and connection point, gets a fresh id (a pseudostate's from its generated C# identifier,
 // "pr-phase" -> "PrPhase"). Ids never reach the drawing as text.
+//
+// IdentifierOf:
+// The generator's C# identifier for a pseudostate name ("pr-phase" -> "PrPhase"), the root of its id.
+//
+// Declared:
+// `state "Name" as Id`: the name is the state's label.
+//
+// Line:
+// `Id : line`: one more line in the state's compartment (already Pele text).
 #endregion
 
 using System.Text.RegularExpressions;
@@ -20,10 +29,9 @@ namespace TimeWarp.Ramani.Pele;
 
 internal sealed partial class StatementWriter
 {
-  // The generator's C# identifier for a pseudostate name ("pr-phase" -> "PrPhase"), the root of its id.
   private static string IdentifierOf(string name)
   {
-    StringBuilder identifier = new();
+    StringBuilder identifierStringBuilder = new();
     bool upper = true;
     foreach (char c in name)
     {
@@ -33,23 +41,21 @@ internal sealed partial class StatementWriter
         continue;
       }
 
-      identifier.Append(upper ? char.ToUpperInvariant(c) : c);
+      identifierStringBuilder.Append(upper ? char.ToUpperInvariant(c) : c);
       upper = false;
     }
 
-    return identifier.Length > 0 && char.IsDigit(identifier[0]) ? "Pseudostate" + identifier : identifier.ToString();
+    return identifierStringBuilder.Length > 0 && char.IsDigit(identifierStringBuilder[0]) ? "Pseudostate" + identifierStringBuilder : identifierStringBuilder.ToString();
   }
 
   private string IdOf(Vertex vertex) => vertex switch
   {
-    Pseudostate { Kind: PseudostateKind.DeepHistory or PseudostateKind.ShallowHistory } history => HistoryIds[history.Container!.State!],
+    Pseudostate { PseudostateKind: PseudostateKind.DeepHistory or PseudostateKind.ShallowHistory } historyPseudostate => HistoryIds[historyPseudostate.ContainerRegion!.State!],
     _ => Ids[vertex],
   };
 
-  // `state "Name" as Id`: the name is the state's label.
   private static StateStmt Declared(string id, string name) => new(id) { Type = "default", Description = Text(name) };
 
-  // `Id : line`: one more line in the state's compartment (already Pele text).
   private static StateStmt Line(string id, string line) => new(id) { Type = "default", Description = line };
 
   private static RelationStmt Relation(string from, string to, string? label) =>
@@ -59,13 +65,13 @@ internal sealed partial class StatementWriter
 
   private string Fresh(string name)
   {
-    StringBuilder sanitized = new();
+    StringBuilder sanitizedStringBuilder = new();
     foreach (char c in name)
     {
-      sanitized.Append(c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' ? c : '_');
+      sanitizedStringBuilder.Append(c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' ? c : '_');
     }
 
-    string root = sanitized.Length == 0 || char.IsDigit(sanitized[0]) ? "v_" + sanitized : sanitized.ToString();
+    string root = sanitizedStringBuilder.Length == 0 || char.IsDigit(sanitizedStringBuilder[0]) ? "v_" + sanitizedStringBuilder : sanitizedStringBuilder.ToString();
     string candidate = root;
     for (int suffix = 2; !IsSafe(candidate) || Used.Contains(candidate); suffix++)
     {
@@ -78,9 +84,9 @@ internal sealed partial class StatementWriter
 
   private void AddClass(string name, string id)
   {
-    if (!Classes.TryGetValue(name, out List<string>? ids))
+    if (!ClassesSortedDictionary.TryGetValue(name, out List<string>? ids))
     {
-      Classes[name] = ids = [];
+      ClassesSortedDictionary[name] = ids = [];
     }
 
     ids.Add(id);

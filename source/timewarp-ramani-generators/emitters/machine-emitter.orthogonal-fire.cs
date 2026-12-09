@@ -1,14 +1,32 @@
 #region Purpose
-// Emits the Select methods and fire rows of a machine with an orthogonal state (060-010).
+// Emits the Select methods and fire rows of a machine with an orthogonal state.
+#endregion
+
+#region Design
+// EmitOrthogonalSelects:
+// Select: for (source, signal id) the row the enabled transition is, evaluating guards only; -1 when
+// none is enabled. SelectCompletion and SelectViolation do the same for completion and violation rows.
+//
+// IsSelectInline:
+// One unguarded row that is the whole group is selected without a method.
+//
+// EmitOrthogonalFireRows:
+// FireRow: exit, effect, enter for one row (by its index). FireRowOnEntry: the same for a violation row of
+// a state that was refused on entry, which is not exited because it was never entered.
+// A machine with no rows (one that only refuses) gets an empty body, not an empty switch (CS1522).
+//
+// EmitOrthogonalRowBody:
+// A local transition (14.2.3.8.1) exits only the region of its source that holds the target. The
+// entry path starts below the source, so it re-enters that region alone and never default-enters the
+// source's other regions, which stay as they are (conformance test
+// Local_transition_into_a_nested_composite_Should_LeaveTheOtherRegionsAlone).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // Select: for (source, signal id) the row the enabled transition is, evaluating guards only; -1 when
-  // none is enabled. SelectCompletion and SelectViolation do the same for completion and violation rows.
-  private static void EmitOrthogonalSelects(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, string nameText)
+  private static void EmitOrthogonalSelects(Writer writer, MachineModel machineModel, TransitionModel[] transitions, TriggerModel[] triggers, string state, string nameText)
   {
     Dictionary<TransitionModel, int> indexes = new();
     for (int i = 0; i < transitions.Length; i++)
@@ -26,12 +44,12 @@ internal static partial class MachineEmitter
       writer.Open();
       foreach (TransitionModel[] rows in signalGroups)
       {
-        TriggerModel trigger = triggers[rows[0].TriggerId];
-        writer.Line($"case ({state}.{rows[0].Source}, {trigger.ConstName}):");
+        TriggerModel triggerModel = triggers[rows[0].TriggerId];
+        writer.Line($"case ({state}.{rows[0].Source}, {triggerModel.ConstName}):");
         writer.Indent();
         writer.Line(IsSelectInline(rows)
           ? $"return {indexes[rows[0]].ToString(System.Globalization.CultureInfo.InvariantCulture)};"
-          : $"return Select{rows[0].Source}On{SignalStem(trigger)}(({trigger.SignalTypeName})signal);");
+          : $"return Select{rows[0].Source}On{SignalStem(triggerModel)}(({triggerModel.SignalTypeName})signal);");
         writer.Outdent();
       }
 
@@ -43,7 +61,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line($"private int SelectCompletion({state} state) => state switch");
       writer.Open();
@@ -59,16 +77,16 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (model.HasInvariants)
+    if (machineModel.HasInvariants)
     {
       writer.Line($"private int SelectViolation({state} state, global::TimeWarp.Ramani.InvariantViolated signal) => state switch");
       writer.Open();
       foreach (TransitionModel[] rows in groups.Where(static rows => rows[0].IsViolation))
       {
-        TriggerModel trigger = triggers[rows[0].TriggerId];
+        TriggerModel triggerModel = triggers[rows[0].TriggerId];
         writer.Line(IsSelectInline(rows)
           ? $"{state}.{rows[0].Source} => {indexes[rows[0]].ToString(System.Globalization.CultureInfo.InvariantCulture)},"
-          : $"{state}.{rows[0].Source} => Select{rows[0].Source}On{SignalStem(trigger)}(signal),");
+          : $"{state}.{rows[0].Source} => Select{rows[0].Source}On{SignalStem(triggerModel)}(signal),");
       }
 
       writer.Line("_ => -1,");
@@ -79,23 +97,23 @@ internal static partial class MachineEmitter
     foreach (TransitionModel[] rows in groups.Where(static rows => !IsSelectInline(rows)))
     {
       bool isCompletion = rows[0].IsCompletion;
-      TriggerModel? trigger = isCompletion ? null : triggers[rows[0].TriggerId];
-      string signalName = trigger?.SimpleName ?? "completion";
+      TriggerModel? triggerModel = isCompletion ? null : triggers[rows[0].TriggerId];
+      string signalName = triggerModel?.SimpleName ?? "completion";
       writer.Line(isCompletion
         ? $"private int Select{rows[0].Source}Completion()"
-        : $"private int Select{rows[0].Source}On{SignalStem(trigger!)}({trigger!.SignalTypeName} signal)");
+        : $"private int Select{rows[0].Source}On{SignalStem(triggerModel!)}({triggerModel!.SignalTypeName} signal)");
       writer.Open();
       List<(int Index, string Name)> guarded = [];
       for (int i = 0; i < rows.Length; i++)
       {
-        if (rows[i].IsElse || rows[i].Guard is null)
+        if (rows[i].IsElse || rows[i].GuardActivityModel is null)
         {
           continue;
         }
 
         string guard = isCompletion
-          ? $"{CallTarget(rows[i].Guard!, CompletionMemberName(rows, i, "Guard"))}(MachineContext)"
-          : $"{CallTarget(rows[i].Guard!, MemberName(rows, i, trigger!, "Guard"))}(MachineContext, signal)";
+          ? $"{CallTarget(rows[i].GuardActivityModel!, CompletionMemberName(rows, i, "Guard"))}(MachineContext)"
+          : $"{CallTarget(rows[i].GuardActivityModel!, MemberName(rows, i, triggerModel!, "Guard"))}(MachineContext, signal)";
         string enabled = $"enabled{i.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         writer.Line($"bool {enabled} = {guard};");
         guarded.Add((i, enabled));
@@ -119,24 +137,21 @@ internal static partial class MachineEmitter
         writer.Blank();
       }
 
-      TransitionModel? fallback = rows.FirstOrDefault(static row => row.IsElse || row.Guard is null);
-      writer.Line(fallback is null ? "return -1;" : $"return {indexes[fallback].ToString(System.Globalization.CultureInfo.InvariantCulture)};");
+      TransitionModel? fallbackTransitionModel = rows.FirstOrDefault(static row => row.IsElse || row.GuardActivityModel is null);
+      writer.Line(fallbackTransitionModel is null ? "return -1;" : $"return {indexes[fallbackTransitionModel].ToString(System.Globalization.CultureInfo.InvariantCulture)};");
       writer.Close();
       writer.Blank();
     }
   }
 
-  // One unguarded row that is the whole group is selected without a method.
-  private static bool IsSelectInline(TransitionModel[] rows) => rows.Length == 1 && rows[0] is { Guard: null, IsElse: false };
+  private static bool IsSelectInline(TransitionModel[] rows) => rows.Length == 1 && rows[0] is { GuardActivityModel: null, IsElse: false };
 
-  // FireRow: exit, effect, enter for one row (by its index). FireRowOnEntry: the same for a violation row of
-  // a state that was refused on entry, which is not exited because it was never entered.
-  private static void EmitOrthogonalFireRows(Writer writer, MachineModel model, OrthogonalLayout layout, TransitionModel[] transitions, TriggerModel[] triggers, string state)
+  private static void EmitOrthogonalFireRows(Writer writer, MachineModel machineModel, OrthogonalLayout orthogonalLayout, TransitionModel[] transitions, TriggerModel[] triggers, string state)
   {
     Dictionary<TransitionModel, (TransitionModel[] Rows, int Index)> groupOf = new();
-    foreach (IGrouping<(string Source, int TriggerId), TransitionModel> group in Groups(transitions))
+    foreach (IGrouping<(string Source, int TriggerId), TransitionModel> groupGrouping in Groups(transitions))
     {
-      TransitionModel[] rows = group.ToArray();
+      TransitionModel[] rows = groupGrouping.ToArray();
       for (int i = 0; i < rows.Length; i++)
       {
         groupOf[rows[i]] = (rows, i);
@@ -147,14 +162,13 @@ internal static partial class MachineEmitter
     writer.Open();
     if (transitions.Length > 0)
     {
-      // Task 012: a machine with no rows (one that only refuses) gets an empty body, not an empty switch (CS1522).
       writer.Line("switch (row)");
       writer.Open();
       for (int i = 0; i < transitions.Length; i++)
       {
         writer.Line($"case {i.ToString(System.Globalization.CultureInfo.InvariantCulture)}:");
         writer.Indent();
-        EmitOrthogonalRowBody(writer, layout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: false);
+        EmitOrthogonalRowBody(writer, orthogonalLayout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: false);
         writer.Line("return;");
         writer.Outdent();
       }
@@ -165,7 +179,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    if (!model.HasInvariants)
+    if (!machineModel.HasInvariants)
     {
       return;
     }
@@ -183,7 +197,7 @@ internal static partial class MachineEmitter
 
       writer.Line($"case {i.ToString(System.Globalization.CultureInfo.InvariantCulture)}:");
       writer.Indent();
-      EmitOrthogonalRowBody(writer, layout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: true);
+      EmitOrthogonalRowBody(writer, orthogonalLayout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: true);
       writer.Line("return;");
       writer.Outdent();
     }
@@ -196,17 +210,17 @@ internal static partial class MachineEmitter
   private static void EmitOrthogonalRowBody
   (
     Writer writer,
-    OrthogonalLayout layout,
-    TransitionModel row,
+    OrthogonalLayout orthogonalLayout,
+    TransitionModel rowTransitionModel,
     (TransitionModel[] Rows, int Index) group,
     TriggerModel[] triggers,
     bool isOnEntry
   )
   {
-    TriggerModel? trigger = row.IsCompletion ? null : triggers[row.TriggerId];
-    string signal = trigger is null ? "signal" : isOnEntry ? "signal" : $"({trigger.SignalTypeName})signal!";
-    string? effect = EffectCall(group.Rows, group.Index, trigger, signal);
-    if (row.IsInternal)
+    TriggerModel? triggerModel = rowTransitionModel.IsCompletion ? null : triggers[rowTransitionModel.TriggerId];
+    string signal = triggerModel is null ? "signal" : isOnEntry ? "signal" : $"({triggerModel.SignalTypeName})signal!";
+    string? effect = EffectCall(group.Rows, group.Index, triggerModel, signal);
+    if (rowTransitionModel.IsInternal)
     {
       if (effect is not null)
       {
@@ -217,24 +231,20 @@ internal static partial class MachineEmitter
     }
 
     List<string> path;
-    if (row.IsLocal)
+    if (rowTransitionModel.IsLocal)
     {
-      // A local transition (14.2.3.8.1) exits only the region of its source that holds the target. The
-      // entry path starts below the source, so it re-enters that region alone and never default-enters the
-      // source's other regions, which stay as they are (conformance test
-      // Local_transition_into_a_nested_composite_Should_LeaveTheOtherRegionsAlone).
-      writer.Line($"ExitRegion({layout.LocalRegionId(row).ToString(System.Globalization.CultureInfo.InvariantCulture)});");
-      path = layout.Hierarchy.EntryPath(row.Source, row.Target);
+      writer.Line($"ExitRegion({orthogonalLayout.LocalRegionId(rowTransitionModel).ToString(System.Globalization.CultureInfo.InvariantCulture)});");
+      path = orthogonalLayout.MachineHierarchy.EntryPath(rowTransitionModel.Source, rowTransitionModel.Target);
     }
     else
     {
-      string root = layout.ExitRoot(row);
-      if (!(isOnEntry && root == row.Source))
+      string root = orthogonalLayout.ExitRoot(rowTransitionModel);
+      if (!(isOnEntry && root == rowTransitionModel.Source))
       {
         writer.Line($"Exit_{root}();");
       }
 
-      path = layout.Hierarchy.EntryPath(layout.Hierarchy.Lca(row), row.Target);
+      path = orthogonalLayout.MachineHierarchy.EntryPath(orthogonalLayout.MachineHierarchy.Lca(rowTransitionModel), rowTransitionModel.Target);
     }
 
     if (effect is not null)
@@ -242,6 +252,6 @@ internal static partial class MachineEmitter
       writer.Line(effect);
     }
 
-    EmitOrthogonalEnterPath(writer, layout, path, 0);
+    EmitOrthogonalEnterPath(writer, orthogonalLayout, path, 0);
   }
 }

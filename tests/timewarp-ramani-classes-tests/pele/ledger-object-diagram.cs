@@ -17,29 +17,29 @@ public class LedgerObjectDiagram_Given_
 
   public static async Task Render_Should_DrawTheSampleJournalEntry()
   {
-    RenderResult result = RamaniObjectDiagram.Render(LedgerObjects.Balanced());
+    RenderResult renderResult = RamaniObjectDiagram.Render(LedgerObjects.Balanced());
 
-    result.Svg.ShouldContain("<svg");
-    result.Svg.ShouldContain("je-1 : JournalEntry");
-    result.Svg.ShouldContain("Open the books");
-    result.Svg.ShouldContain("2026-11-06");
-    result.Svg.ShouldContain("eur-100");
-    result.Svg.ShouldContain("«composition» Lines — Entry");
-    result.Svg.ShouldContain("«aggregation» Accounts");
-    result.Svg.ShouldContain("ledger objects");
-    result.Svg.ShouldContain(RamaniClassDiagram.FontFamily);
-    result.Width.ShouldBeGreaterThan(0);
-    result.Height.ShouldBeGreaterThan(0);
+    renderResult.Svg.ShouldContain("<svg");
+    renderResult.Svg.ShouldContain("je-1 : JournalEntry");
+    renderResult.Svg.ShouldContain("Open the books");
+    renderResult.Svg.ShouldContain("2026-11-06");
+    renderResult.Svg.ShouldContain("eur-100");
+    renderResult.Svg.ShouldContain("«composition» Lines — Entry");
+    renderResult.Svg.ShouldContain("«aggregation» Accounts");
+    renderResult.Svg.ShouldContain("ledger objects");
+    renderResult.Svg.ShouldContain(RamaniClassDiagram.FontFamily);
+    renderResult.Width.ShouldBeGreaterThan(0);
+    renderResult.Height.ShouldBeGreaterThan(0);
     await Task.CompletedTask;
   }
 
   public static async Task InstanceNames_Should_UseSuffixedIds()
   {
-    StateDb db = RamaniObjectDiagram.ToStateDb(LedgerObjects.Balanced(), new ObjectDiagramOptions { ShowTitle = false });
+    StateDb stateDb = RamaniObjectDiagram.ToStateDb(LedgerObjects.Balanced(), new ObjectDiagramOptions { ShowTitle = false });
 
-    db.States.ContainsKey("je-1").ShouldBeFalse();
-    db.States.ContainsKey("je_1_c").ShouldBeTrue();
-    db.States.ContainsKey("cash").ShouldBeTrue();
+    stateDb.States.ContainsKey("je-1").ShouldBeFalse();
+    stateDb.States.ContainsKey("je_1_c").ShouldBeTrue();
+    stateDb.States.ContainsKey("cash").ShouldBeTrue();
     await Task.CompletedTask;
   }
 }

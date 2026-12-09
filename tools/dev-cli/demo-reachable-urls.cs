@@ -7,17 +7,26 @@
 // interface that is up. The port comes from the demo launch profile, and falls back to 5297 when
 // that file does not name an HTTPS endpoint. HTTP stays unbound from this list: a non-loopback HTTP
 // origin is not a secure context, so Blazor WebAssembly does not start there.
+//
+// DefaultHttpsPort:
+// Port used when the launch profile does not name an HTTPS endpoint.
+//
+// ReadHttpsPort:
+// Reads the HTTPS port from the demo launch profile.
+//
+// ForHost:
+// Builds the reachable HTTPS URLs for the addresses on this host.
+//
+// Format:
+// Builds `https://address:port` for each non-loopback IPv4 address, then localhost.
 #endregion
 
 namespace DevCli;
 
-/// <summary>HTTPS URLs for the Ramani Blazor demo.</summary>
 internal static class DemoReachableUrls
 {
-  /// <summary>Port used when the launch profile does not name an HTTPS endpoint.</summary>
   internal const int DefaultHttpsPort = 5297;
 
-  /// <summary>Reads the HTTPS port from the demo launch profile.</summary>
   internal static int ReadHttpsPort(string repositoryRoot)
   {
     ArgumentNullException.ThrowIfNull(repositoryRoot);
@@ -33,13 +42,13 @@ internal static class DemoReachableUrls
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-      if (!document.RootElement.TryGetProperty("profiles", out JsonElement profiles))
+      using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
+      if (!jsonDocument.RootElement.TryGetProperty("profiles", out JsonElement profiles))
         return DefaultHttpsPort;
 
-      foreach (JsonProperty profile in profiles.EnumerateObject())
+      foreach (JsonProperty profileJsonProperty in profiles.EnumerateObject())
       {
-        if (!profile.Value.TryGetProperty("applicationUrl", out JsonElement applicationUrlElement))
+        if (!profileJsonProperty.Value.TryGetProperty("applicationUrl", out JsonElement applicationUrlElement))
           continue;
 
         string? applicationUrl = applicationUrlElement.GetString();
@@ -57,7 +66,7 @@ internal static class DemoReachableUrls
         }
       }
     }
-    catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+    catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
     {
       return DefaultHttpsPort;
     }
@@ -65,15 +74,11 @@ internal static class DemoReachableUrls
     return DefaultHttpsPort;
   }
 
-  /// <summary>Builds the reachable HTTPS URLs for the addresses on this host.</summary>
   internal static IReadOnlyList<string> ForHost(int httpsPort)
   {
     return Format(HostIpv4Addresses(), httpsPort);
   }
 
-  /// <summary>
-  /// Builds <c>https://address:port</c> for each non-loopback IPv4 address, then localhost.
-  /// </summary>
   internal static IReadOnlyList<string> Format(IEnumerable<IPAddress> addresses, int httpsPort)
   {
     ArgumentNullException.ThrowIfNull(addresses);
@@ -82,14 +87,14 @@ internal static class DemoReachableUrls
 
     List<string> urls = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
-    foreach (IPAddress address in addresses)
+    foreach (IPAddress ipAddress in addresses)
     {
-      if (address.AddressFamily != AddressFamily.InterNetwork)
+      if (ipAddress.AddressFamily != AddressFamily.InterNetwork)
         continue;
-      if (IPAddress.IsLoopback(address) || address.Equals(IPAddress.Any) || address.Equals(IPAddress.None))
+      if (IPAddress.IsLoopback(ipAddress) || ipAddress.Equals(IPAddress.Any) || ipAddress.Equals(IPAddress.None))
         continue;
 
-      string text = address.ToString();
+      string text = ipAddress.ToString();
       if (!seen.Add(text))
         continue;
 
@@ -102,13 +107,13 @@ internal static class DemoReachableUrls
 
   private static IEnumerable<IPAddress> HostIpv4Addresses()
   {
-    foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+    foreach (NetworkInterface nicNetworkInterface in NetworkInterface.GetAllNetworkInterfaces())
     {
-      if (nic.OperationalStatus != OperationalStatus.Up)
+      if (nicNetworkInterface.OperationalStatus != OperationalStatus.Up)
         continue;
 
-      foreach (UnicastIPAddressInformation unicast in nic.GetIPProperties().UnicastAddresses)
-        yield return unicast.Address;
+      foreach (UnicastIPAddressInformation unicastIPAddressInformation in nicNetworkInterface.GetIPProperties().UnicastAddresses)
+        yield return unicastIPAddressInformation.Address;
     }
   }
 }

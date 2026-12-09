@@ -16,8 +16,8 @@ internal sealed record PseudostateModel
   string Name,
   string Identifier,
   bool IsChoice,
-  EquatableArray<BranchModel> Branches,
-  LocationInfo Location
+  EquatableArray<BranchModel> BranchesEquatableArray,
+  LocationInfo LocationInfo
 )
 {
   public string KindName => IsChoice ? "Choice" : "Junction";

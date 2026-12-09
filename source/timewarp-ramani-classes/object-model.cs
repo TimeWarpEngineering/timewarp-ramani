@@ -8,33 +8,24 @@
 // Materialize turns them into the generated records.
 // Unlike ClassModel, no generator reads this chain. Instance<T> names a generated record, so the chain
 // is ordinary C# that compiles after the records exist.
+//
+// Of:
+// Starts an object model whose instances must conform to classModel.
+//
+// Ref:
+// A slot value that refers to another instance by name (UML InstanceValue).
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Starts a fluent UML object model (instance specifications) bound to a class model.
-/// </summary>
 public static class ObjectModel
 {
-  /// <summary>
-  /// Starts an object model whose instances must conform to <paramref name="classModel"/>.
-  /// </summary>
-  /// <param name="classModel">The built class model.</param>
-  /// <returns>The top-level builder.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="classModel"/> is null.</exception>
-  public static ObjectModelBuilder Of(ClassModelDefinition classModel)
+  public static ObjectModelBuilder Of(ClassModelDefinition classModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(classModel);
-    return new ObjectModelBuilder(classModel);
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
+    return new ObjectModelBuilder(classModelDefinition);
   }
 
-  /// <summary>
-  /// A slot value that refers to another instance by name (UML InstanceValue).
-  /// </summary>
-  /// <param name="instanceName">The referenced instance.</param>
-  /// <returns>The reference.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="instanceName"/> is null or empty.</exception>
   public static InstanceValue Ref(string instanceName)
   {
     ArgumentException.ThrowIfNullOrEmpty(instanceName);

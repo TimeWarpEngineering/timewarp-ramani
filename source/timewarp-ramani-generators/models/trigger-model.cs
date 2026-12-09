@@ -35,5 +35,5 @@ internal sealed record TriggerModel
   string SimpleName,
   string ConstName,
   int Rank,
-  EquatableArray<int> FallbackIds
+  EquatableArray<int> FallbackIdsEquatableArray
 );

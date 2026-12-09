@@ -15,40 +15,40 @@ public sealed partial class WorkflowCommand
   {
     private async Task<LocateRunOutcome> LocateCiRunAsync()
     {
-      CommandOutput headResult = await Shell.Builder("git")
+      CommandOutput headResultCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "HEAD")
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
 
-      if (headResult.ExitCode != 0)
+      if (headResultCommandOutput.ExitCode != 0)
       {
-        throw new InvalidOperationException($"Could not determine HEAD commit: {headResult.Stderr.Trim()}");
+        throw new InvalidOperationException($"Could not determine HEAD commit: {headResultCommandOutput.Stderr.Trim()}");
       }
 
-      string headSha = headResult.Stdout.Trim();
+      string headSha = headResultCommandOutput.Stdout.Trim();
 
-      CommandOutput runListResult;
+      CommandOutput runListResultCommandOutput;
       try
       {
-        runListResult = await Gh.Run().List()
+        runListResultCommandOutput = await Gh.Run().List()
           .WithWorkflow("workflow.yml")
           .WithCommit(headSha)
           .WithStatus("success")
           .WithJson("databaseId", "event", "headSha", "createdAt")
           .WithNoValidation()
-          .CaptureAsync(Ct);
+          .CaptureAsync(CancellationToken);
       }
       catch (System.ComponentModel.Win32Exception)
       {
         return new LocateRunOutcome(LocateRunStatus.GhUnavailable, headSha, [], null);
       }
 
-      if (runListResult.ExitCode != 0)
+      if (runListResultCommandOutput.ExitCode != 0)
       {
-        return new LocateRunOutcome(LocateRunStatus.GhFailed, headSha, [], runListResult.Stderr.Trim());
+        return new LocateRunOutcome(LocateRunStatus.GhFailed, headSha, [], runListResultCommandOutput.Stderr.Trim());
       }
 
-      List<CiRunSummary>? runs = JsonSerializer.Deserialize(runListResult.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
+      List<CiRunSummary>? runs = JsonSerializer.Deserialize(runListResultCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
       IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs ?? [], headSha);
 
       return candidateRuns.Count == 0
@@ -61,23 +61,23 @@ public sealed partial class WorkflowCommand
       string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
       List<ExpiredArtifactEncounter> expiredEncounters = [];
 
-      foreach (CiRunSummary run in candidateRuns)
+      foreach (CiRunSummary runCiRunSummary in candidateRuns)
       {
-        CommandOutput artifactsResult = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{run.DatabaseId}/artifacts")
+        CommandOutput artifactsResultCommandOutput = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{runCiRunSummary.DatabaseId}/artifacts")
           .WithNoValidation()
-          .CaptureAsync(Ct);
+          .CaptureAsync(CancellationToken);
 
-        if (artifactsResult.ExitCode != 0)
+        if (artifactsResultCommandOutput.ExitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to list artifacts for run {run.DatabaseId}: {artifactsResult.Stderr.Trim()}");
+          throw new InvalidOperationException($"Failed to list artifacts for run {runCiRunSummary.DatabaseId}: {artifactsResultCommandOutput.Stderr.Trim()}");
         }
 
-        RunArtifactListResponse? artifactList = JsonSerializer.Deserialize(artifactsResult.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
-        PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifactList?.Artifacts ?? []);
+        RunArtifactListResponse? artifactListRunArtifactListResponse = JsonSerializer.Deserialize(artifactsResultCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
+        PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifactListRunArtifactListResponse?.Artifacts ?? []);
 
         if (packagesArtifactOutcome.PackagesArtifactStatus == PackagesArtifactStatus.Expired)
         {
-          expiredEncounters.Add(new ExpiredArtifactEncounter(run.DatabaseId, run.Event, packagesArtifactOutcome.ExpiredNames));
+          expiredEncounters.Add(new ExpiredArtifactEncounter(runCiRunSummary.DatabaseId, runCiRunSummary.Event, packagesArtifactOutcome.ExpiredNames));
           continue;
         }
 
@@ -95,21 +95,21 @@ public sealed partial class WorkflowCommand
 
         Directory.CreateDirectory(artifactsDir);
 
-        Terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {run.DatabaseId} ({run.Event})...");
+        Terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {runCiRunSummary.DatabaseId} ({runCiRunSummary.Event})...");
 
-        int exitCode = await Gh.Run().Download(run.DatabaseId.ToString(CultureInfo.InvariantCulture))
+        int exitCode = await Gh.Run().Download(runCiRunSummary.DatabaseId.ToString(CultureInfo.InvariantCulture))
           .WithName(runArtifact.Name)
           .WithDirectory(artifactsDir)
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
-          .RunAsync(Ct);
+          .RunAsync(CancellationToken);
 
         if (exitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to download artifact '{runArtifact.Name}' from run {run.DatabaseId}!");
+          throw new InvalidOperationException($"Failed to download artifact '{runArtifact.Name}' from run {runCiRunSummary.DatabaseId}!");
         }
 
-        return new DownloadArtifactOutcome(DownloadArtifactStatus.Downloaded, run, runArtifact.Name, expiredEncounters);
+        return new DownloadArtifactOutcome(DownloadArtifactStatus.Downloaded, runCiRunSummary, runArtifact.Name, expiredEncounters);
       }
 
       return new DownloadArtifactOutcome(DownloadArtifactStatus.Exhausted, null, null, expiredEncounters);
@@ -125,19 +125,19 @@ public sealed partial class WorkflowCommand
     {
       string source = PublicPackagePublish.NuGetOrgSource;
 
-      foreach (PackableProject project in publicPackages)
+      foreach (PackableProject packableProject in publicPackages)
       {
-        PublicPackagePublish.AssertNuGetOrgPush(project.PackageId, source);
+        PublicPackagePublish.AssertNuGetOrgPush(packableProject.PackageId, source);
 
-        string nupkgPath = Path.Combine(repoRoot, "artifacts", "packages", $"{project.PackageId}.{version}.nupkg");
+        string nupkgPath = Path.Combine(repoRoot, "artifacts", "packages", $"{packableProject.PackageId}.{version}.nupkg");
         if (!File.Exists(nupkgPath))
         {
           throw new FileNotFoundException($"Package not found: {nupkgPath}");
         }
 
-        PublicPackagePublish.AssertPublicNupkg(nupkgPath, project.PackageId);
+        PublicPackagePublish.AssertPublicNupkg(nupkgPath, packableProject.PackageId);
 
-        Terminal.WriteLine($"Pushing {project.PackageId}.{version}.nupkg to NuGet.org...");
+        Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to NuGet.org...");
 
         int exitCode = await DotNet.NuGet()
           .Push(nupkgPath)
@@ -145,11 +145,11 @@ public sealed partial class WorkflowCommand
           .WithApiKey(nugetApiKey)
           .WithSkipDuplicate()
           .WithNoValidation()
-          .RunAsync(Ct);
+          .RunAsync(CancellationToken);
 
         if (exitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to push {project.PackageId} to NuGet.org.");
+          throw new InvalidOperationException($"Failed to push {packableProject.PackageId} to NuGet.org.");
         }
       }
 
@@ -190,16 +190,16 @@ public sealed partial class WorkflowCommand
       string source = GitHubPackagesSource;
       PublicPackagePublish.AssertGitHubPackagesArgument(source);
 
-      foreach (PackableProject project in projects)
+      foreach (PackableProject packableProject in projects)
       {
-        string nupkgPath = Path.Combine(artifactsDir, $"{project.PackageId}.{version}.nupkg");
+        string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
 
         if (!File.Exists(nupkgPath))
         {
           throw new FileNotFoundException($"Package not found: {nupkgPath}");
         }
 
-        Terminal.WriteLine($"Pushing {project.PackageId}.{version}.nupkg to GitHub Packages...");
+        Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to GitHub Packages...");
 
         List<string> args = ["nuget", "push", nupkgPath, "--source", source, "--skip-duplicate"];
 
@@ -213,7 +213,7 @@ public sealed partial class WorkflowCommand
           PublicPackagePublish.AssertGitHubPackagesArgument(arg);
         }
 
-        DotNetNuGetPushBuilder push = DotNet.NuGet()
+        DotNetNuGetPushBuilder pushDotNetNuGetPushBuilder = DotNet.NuGet()
           .Push(nupkgPath)
           .WithSource(source)
           .WithSkipDuplicate()
@@ -221,14 +221,14 @@ public sealed partial class WorkflowCommand
 
         if (!string.IsNullOrEmpty(apiKey))
         {
-          push = push.WithApiKey(apiKey);
+          pushDotNetNuGetPushBuilder = pushDotNetNuGetPushBuilder.WithApiKey(apiKey);
         }
 
-        int exitCode = await push.RunAsync(Ct);
+        int exitCode = await pushDotNetNuGetPushBuilder.RunAsync(CancellationToken);
 
         if (exitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to push {project.PackageId} to GitHub Packages.");
+          throw new InvalidOperationException($"Failed to push {packableProject.PackageId} to GitHub Packages.");
         }
       }
 
@@ -243,7 +243,7 @@ public sealed partial class WorkflowCommand
       NoMatchingRun
     }
 
-    private sealed record LocateRunOutcome(LocateRunStatus Status, string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns, string? Detail);
+    private sealed record LocateRunOutcome(LocateRunStatus LocateRunStatus, string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns, string? Detail);
 
     private enum DownloadArtifactStatus
     {
@@ -251,7 +251,7 @@ public sealed partial class WorkflowCommand
       Exhausted
     }
 
-    private sealed record DownloadArtifactOutcome(DownloadArtifactStatus Status, CiRunSummary? Run, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
+    private sealed record DownloadArtifactOutcome(DownloadArtifactStatus DownloadArtifactStatus, CiRunSummary? CiRunSummary, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
 
     private sealed record ExpiredArtifactEncounter(long RunId, string Event, IReadOnlyList<string> ArtifactNames);
   }

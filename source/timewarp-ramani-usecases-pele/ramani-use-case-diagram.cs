@@ -7,86 +7,72 @@
 // Pele's measurer describes, the same pin RamaniClassDiagram uses. The definition is mapped directly.
 // Mermaid text is not an intermediate. Pele's model type is written out in full because this namespace
 // sits inside TimeWarp.Ramani.UseCases, whose static UseCaseModel would otherwise hide it.
+//
+// FontFamily:
+// The font family the diagram is drawn in. The widths match Pele's default text measurer.
+//
+// ToUseCaseModel:
+// Maps definition to a new Pele TimeWarp.Pele.Diagrams.UseCase.UseCaseModel.
 #endregion
 
 namespace TimeWarp.Ramani.UseCases.Pele;
 
-/// <summary>
-/// Draws a Ramani <see cref="UseCaseModelDefinition"/> as a UML use case diagram with Pele.
-/// </summary>
 public static class RamaniUseCaseDiagram
 {
-  /// <summary>
-  /// The font family the diagram is drawn in. The widths match Pele's default text measurer.
-  /// </summary>
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  /// <summary>
-  /// Maps <paramref name="definition"/> to a new Pele <see cref="TimeWarp.Pele.Diagrams.UseCase.UseCaseModel"/>.
-  /// </summary>
-  /// <param name="definition">The built use case model.</param>
-  /// <param name="options">Title and direction.</param>
-  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderUseCase"/>.</returns>
-  public static TimeWarp.Pele.Diagrams.UseCase.UseCaseModel ToUseCaseModel(UseCaseModelDefinition definition, UseCaseDiagramOptions? options = null)
+  public static TimeWarp.Pele.Diagrams.UseCase.UseCaseModel ToUseCaseModel(UseCaseModelDefinition useCaseModelDefinition, UseCaseDiagramOptions? useCaseDiagramOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    options ??= new UseCaseDiagramOptions();
-    return new UseCaseDiagramWriter(definition).Write(options);
+    ArgumentNullException.ThrowIfNull(useCaseModelDefinition);
+    useCaseDiagramOptions ??= new UseCaseDiagramOptions();
+    return new UseCaseDiagramWriter(useCaseModelDefinition).Write(useCaseDiagramOptions);
   }
 
-  /// <summary>
-  /// Draws <paramref name="definition"/> as SVG.
-  /// </summary>
-  /// <param name="definition">The built use case model.</param>
-  /// <param name="options">Title and direction.</param>
-  /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
-  /// <returns>The SVG, its size and its links.</returns>
-  /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
   public static RenderResult Render
   (
-    UseCaseModelDefinition definition,
-    UseCaseDiagramOptions? options = null,
+    UseCaseModelDefinition useCaseModelDefinition,
+    UseCaseDiagramOptions? useCaseDiagramOptions = null,
     RenderOptions? renderOptions = null
   )
   {
-    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel model = ToUseCaseModel(definition, options);
-    return PeleRenderer.RenderUseCase(model, PinFont(renderOptions));
+    TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel = ToUseCaseModel(useCaseModelDefinition, useCaseDiagramOptions);
+    return PeleRenderer.RenderUseCase(useCaseModel, PinFont(renderOptions));
   }
 
-  internal static RenderOptions PinFont(RenderOptions? options)
+  internal static RenderOptions PinFont(RenderOptions? renderOptions)
   {
-    if (options is null)
+    if (renderOptions is null)
     {
       return new RenderOptions { FontFamily = FontFamily };
     }
 
-    if (options.FontFamily is not null)
+    if (renderOptions.FontFamily is not null)
     {
-      return options;
+      return renderOptions;
     }
 
     return new RenderOptions
     {
-      Measurer = options.Measurer,
-      FontSize = options.FontSize,
-      MaxWidth = options.MaxWidth,
-      AutoDirection = options.AutoDirection,
-      DirectionBreakpoint = options.DirectionBreakpoint,
-      Padding = options.Padding,
-      OutputLimit = options.OutputLimit,
-      Icons = options.Icons,
-      Math = options.Math,
-      Config = options.Config,
+      Measurer = renderOptions.Measurer,
+      FontSize = renderOptions.FontSize,
+      MaxWidth = renderOptions.MaxWidth,
+      AutoDirection = renderOptions.AutoDirection,
+      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
+      Padding = renderOptions.Padding,
+      OutputLimit = renderOptions.OutputLimit,
+      Icons = renderOptions.Icons,
+      Math = renderOptions.Math,
+      Config = renderOptions.Config,
       FontFamily = FontFamily,
-      FontFamilyMono = options.FontFamilyMono,
-      Monospace = options.Monospace,
-      IdPrefix = options.IdPrefix,
-      Responsive = options.Responsive,
-      LinkSchemes = options.LinkSchemes,
-      ImageSchemes = options.ImageSchemes,
-      Links = options.Links,
-      Images = options.Images,
-      LinkRel = options.LinkRel,
+      FontFamilyMono = renderOptions.FontFamilyMono,
+      Monospace = renderOptions.Monospace,
+      IdPrefix = renderOptions.IdPrefix,
+      Responsive = renderOptions.Responsive,
+      LinkSchemes = renderOptions.LinkSchemes,
+      ImageSchemes = renderOptions.ImageSchemes,
+      Links = renderOptions.Links,
+      Images = renderOptions.Images,
+      LinkRel = renderOptions.LinkRel,
     };
   }
 }

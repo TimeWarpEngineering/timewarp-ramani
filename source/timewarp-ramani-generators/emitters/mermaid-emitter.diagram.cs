@@ -51,8 +51,16 @@
 //   completion transition (14.2.3.8.3)       an edge without a trigger: `[guard] / effect` or no label
 //   OnViolation / OnFault<T>                 trigger `InvariantViolated` / `DoActivityFaulted(T)`
 //   doActivity result behavior               omitted (not a UML element)
-//   machine-wide RefuseOthers (task 012)     one `note left of <initial state>` with `«machine» others /
+//   machine-wide RefuseOthers                one `note left of <initial state>` with `«machine» others /
 //                                            refuse`, after the top-level states; no per-state line
+//
+// Diagram constructor:
+// State names first, so a fresh id never takes a state's own name.
+//
+// Compartment:
+// The internal behavior compartment (14.2.4.4), already escaped.
+// A refusal is a state line, like a deferral, so it reads apart from an arrow
+// (a transition) and from nothing at all (an ignored pair).
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -61,81 +69,80 @@ internal static partial class MermaidEmitter
 {
   private sealed class Diagram
   {
-    private readonly MachineModel Model;
-    private readonly StringBuilder Text = new();
+    private readonly MachineModel MachineModel;
+    private readonly StringBuilder TextStringBuilder = new();
     private readonly HashSet<string> Used = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> StateIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> HistoryIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> PseudostateIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> ConnectionPointIds = new(StringComparer.Ordinal);
-    private readonly SortedDictionary<string, List<string>> Classes = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, List<string>> ClassesSortedDictionary = new(StringComparer.Ordinal);
     private readonly HashSet<string> DuplicateSignalNames;
     private int Depth;
 
-    public Diagram(MachineModel model)
+    public Diagram(MachineModel machineModel)
     {
-      Model = model;
+      MachineModel = machineModel;
       DuplicateSignalNames = new HashSet<string>
       (
-        model.Triggers.GroupBy(static trigger => trigger.SimpleName, StringComparer.Ordinal).Where(static group => group.Count() > 1).Select(static group => group.Key),
+        machineModel.TriggersEquatableArray.GroupBy(static trigger => trigger.SimpleName, StringComparer.Ordinal).Where(static group => group.Count() > 1).Select(static group => group.Key),
         StringComparer.Ordinal
       );
 
-      // State names first, so a fresh id never takes a state's own name.
-      foreach (StateModel state in model.States)
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {
-        if (IsSafe(state.Name) && Used.Add(state.Name))
+        if (IsSafe(stateModel.Name) && Used.Add(stateModel.Name))
         {
-          StateIds[state.Name] = state.Name;
+          StateIds[stateModel.Name] = stateModel.Name;
         }
       }
 
-      foreach (StateModel state in model.States)
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {
-        if (!StateIds.ContainsKey(state.Name))
+        if (!StateIds.ContainsKey(stateModel.Name))
         {
-          StateIds[state.Name] = Fresh(state.Name);
+          StateIds[stateModel.Name] = Fresh(stateModel.Name);
         }
       }
 
-      foreach (StateModel state in model.States)
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {
-        if (state.History is not null)
+        if (stateModel.HistoryModel is not null)
         {
-          HistoryIds[state.Name] = Fresh(state.Name + "_H");
+          HistoryIds[stateModel.Name] = Fresh(stateModel.Name + "_H");
         }
       }
 
-      foreach (PseudostateModel pseudostate in model.Pseudostates)
+      foreach (PseudostateModel pseudostateModel in machineModel.PseudostatesEquatableArray)
       {
-        PseudostateIds[PseudostateKey(pseudostate.Name, pseudostate.IsChoice)] = Fresh(pseudostate.Identifier);
+        PseudostateIds[PseudostateKey(pseudostateModel.Name, pseudostateModel.IsChoice)] = Fresh(pseudostateModel.Identifier);
       }
 
-      foreach (ConnectionPointModel point in model.ConnectionPoints)
+      foreach (ConnectionPointModel pointConnectionPointModel in machineModel.ConnectionPointsEquatableArray)
       {
-        ConnectionPointIds[point.Name] = Fresh(point.Name);
+        ConnectionPointIds[pointConnectionPointModel.Name] = Fresh(pointConnectionPointModel.Name);
       }
     }
 
     public string Write()
     {
-      Text.Append("---\n");
-      Text.Append("title: \"").Append(Yaml(Model.MachineName)).Append("\"\n");
-      Text.Append("---\n");
-      Text.Append("stateDiagram-v2\n");
+      TextStringBuilder.Append("---\n");
+      TextStringBuilder.Append("title: \"").Append(Yaml(MachineModel.MachineName)).Append("\"\n");
+      TextStringBuilder.Append("---\n");
+      TextStringBuilder.Append("stateDiagram-v2\n");
       Depth = 1;
 
-      if (Model.InitialState is string initial)
+      if (MachineModel.InitialState is string initial)
       {
         Line($"[*] --> {StateId(initial)}");
       }
 
-      foreach (StateModel state in Model.States.Where(static state => state.Parent is null))
+      foreach (StateModel stateModel in MachineModel.StatesEquatableArray.Where(static state => state.Parent is null))
       {
-        WriteState(state);
+        WriteState(stateModel);
       }
 
-      if (Model.MachineRefuseOthers is not null && Model.InitialState is string top)
+      if (MachineModel.MachineRefuseOthersActivityModel is not null && MachineModel.InitialState is string top)
       {
         Line($"note left of {StateId(top)}");
         Depth++;
@@ -144,81 +151,81 @@ internal static partial class MermaidEmitter
         Line("end note");
       }
 
-      foreach (ConnectionPointModel point in Model.ConnectionPoints)
+      foreach (ConnectionPointModel pointConnectionPointModel in MachineModel.ConnectionPointsEquatableArray)
       {
-        string id = ConnectionPointIds[point.Name];
-        Line($"state \"{Quoted(point.Name)}\" as {id}");
-        Line($"{id} : {(point.IsEntry ? "«entryPoint»" : "«exitPoint»")}");
-        AddClass(point.IsEntry ? "entryPoint" : "exitPoint", id);
+        string id = ConnectionPointIds[pointConnectionPointModel.Name];
+        Line($"state \"{Quoted(pointConnectionPointModel.Name)}\" as {id}");
+        Line($"{id} : {(pointConnectionPointModel.IsEntry ? "«entryPoint»" : "«exitPoint»")}");
+        AddClass(pointConnectionPointModel.IsEntry ? "entryPoint" : "exitPoint", id);
       }
 
-      foreach (PseudostateModel pseudostate in Model.Pseudostates)
+      foreach (PseudostateModel pseudostateModel in MachineModel.PseudostatesEquatableArray)
       {
-        string id = PseudostateIds[PseudostateKey(pseudostate.Name, pseudostate.IsChoice)];
-        if (pseudostate.IsChoice)
+        string id = PseudostateIds[PseudostateKey(pseudostateModel.Name, pseudostateModel.IsChoice)];
+        if (pseudostateModel.IsChoice)
         {
           Line($"state {id} <<choice>>");
         }
         else
         {
-          Line($"state \"{Quoted(pseudostate.Name)}\" as {id}");
+          Line($"state \"{Quoted(pseudostateModel.Name)}\" as {id}");
           Line($"{id} : «junction»");
           AddClass("junction", id);
         }
       }
 
-      foreach (ConnectionPointModel point in Model.ConnectionPoints.Where(static point => point.IsEntry))
+      foreach (ConnectionPointModel pointConnectionPointModel in MachineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry))
       {
-        Line($"{ConnectionPointIds[point.Name]} --> {StateId(point.Target!)}");
+        Line($"{ConnectionPointIds[pointConnectionPointModel.Name]} --> {StateId(pointConnectionPointModel.Target!)}");
       }
 
-      foreach (TransitionModel transition in Model.Transitions.Where(static transition => !transition.IsInternal))
+      foreach (TransitionModel transitionModel in MachineModel.TransitionsEquatableArray.Where(static transition => !transition.IsInternal))
       {
-        Edge(StateId(transition.Source), TargetId(transition), TransitionLabel(transition));
+        Edge(StateId(transitionModel.Source), TargetId(transitionModel), TransitionLabel(transitionModel));
       }
 
-      foreach (StateModel state in Model.States)
+      foreach (StateModel stateModel in MachineModel.StatesEquatableArray)
       {
-        if (state.History is HistoryModel { Default: string target })
+        if (stateModel.HistoryModel is HistoryModel { Default: string target })
         {
-          Line($"{HistoryIds[state.Name]} --> {StateId(target)}");
+          Line($"{HistoryIds[stateModel.Name]} --> {StateId(target)}");
         }
       }
 
-      foreach (PseudostateModel pseudostate in Model.Pseudostates)
+      foreach (PseudostateModel pseudostateModel in MachineModel.PseudostatesEquatableArray)
       {
-        string id = PseudostateIds[PseudostateKey(pseudostate.Name, pseudostate.IsChoice)];
-        foreach (BranchModel branch in pseudostate.Branches)
+        string id = PseudostateIds[PseudostateKey(pseudostateModel.Name, pseudostateModel.IsChoice)];
+        foreach (BranchModel branchModel in pseudostateModel.BranchesEquatableArray)
         {
-          Edge(id, StateId(branch.Target), branch.IsElse ? "[else]" : branch.Guard is ActivityModel guard ? $"[{Behavior(guard)}]" : string.Empty);
+          Edge(id, StateId(branchModel.Target), branchModel.IsElse ? "[else]" : branchModel.GuardActivityModel is ActivityModel guardActivityModel ? $"[{Behavior(guardActivityModel)}]" : string.Empty);
         }
       }
 
-      foreach (KeyValuePair<string, List<string>> entry in Classes)
+      foreach (KeyValuePair<string, List<string>> keyValuePair in ClassesSortedDictionary)
       {
-        Line($"classDef {entry.Key} {ClassStyle(entry.Key)}");
-        Line($"class {string.Join(",", entry.Value)} {entry.Key}");
+        Line($"classDef {keyValuePair.Key} {ClassStyle(keyValuePair.Key)}");
+        Line($"class {string.Join(",", keyValuePair.Value)} {keyValuePair.Key}");
       }
 
-      return Text.ToString();
+      return TextStringBuilder.ToString();
     }
 
-    private void WriteState(StateModel state)
+    private void WriteState(StateModel stateModel)
     {
-      string id = StateIds[state.Name];
-      string label = $"state \"{Quoted(state.Name)}\" as {id}";
-      List<string> compartment = Compartment(state);
-      if (state.IsFinal)
+      string id = StateIds[stateModel.Name];
+      string label = $"state \"{Quoted(stateModel.Name)}\" as {id}";
+      List<string> compartment = Compartment(stateModel);
+      if (stateModel.IsFinal)
       {
         AddClass("final", id);
       }
 
-      if (state.IsSubmachineState)
+      if (stateModel.IsSubmachineState)
       {
         AddClass("submachine", id);
       }
 
-      if (state.RegionCount == 0)
+      if (stateModel.RegionCount == 0)
       {
         Line(label);
         foreach (string line in compartment)
@@ -231,18 +238,18 @@ internal static partial class MermaidEmitter
 
       Line(label + " {");
       Depth++;
-      string?[] initials = state.RegionInitials();
-      StateModel[] children = Model.States.Where(child => child.Parent == state.Name).ToArray();
-      for (int region = 0; region < state.RegionCount; region++)
+      string?[] initials = stateModel.RegionInitials();
+      StateModel[] children = MachineModel.StatesEquatableArray.Where(child => child.Parent == stateModel.Name).ToArray();
+      for (int region = 0; region < stateModel.RegionCount; region++)
       {
         if (region > 0)
         {
           Line("--");
         }
 
-        if (state.Regions.Length > 0)
+        if (stateModel.RegionsEquatableArray.Length > 0)
         {
-          Line($"%% region {Comment(state.RegionName(region))}");
+          Line($"%% region {Comment(stateModel.RegionName(region))}");
         }
 
         if (initials[region] is string initial)
@@ -250,16 +257,16 @@ internal static partial class MermaidEmitter
           Line($"[*] --> {StateId(initial)}");
         }
 
-        if (region == 0 && state.History is HistoryModel history)
+        if (region == 0 && stateModel.HistoryModel is HistoryModel historyModel)
         {
-          string historyId = HistoryIds[state.Name];
-          Line($"state \"{(history.IsDeep ? "H*" : "H")}\" as {historyId}");
+          string historyId = HistoryIds[stateModel.Name];
+          Line($"state \"{(historyModel.IsDeep ? "H*" : "H")}\" as {historyId}");
           AddClass("history", historyId);
         }
 
-        foreach (StateModel child in children.Where(child => child.RegionIndex == region))
+        foreach (StateModel childStateModel in children.Where(child => child.RegionIndex == region))
         {
-          WriteState(child);
+          WriteState(childStateModel);
         }
       }
 
@@ -279,88 +286,85 @@ internal static partial class MermaidEmitter
       }
     }
 
-    // The internal behavior compartment (14.2.4.4), already escaped.
-    private List<string> Compartment(StateModel state)
+    private List<string> Compartment(StateModel stateModel)
     {
       List<string> lines = [];
-      if (state.Submachine is SubmachineModel submachine)
+      if (stateModel.SubmachineModel is SubmachineModel submachineModel)
       {
-        lines.Add(Escape($"«submachine» {ShortType(submachine.TypeName)}"));
+        lines.Add(Escape($"«submachine» {ShortType(submachineModel.TypeName)}"));
       }
 
-      if (state.Entry is ActivityModel entry)
+      if (stateModel.EntryActivityModel is ActivityModel activityModel)
       {
-        lines.Add(Escape($"entry / {Behavior(entry)}"));
+        lines.Add(Escape($"entry / {Behavior(activityModel)}"));
       }
 
-      if (state.DoActivity is DoActivityModel doActivity)
+      if (stateModel.DoActivityModel is DoActivityModel doActivityModel)
       {
-        lines.Add(Escape($"do / {Behavior(doActivity.Activity)}"));
+        lines.Add(Escape($"do / {Behavior(doActivityModel.ActivityModel)}"));
       }
 
-      if (state.Exit is ActivityModel exit)
+      if (stateModel.ExitActivityModel is ActivityModel exitActivityModel)
       {
-        lines.Add(Escape($"exit / {Behavior(exit)}"));
+        lines.Add(Escape($"exit / {Behavior(exitActivityModel)}"));
       }
 
-      foreach (TransitionModel transition in Model.Transitions.Where(transition => transition.IsInternal && transition.Source == state.Name))
+      foreach (TransitionModel transitionModel in MachineModel.TransitionsEquatableArray.Where(transition => transition.IsInternal && transition.Source == stateModel.Name))
       {
-        lines.Add(Escape(Label(TriggerText(transition), transition.Guard, transition.IsElse, transition.Effect)));
+        lines.Add(Escape(Label(TriggerText(transitionModel), transitionModel.GuardActivityModel, transitionModel.IsElse, transitionModel.EffectActivityModel)));
       }
 
-      foreach (string deferred in state.Deferred)
+      foreach (string deferred in stateModel.DeferredEquatableArray)
       {
         lines.Add(Escape($"{ShortType(deferred)} / defer"));
       }
 
-      // Task 008: a refusal is a state line, like a deferral, so it reads apart from an arrow
-      // (a transition) and from nothing at all (an ignored pair).
-      foreach (RefusalModel refusal in state.Refusals)
+      foreach (RefusalModel refusalModel in stateModel.RefusalsEquatableArray)
       {
-        lines.Add(Escape($"{refusal.SimpleName} / refuse"));
+        lines.Add(Escape($"{refusalModel.SimpleName} / refuse"));
       }
 
-      if (state.RefuseOthers is not null)
+      if (stateModel.RefuseOthersActivityModel is not null)
       {
         lines.Add(Escape("others / refuse"));
       }
 
-      foreach (InvariantModel invariant in state.Invariants)
+      foreach (InvariantModel invariantModel in stateModel.InvariantsEquatableArray)
       {
-        lines.Add(Escape($"inv {invariant.Name} {{{Behavior(invariant.Condition)}}}"));
+        lines.Add(Escape($"inv {invariantModel.Name} {{{Behavior(invariantModel.ConditionActivityModel)}}}"));
       }
 
-      if (state.Submachine is SubmachineModel reference)
+      if (stateModel.SubmachineModel is SubmachineModel referenceSubmachineModel)
       {
-        foreach (EntryReferenceModel via in reference.Entries)
+        foreach (EntryReferenceModel viaEntryReferenceModel in referenceSubmachineModel.EntriesEquatableArray)
         {
-          lines.Add(Escape(via.Guard is ActivityModel guard ? $"via entry {via.Name} [{Behavior(guard)}]" : $"via entry {via.Name}"));
+          lines.Add(Escape(viaEntryReferenceModel.GuardActivityModel is ActivityModel guardActivityModel ? $"via entry {viaEntryReferenceModel.Name} [{Behavior(guardActivityModel)}]" : $"via entry {viaEntryReferenceModel.Name}"));
         }
       }
 
       return lines;
     }
 
-    private string TransitionLabel(TransitionModel transition)
+    private string TransitionLabel(TransitionModel transitionModel)
     {
-      string trigger = transition.IsViaExit ? $"via exit {transition.ViaExitPoint}" : TriggerText(transition);
-      string label = Label(trigger, transition.Guard, transition.IsElse, transition.Effect);
-      return transition.IsLocal ? ("«local» " + label).TrimEnd() : label;
+      string trigger = transitionModel.IsViaExit ? $"via exit {transitionModel.ViaExitPoint}" : TriggerText(transitionModel);
+      string label = Label(trigger, transitionModel.GuardActivityModel, transitionModel.IsElse, transitionModel.EffectActivityModel);
+      return transitionModel.IsLocal ? ("«local» " + label).TrimEnd() : label;
     }
 
-    private string TriggerText(TransitionModel transition)
+    private string TriggerText(TransitionModel transitionModel)
     {
-      if (transition.IsCompletion || transition.IsViaExit || transition.TriggerId < 0 || transition.TriggerId >= Model.Triggers.Length)
+      if (transitionModel.IsCompletion || transitionModel.IsViaExit || transitionModel.TriggerId < 0 || transitionModel.TriggerId >= MachineModel.TriggersEquatableArray.Length)
       {
         return string.Empty;
       }
 
-      TriggerModel trigger = Model.Triggers[transition.TriggerId];
-      string name = DuplicateSignalNames.Contains(trigger.SimpleName) ? ShortQualified(trigger.SignalTypeName) : trigger.SimpleName;
-      return transition.FaultType is string fault ? $"{name}({ShortType(fault)})" : name;
+      TriggerModel triggerModel = MachineModel.TriggersEquatableArray[transitionModel.TriggerId];
+      string name = DuplicateSignalNames.Contains(triggerModel.SimpleName) ? ShortQualified(triggerModel.SignalTypeName) : triggerModel.SimpleName;
+      return transitionModel.FaultType is string fault ? $"{name}({ShortType(fault)})" : name;
     }
 
-    private static string Label(string trigger, ActivityModel? guard, bool isElse, ActivityModel? effect)
+    private static string Label(string trigger, ActivityModel? guardActivityModel, bool isElse, ActivityModel? effectActivityModel)
     {
       List<string> parts = [];
       if (trigger.Length > 0)
@@ -372,14 +376,14 @@ internal static partial class MermaidEmitter
       {
         parts.Add("[else]");
       }
-      else if (guard is not null)
+      else if (guardActivityModel is not null)
       {
-        parts.Add($"[{Behavior(guard)}]");
+        parts.Add($"[{Behavior(guardActivityModel)}]");
       }
 
-      if (effect is not null)
+      if (effectActivityModel is not null)
       {
-        parts.Add($"/ {Behavior(effect)}");
+        parts.Add($"/ {Behavior(effectActivityModel)}");
       }
 
       return string.Join(" ", parts);
@@ -388,26 +392,26 @@ internal static partial class MermaidEmitter
     private void Edge(string from, string to, string label) =>
       Line(label.Length == 0 ? $"{from} --> {to}" : $"{from} --> {to} : {Escape(label)}");
 
-    private string TargetId(TransitionModel transition) => transition.TargetKind switch
+    private string TargetId(TransitionModel transitionModel) => transitionModel.TransitionTargetKind switch
     {
-      TransitionTargetKind.Choice => PseudostateIds[PseudostateKey(transition.Target, isChoice: true)],
-      TransitionTargetKind.Junction => PseudostateIds[PseudostateKey(transition.Target, isChoice: false)],
-      TransitionTargetKind.History => HistoryIds[transition.Target],
-      TransitionTargetKind.ExitPoint => ConnectionPointIds[transition.Target],
-      _ => StateId(transition.Target),
+      TransitionTargetKind.Choice => PseudostateIds[PseudostateKey(transitionModel.Target, isChoice: true)],
+      TransitionTargetKind.Junction => PseudostateIds[PseudostateKey(transitionModel.Target, isChoice: false)],
+      TransitionTargetKind.History => HistoryIds[transitionModel.Target],
+      TransitionTargetKind.ExitPoint => ConnectionPointIds[transitionModel.Target],
+      _ => StateId(transitionModel.Target),
     };
 
     private string StateId(string name) => StateIds.TryGetValue(name, out string? id) ? id : Fresh(name);
 
     private string Fresh(string name)
     {
-      StringBuilder sanitized = new();
+      StringBuilder sanitizedStringBuilder = new();
       foreach (char c in name)
       {
-        sanitized.Append(c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' ? c : '_');
+        sanitizedStringBuilder.Append(c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' ? c : '_');
       }
 
-      string root = sanitized.Length == 0 || char.IsDigit(sanitized[0]) ? "v_" + sanitized : sanitized.ToString();
+      string root = sanitizedStringBuilder.Length == 0 || char.IsDigit(sanitizedStringBuilder[0]) ? "v_" + sanitizedStringBuilder : sanitizedStringBuilder.ToString();
       string candidate = root;
       for (int suffix = 2; !IsSafe(candidate) || Used.Contains(candidate); suffix++)
       {
@@ -420,14 +424,14 @@ internal static partial class MermaidEmitter
 
     private void AddClass(string name, string id)
     {
-      if (!Classes.TryGetValue(name, out List<string>? ids))
+      if (!ClassesSortedDictionary.TryGetValue(name, out List<string>? ids))
       {
-        Classes[name] = ids = [];
+        ClassesSortedDictionary[name] = ids = [];
       }
 
       ids.Add(id);
     }
 
-    private void Line(string line) => Text.Append(' ', Depth * 2).Append(line).Append('\n');
+    private void Line(string line) => TextStringBuilder.Append(' ', Depth * 2).Append(line).Append('\n');
   }
 }

@@ -24,14 +24,14 @@ public class UseCaseDiagram_Given_
 
   public static async Task LabelWithQuoteHashAndBacktick_Should_UseEntityCodes()
   {
-    UseCaseModelDefinition definition = UseCaseModel.Named("odd\nname")
+    UseCaseModelDefinition useCaseModelDefinition = UseCaseModel.Named("odd\nname")
       .Actor("clerk", "The \"clerk\"")
       .Subject("desk", "Desk #1")
       .UseCase("file", "`File`\nnow").In("desk").Done()
       .Associate("clerk", "file")
       .Build();
 
-    UseCaseDiagram.Emit(definition).ShouldBe
+    UseCaseDiagram.Emit(useCaseModelDefinition).ShouldBe
     (
       "usecase-beta\n"
       + "%% odd name\n"
@@ -46,7 +46,7 @@ public class UseCaseDiagram_Given_
 
   public static async Task UseCaseOutsideEverySubject_Should_FollowTheBoundaries()
   {
-    UseCaseModelDefinition definition = UseCaseModel.Named("loose")
+    UseCaseModelDefinition useCaseModelDefinition = UseCaseModel.Named("loose")
       .Actor("user")
       .UseCase("free").Done()
       .UseCase("general").Done()
@@ -54,7 +54,7 @@ public class UseCaseDiagram_Given_
       .Generalize("free", "general")
       .Build();
 
-    UseCaseDiagram.Emit(definition).ShouldBe
+    UseCaseDiagram.Emit(useCaseModelDefinition).ShouldBe
     (
       "usecase-beta\n"
       + "%% loose\n"
@@ -69,9 +69,9 @@ public class UseCaseDiagram_Given_
 
   public static async Task UnconditionalExtend_Should_WriteNoConditionNote()
   {
-    UseCaseModelDefinition definition = SampleModel.Start().Extend("b", "a", "hook").Build();
+    UseCaseModelDefinition useCaseModelDefinition = SampleModel.Start().Extend("b", "a", "hook").Build();
 
-    string text = UseCaseDiagram.Emit(definition);
+    string text = UseCaseDiagram.Emit(useCaseModelDefinition);
 
     text.ShouldContain("b ..> : extend a\n");
     text.ShouldContain("note for a \"extension points: hook\"\n");

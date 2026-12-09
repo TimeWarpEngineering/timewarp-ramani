@@ -4,7 +4,7 @@
 // ExitAsSubmachine, RestoreAsSubmachine).
 #endregion
 #region Design
-// Submachines (060-009), emitted only for a machine with connection points or used as a submachine
+// Submachines, emitted only for a machine with connection points or used as a submachine
 // (HasSubmachineProtocol) and for a machine with a submachine state (HasSubmachineStates); any other
 // machine keeps the code above. Decisions are in StateBuilder Design; the mechanics:
 // - Submachine side (EmitSubmachineProtocol): a nested `SubmachineResult` enum (NotHandled, Refused,
@@ -15,22 +15,25 @@
 //   exit point checks ThrowIfNotSubmachine before any exit, exits up to the top region, runs its effect,
 //   and ReachExitPoint records the result and clears the completion pool (nothing is active). As a
 //   submachine, Send throws and an unhandled signal does not call OnUnhandled (it falls through).
+//
+// EmitSubmachineProtocol:
+// The submachine side: what a containing machine's generated code calls. A machine runs as a
+// submachine between EnterVia_<point> (or EnterDefault, or RestoreAsSubmachine) and the step that
+// leaves through an exit point, or ExitAsSubmachine. Each call is one part of the containing machine's
+// run-to-completion step: it dispatches, then runs the completion events it generated (14.2.3.8.3),
+// and answers what happened. The submachine has no event pool of its own while it runs as one.
+// A refusal is reported to the containing machine with its reason, not as NotHandled.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // The submachine side: what a containing machine's generated code calls. A machine runs as a
-  // submachine between EnterVia_<point> (or EnterDefault, or RestoreAsSubmachine) and the step that
-  // leaves through an exit point, or ExitAsSubmachine. Each call is one part of the containing machine's
-  // run-to-completion step: it dispatches, then runs the completion events it generated (14.2.3.8.3),
-  // and answers what happened. The submachine has no event pool of its own while it runs as one.
-  private static void EmitSubmachineProtocol(Writer writer, MachineModel model, string state, string context, string nameText, MachineHierarchy? hierarchy)
+  private static void EmitSubmachineProtocol(Writer writer, MachineModel machineModel, string state, string context, string nameText, MachineHierarchy? machineHierarchy)
   {
-    ConnectionPointModel[] entries = model.ConnectionPoints.Where(static point => point.IsEntry).ToArray();
-    ConnectionPointModel[] exits = model.ConnectionPoints.Where(static point => !point.IsEntry).ToArray();
-    bool isPump = model.HasRunToCompletionPump;
+    ConnectionPointModel[] entries = machineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry).ToArray();
+    ConnectionPointModel[] exits = machineModel.ConnectionPointsEquatableArray.Where(static point => !point.IsEntry).ToArray();
+    bool isPump = machineModel.HasRunToCompletionPump;
 
     writer.Line("/// <summary>What a step of this machine did as the submachine of a containing submachine state (UML 2.5.1 14.2.3.4.7, 060-009).</summary>");
     writer.Line("public enum SubmachineResult");
@@ -46,11 +49,11 @@ internal static partial class MachineEmitter
     writer.Blank();
     writer.Line("/// <summary>The submachine entered a final state of its top region, so the submachine state completes (UML 2.5.1 14.2.3.8.3).</summary>");
     writer.Line("Completed,");
-    foreach (ConnectionPointModel exit in exits)
+    foreach (ConnectionPointModel exitConnectionPointModel in exits)
     {
       writer.Blank();
-      writer.Line($"/// <summary>The submachine left through exit point '{exit.Name}' (UML 2.5.1 14.2.3.7 exitPoint).</summary>");
-      writer.Line($"ExitedVia_{exit.Name},");
+      writer.Line($"/// <summary>The submachine left through exit point '{exitConnectionPointModel.Name}' (UML 2.5.1 14.2.3.7 exitPoint).</summary>");
+      writer.Line($"ExitedVia_{exitConnectionPointModel.Name},");
     }
 
     writer.Close();
@@ -86,26 +89,26 @@ internal static partial class MachineEmitter
 
     EmitEnter("EnterDefault", "Enters this machine as a submachine by default entry: its initial transition (UML 2.5.1 14.2.3.4.7).", () =>
     {
-      if (hierarchy is null)
+      if (machineHierarchy is null)
       {
-        writer.Line($"Enter_{model.InitialState}();");
+        writer.Line($"Enter_{machineModel.InitialState}();");
       }
       else
       {
-        EmitEnterPath(writer, hierarchy, null, model.InitialState!);
+        EmitEnterPath(writer, machineHierarchy, null, machineModel.InitialState!);
       }
     });
-    foreach (ConnectionPointModel entry in entries)
+    foreach (ConnectionPointModel connectionPointModel in entries)
     {
-      EmitEnter($"EnterVia_{entry.Name}", $"Enters this machine as a submachine through entry point '{entry.Name}', into '{entry.Target}' (UML 2.5.1 14.2.3.7 entryPoint).", () =>
+      EmitEnter($"EnterVia_{connectionPointModel.Name}", $"Enters this machine as a submachine through entry point '{connectionPointModel.Name}', into '{connectionPointModel.Target}' (UML 2.5.1 14.2.3.7 entryPoint).", () =>
       {
-        if (hierarchy is null)
+        if (machineHierarchy is null)
         {
-          writer.Line($"Enter_{entry.Target}();");
+          writer.Line($"Enter_{connectionPointModel.Target}();");
         }
         else
         {
-          EmitEnterPath(writer, hierarchy, null, entry.Target!);
+          EmitEnterPath(writer, machineHierarchy, null, connectionPointModel.Target!);
         }
       });
     }
@@ -134,9 +137,8 @@ internal static partial class MachineEmitter
       writer.Line("SettleStepStart();");
     }
 
-    if (model.HasRefuseStep)
+    if (machineModel.HasRefuseStep)
     {
-      // Task 008 review M3: a refusal is reported to the containing machine with its reason, not as NotHandled.
       writer.Line($"{OutcomeType} outcome = Dispatch(signal);");
       writer.Line($"SubmachineResult result = EndSubmachineStep(outcome == {OutcomeType}.Taken, wasCompleted);");
       writer.Line($"if (outcome == {OutcomeType}.Refused)");
@@ -149,7 +151,7 @@ internal static partial class MachineEmitter
     }
     else
     {
-      writer.Line(model.DispatchReturnsOutcome ? $"bool isTaken = Dispatch(signal) == {OutcomeType}.Taken;" : "bool isTaken = Dispatch(signal);");
+      writer.Line(machineModel.DispatchReturnsOutcome ? $"bool isTaken = Dispatch(signal) == {OutcomeType}.Taken;" : "bool isTaken = Dispatch(signal);");
       writer.Line("return EndSubmachineStep(isTaken, wasCompleted);");
     }
     writer.Close();
@@ -240,7 +242,7 @@ internal static partial class MachineEmitter
     writer.Line("IsStarted = false;");
     writer.Line("IsSubmachine = false;");
     writer.Line("SubmachineExit = null;");
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line("CompletionPool.Clear();");
     }
@@ -262,7 +264,7 @@ internal static partial class MachineEmitter
     writer.Line("private void ReachExitPoint(SubmachineResult exit)");
     writer.Open();
     writer.Line("SubmachineExit = exit;");
-    if (model.HasCompletions)
+    if (machineModel.HasCompletions)
     {
       writer.Line("CompletionPool.Clear();");
     }
@@ -270,8 +272,8 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    StateModel[] all = model.States.ToArray();
-    bool hasHistory = all.Any(static s => s.History is not null);
+    StateModel[] all = machineModel.StatesEquatableArray.ToArray();
+    bool hasHistory = all.Any(static s => s.HistoryModel is not null);
     writer.Line("// Exits every active state, innermost first (UML 2.5.1 14.2.3.4.6). A final state of the top region has no exit.");
     writer.Line("private void ExitConfiguration()");
     writer.Open();
@@ -284,12 +286,12 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (State)");
     writer.Open();
-    foreach (StateModel s in all.Where(static s => !(s.IsFinal && s.Parent is null)))
+    foreach (StateModel stateModel in all.Where(static s => !(s.IsFinal && s.Parent is null)))
     {
-      writer.Line($"case {state}.{s.Name}:");
+      writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
-      writer.Line($"Exit_{s.Name}({(s.History is null ? string.Empty : "leaf")});");
-      writer.Line(s.Parent is null ? "return;" : "break;");
+      writer.Line($"Exit_{stateModel.Name}({(stateModel.HistoryModel is null ? string.Empty : "leaf")});");
+      writer.Line(stateModel.Parent is null ? "return;" : "break;");
       writer.Outdent();
     }
 

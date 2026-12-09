@@ -31,6 +31,15 @@
 //
 // A group of guarded transitions with no Else does not decide a pair: when every guard is false the
 // signal is ignored. Add `.Else()`, or a `.Refuse<T>()` that answers when the guards do not.
+//
+// Exhaustive:
+// Makes the generator prove that every state decides every signal of the machine's signal universe
+// (a transition, a deferral, a refusal or a `RefuseOthers`): an undecided pair is a compile-time
+// error (SM027) instead of a warning (SM028).
+//
+// Signals:
+// Adds signal types to the machine's signal universe, so a type that no state mentions is still
+// checked. Call it again to add more.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -41,24 +50,12 @@ public sealed partial class StateMachineBuilder<TState, TContext>
   private readonly List<Type> DeclaredSignalTypes = [];
   private bool IsExhaustiveMachine;
 
-  /// <summary>
-  /// Makes the generator prove that every state decides every signal of the machine's signal universe
-  /// (a transition, a deferral, a refusal or a <c>RefuseOthers</c>): an undecided pair is a compile-time
-  /// error (SM027) instead of a warning (SM028).
-  /// </summary>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Exhaustive()
   {
     IsExhaustiveMachine = true;
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1>()
     where T1 : ISignal
   {
@@ -66,13 +63,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2>()
     where T1 : ISignal
     where T2 : ISignal
@@ -81,14 +71,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <typeparam name="T3">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2, T3>()
     where T1 : ISignal
     where T2 : ISignal
@@ -98,15 +80,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <typeparam name="T3">A signal type of the machine.</typeparam>
-  /// <typeparam name="T4">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2, T3, T4>()
     where T1 : ISignal
     where T2 : ISignal
@@ -117,16 +90,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <typeparam name="T3">A signal type of the machine.</typeparam>
-  /// <typeparam name="T4">A signal type of the machine.</typeparam>
-  /// <typeparam name="T5">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2, T3, T4, T5>()
     where T1 : ISignal
     where T2 : ISignal
@@ -138,17 +101,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <typeparam name="T3">A signal type of the machine.</typeparam>
-  /// <typeparam name="T4">A signal type of the machine.</typeparam>
-  /// <typeparam name="T5">A signal type of the machine.</typeparam>
-  /// <typeparam name="T6">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2, T3, T4, T5, T6>()
     where T1 : ISignal
     where T2 : ISignal
@@ -161,18 +113,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <typeparam name="T3">A signal type of the machine.</typeparam>
-  /// <typeparam name="T4">A signal type of the machine.</typeparam>
-  /// <typeparam name="T5">A signal type of the machine.</typeparam>
-  /// <typeparam name="T6">A signal type of the machine.</typeparam>
-  /// <typeparam name="T7">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2, T3, T4, T5, T6, T7>()
     where T1 : ISignal
     where T2 : ISignal
@@ -186,19 +126,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     return this;
   }
 
-  /// <summary>
-  /// Adds signal types to the machine's signal universe, so a type that no state mentions is still checked
-  /// (task 008). Call it again to add more.
-  /// </summary>
-  /// <typeparam name="T1">A signal type of the machine.</typeparam>
-  /// <typeparam name="T2">A signal type of the machine.</typeparam>
-  /// <typeparam name="T3">A signal type of the machine.</typeparam>
-  /// <typeparam name="T4">A signal type of the machine.</typeparam>
-  /// <typeparam name="T5">A signal type of the machine.</typeparam>
-  /// <typeparam name="T6">A signal type of the machine.</typeparam>
-  /// <typeparam name="T7">A signal type of the machine.</typeparam>
-  /// <typeparam name="T8">A signal type of the machine.</typeparam>
-  /// <returns>This builder.</returns>
   public StateMachineBuilder<TState, TContext> Signals<T1, T2, T3, T4, T5, T6, T7, T8>()
     where T1 : ISignal
     where T2 : ISignal

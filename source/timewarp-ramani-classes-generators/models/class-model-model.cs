@@ -2,6 +2,17 @@
 // Equatable model of one ClassModel.Named(...).Build() chain.
 #endregion
 
+#region Design
+// ClassModelMemberPath:
+// One `param.A.B` chain read in a condition lambda. CM012 checks it against the model.
+//
+// ClassModelCondition:
+// A Pre or Post call. `Lambda` is the lambda text the guard pastes.
+//
+// ClassModelOperation:
+// An operation. A null `ReturnType` is void.
+#endregion
+
 namespace TimeWarp.Ramani.Classes.Generators;
 
 internal sealed record ClassModelAttribute(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelAttribute>;
@@ -10,26 +21,23 @@ internal sealed record ClassModelInvariant(string Name, string Predicate) : IEqu
 
 internal sealed record ClassModelParameter(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelParameter>;
 
-/// <summary>One <c>param.A.B</c> chain read in a condition lambda. CM012 checks it against the model.</summary>
-internal sealed record ClassModelMemberPath(string Parameter, EquatableArray<string> Members, LocationInfo Location) : IEquatable<ClassModelMemberPath>;
+internal sealed record ClassModelMemberPath(string Parameter, EquatableArray<string> MembersEquatableArray, LocationInfo LocationInfo) : IEquatable<ClassModelMemberPath>;
 
-/// <summary>A Pre or Post call. <c>Lambda</c> is the lambda text the guard pastes.</summary>
 internal sealed record ClassModelCondition
 (
   string Kind,
   string Name,
   string Lambda,
-  EquatableArray<ClassModelMemberPath> References
+  EquatableArray<ClassModelMemberPath> ReferencesEquatableArray
 ) : IEquatable<ClassModelCondition>;
 
-/// <summary>An operation. A null <c>ReturnType</c> is void.</summary>
 internal sealed record ClassModelOperation
 (
   string Name,
-  EquatableArray<ClassModelParameter> Parameters,
+  EquatableArray<ClassModelParameter> ParametersEquatableArray,
   string? ReturnType,
   string ReturnMultiplicity,
-  EquatableArray<ClassModelCondition> Conditions,
+  EquatableArray<ClassModelCondition> ConditionsEquatableArray,
   bool IsGuarded
 ) : IEquatable<ClassModelOperation>;
 
@@ -37,12 +45,12 @@ internal sealed record ClassModelClass
 (
   string Name,
   bool IsAbstract,
-  EquatableArray<ClassModelAttribute> Attributes,
-  EquatableArray<ClassModelInvariant> Invariants,
-  EquatableArray<ClassModelOperation> Operations
+  EquatableArray<ClassModelAttribute> AttributesEquatableArray,
+  EquatableArray<ClassModelInvariant> InvariantsEquatableArray,
+  EquatableArray<ClassModelOperation> OperationsEquatableArray
 ) : IEquatable<ClassModelClass>;
 
-internal sealed record ClassModelEnum(string Name, EquatableArray<string> Literals) : IEquatable<ClassModelEnum>;
+internal sealed record ClassModelEnum(string Name, EquatableArray<string> LiteralsEquatableArray) : IEquatable<ClassModelEnum>;
 
 internal sealed record ClassModelAssociation
 (
@@ -62,11 +70,11 @@ internal sealed record ClassModelModel
   string Name,
   string Namespace,
   string HintName,
-  EquatableArray<ClassModelClass> Classes,
-  EquatableArray<ClassModelEnum> Enumerations,
-  EquatableArray<ClassModelAssociation> Associations,
-  EquatableArray<ClassModelGeneralization> Generalizations,
-  LocationInfo Location
+  EquatableArray<ClassModelClass> ClassesEquatableArray,
+  EquatableArray<ClassModelEnum> EnumerationsEquatableArray,
+  EquatableArray<ClassModelAssociation> AssociationsEquatableArray,
+  EquatableArray<ClassModelGeneralization> GeneralizationsEquatableArray,
+  LocationInfo LocationInfo
 ) : IEquatable<ClassModelModel>;
 
 internal sealed record ClassModelExtraction
@@ -74,6 +82,6 @@ internal sealed record ClassModelExtraction
   string? TypeKey,
   string FilePath,
   int Position,
-  ClassModelModel? Model,
-  EquatableArray<DiagnosticInfo> Diagnostics
+  ClassModelModel? ClassModelModel,
+  EquatableArray<DiagnosticInfo> DiagnosticsEquatableArray
 );

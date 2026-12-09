@@ -18,31 +18,23 @@
 // A name no package declares is unclaimed. An edge with an unclaimed end has no package pair, so
 // it is listed there and not as a violation.
 // PK010: the allow-list omits the edge. PK011: a SourcePackage edge has no merge. PK012: isolation.
+//
+// Check:
+// Checks observed against the dependencies definition allows.
 #endregion
 
 namespace TimeWarp.Ramani.Packages;
 
-/// <summary>
-/// Judges observed dependencies against a <see cref="PackageModelDefinition"/>.
-/// </summary>
 public static class PackageConformance
 {
-  /// <summary>
-  /// Checks <paramref name="observed"/> against the dependencies <paramref name="definition"/> allows.
-  /// </summary>
-  /// <param name="definition">The built package model.</param>
-  /// <param name="observed">The observed edges, each a pair of bound names.</param>
-  /// <returns>The refused edges and the bound names no package claims.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> or <paramref name="observed"/> is null.</exception>
-  /// <exception cref="ArgumentException">Thrown when an observed bound name is null or empty.</exception>
-  public static PackageConformanceResult Check(PackageModelDefinition definition, IReadOnlyList<ObservedDependency> observed)
+  public static PackageConformanceResult Check(PackageModelDefinition packageModelDefinition, IReadOnlyList<ObservedDependency> observed)
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(packageModelDefinition);
     ArgumentNullException.ThrowIfNull(observed);
 
     Dictionary<string, Package> byName = new(StringComparer.Ordinal);
     Dictionary<string, Package> declaredByBoundName = new(StringComparer.Ordinal);
-    foreach (Package package in definition.Packages)
+    foreach (Package package in packageModelDefinition.Packages)
     {
       byName.Add(package.Name, package);
       if (package.BoundName is not null)
@@ -51,28 +43,28 @@ public static class PackageConformance
       }
     }
 
-    Dictionary<string, HashSet<string>> claimants = Claimants(definition, declaredByBoundName);
+    Dictionary<string, HashSet<string>> claimants = Claimants(packageModelDefinition, declaredByBoundName);
     List<PackageViolation> violations = [];
     List<string> unclaimedNames = [];
     HashSet<string> seenUnclaimed = new(StringComparer.Ordinal);
 
-    foreach (ObservedDependency edge in observed)
+    foreach (ObservedDependency edgeObservedDependency in observed)
     {
-      if (string.IsNullOrEmpty(edge.From) || string.IsNullOrEmpty(edge.To))
+      if (string.IsNullOrEmpty(edgeObservedDependency.From) || string.IsNullOrEmpty(edgeObservedDependency.To))
       {
         throw new ArgumentException("An observed dependency names an empty bound name.", nameof(observed));
       }
 
-      bool fromKnown = declaredByBoundName.ContainsKey(edge.From);
-      bool toKnown = declaredByBoundName.ContainsKey(edge.To);
+      bool fromKnown = declaredByBoundName.ContainsKey(edgeObservedDependency.From);
+      bool toKnown = declaredByBoundName.ContainsKey(edgeObservedDependency.To);
       if (!fromKnown)
       {
-        AddUnclaimed(unclaimedNames, seenUnclaimed, edge.From);
+        AddUnclaimed(unclaimedNames, seenUnclaimed, edgeObservedDependency.From);
       }
 
-      if (!toKnown && edge.To != edge.From)
+      if (!toKnown && edgeObservedDependency.To != edgeObservedDependency.From)
       {
-        AddUnclaimed(unclaimedNames, seenUnclaimed, edge.To);
+        AddUnclaimed(unclaimedNames, seenUnclaimed, edgeObservedDependency.To);
       }
 
       if (!fromKnown || !toKnown)
@@ -80,29 +72,29 @@ public static class PackageConformance
         continue;
       }
 
-      Package fromPackage = declaredByBoundName[edge.From];
-      Package toPackage = declaredByBoundName[edge.To];
-      if (ShareClaim(claimants, edge.From, edge.To))
+      Package fromPackage = declaredByBoundName[edgeObservedDependency.From];
+      Package toPackage = declaredByBoundName[edgeObservedDependency.To];
+      if (ShareClaim(claimants, edgeObservedDependency.From, edgeObservedDependency.To))
       {
         continue;
       }
 
-      if (edge.Kind == ObservedDependencyKind.SourcePackage)
+      if (edgeObservedDependency.ObservedDependencyKind == ObservedDependencyKind.SourcePackage)
       {
-        violations.Add(Refuse(fromPackage, toPackage, "PK011", $"SourcePackage edge '{fromPackage.Name}' to '{toPackage.Name}' ({edge.From} -> {edge.To}) has no package merge."));
+        violations.Add(Refuse(fromPackage, toPackage, "PK011", $"SourcePackage edge '{fromPackage.Name}' to '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To}) has no package merge."));
         continue;
       }
 
-      string? isolatedParent = IsolatedBoundary(definition, byName, fromPackage, toPackage);
-      if (isolatedParent is not null && !HasExplicitAllowance(definition, fromPackage.Name, toPackage.Name))
+      string? isolatedParent = IsolatedBoundary(packageModelDefinition, byName, fromPackage, toPackage);
+      if (isolatedParent is not null && !HasExplicitAllowance(packageModelDefinition, fromPackage.Name, toPackage.Name))
       {
-        violations.Add(Refuse(fromPackage, toPackage, "PK012", $"Package '{fromPackage.Name}' must not depend on '{toPackage.Name}' ({edge.From} -> {edge.To}). The children of '{isolatedParent}' are isolated."));
+        violations.Add(Refuse(fromPackage, toPackage, "PK012", $"Package '{fromPackage.Name}' must not depend on '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To}). The children of '{isolatedParent}' are isolated."));
         continue;
       }
 
-      if (!IsAllowed(definition, byName, fromPackage, toPackage))
+      if (!IsAllowed(packageModelDefinition, byName, fromPackage, toPackage))
       {
-        violations.Add(Refuse(fromPackage, toPackage, "PK010", $"Package '{fromPackage.Name}' is not allowed to depend on '{toPackage.Name}' ({edge.From} -> {edge.To})."));
+        violations.Add(Refuse(fromPackage, toPackage, "PK010", $"Package '{fromPackage.Name}' is not allowed to depend on '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To})."));
       }
     }
 
@@ -122,15 +114,15 @@ public static class PackageConformance
 
   private static Dictionary<string, HashSet<string>> Claimants
   (
-    PackageModelDefinition definition,
+    PackageModelDefinition packageModelDefinition,
     Dictionary<string, Package> declaredByBoundName
   )
   {
     Dictionary<string, HashSet<string>> claimants = new(StringComparer.Ordinal);
-    foreach ((string boundName, Package owner) in declaredByBoundName)
+    foreach ((string boundName, Package ownerPackage) in declaredByBoundName)
     {
-      HashSet<string> names = new(StringComparer.Ordinal) { owner.Name };
-      AddReceivers(owner.Name, definition.Merges, names);
+      HashSet<string> names = new(StringComparer.Ordinal) { ownerPackage.Name };
+      AddReceivers(ownerPackage.Name, packageModelDefinition.Merges, names);
       claimants.Add(boundName, names);
     }
 
@@ -139,16 +131,16 @@ public static class PackageConformance
 
   private static void AddReceivers(string mergedName, IReadOnlyList<PackageMerge> merges, HashSet<string> receivers)
   {
-    foreach (PackageMerge merge in merges)
+    foreach (PackageMerge packageMerge in merges)
     {
-      if (merge.MergedPackage != mergedName)
+      if (packageMerge.MergedPackage != mergedName)
       {
         continue;
       }
 
-      if (receivers.Add(merge.ReceivingPackage))
+      if (receivers.Add(packageMerge.ReceivingPackage))
       {
-        AddReceivers(merge.ReceivingPackage, merges, receivers);
+        AddReceivers(packageMerge.ReceivingPackage, merges, receivers);
       }
     }
   }
@@ -171,9 +163,9 @@ public static class PackageConformance
     return false;
   }
 
-  private static bool HasExplicitAllowance(PackageModelDefinition definition, string fromPackage, string toPackage)
+  private static bool HasExplicitAllowance(PackageModelDefinition packageModelDefinition, string fromPackage, string toPackage)
   {
-    foreach (Dependency dependency in definition.Dependencies)
+    foreach (Dependency dependency in packageModelDefinition.Dependencies)
     {
       if (dependency.Client == fromPackage && dependency.Supplier == toPackage)
       {
@@ -181,17 +173,17 @@ public static class PackageConformance
       }
     }
 
-    foreach (PackageImport import in definition.Imports)
+    foreach (PackageImport packageImport in packageModelDefinition.Imports)
     {
-      if (import.ImportingPackage == fromPackage && import.ImportedPackage == toPackage)
+      if (packageImport.ImportingPackage == fromPackage && packageImport.ImportedPackage == toPackage)
       {
         return true;
       }
     }
 
-    foreach (PackageMerge merge in definition.Merges)
+    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
     {
-      if (merge.ReceivingPackage == fromPackage && merge.MergedPackage == toPackage)
+      if (packageMerge.ReceivingPackage == fromPackage && packageMerge.MergedPackage == toPackage)
       {
         return true;
       }
@@ -202,13 +194,13 @@ public static class PackageConformance
 
   private static string? IsolatedBoundary
   (
-    PackageModelDefinition definition,
+    PackageModelDefinition packageModelDefinition,
     Dictionary<string, Package> byName,
     Package fromPackage,
     Package toPackage
   )
   {
-    foreach (string parent in definition.IsolatedParents)
+    foreach (string parent in packageModelDefinition.IsolatedParents)
     {
       string? fromSlice = Slice(byName, fromPackage, parent);
       string? toSlice = Slice(byName, toPackage, parent);
@@ -223,21 +215,21 @@ public static class PackageConformance
 
   private static string? Slice(Dictionary<string, Package> byName, Package package, string isolatedParent)
   {
-    Package? current = package;
+    Package? currentPackage = package;
     HashSet<string> seen = new(StringComparer.Ordinal);
-    while (current is not null && seen.Add(current.Name))
+    while (currentPackage is not null && seen.Add(currentPackage.Name))
     {
-      if (current.Parent == isolatedParent)
+      if (currentPackage.Parent == isolatedParent)
       {
-        return current.Name;
+        return currentPackage.Name;
       }
 
-      if (current.Parent is null || !byName.TryGetValue(current.Parent, out Package? parent))
+      if (currentPackage.Parent is null || !byName.TryGetValue(currentPackage.Parent, out Package? parentPackage))
       {
         return null;
       }
 
-      current = parent;
+      currentPackage = parentPackage;
     }
 
     return null;
@@ -245,7 +237,7 @@ public static class PackageConformance
 
   private static bool IsAllowed
   (
-    PackageModelDefinition definition,
+    PackageModelDefinition packageModelDefinition,
     Dictionary<string, Package> byName,
     Package fromPackage,
     Package toPackage
@@ -256,13 +248,13 @@ public static class PackageConformance
       return true;
     }
 
-    HashSet<string> targets = AllowedTargets(definition, byName, fromPackage, new HashSet<string>(StringComparer.Ordinal));
+    HashSet<string> targets = AllowedTargets(packageModelDefinition, byName, fromPackage, new HashSet<string>(StringComparer.Ordinal));
     return targets.Contains(toPackage.Name);
   }
 
   private static HashSet<string> AllowedTargets
   (
-    PackageModelDefinition definition,
+    PackageModelDefinition packageModelDefinition,
     Dictionary<string, Package> byName,
     Package package,
     HashSet<string> visiting
@@ -274,24 +266,24 @@ public static class PackageConformance
       return targets;
     }
 
-    foreach (PackageImport import in definition.Imports)
+    foreach (PackageImport packageImport in packageModelDefinition.Imports)
     {
-      if (import.ImportingPackage == package.Name)
+      if (packageImport.ImportingPackage == package.Name)
       {
-        targets.Add(import.ImportedPackage);
+        targets.Add(packageImport.ImportedPackage);
       }
     }
 
-    foreach (PackageMerge merge in definition.Merges)
+    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
     {
-      if (merge.ReceivingPackage == package.Name)
+      if (packageMerge.ReceivingPackage == package.Name)
       {
-        targets.Add(merge.MergedPackage);
+        targets.Add(packageMerge.MergedPackage);
       }
     }
 
     bool declaresDependency = false;
-    foreach (Dependency dependency in definition.Dependencies)
+    foreach (Dependency dependency in packageModelDefinition.Dependencies)
     {
       if (dependency.Client != package.Name)
       {
@@ -302,9 +294,9 @@ public static class PackageConformance
       targets.Add(dependency.Supplier);
     }
 
-    if (!declaresDependency && package.Parent is not null && byName.TryGetValue(package.Parent, out Package? parent))
+    if (!declaresDependency && package.Parent is not null && byName.TryGetValue(package.Parent, out Package? parentPackage))
     {
-      foreach (string inherited in AllowedTargets(definition, byName, parent, visiting))
+      foreach (string inherited in AllowedTargets(packageModelDefinition, byName, parentPackage, visiting))
       {
         targets.Add(inherited);
       }

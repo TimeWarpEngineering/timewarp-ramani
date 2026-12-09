@@ -4,26 +4,26 @@
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
-internal sealed record LocationInfo(string FilePath, TextSpan Span, LinePositionSpan LineSpan)
+internal sealed record LocationInfo(string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
 {
-  public static LocationInfo From(SyntaxNode node) => From(node.GetLocation());
+  public static LocationInfo From(SyntaxNode syntaxNode) => From(syntaxNode.GetLocation());
 
   public static LocationInfo From(Location location)
   {
-    FileLinePositionSpan lineSpan = location.GetLineSpan();
-    return new LocationInfo(lineSpan.Path ?? string.Empty, location.SourceSpan, lineSpan.Span);
+    FileLinePositionSpan lineFileLinePositionSpan = location.GetLineSpan();
+    return new LocationInfo(lineFileLinePositionSpan.Path ?? string.Empty, location.SourceSpan, lineFileLinePositionSpan.Span);
   }
 
   public Location ToLocation(Compilation compilation)
   {
-    foreach (SyntaxTree tree in compilation.SyntaxTrees)
+    foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
     {
-      if (tree.FilePath == FilePath && Span.End <= tree.Length)
+      if (syntaxTree.FilePath == FilePath && TextSpan.End <= syntaxTree.Length)
       {
-        return Location.Create(tree, Span);
+        return Location.Create(syntaxTree, TextSpan);
       }
     }
 
-    return Location.Create(FilePath, Span, LineSpan);
+    return Location.Create(FilePath, TextSpan, LinePositionSpan);
   }
 }

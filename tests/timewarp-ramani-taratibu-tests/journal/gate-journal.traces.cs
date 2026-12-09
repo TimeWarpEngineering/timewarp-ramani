@@ -10,6 +10,13 @@
 // accepted request silently is the failure the deferral exists to prevent. A handled violation is a
 // `violations` entry on its step's row. Rows without either serialize exactly as before (null members
 // are omitted), so earlier result hashes are unchanged.
+//
+// ReadSignal:
+// The host's reader: type name to its source-generated contract, no reflection.
+//
+// HandledViolation_Should_BeJournaledWithItsStep:
+// The worktree drifted while parked: the next step finds the violation before it dispatches
+// GateMerge, which then meets Refused and is discarded.
 #endregion
 
 using RamaniJournalExamples;
@@ -22,57 +29,56 @@ public class GateJournal_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<GateJournal_Given_>();
 
-  private static readonly MachineJournalOptions Options = new()
+  private static readonly MachineJournalOptions MachineJournalOptions = new()
   {
-    SignalPayloadOptions = JournalGateJsonContext.Default.Options,
+    SignalPayloadJsonSerializerOptions = JournalGateJsonContext.Default.Options,
     SignalReader = ReadSignal,
   };
 
-  // The host's reader: type name to its source-generated contract, no reflection.
-  private static ISignal? ReadSignal(SignalRecord record) => record.TypeName switch
+  private static ISignal? ReadSignal(SignalRecord signalRecord) => signalRecord.TypeName switch
   {
-    "RamaniJournalExamples.GateMerge" when record.Payload is JsonElement payload => payload.Deserialize(JournalGateJsonContext.Default.GateMerge),
+    "RamaniJournalExamples.GateMerge" when signalRecord.Payload is JsonElement payload => payload.Deserialize(JournalGateJsonContext.Default.GateMerge),
     "RamaniJournalExamples.GateReached" => new GateReached(),
     _ => null,
   };
 
-  private static async Task DeferEarlyMerge(IJournal journal, MachineJournalOptions options)
+  private static async Task DeferEarlyMerge(IJournal journal, MachineJournalOptions machineJournalOptions)
   {
-    JournalGateMachine machine = new();
-    MachineJournal<JournalGateContext> journaled = new(machine, journal, options);
-    await journaled.StartAsync(new JournalGateContext());
-    await journaled.SendAsync(new GateMerge(42));
-    machine.Deferred.ShouldBe([new GateMerge(42)]);
+    JournalGateMachine journalGateMachine = new();
+    MachineJournal<JournalGateContext> journaledMachineJournal = new(journalGateMachine, journal, machineJournalOptions);
+    await journaledMachineJournal.StartAsync(new JournalGateContext());
+    await journaledMachineJournal.SendAsync(new GateMerge(42));
+    journalGateMachine.Deferred.ShouldBe([new GateMerge(42)]);
   }
 
   private static async Task ParkAndMerge(IJournal journal)
   {
-    JournalGateMachine machine = new();
-    JournalGateContext context = new();
-    MachineJournal<JournalGateContext> journaled = new(machine, journal, Options);
-    (await journaled.RestoreAsync(context)).ShouldBeTrue();
-    machine.Deferred.ShouldBe([new GateMerge(42)]);
+    JournalGateMachine journalGateMachine = new();
+    JournalGateContext journalGateContext = new();
+    MachineJournal<JournalGateContext> journaledMachineJournal = new(journalGateMachine, journal, MachineJournalOptions);
+    (await journaledMachineJournal.RestoreAsync(journalGateContext)).ShouldBeTrue();
+    journalGateMachine.Deferred.ShouldBe([new GateMerge(42)]);
 
-    await journaled.SendAsync(new GateReached());
+    await journaledMachineJournal.SendAsync(new GateReached());
 
-    context.Log.ShouldBe(["merge 42", "entry Merging"]);
-    machine.Configuration.ActiveStates.ShouldBe(["Merged"]);
+    journalGateContext.Log.ShouldBe(["merge 42", "entry Merging"]);
+    journalGateMachine.MachineConfiguration.ActiveStates.ShouldBe(["Merged"]);
     IReadOnlyList<MachineJournalRow> rows = MachineJournalRow.Read(journal, "gate");
-    rows[^2].Result.Signal!.TypeName.ShouldBe("RamaniJournalExamples.GateReached");
-    rows[^2].Result.ActiveConfiguration.ActiveStates.ShouldBe(["Awaiting"]);
-    rows[^1].Result.Signal!.TypeName.ShouldBe("RamaniJournalExamples.GateMerge");
-    rows[^1].Result.Deferred.ShouldBeNull();
+    rows[^2].MachineStepResult.SignalRecord!.TypeName.ShouldBe("RamaniJournalExamples.GateReached");
+    rows[^2].MachineStepResult.ActiveMachineConfiguration.ActiveStates.ShouldBe(["Awaiting"]);
+    rows[^1].MachineStepResult.SignalRecord!.TypeName.ShouldBe("RamaniJournalExamples.GateMerge");
+    rows[^1].MachineStepResult.Deferred.ShouldBeNull();
   }
 
   public static async Task InMemoryJournal_Should_RestoreTheDeferredRequestAndRunItWhenTheGateParks()
   {
-    InMemoryJournal journal = new();
-    await DeferEarlyMerge(journal, Options);
+    InMemoryJournal inMemoryJournal = new();
+    await DeferEarlyMerge(inMemoryJournal, MachineJournalOptions);
 
-    MachineJournalRow last = MachineJournalRow.Read(journal, "gate")[^1];
-    last.Result.Outcome.ShouldBe(MachineStepOutcome.Deferred);
-    last.Result.Deferred.ShouldNotBeNull().ShouldHaveSingleItem().TypeName.ShouldBe("RamaniJournalExamples.GateMerge");
-    await ParkAndMerge(journal);
+    MachineJournalRow lastMachineJournalRow = MachineJournalRow.Read(inMemoryJournal, "gate")[^1];
+    lastMachineJournalRow.MachineStepResult.MachineStepOutcome.ShouldBe(MachineStepOutcome.Deferred);
+    lastMachineJournalRow.MachineStepResult.Deferred.ShouldNotBeNull().ShouldHaveSingleItem().TypeName.ShouldBe("RamaniJournalExamples.GateMerge");
+    await ParkAndMerge(inMemoryJournal);
   }
 
   public static async Task FileJournal_Should_RoundTripTheDeferredQueueAcrossARestart()
@@ -82,12 +88,12 @@ public class GateJournal_Given_
     string path = Path.Combine(directory, "machine.journal.json");
     try
     {
-      await DeferEarlyMerge(new MachineFileJournal(path), Options);
+      await DeferEarlyMerge(new MachineFileJournal(path), MachineJournalOptions);
 
-      MachineFileJournal reopened = new(path);
-      JsonElement deferred = reopened.Entries[^1].Result.ShouldBeOfType<JsonElement>().GetProperty("deferred").EnumerateArray().ShouldHaveSingleItem();
+      MachineFileJournal reopenedMachineFileJournal = new(path);
+      JsonElement deferred = reopenedMachineFileJournal.Entries[^1].Result.ShouldBeOfType<JsonElement>().GetProperty("deferred").EnumerateArray().ShouldHaveSingleItem();
       deferred.GetProperty("payload").GetProperty("Request").GetInt32().ShouldBe(42);
-      await ParkAndMerge(reopened);
+      await ParkAndMerge(reopenedMachineFileJournal);
     }
     finally
     {
@@ -97,36 +103,34 @@ public class GateJournal_Given_
 
   public static async Task RowWithDeferredSignals_Should_BeRefusedWithoutASignalReader()
   {
-    InMemoryJournal journal = new();
-    await DeferEarlyMerge(journal, Options);
+    InMemoryJournal inMemoryJournal = new();
+    await DeferEarlyMerge(inMemoryJournal, MachineJournalOptions);
 
-    JournalGateMachine machine = new();
-    MachineJournal<JournalGateContext> journaled = new(machine, journal, new MachineJournalOptions { SignalPayloadOptions = JournalGateJsonContext.Default.Options });
+    JournalGateMachine journalGateMachine = new();
+    MachineJournal<JournalGateContext> journaledMachineJournal = new(journalGateMachine, inMemoryJournal, new MachineJournalOptions { SignalPayloadJsonSerializerOptions = JournalGateJsonContext.Default.Options });
 
-    InvalidOperationException refusal = await Should.ThrowAsync<InvalidOperationException>(() => journaled.RestoreAsync(new JournalGateContext()));
+    InvalidOperationException refusalInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(() => journaledMachineJournal.RestoreAsync(new JournalGateContext()));
 
-    refusal.Message.ShouldContain("SignalReader is not set");
-    machine.IsStarted.ShouldBeFalse();
+    refusalInvalidOperationException.Message.ShouldContain("SignalReader is not set");
+    journalGateMachine.IsStarted.ShouldBeFalse();
   }
 
   public static async Task HandledViolation_Should_BeJournaledWithItsStep()
   {
-    InMemoryJournal journal = new();
-    JournalGateMachine machine = new();
-    JournalGateContext context = new();
-    MachineJournal<JournalGateContext> journaled = new(machine, journal, Options);
-    await journaled.StartAsync(context);
-    await journaled.SendAsync(new GateReached());
+    InMemoryJournal inMemoryJournal = new();
+    JournalGateMachine journalGateMachine = new();
+    JournalGateContext journalGateContext = new();
+    MachineJournal<JournalGateContext> journaledMachineJournal = new(journalGateMachine, inMemoryJournal, MachineJournalOptions);
+    await journaledMachineJournal.StartAsync(journalGateContext);
+    await journaledMachineJournal.SendAsync(new GateReached());
 
-    // The worktree drifted while parked: the next step finds the violation before it dispatches
-    // GateMerge, which then meets Refused and is discarded.
-    context.WorktreeExists = false;
-    await journaled.SendAsync(new GateMerge(7));
+    journalGateContext.WorktreeExists = false;
+    await journaledMachineJournal.SendAsync(new GateMerge(7));
 
-    MachineJournalRow last = MachineJournalRow.Read(journal, "gate")[^1];
-    last.Result.ActiveConfiguration.ActiveStates.ShouldBe(["Refused"]);
-    last.Result.Outcome.ShouldBe(MachineStepOutcome.Ignored);
-    last.Result.Violations.ShouldBe([new ViolationRecord("Awaiting", "WorktreeExists")]);
-    MachineJournalRow.Read(journal, "gate")[0].Result.Violations.ShouldBeNull();
+    MachineJournalRow lastMachineJournalRow = MachineJournalRow.Read(inMemoryJournal, "gate")[^1];
+    lastMachineJournalRow.MachineStepResult.ActiveMachineConfiguration.ActiveStates.ShouldBe(["Refused"]);
+    lastMachineJournalRow.MachineStepResult.MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
+    lastMachineJournalRow.MachineStepResult.Violations.ShouldBe([new ViolationRecord("Awaiting", "WorktreeExists")]);
+    MachineJournalRow.Read(inMemoryJournal, "gate")[0].MachineStepResult.Violations.ShouldBeNull();
   }
 }

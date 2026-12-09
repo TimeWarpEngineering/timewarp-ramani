@@ -80,10 +80,10 @@ stateDiagram-v2
   public bool IsCompleted => IsStarted && State is global::RamaniExamples.TaskPhase.Archived;
 
   /// <summary>Gets or sets the observer told about each completed run-to-completion step (060-005).</summary>
-  public global::TimeWarp.Ramani.IMachineStepObserver? StepObserver { get; set; }
+  public global::TimeWarp.Ramani.IMachineStepObserver? MachineStepObserver { get; set; }
 
   /// <summary>Gets the active state configuration; empty before Start or Restore (UML 2.5.1 14.2.3.1).</summary>
-  public global::TimeWarp.Ramani.MachineConfiguration Configuration => IsStarted ? new global::TimeWarp.Ramani.MachineConfiguration(new string[] { StateNameOf(State) }) : global::TimeWarp.Ramani.MachineConfiguration.Empty;
+  public global::TimeWarp.Ramani.MachineConfiguration MachineConfiguration => IsStarted ? new global::TimeWarp.Ramani.MachineConfiguration(new string[] { StateNameOf(State) }) : global::TimeWarp.Ramani.MachineConfiguration.EmptyMachineConfiguration;
 
   string global::TimeWarp.Ramani.IRestorableMachine<global::RamaniExamples.TaskContext>.Name => MachineName;
 
@@ -170,22 +170,22 @@ stateDiagram-v2
 
     if (snapshot.Deferred.Count != 0)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "the machine defers no signal, but the snapshot holds deferred signals");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "the machine defers no signal, but the snapshot holds deferred signals");
     }
 
-    if (snapshot.Configuration.ActiveStates.Count != 1)
+    if (snapshot.MachineConfiguration.ActiveStates.Count != 1)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "a flat machine has exactly one active state");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "a flat machine has exactly one active state");
     }
 
-    if (!TryStateOf(snapshot.Configuration.ActiveStates[0], out global::RamaniExamples.TaskPhase state))
+    if (!TryStateOf(snapshot.MachineConfiguration.ActiveStates[0], out global::RamaniExamples.TaskPhase state))
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "'" + snapshot.Configuration.ActiveStates[0] + "' is not a state of machine 'task-phase'");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "'" + snapshot.MachineConfiguration.ActiveStates[0] + "' is not a state of machine 'task-phase'");
     }
 
-    if (snapshot.Configuration.History.Count != 0)
+    if (snapshot.MachineConfiguration.History.Count != 0)
     {
-      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.Configuration, "the machine has no history pseudostate");
+      throw new global::TimeWarp.Ramani.MachineConfigurationNotValidException(MachineName, snapshot.MachineConfiguration, "the machine has no history pseudostate");
     }
 
     MachineContext = context;
@@ -330,13 +330,13 @@ stateDiagram-v2
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
-    if (StepObserver is null && !required)
+    if (MachineStepObserver is null && !required)
     {
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, Configuration);
-    StepObserver?.OnStep(step);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    MachineStepObserver?.OnStep(step);
     return step;
   }
 
@@ -372,7 +372,7 @@ stateDiagram-v2
   {
     if (SignalIgnored is global::System.Action<global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskContext>> handler)
     {
-      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskContext>(signal, Configuration, MachineContext));
+      handler(new global::TimeWarp.Ramani.IgnoredSignal<global::RamaniExamples.TaskContext>(signal, MachineConfiguration, MachineContext));
     }
   }
 
@@ -397,8 +397,8 @@ stateDiagram-v2
   /// discarded (UML 2.5.1 14.2.3.9.1). Implement it to log the signal, or throw to refuse it.
   /// </summary>
   /// <param name="signal">The discarded signal.</param>
-  /// <param name="state">The active state.</param>
-  partial void OnUnhandled(global::TimeWarp.Ramani.ISignal signal, global::RamaniExamples.TaskPhase state);
+  /// <param name="taskPhase">The active state.</param>
+  partial void OnUnhandled(global::TimeWarp.Ramani.ISignal signal, global::RamaniExamples.TaskPhase taskPhase);
 
   private bool Dispatch(global::TimeWarp.Ramani.ISignal signal)
   {

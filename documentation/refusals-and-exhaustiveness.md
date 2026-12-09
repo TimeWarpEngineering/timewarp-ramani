@@ -30,7 +30,7 @@ It is reported apart from `Ignored` in every place a result shows up:
 
 | Where | Ignored | Refused |
 |-------|---------|---------|
-| `MachineStep.Outcome` | `Ignored` | `Refused` |
+| `MachineStep.MachineStepOutcome` | `Ignored` | `Refused` |
 | `MachineStep.Reason` | null | the reason |
 | Event | `SignalIgnored` | `SignalRefused` (`RefusedSignal<TContext>.Reason`) |
 | `OnUnhandled` | runs | does not run |
@@ -42,7 +42,7 @@ A refusal fires no transition and runs no behavior.
 
 `Send` and `SendAsync` hand back the step for the signal that was passed. It is the same instance
 `IMachineStepObserver.OnStep` receives, so a host reads accepted, ignored, deferred or refused without
-putting a `TaskCompletionSource` on the signal. A refusal is `Outcome = Refused`, and
+putting a `TaskCompletionSource` on the signal. A refusal is `MachineStepOutcome = Refused`, and
 `MachineStep.Reason` is the reason from `.Refuse<T>` or `.RefuseOthers`. The observer and
 `SignalRefused` still run.
 
@@ -183,7 +183,7 @@ region contains every state.
 - **Order.** Ramani asks it last: after the whole active chain has no transition, explicit refusal or
   deferral for the signal, and after every state-level `RefuseOthers`. A state-level `RefuseOthers`
   therefore still takes precedence (the innermost declarer answers).
-- **Result.** The same as a state-level refusal: `Outcome = Refused` with the reason, `SignalRefused`,
+- **Result.** The same as a state-level refusal: `MachineStepOutcome = Refused` with the reason, `SignalRefused`,
   and a `"Refused"` journal row. `OnUnhandled` never runs, and no signal is ever `Ignored`.
 - **Factory.** `Func<TContext, TState, ISignal, string>`: the context, the innermost active state and
   the signal, so the reason can name the state. In an orthogonal machine the state is the first active

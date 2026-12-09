@@ -14,7 +14,7 @@ internal static class RefusalDiagnostics
 {
   private const string Category = "TimeWarp.Ramani";
 
-  public static readonly DiagnosticDescriptor UndecidedPairInExhaustiveMachine = new
+  public static readonly DiagnosticDescriptor UndecidedPairInExhaustiveMachineDiagnosticDescriptor = new
   (
     id: "SM027",
     title: "Exhaustive machine leaves a (state, signal) pair undecided",
@@ -26,7 +26,7 @@ internal static class RefusalDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UndecidedPair = new
+  public static readonly DiagnosticDescriptor UndecidedPairDiagnosticDescriptor = new
   (
     id: "SM028",
     title: "A (state, signal) pair is undecided and the signal is ignored",
@@ -38,7 +38,7 @@ internal static class RefusalDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor RefuseOthersWeakensProof = new
+  public static readonly DiagnosticDescriptor RefuseOthersWeakensProofDiagnosticDescriptor = new
   (
     id: "SM029",
     title: "RefuseOthers weakens the exhaustiveness proof",
@@ -48,7 +48,7 @@ internal static class RefusalDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DeadRefusal = new
+  public static readonly DiagnosticDescriptor DeadRefusalDiagnosticDescriptor = new
   (
     id: "SM030",
     title: "Refused signal is always handled by a transition",
@@ -59,7 +59,7 @@ internal static class RefusalDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DeadOnUnhandled = new
+  public static readonly DiagnosticDescriptor DeadOnUnhandledDiagnosticDescriptor = new
   (
     id: "SM031",
     title: "OnUnhandled can never run beside a machine-wide RefuseOthers",

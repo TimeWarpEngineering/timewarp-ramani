@@ -8,21 +8,21 @@
 // dependency of their own, so they inherit that allow set. IsolateChildren("Features") refuses
 // an edge between those slices. Features itself has no bound name: it is the group, not an
 // observed end.
+//
+// Conforming:
+// Observed edges the layered model allows, including one edge inside Domain.
+//
+// Violating:
+// Observed edges the layered model refuses: a slice-to-slice edge, two edges the allow-list omits,
+// and one bound name no package claims.
 #endregion
 
 using TimeWarp.Ramani.Packages;
 
 namespace TimeWarp.Ramani.Packages.Examples;
 
-/// <summary>
-/// A three-layer application whose Features slices do not reference each other.
-/// </summary>
 public static class LayeredApplication
 {
-  /// <summary>
-  /// The layered package model.
-  /// </summary>
-  /// <returns>The built definition.</returns>
   public static PackageModelDefinition Definition() =>
     PackageModel.Named("layered-application")
       .Package("Domain").BoundTo("App.Domain").Done()
@@ -40,10 +40,6 @@ public static class LayeredApplication
       .IsolateChildren("Features")
       .Build();
 
-  /// <summary>
-  /// Observed edges the layered model allows, including one edge inside Domain.
-  /// </summary>
-  /// <returns>The conforming edges.</returns>
   public static IReadOnlyList<ObservedDependency> Conforming() =>
   [
     new ObservedDependency("App.Application", "App.Domain"),
@@ -56,11 +52,6 @@ public static class LayeredApplication
     new ObservedDependency("App.Domain", "App.Domain"),
   ];
 
-  /// <summary>
-  /// Observed edges the layered model refuses: a slice-to-slice edge, two edges the allow-list
-  /// omits, and one bound name no package claims.
-  /// </summary>
-  /// <returns>The violating edges.</returns>
   public static IReadOnlyList<ObservedDependency> Violating() =>
   [
     new ObservedDependency("App.Features.Orders", "App.Features.Billing"),

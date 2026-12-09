@@ -20,6 +20,10 @@
 // refused on the nuget.org source.
 // workflow_dispatch without --mode stays merge and does not publish. dev release
 // remains the human tag + GitHub Release cut; this command is what Actions calls.
+//
+// GitHubPackagesSource:
+// Org GitHub Packages NuGet feed. The full packable set is pushed here. Only
+// PublicPackagePublish.NuGetOrgPackageIds also go to nuget.org.
 #endregion
 
 namespace DevCli.Commands;
@@ -27,10 +31,6 @@ namespace DevCli.Commands;
 [NuruRoute("workflow", Description = "Execute full CI/CD pipeline (mode-aware)")]
 public sealed partial class WorkflowCommand : ICommand<Unit>
 {
-  /// <summary>
-  /// Org GitHub Packages NuGet feed. The full packable set is pushed here.
-  /// Only <see cref="PublicPackagePublish.NuGetOrgPackageIds"/> also go to nuget.org.
-  /// </summary>
   internal const string GitHubPackagesSource = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
 
   [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]
@@ -48,7 +48,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private readonly NuGetVersionService NuGetVersionService;
     private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string? ApiKey;
     private string? NuGetApiKey;
     private string RepoRoot = null!;
@@ -70,19 +70,19 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
       ApiKey = command.ApiKey;
       NuGetApiKey = command.NuGetApiKey;
 
       string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
-      CiMode mode;
+      CiMode ciMode;
       try
       {
-        mode = CiModeDetector.DetermineMode(command.Mode, eventName);
+        ciMode = CiModeDetector.DetermineMode(command.Mode, eventName);
       }
-      catch (ArgumentException exception)
+      catch (ArgumentException argumentException)
       {
-        Terminal.WriteErrorLine(exception.Message);
+        Terminal.WriteErrorLine(argumentException.Message);
         Environment.ExitCode = 1;
         return Unit.Value;
       }
@@ -90,12 +90,12 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       if (string.IsNullOrEmpty(command.Mode))
       {
         string displayEventName = eventName ?? "(not set)";
-        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {mode}");
+        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {ciMode}");
       }
 
-      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {mode}\n");
+      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {ciMode}\n");
 
-      if (mode == CiMode.Release)
+      if (ciMode == CiMode.Release)
       {
         await RunReleaseAsync();
       }
@@ -113,9 +113,9 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (!FindRepoRoot()) return;
 
-      PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, Ct);
-      Terminal.WriteLine(decision.Message);
-      if (!decision.RequiresBuild)
+      PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, CancellationToken);
+      Terminal.WriteLine(pullRequestBuildDecision.Message);
+      if (!pullRequestBuildDecision.RequiresBuild)
       {
         Terminal.WriteLine("\nPipeline SUCCEEDED (build and test skipped)".Green());
         return;
@@ -154,7 +154,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         .WithArguments("self-install")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
-        .RunAsync(Ct);
+        .RunAsync(CancellationToken);
 
       if (exitCode != 0)
       {
@@ -172,7 +172,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         .WithArguments(subcommand)
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
-        .RunAsync(Ct);
+        .RunAsync(CancellationToken);
 
       if (exitCode != 0)
       {

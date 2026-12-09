@@ -15,78 +15,73 @@
 // A transition is owned by the region that owns its source vertex.
 // 060-010: a State owns one Region per `.Region(name, ...)`, named as declared (the implicit region of
 // 060-006 is named after its state). History is set only on an implicit region (RegionBuilder Design).
+//
+// State:
+// Gets the composite state that owns this region, or null for a top region of the machine.
+//
+// HistoryPseudostate:
+// Gets the region's shallow or deep history pseudostate, or null when it has none.
+//
+// InitialPseudostate:
+// Gets the initial pseudostate, the region's default entry point.
+//
+// Subvertices:
+// Gets the vertices the region owns, including Initial.
+//
+// Transitions:
+// Gets the transitions the region owns.
+//
+// Outgoing:
+// Returns the transitions whose source is vertex.
+//
+// Incoming:
+// Returns the transitions whose target is vertex.
 #endregion
 
 namespace TimeWarp.Ramani.Uml;
 
-/// <summary>
-/// A container of vertices and transitions (UML 2.5.1 Region, 14.2.3.2).
-/// </summary>
 public sealed class Region
 {
   internal Region
   (
     string name,
-    Pseudostate initial,
+    Pseudostate initialPseudostate,
     IReadOnlyList<Vertex> subvertices,
     IReadOnlyList<Transition> transitions,
     State? state = null,
-    Pseudostate? history = null
+    Pseudostate? historyPseudostate = null
   )
   {
     Name = name;
-    Initial = initial;
+    InitialPseudostate = initialPseudostate;
     Subvertices = subvertices;
     Transitions = transitions;
     State = state;
-    History = history;
+    HistoryPseudostate = historyPseudostate;
     foreach (Vertex vertex in subvertices)
     {
-      vertex.Container = this;
+      vertex.ContainerRegion = this;
     }
   }
 
-  /// <summary>
-  /// Gets the composite state that owns this region, or null for a top region of the machine.
-  /// </summary>
   public State? State { get; }
 
-  /// <summary>
-  /// Gets the region's shallow or deep history pseudostate, or null when it has none (060-006).
-  /// </summary>
-  public Pseudostate? History { get; }
+  public Pseudostate? HistoryPseudostate { get; }
 
-  /// <summary>
-  /// Gets the region name.
-  /// </summary>
   public string Name { get; }
 
-  /// <summary>
-  /// Gets the initial pseudostate, the region's default entry point.
-  /// </summary>
-  public Pseudostate Initial { get; }
+  public Pseudostate InitialPseudostate { get; }
 
-  /// <summary>
-  /// Gets the vertices the region owns, including <see cref="Initial"/>.
-  /// </summary>
   public IReadOnlyList<Vertex> Subvertices { get; }
 
-  /// <summary>
-  /// Gets the transitions the region owns.
-  /// </summary>
   public IReadOnlyList<Transition> Transitions { get; }
 
-  /// <summary>
-  /// Returns the transitions whose source is <paramref name="vertex"/>.
-  /// </summary>
-  /// <param name="vertex">The source vertex.</param>
-  /// <returns>The outgoing transitions, in declaration order.</returns>
   public IReadOnlyList<Transition> Outgoing(Vertex vertex)
   {
     List<Transition> outgoing = [];
     foreach (Transition transition in Transitions)
     {
-      if (ReferenceEquals(transition.Source, vertex))
+      if (ReferenceEquals(transition.SourceVertex, vertex))
       {
         outgoing.Add(transition);
       }
@@ -95,17 +90,12 @@ public sealed class Region
     return outgoing;
   }
 
-  /// <summary>
-  /// Returns the transitions whose target is <paramref name="vertex"/>.
-  /// </summary>
-  /// <param name="vertex">The target vertex.</param>
-  /// <returns>The incoming transitions, in declaration order.</returns>
   public IReadOnlyList<Transition> Incoming(Vertex vertex)
   {
     List<Transition> incoming = [];
     foreach (Transition transition in Transitions)
     {
-      if (ReferenceEquals(transition.Target, vertex))
+      if (ReferenceEquals(transition.TargetVertex, vertex))
       {
         incoming.Add(transition);
       }

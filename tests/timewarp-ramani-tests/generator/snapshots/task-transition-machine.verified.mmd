@@ -52,9 +52,9 @@ stateDiagram-v2
   Claimed --> InProgress : MoveInProgress
   Claimed --> Archived : Archive
   InProgress --> Done : MoveDone [done.MergedToDefault]
-  InProgress --> Archived : Abandon [abandon.Pr == PrState.ClosedUnmerged]
+  InProgress --> Archived : Abandon [abandon.PrState == PrState.ClosedUnmerged]
   InProgress --> PrOpen : OpenPr
-  InProgress --> PrPhase : ObservePr [observed.Pr is PrState.Open or PrState.MergedToDefault] / ctx.PullRequest = observed.Pr
+  InProgress --> PrPhase : ObservePr [observed.PrState is PrState.Open or PrState.MergedToDefault] / ctx.PullRequestPrState = observed.PrState
   InProgress --> Archived : Archive
   PrOpen --> Merged : Merge
   PrOpen --> InProgress : MoveInProgress
@@ -64,5 +64,5 @@ stateDiagram-v2
   Done --> Collected : Collect
   Done --> Archived : Archive
   Collected --> Archived : Archive
-  PrPhase --> PrOpen : [ctx.PullRequest == PrState.Open]
+  PrPhase --> PrOpen : [ctx.PullRequestPrState == PrState.Open]
   PrPhase --> Merged : [else]

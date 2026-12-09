@@ -1,9 +1,9 @@
 #region Purpose
-// Reads doActivities (060-008): Do, Do<TResult>, the OnFault rows, and the end-of-chain fault
+// Reads doActivities: Do, Do<TResult>, the OnFault rows, and the end-of-chain fault
 // checks.
 #endregion
 #region Design
-// Phase 4 (060-008): `.Do(activity)` and `.Do<TResult>(activity, result)` (a second one in a state is
+// Phase 4: `.Do(activity)` and `.Do<TResult>(activity, result)` (a second one in a state is
 // SM023). The activity is read like a behavior, except that a lambda may be async (the only async
 // behavior, StateBuilder Design); an async entry, exit, effect, guard or invariant stays an error.
 // TResult comes from the bound method's type argument. `.OnFault<TException>()` and `.OnFault()` are
@@ -12,106 +12,114 @@
 // `.On<DoActivityCompleted>()`, which would take the pump's own records as ordinary signals. SM024 (a
 // fault row on a state where neither it nor a state inside it has a doActivity) is reported at the
 // end of the chain, when every state is known.
+//
+// DispatchOnFault:
+// `.OnFault<TException>()` / `.OnFault()` is a transition on DoActivityFaulted, raised by the
+// pump, with the exception type as a filter in front of the guard.
+//
+// DispatchDo:
+// `.Do(activity)` or `.Do<TResult>(activity, result)`. A second one in a state is SM023.
+//
+// ReportUnraisedFaults:
+// SM024: a fault row on a state where no doActivity can fault: neither the state nor any
+// state inside it has `.Do(...)`.
+//
+// FaultDepthOf:
+// Inheritance distance from System.Exception: the deeper of two matching fault types is more specific.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // 060-008: `.OnFault<TException>()` / `.OnFault()` is a transition on DoActivityFaulted, raised by the
-  // pump, with the exception type as a filter in front of the guard.
-  private void DispatchOnFault(IMethodSymbol method, LocationInfo location)
+  private void DispatchOnFault(IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
     ReportOpenTransition();
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    ITypeSymbol signalType = ((INamedTypeSymbol)method.ReturnType).TypeArguments[2];
-    ITypeSymbol? faultType = method.TypeArguments.Length == 1
-      ? method.TypeArguments[0]
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    ITypeSymbol signalTypeSymbol = ((INamedTypeSymbol)methodSymbol.ReturnType).TypeArguments[2];
+    ITypeSymbol? faultTypeSymbol = methodSymbol.TypeArguments.Length == 1
+      ? methodSymbol.TypeArguments[0]
       : SemanticModel.Compilation.GetTypeByMetadataName("System.Exception");
-    if (faultType is null or ITypeParameterSymbol or IErrorTypeSymbol)
+    if (faultTypeSymbol is null or ITypeParameterSymbol or IErrorTypeSymbol)
     {
-      Unreadable(location, $"the exception type of OnFault<TException>() must be a concrete type");
-      CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType, -1, location) { IsReadable = false };
+      Unreadable(locationInfo, $"the exception type of OnFault<TException>() must be a concrete type");
+      CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, -1, locationInfo) { IsReadable = false };
       return;
     }
 
-    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalType));
+    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalTypeSymbol));
     if (triggerId < 0)
     {
       triggerId = TriggerTypes.Count;
-      TriggerTypes.Add(signalType);
+      TriggerTypes.Add(signalTypeSymbol);
     }
 
-    CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType, triggerId, location)
+    CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {
-      IsReadable = state.Name is not null,
-      FaultType = faultType,
+      IsReadable = pendingState.Name is not null,
+      FaultTypeSymbol = faultTypeSymbol,
     };
   }
 
-  // 060-008: `.Do(activity)` or `.Do<TResult>(activity, result)`. A second one in a state is SM023.
-  private void DispatchDo(InvocationExpressionSyntax call, IMethodSymbol method, LocationInfo location)
+  private void DispatchDo(InvocationExpressionSyntax callInvocationExpressionSyntax, IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
-    bool hasResult = method.TypeArguments.Length == 1;
-    if (arguments.Count != (hasResult ? 2 : 1))
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = callInvocationExpressionSyntax.ArgumentList.Arguments;
+    bool hasResult = methodSymbol.TypeArguments.Length == 1;
+    if (argumentsSeparatedSyntaxList.Count != (hasResult ? 2 : 1))
     {
-      Unreadable(location, hasResult ? "'Do<TResult>' needs an activity and a result behavior" : "'Do' needs exactly one argument");
+      Unreadable(locationInfo, hasResult ? "'Do<TResult>' needs an activity and a result behavior" : "'Do' needs exactly one argument");
       return;
     }
 
-    ActivityModel? activity = ReadActivity(arguments[0].Expression, ActivityRole.DoActivity);
-    ActivityModel? result = hasResult ? ReadActivity(arguments[1].Expression, ActivityRole.Behavior) : null;
+    ActivityModel? activityModel = ReadActivity(argumentsSeparatedSyntaxList[0].Expression, ActivityRole.DoActivity);
+    ActivityModel? resultActivityModel = hasResult ? ReadActivity(argumentsSeparatedSyntaxList[1].Expression, ActivityRole.Behavior) : null;
     string? resultType = null;
     if (hasResult)
     {
-      ITypeSymbol type = method.TypeArguments[0];
-      if (type is ITypeParameterSymbol or IErrorTypeSymbol)
+      ITypeSymbol typeSymbol = methodSymbol.TypeArguments[0];
+      if (typeSymbol is ITypeParameterSymbol or IErrorTypeSymbol)
       {
-        Unreadable(location, $"the result type '{type.ToDisplayString()}' of Do<TResult>() must be a concrete type");
+        Unreadable(locationInfo, $"the result type '{typeSymbol.ToDisplayString()}' of Do<TResult>() must be a concrete type");
         return;
       }
 
-      resultType = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier | SymbolDisplayMiscellaneousOptions.UseSpecialTypes));
+      resultType = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier | SymbolDisplayMiscellaneousOptions.UseSpecialTypes));
     }
 
-    if (state.HasDoActivity && state.Name is not null)
+    if (pendingState.HasDoActivity && pendingState.Name is not null)
     {
-      IllFormed(location, $"state '{state.Name}' already has a doActivity (UML 2.5.1 Figure 14.1 doActivity 0..1)");
+      IllFormed(locationInfo, $"state '{pendingState.Name}' already has a doActivity (UML 2.5.1 Figure 14.1 doActivity 0..1)");
       return;
     }
 
-    state.HasDoActivity = true;
-    if (activity is not null && (!hasResult || result is not null))
+    pendingState.HasDoActivity = true;
+    if (activityModel is not null && (!hasResult || resultActivityModel is not null))
     {
-      state.DoActivity = new DoActivityModel(activity, resultType, result, location);
+      pendingState.DoActivityModel = new DoActivityModel(activityModel, resultType, resultActivityModel, locationInfo);
     }
   }
 
-  // SM024 (060-008): a fault row on a state where no doActivity can fault: neither the state nor any
-  // state inside it has `.Do(...)`.
   private void ReportUnraisedFaults(Dictionary<string, StateModel> byName, List<TransitionModel> transitions)
   {
     HashSet<string> reported = new(StringComparer.Ordinal);
-    foreach (TransitionModel transition in transitions.Where(static transition => transition.IsFault))
+    foreach (TransitionModel transitionModel in transitions.Where(static transition => transition.IsFault))
     {
       bool canFault = byName.Values.Any
       (
-        state => state.DoActivity is not null && (state.Name == transition.Source || IsInside(byName, state.Name, transition.Source))
+        state => state.DoActivityModel is not null && (state.Name == transitionModel.Source || IsInside(byName, state.Name, transitionModel.Source))
       );
-      if (!canFault && reported.Add(transition.Source))
+      if (!canFault && reported.Add(transitionModel.Source))
       {
-        Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.FaultNeverRaised, transition.Location, MachineName, transition.Source));
+        Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.FaultNeverRaisedDiagnosticDescriptor, transitionModel.LocationInfo, MachineName, transitionModel.Source));
       }
     }
   }
 
-  // Inheritance distance from System.Exception: the deeper of two matching fault types is more specific.
-  private static int FaultDepthOf(ITypeSymbol type)
+  private static int FaultDepthOf(ITypeSymbol typeSymbol)
   {
     int depth = 0;
-    for (INamedTypeSymbol? current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = typeSymbol.BaseType; currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
       depth++;
     }

@@ -13,13 +13,22 @@
 //   submachine: the signal must lead from the slot before the step to exit X, or to the slot after it.
 //   Without it every case that fits the host is a possible explanation, so the step is ambiguous.
 // Guards are not evaluated, in the host or the submachine.
+//
+// ReachesExit:
+// Whether `signal`, dispatched in `from`, leads to the exit point named `exitPoint`.
+//
+// ReachesConfiguration:
+// Whether `signal`, dispatched in `from`, leads to a leaf of `to`.
+//
+// Enters:
+// Whether entering this machine (its initial transition or an entry point) leads to a leaf of `to`.
 #endregion
 
 namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
 {
-  private List<Explanation> SubmachineExplanations(MachineConfiguration before, MachineStep step, HashSet<string> active, HashSet<string> after, Func<Vertex, bool> isAfter)
+  private List<Explanation> SubmachineExplanations(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, HashSet<string> active, HashSet<string> after, Func<Vertex, bool> isAfter)
   {
     List<Explanation> explanations = [];
     foreach (string name in active)
@@ -29,31 +38,31 @@ public sealed partial class TraceCoverage
         continue;
       }
 
-      TraceCoverage? child = Children.GetValueOrDefault(state.Submachine!);
-      MachineConfiguration? slot = SlotOf(before, state.Name!);
-      MachineConfiguration? afterSlot = SlotOf(step.Configuration, state.Name!);
-      foreach (ConnectionPointReference reference in state.Connections)
+      TraceCoverage? childTraceCoverage = Children.GetValueOrDefault(state.SubmachineType!);
+      MachineConfiguration? slotMachineConfiguration = SlotOf(beforeMachineConfiguration, state.Name!);
+      MachineConfiguration? afterSlotMachineConfiguration = SlotOf(machineStep.MachineConfiguration, state.Name!);
+      foreach (ConnectionPointReference connectionPointReference in state.Connections)
       {
-        if (reference.Kind != PseudostateKind.ExitPoint || (child is not null && slot is not null && !child.ReachesExit(slot, step.Signal!, reference.Name!)))
+        if (connectionPointReference.PseudostateKind != PseudostateKind.ExitPoint || (childTraceCoverage is not null && slotMachineConfiguration is not null && !childTraceCoverage.ReachesExit(slotMachineConfiguration, machineStep.Signal!, connectionPointReference.Name!)))
         {
           continue;
         }
 
-        foreach (Transition exit in Outgoing(reference))
+        foreach (Transition exitTransition in Outgoing(connectionPointReference))
         {
-          foreach ((List<Transition> path, Vertex end) in Follow(exit.Target, isAfter))
+          foreach ((List<Transition> path, Vertex endVertex) in Follow(exitTransition.TargetVertex, isAfter))
           {
-            if (ReferenceEquals(end, state) && child is not null && afterSlot is not null && !child.Enters(afterSlot))
+            if (ReferenceEquals(endVertex, state) && childTraceCoverage is not null && afterSlotMachineConfiguration is not null && !childTraceCoverage.Enters(afterSlotMachineConfiguration))
             {
               continue;
             }
 
-            explanations.Add(new Explanation([exit], [exit, .. path]));
+            explanations.Add(new Explanation([exitTransition], [exitTransition, .. path]));
           }
         }
       }
 
-      if (after.Contains(state.Name!) && (child is null || slot is null || afterSlot is null || child.ReachesConfiguration(slot, step.Signal!, afterSlot)))
+      if (after.Contains(state.Name!) && (childTraceCoverage is null || slotMachineConfiguration is null || afterSlotMachineConfiguration is null || childTraceCoverage.ReachesConfiguration(slotMachineConfiguration, machineStep.Signal!, afterSlotMachineConfiguration)))
       {
         explanations.Add(new Explanation([], []));
       }
@@ -64,47 +73,44 @@ public sealed partial class TraceCoverage
 
   private bool AnySubmachine(HashSet<string> active) => active.Any(name => StateNamed(name) is { IsSubmachineState: true });
 
-  // Whether `signal`, dispatched in `from`, leads to the exit point named `exitPoint`.
-  private bool ReachesExit(MachineConfiguration from, ISignal signal, string exitPoint) =>
-    Reaches(from, signal, vertex => vertex is Pseudostate { Kind: PseudostateKind.ExitPoint } point && string.Equals(point.Name, exitPoint, StringComparison.Ordinal));
+  private bool ReachesExit(MachineConfiguration fromMachineConfiguration, ISignal signal, string exitPoint) =>
+    Reaches(fromMachineConfiguration, signal, vertex => vertex is Pseudostate { PseudostateKind: PseudostateKind.ExitPoint } pointPseudostate && string.Equals(pointPseudostate.Name, exitPoint, StringComparison.Ordinal));
 
-  // Whether `signal`, dispatched in `from`, leads to a leaf of `to`.
-  private bool ReachesConfiguration(MachineConfiguration from, ISignal signal, MachineConfiguration to)
+  private bool ReachesConfiguration(MachineConfiguration fromMachineConfiguration, ISignal signal, MachineConfiguration toMachineConfiguration)
   {
-    HashSet<string> leaves = LeafNames(to.ActiveStates);
-    return Reaches(from, signal, vertex => vertex is State state && leaves.Contains(state.Name!));
+    HashSet<string> leaves = LeafNames(toMachineConfiguration.ActiveStates);
+    return Reaches(fromMachineConfiguration, signal, vertex => vertex is State state && leaves.Contains(state.Name!));
   }
 
-  private bool Reaches(MachineConfiguration from, ISignal signal, Func<Vertex, bool> isEnd)
+  private bool Reaches(MachineConfiguration fromMachineConfiguration, ISignal signal, Func<Vertex, bool> isEnd)
   {
-    lock (Gate)
+    lock (GateLock)
     {
-      StepHistory = from.History;
+      StepHistory = fromMachineConfiguration.History;
       List<Explanation> explanations = [];
-      Search(new HashSet<string>(from.ActiveStates, StringComparer.Ordinal), [new Firing(ViolationState: null, signal)], 0, isEnd, [], [], explanations);
+      Search(new HashSet<string>(fromMachineConfiguration.ActiveStates, StringComparer.Ordinal), [new Firing(ViolationState: null, signal)], 0, isEnd, [], [], explanations);
       return explanations.Count > 0;
     }
   }
 
-  // Whether entering this machine (its initial transition or an entry point) leads to a leaf of `to`.
-  private bool Enters(MachineConfiguration to)
+  private bool Enters(MachineConfiguration toMachineConfiguration)
   {
-    HashSet<string> leaves = LeafNames(to.ActiveStates);
+    HashSet<string> leaves = LeafNames(toMachineConfiguration.ActiveStates);
     Func<Vertex, bool> isEnd = vertex => vertex is State state && leaves.Contains(state.Name!);
-    lock (Gate)
+    lock (GateLock)
     {
-      StepHistory = to.History;
-      foreach (Region region in Definition.Regions)
+      StepHistory = toMachineConfiguration.History;
+      foreach (Region region in StateMachineDefinition.Regions)
       {
-        if (Follow(region.Initial, isEnd).Count > 0)
+        if (Follow(region.InitialPseudostate, isEnd).Count > 0)
         {
           return true;
         }
       }
 
-      foreach (Pseudostate point in Definition.ConnectionPoints)
+      foreach (Pseudostate pointPseudostate in StateMachineDefinition.ConnectionPoints)
       {
-        if (point.Kind == PseudostateKind.EntryPoint && Follow(point, isEnd).Count > 0)
+        if (pointPseudostate.PseudostateKind == PseudostateKind.EntryPoint && Follow(pointPseudostate, isEnd).Count > 0)
         {
           return true;
         }
@@ -114,13 +120,13 @@ public sealed partial class TraceCoverage
     }
   }
 
-  private static MachineConfiguration? SlotOf(MachineConfiguration configuration, string state)
+  private static MachineConfiguration? SlotOf(MachineConfiguration machineConfiguration, string state)
   {
-    foreach (MachineSubmachineSlot slot in configuration.Submachines ?? [])
+    foreach (MachineSubmachineSlot machineSubmachineSlot in machineConfiguration.Submachines ?? [])
     {
-      if (string.Equals(slot.State, state, StringComparison.Ordinal))
+      if (string.Equals(machineSubmachineSlot.State, state, StringComparison.Ordinal))
       {
-        return slot.Configuration;
+        return machineSubmachineSlot.MachineConfiguration;
       }
     }
 

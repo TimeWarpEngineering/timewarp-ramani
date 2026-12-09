@@ -10,19 +10,32 @@
 // The checks here repeat tests/timewarp-ramani-tests/machine/task-phase.traces.cs without a test
 // framework (Jaribu and Shouldly are not trimmed or AOT-published). Each trace lists its steps
 // (signal, expected state) and the expected entry-action log, discard records and completion.
-// After the traces the machine is drawn as SVG (064-009), so the adapter and the Pele renderer are
+// After the traces the machine is drawn as SVG, so the adapter and the Pele renderer are
 // trimmed and AOT-compiled here as well.
 // Task 008: then the exhaustive DoorMachine (door-machine.cs) runs one trace that prints each step's
 // outcome: Taken, Refused with the reason from MachineStep.Reason and the SignalRefused event, and
 // Ignored for a signal outside the declared universe (SignalIgnored).
 // A mismatch prints FAIL with the trace and the step, and Main returns 1.
 //
-// No new UML semantics (task 060-003). The rules the traces touch are 14.2.3.9.1 (run-to-completion
+// No new UML semantics. The rules the traces touch are 14.2.3.9.1 (run-to-completion
 // and discard of an event no transition handles) and 14.2.3.6 (a final state completes the region).
 //
 // The project sets TreatWarningsAsErrors, so a trim (IL2xxx) or AOT (IL3xxx) warning fails publish.
 // Nothing here suppresses one. The OnUnhandled hook in the machine reads Type.Name, which NativeAOT
 // keeps for the signal records the dispatch references.
+//
+// DrawDiagram:
+// The machine drawn as a state diagram through TimeWarp.Ramani.Pele and the C# Pele port, so the
+// trimmed NativeAOT publish (warnings as errors) covers the adapter and the renderer too.
+//
+// RunDoor:
+// Taken, Refused (with its reason) and Ignored, each told apart by the step outcome.
+//
+// Out:
+// Smoke host has no composition root, so no ITerminal to inject. Stdout and stderr are the CI signal.
+//
+// Doorbell:
+// A signal outside the door's declared universe: UML discards it, so it is Ignored.
 #endregion
 
 namespace RamaniAotHost;
@@ -35,7 +48,7 @@ public static class HostProgram
     [
       new(
         "1 Backlog -> ToDo -> Claimed -> InProgress -> Archived",
-        Restore: null,
+        RestoreTaskPhase: null,
         [
           new(new MoveToDo(), TaskPhase.ToDo),
           new(new Claim(), TaskPhase.Claimed),
@@ -47,7 +60,7 @@ public static class HostProgram
         Completed: true),
       new(
         "2 Claim then release to Backlog",
-        Restore: null,
+        RestoreTaskPhase: null,
         [
           new(new Claim(), TaskPhase.Claimed),
           new(new MoveToDo(), TaskPhase.ToDo),
@@ -58,7 +71,7 @@ public static class HostProgram
         Completed: false),
       new(
         "3 MoveInProgress discarded from Backlog and ToDo",
-        Restore: null,
+        RestoreTaskPhase: null,
         [
           new(new MoveInProgress(), TaskPhase.Backlog),
           new(new MoveToDo(), TaskPhase.ToDo),
@@ -73,7 +86,7 @@ public static class HostProgram
         Completed: false),
       new(
         "4 Second Claim discarded",
-        Restore: null,
+        RestoreTaskPhase: null,
         [
           new(new Claim(), TaskPhase.Claimed),
           new(new Claim(), TaskPhase.Claimed),
@@ -83,7 +96,7 @@ public static class HostProgram
         Completed: false),
       new(
         "5 Done -> Collected, MoveInProgress discarded, Archived",
-        Restore: TaskPhase.Done,
+        RestoreTaskPhase: TaskPhase.Done,
         [
           new(new Collect(), TaskPhase.Collected),
           new(new MoveInProgress(), TaskPhase.Collected),
@@ -94,7 +107,7 @@ public static class HostProgram
         Completed: true),
       new(
         "6 Archived discards every signal",
-        Restore: TaskPhase.Archived,
+        RestoreTaskPhase: TaskPhase.Archived,
         [
           new(new MoveToDo(), TaskPhase.Archived),
         ],
@@ -103,7 +116,7 @@ public static class HostProgram
         Completed: true),
       new(
         "7 Restored PrOpen -> InProgress",
-        Restore: TaskPhase.PrOpen,
+        RestoreTaskPhase: TaskPhase.PrOpen,
         [
           new(new MoveInProgress(), TaskPhase.InProgress),
         ],
@@ -132,8 +145,6 @@ public static class HostProgram
     return DrawDiagram() && RunDoor() ? 0 : 1;
   }
 
-  // 064-009: the machine drawn as a state diagram through TimeWarp.Ramani.Pele and the C# Pele port, so the
-  // trimmed NativeAOT publish (warnings as errors) covers the adapter and the renderer too.
   private static bool DrawDiagram()
   {
     string svg = TimeWarp.Ramani.Pele.RamaniStateDiagram.Render(TaskPhaseMachine.Definition()).Svg;
@@ -147,23 +158,22 @@ public static class HostProgram
     return true;
   }
 
-  // Task 008: Taken, Refused (with its reason) and Ignored, each told apart by the step outcome.
   private static bool RunDoor()
   {
-    DoorMachine machine = new();
-    DoorLog log = new();
-    StepRecorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.SignalRefused += refused => log.Entries.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    machine.SignalIgnored += ignored => log.Entries.Add($"ignored {ignored.Signal.GetType().Name} in {string.Join(", ", ignored.Configuration.ActiveStates)}");
-    machine.Start(log);
+    DoorMachine doorMachine = new();
+    DoorLog doorLog = new();
+    StepRecorder stepRecorder = new();
+    doorMachine.MachineStepObserver = stepRecorder;
+    doorMachine.SignalRefused += refused => doorLog.Entries.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    doorMachine.SignalIgnored += ignored => doorLog.Entries.Add($"ignored {ignored.Signal.GetType().Name} in {string.Join(", ", ignored.MachineConfiguration.ActiveStates)}");
+    doorMachine.Start(doorLog);
     ISignal[] signals = [new CloseDoor(), new OpenDoor(), new LockDoor(), new CloseDoor(), new Doorbell()];
     foreach (ISignal signal in signals)
     {
-      machine.Send(signal);
+      doorMachine.Send(signal);
     }
 
-    string[] outcomes = recorder.Steps.Skip(1).Select(static step => step.Reason is string reason ? $"{step.Outcome} ({reason})" : step.Outcome.ToString()).ToArray();
+    string[] outcomes = stepRecorder.Steps.Skip(1).Select(static step => step.Reason is string reason ? $"{step.MachineStepOutcome} ({reason})" : step.MachineStepOutcome.ToString()).ToArray();
     string[] expected =
     [
       "Refused (the door is already closed)",
@@ -178,9 +188,9 @@ public static class HostProgram
       Out(line);
     }
 
-    if (!outcomes.SequenceEqual(expected, StringComparer.Ordinal) || log.Entries.Count != 3 || machine.State != DoorState.Closed)
+    if (!outcomes.SequenceEqual(expected, StringComparer.Ordinal) || doorLog.Entries.Count != 3 || doorMachine.State != DoorState.Closed)
     {
-      Err($"FAIL: door outcomes [{string.Join("; ", outcomes)}], events [{string.Join("; ", log.Entries)}], state {machine.State}.");
+      Err($"FAIL: door outcomes [{string.Join("; ", outcomes)}], events [{string.Join("; ", doorLog.Entries)}], state {doorMachine.State}.");
       return false;
     }
 
@@ -190,56 +200,56 @@ public static class HostProgram
 
   private static bool Run(Trace trace)
   {
-    TaskPhaseMachine machine = new();
-    TaskContext context = new();
-    if (trace.Restore is TaskPhase restored)
+    TaskPhaseMachine taskPhaseMachine = new();
+    TaskContext taskContext = new();
+    if (trace.RestoreTaskPhase is TaskPhase restoredTaskPhase)
     {
-      machine.Restore(restored, context);
+      taskPhaseMachine.Restore(restoredTaskPhase, taskContext);
     }
     else
     {
-      machine.Start(context);
+      taskPhaseMachine.Start(taskContext);
     }
 
     Out($"Trace {trace.Name}");
-    Out($"  start {machine.State}");
-    TaskPhase expectedStart = trace.Restore ?? TaskPhase.Backlog;
-    if (machine.State != expectedStart)
+    Out($"  start {taskPhaseMachine.State}");
+    TaskPhase expectedStartTaskPhase = trace.RestoreTaskPhase ?? TaskPhase.Backlog;
+    if (taskPhaseMachine.State != expectedStartTaskPhase)
     {
-      return Fail(trace, $"started in {machine.State}, expected {expectedStart}");
+      return Fail(trace, $"started in {taskPhaseMachine.State}, expected {expectedStartTaskPhase}");
     }
 
-    foreach (TraceStep step in trace.Steps)
+    foreach (TraceStep traceStep in trace.Steps)
     {
-      machine.Send(step.Signal);
-      Out($"  {step.Signal.GetType().Name,-15} -> {machine.State}");
-      if (machine.State != step.Expected)
+      taskPhaseMachine.Send(traceStep.Signal);
+      Out($"  {traceStep.Signal.GetType().Name,-15} -> {taskPhaseMachine.State}");
+      if (taskPhaseMachine.State != traceStep.ExpectedTaskPhase)
       {
-        return Fail(trace, $"after {step.Signal.GetType().Name} the state is {machine.State}, expected {step.Expected}");
+        return Fail(trace, $"after {traceStep.Signal.GetType().Name} the state is {taskPhaseMachine.State}, expected {traceStep.ExpectedTaskPhase}");
       }
     }
 
-    if (!context.Log.SequenceEqual(trace.Log, StringComparer.Ordinal))
+    if (!taskContext.Log.SequenceEqual(trace.Log, StringComparer.Ordinal))
     {
-      return Fail(trace, $"entry log [{string.Join("; ", context.Log)}], expected [{string.Join("; ", trace.Log)}]");
+      return Fail(trace, $"entry log [{string.Join("; ", taskContext.Log)}], expected [{string.Join("; ", trace.Log)}]");
     }
 
-    if (!machine.Discarded.SequenceEqual(trace.Discarded, StringComparer.Ordinal))
+    if (!taskPhaseMachine.Discarded.SequenceEqual(trace.Discarded, StringComparer.Ordinal))
     {
-      return Fail(trace, $"discarded [{string.Join("; ", machine.Discarded)}], expected [{string.Join("; ", trace.Discarded)}]");
+      return Fail(trace, $"discarded [{string.Join("; ", taskPhaseMachine.Discarded)}], expected [{string.Join("; ", trace.Discarded)}]");
     }
 
-    if (machine.IsCompleted != trace.Completed)
+    if (taskPhaseMachine.IsCompleted != trace.Completed)
     {
-      return Fail(trace, $"IsCompleted is {machine.IsCompleted}, expected {trace.Completed}");
+      return Fail(trace, $"IsCompleted is {taskPhaseMachine.IsCompleted}, expected {trace.Completed}");
     }
 
-    foreach (string discard in machine.Discarded)
+    foreach (string discard in taskPhaseMachine.Discarded)
     {
       Out($"  discarded {discard}");
     }
 
-    Out($"  ok{(machine.IsCompleted ? " (completed)" : string.Empty)}");
+    Out($"  ok{(taskPhaseMachine.IsCompleted ? " (completed)" : string.Empty)}");
     return true;
   }
 
@@ -249,28 +259,26 @@ public static class HostProgram
     return false;
   }
 
-  // Smoke host has no composition root, so no ITerminal to inject. Stdout and stderr are the CI signal.
 #pragma warning disable RS0030
   private static void Out(string line) => Console.WriteLine(line);
 
   private static void Err(string line) => Console.Error.WriteLine(line);
 #pragma warning restore RS0030
 
-  private sealed record TraceStep(ISignal Signal, TaskPhase Expected);
+  private sealed record TraceStep(ISignal Signal, TaskPhase ExpectedTaskPhase);
 
-  // A signal outside the door's declared universe: UML discards it, so it is Ignored.
   private sealed record Doorbell : ISignal;
 
   private sealed class StepRecorder : IMachineStepObserver
   {
     public List<MachineStep> Steps { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 
   private sealed record Trace(
     string Name,
-    TaskPhase? Restore,
+    TaskPhase? RestoreTaskPhase,
     TraceStep[] Steps,
     string[] Log,
     string[] Discarded,

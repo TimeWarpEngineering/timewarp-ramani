@@ -3,25 +3,30 @@
 // model-building step, and reports the calls that are ill formed where they stand.
 #endregion
 
+#region Design
+// Dispatch:
+// SM015 and SM019 name the UML rule for calls that do not bind, like SM005.
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  private void Dispatch(InvocationExpressionSyntax call)
+  private void Dispatch(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    LocationInfo location = CallLocation(call);
-    string name = MethodName(call);
+    LocationInfo locationInfo = CallLocation(callInvocationExpressionSyntax);
+    string name = MethodName(callInvocationExpressionSyntax);
     string? previousCall = PreviousCall;
     PreviousCall = null;
-    IMethodSymbol? resolved = ResolveCall(call);
-    if (resolved is null && PlainMethodName(call) == "History" && ReceiverIsBuilder(call, MachineBuilderName))
+    IMethodSymbol? resolvedMethodSymbol = ResolveCall(callInvocationExpressionSyntax);
+    if (resolvedMethodSymbol is null && PlainMethodName(callInvocationExpressionSyntax) == "History" && ReceiverIsBuilder(callInvocationExpressionSyntax, MachineBuilderName))
     {
       Diagnostics.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.HistoryOutsideComposite,
-          location,
+          RamaniDiagnostics.HistoryOutsideCompositeDiagnosticDescriptor,
+          locationInfo,
           MachineName,
           "the top region of the machine"
         )
@@ -30,37 +35,36 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    // 060-007: SM015 and SM019 name the UML rule for calls that do not bind, like SM005.
-    if (resolved is null && PlainMethodName(call) == "On" && ReceiverIsBuilder(call, CompletionTransitionBuilderName))
+    if (resolvedMethodSymbol is null && PlainMethodName(callInvocationExpressionSyntax) == "On" && ReceiverIsBuilder(callInvocationExpressionSyntax, CompletionTransitionBuilderName))
     {
-      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionWithTrigger, location, MachineName, name));
+      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionWithTriggerDiagnosticDescriptor, locationInfo, MachineName, name));
       IsStopped = true;
       return;
     }
 
-    if (resolved is null && PlainMethodName(call) == "Invariant" && InvariantHostOf(call, previousCall) is string host)
+    if (resolvedMethodSymbol is null && PlainMethodName(callInvocationExpressionSyntax) == "Invariant" && InvariantHostOf(callInvocationExpressionSyntax, previousCall) is string host)
     {
-      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.InvariantOnPseudostateOrFinal, location, MachineName, host));
+      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.InvariantOnPseudostateOrFinalDiagnosticDescriptor, locationInfo, MachineName, host));
       IsStopped = true;
       return;
     }
 
-    if (resolved is null && previousCall == $"{StateBuilderName}.Initial" && PlainMethodName(call) is "When" or "Else")
+    if (resolvedMethodSymbol is null && previousCall == $"{StateBuilderName}.Initial" && PlainMethodName(callInvocationExpressionSyntax) is "When" or "Else")
     {
-      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.InitialWithGuardOrTrigger, location, MachineName, "guard", name));
+      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.InitialWithGuardOrTriggerDiagnosticDescriptor, locationInfo, MachineName, "guard", name));
       IsStopped = true;
       return;
     }
 
-    if (resolved is null && previousCall == $"{MachineBuilderName}.Initial" && PlainMethodName(call) is "When" or "Else" or "On")
+    if (resolvedMethodSymbol is null && previousCall == $"{MachineBuilderName}.Initial" && PlainMethodName(callInvocationExpressionSyntax) is "When" or "Else" or "On")
     {
-      bool isTrigger = PlainMethodName(call) == "On";
+      bool isTrigger = PlainMethodName(callInvocationExpressionSyntax) == "On";
       Diagnostics.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.InitialWithGuardOrTrigger,
-          location,
+          RamaniDiagnostics.InitialWithGuardOrTriggerDiagnosticDescriptor,
+          locationInfo,
           MachineName,
           isTrigger ? "trigger" : "guard",
           name
@@ -70,187 +74,187 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (resolved is not IMethodSymbol method
-      || method.ReducedFrom is not null
-      || method.IsExtensionMethod
-      || method.ContainingType?.ContainingNamespace?.ToDisplayString() != RamaniNamespace)
+    if (resolvedMethodSymbol is not IMethodSymbol methodSymbol
+      || methodSymbol.ReducedFrom is not null
+      || methodSymbol.IsExtensionMethod
+      || methodSymbol.ContainingType?.ContainingNamespace?.ToDisplayString() != RamaniNamespace)
     {
       Unreadable
       (
-        location,
+        locationInfo,
         $"'{name}' is not a Ramani builder call. The generator reads only Initial, State, Final, History, Choice, Junction, " +
         "Entry, Exit, Do, Defer, Refuse, RefuseOthers, Exhaustive, Signals, Invariant, On, OnCompletion, OnViolation, OnFault, When, Else, Internal, GoTo, GoToLocal, GoToHistory, " +
         "GoToChoice, GoToJunction, Effect, Done, Submachine, EntryPoint, ExitPoint, ViaEntry, ViaExit, ExitVia and Region in a Machine.Named(...)...Build() chain."
       );
-      IsStopped = resolved is null;
+      IsStopped = resolvedMethodSymbol is null;
       return;
     }
 
-    PreviousCall = $"{method.ContainingType.Name}.{method.Name}";
-    if (method.ContainingType.Name == StateBuilderName && CurrentState is { SubmachineType: not null } submachineState && RejectedOnSubmachine(method.Name) is string rejected)
+    PreviousCall = $"{methodSymbol.ContainingType.Name}.{methodSymbol.Name}";
+    if (methodSymbol.ContainingType.Name == StateBuilderName && CurrentPendingState is { SubmachineType: not null } submachinePendingState && RejectedOnSubmachine(methodSymbol.Name) is string rejected)
     {
-      IllFormed(location, $"submachine state '{submachineState.Name}' cannot declare {rejected} (Build throws)");
+      IllFormed(locationInfo, $"submachine state '{submachinePendingState.Name}' cannot declare {rejected} (Build throws)");
       return;
     }
 
-    switch (method.ContainingType.Name, method.Name)
+    switch (methodSymbol.ContainingType.Name, methodSymbol.Name)
     {
       case (MachineBuilderName, "Submachine"):
-        DispatchLambdaState(call, location, parent: null, method.TypeArguments[0]);
+        DispatchLambdaState(callInvocationExpressionSyntax, locationInfo, parentPendingState: null, methodSymbol.TypeArguments[0]);
         break;
       case (StateBuilderName, "Submachine"):
-        DispatchLambdaState(call, location, CurrentState, method.TypeArguments[0]);
+        DispatchLambdaState(callInvocationExpressionSyntax, locationInfo, CurrentPendingState, methodSymbol.TypeArguments[0]);
         break;
       case (MachineBuilderName, "EntryPoint"):
-        DispatchConnectionPoint(call, location, isEntry: true);
+        DispatchConnectionPoint(callInvocationExpressionSyntax, locationInfo, isEntry: true);
         break;
       case (MachineBuilderName, "ExitPoint"):
-        DispatchConnectionPoint(call, location, isEntry: false);
+        DispatchConnectionPoint(callInvocationExpressionSyntax, locationInfo, isEntry: false);
         break;
       case (StateBuilderName, "ViaEntry"):
-        DispatchViaEntry(call, location);
+        DispatchViaEntry(callInvocationExpressionSyntax, locationInfo);
         break;
       case (StateBuilderName, "ViaExit"):
-        DispatchViaExit(call, location);
+        DispatchViaExit(callInvocationExpressionSyntax, locationInfo);
         break;
       case (TransitionBuilderName, "ExitVia"):
       case (CompletionTransitionBuilderName, "ExitVia"):
-        DispatchGoToPseudostate(call, location, TransitionTargetKind.ExitPoint);
+        DispatchGoToPseudostate(callInvocationExpressionSyntax, locationInfo, TransitionTargetKind.ExitPoint);
         break;
       case (ExitTransitionBuilderName, "GoTo"):
-        DispatchGoTo(call, location);
+        DispatchGoTo(callInvocationExpressionSyntax, locationInfo);
         break;
       case (ExitTransitionBuilderName, "GoToHistory"):
-        DispatchGoToHistory(call, location);
+        DispatchGoToHistory(callInvocationExpressionSyntax, locationInfo);
         break;
       case (ExitTransitionBuilderName, "When"):
-        DispatchWhen(call, location);
+        DispatchWhen(callInvocationExpressionSyntax, locationInfo);
         break;
       case (ExitTransitionBuilderName, "Else"):
-        DispatchElse(location);
+        DispatchElse(locationInfo);
         break;
       case (ExitTransitionBuilderName, "Effect"):
-        DispatchEffect(call, location);
+        DispatchEffect(callInvocationExpressionSyntax, locationInfo);
         break;
       case (MachineBuilderName, "Initial"):
-        DispatchInitial(call, location);
+        DispatchInitial(callInvocationExpressionSyntax, locationInfo);
         break;
-      case (MachineBuilderName, "State") when method.Parameters.Length == 2:
-        DispatchLambdaState(call, location, parent: null);
+      case (MachineBuilderName, "State") when methodSymbol.Parameters.Length == 2:
+        DispatchLambdaState(callInvocationExpressionSyntax, locationInfo, parentPendingState: null);
         break;
       case (MachineBuilderName, "State"):
-        DispatchState(call, location);
+        DispatchState(callInvocationExpressionSyntax, locationInfo);
         break;
       case (StateBuilderName, "State"):
-        DispatchLambdaState(call, location, CurrentState);
+        DispatchLambdaState(callInvocationExpressionSyntax, locationInfo, CurrentPendingState);
         break;
       case (StateBuilderName, "Initial"):
-        DispatchRegionInitial(call, location);
+        DispatchRegionInitial(callInvocationExpressionSyntax, locationInfo);
         break;
       case (StateBuilderName, "Region"):
-        DispatchNamedRegion(call, location);
+        DispatchNamedRegion(callInvocationExpressionSyntax, locationInfo);
         break;
       case (RegionBuilderName, "Initial"):
-        DispatchNamedRegionInitial(call, location);
+        DispatchNamedRegionInitial(callInvocationExpressionSyntax, locationInfo);
         break;
       case (RegionBuilderName, "State"):
-        DispatchLambdaState(call, location, CurrentState, regionIndex: CurrentRegion?.Index ?? 0, region: CurrentRegion);
+        DispatchLambdaState(callInvocationExpressionSyntax, locationInfo, CurrentPendingState, regionIndex: CurrentPendingRegion?.Index ?? 0, pendingRegion: CurrentPendingRegion);
         break;
       case (RegionBuilderName, "Final"):
-        DispatchNamedRegionFinal(call, location);
+        DispatchNamedRegionFinal(callInvocationExpressionSyntax, locationInfo);
         break;
       case (StateBuilderName, "Final"):
-        DispatchRegionFinal(call, location);
+        DispatchRegionFinal(callInvocationExpressionSyntax, locationInfo);
         break;
       case (StateBuilderName, "History"):
-        DispatchHistory(call, location);
+        DispatchHistory(callInvocationExpressionSyntax, locationInfo);
         break;
       case (MachineBuilderName, "Final"):
-        DispatchFinal(call, location);
+        DispatchFinal(callInvocationExpressionSyntax, locationInfo);
         break;
       case (MachineBuilderName, "Choice"):
-        DispatchPseudostate(call, location, isChoice: true);
+        DispatchPseudostate(callInvocationExpressionSyntax, locationInfo, isChoice: true);
         break;
       case (MachineBuilderName, "Junction"):
-        DispatchPseudostate(call, location, isChoice: false);
+        DispatchPseudostate(callInvocationExpressionSyntax, locationInfo, isChoice: false);
         break;
       case (PseudostateBuilderName, "When"):
-        DispatchBranch(call, location, isElse: false);
+        DispatchBranch(callInvocationExpressionSyntax, locationInfo, isElse: false);
         break;
       case (PseudostateBuilderName, "Else"):
-        DispatchBranch(call, location, isElse: true);
+        DispatchBranch(callInvocationExpressionSyntax, locationInfo, isElse: true);
         break;
       case (PseudostateBuilderName, "Done"):
         DispatchPseudostateDone();
         break;
       case (StateBuilderName, "Entry"):
-        DispatchEntryOrExit(call, location, isEntry: true);
+        DispatchEntryOrExit(callInvocationExpressionSyntax, locationInfo, isEntry: true);
         break;
       case (StateBuilderName, "Exit"):
-        DispatchEntryOrExit(call, location, isEntry: false);
+        DispatchEntryOrExit(callInvocationExpressionSyntax, locationInfo, isEntry: false);
         break;
       case (StateBuilderName, "On"):
-        DispatchOn(method, location);
+        DispatchOn(methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "OnViolation"):
-        DispatchOnViolation(method, location);
+        DispatchOnViolation(methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "OnCompletion"):
-        DispatchOnCompletion(location);
+        DispatchOnCompletion(locationInfo);
         break;
       case (StateBuilderName, "Do"):
-        DispatchDo(call, method, location);
+        DispatchDo(callInvocationExpressionSyntax, methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "OnFault"):
-        DispatchOnFault(method, location);
+        DispatchOnFault(methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "Defer"):
-        DispatchDefer(method, location);
+        DispatchDefer(methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "Refuse"):
-        DispatchRefuse(call, method, location);
+        DispatchRefuse(callInvocationExpressionSyntax, methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "RefuseOthers"):
-        DispatchRefuseOthers(call, location);
+        DispatchRefuseOthers(callInvocationExpressionSyntax, locationInfo);
         break;
       case (MachineBuilderName, "RefuseOthers"):
-        DispatchMachineRefuseOthers(call, location);
+        DispatchMachineRefuseOthers(callInvocationExpressionSyntax, locationInfo);
         break;
       case (MachineBuilderName, "Exhaustive"):
         IsExhaustiveMachine = true;
         break;
       case (MachineBuilderName, "Signals"):
-        DispatchSignals(method, location);
+        DispatchSignals(methodSymbol, locationInfo);
         break;
       case (StateBuilderName, "Invariant"):
-        DispatchInvariant(call, location);
+        DispatchInvariant(callInvocationExpressionSyntax, locationInfo);
         break;
       case (CompletionTransitionBuilderName, "GoTo"):
-        DispatchGoTo(call, location);
+        DispatchGoTo(callInvocationExpressionSyntax, locationInfo);
         break;
       case (CompletionTransitionBuilderName, "GoToLocal"):
-        DispatchGoTo(call, location, isLocal: true);
+        DispatchGoTo(callInvocationExpressionSyntax, locationInfo, isLocal: true);
         break;
       case (CompletionTransitionBuilderName, "GoToHistory"):
-        DispatchGoToHistory(call, location);
+        DispatchGoToHistory(callInvocationExpressionSyntax, locationInfo);
         break;
       case (CompletionTransitionBuilderName, "When"):
-        DispatchWhen(call, location);
+        DispatchWhen(callInvocationExpressionSyntax, locationInfo);
         break;
       case (CompletionTransitionBuilderName, "Else"):
-        DispatchElse(location);
+        DispatchElse(locationInfo);
         break;
       case (CompletionTransitionBuilderName, "Effect"):
-        DispatchEffect(call, location);
+        DispatchEffect(callInvocationExpressionSyntax, locationInfo);
         break;
       case (CompletionTransitionBuilderName, "Done"):
-        DispatchTransitionDone(location);
+        DispatchTransitionDone(locationInfo);
         break;
-      case (StateBuilderName, "Done") when CurrentState is { IsConfiguredByLambda: true }:
+      case (StateBuilderName, "Done") when CurrentPendingState is { IsConfiguredByLambda: true }:
         IllFormed
         (
-          location,
-          $"state '{CurrentState.Name}' is configured by a lambda and is completed when the lambda returns; remove .Done() " +
+          locationInfo,
+          $"state '{CurrentPendingState.Name}' is configured by a lambda and is completed when the lambda returns; remove .Done() " +
           "(Build throws: the state would be added a second time, at the machine level)"
         );
         IsStopped = true;
@@ -259,37 +263,37 @@ internal sealed partial class MachineInterpreter
         DispatchStateDone();
         break;
       case (TransitionBuilderName, "GoTo"):
-        DispatchGoTo(call, location);
+        DispatchGoTo(callInvocationExpressionSyntax, locationInfo);
         break;
       case (TransitionBuilderName, "GoToLocal"):
-        DispatchGoTo(call, location, isLocal: true);
+        DispatchGoTo(callInvocationExpressionSyntax, locationInfo, isLocal: true);
         break;
       case (TransitionBuilderName, "GoToHistory"):
-        DispatchGoToHistory(call, location);
+        DispatchGoToHistory(callInvocationExpressionSyntax, locationInfo);
         break;
       case (TransitionBuilderName, "Internal"):
-        DispatchInternal(location);
+        DispatchInternal(locationInfo);
         break;
       case (TransitionBuilderName, "GoToChoice"):
-        DispatchGoToPseudostate(call, location, TransitionTargetKind.Choice);
+        DispatchGoToPseudostate(callInvocationExpressionSyntax, locationInfo, TransitionTargetKind.Choice);
         break;
       case (TransitionBuilderName, "GoToJunction"):
-        DispatchGoToPseudostate(call, location, TransitionTargetKind.Junction);
+        DispatchGoToPseudostate(callInvocationExpressionSyntax, locationInfo, TransitionTargetKind.Junction);
         break;
       case (TransitionBuilderName, "When"):
-        DispatchWhen(call, location);
+        DispatchWhen(callInvocationExpressionSyntax, locationInfo);
         break;
       case (TransitionBuilderName, "Else"):
-        DispatchElse(location);
+        DispatchElse(locationInfo);
         break;
       case (TransitionBuilderName, "Effect"):
-        DispatchEffect(call, location);
+        DispatchEffect(callInvocationExpressionSyntax, locationInfo);
         break;
       case (TransitionBuilderName, "Done"):
-        DispatchTransitionDone(location);
+        DispatchTransitionDone(locationInfo);
         break;
       default:
-        Unreadable(location, $"'{method.ContainingType.Name}.{method.Name}' is not part of the Ramani surface this generator reads");
+        Unreadable(locationInfo, $"'{methodSymbol.ContainingType.Name}.{methodSymbol.Name}' is not part of the Ramani surface this generator reads");
         break;
     }
   }

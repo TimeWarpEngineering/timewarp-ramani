@@ -49,24 +49,24 @@ internal sealed class PeleIds
 
   private static string Suffixed(string name, int? suffix)
   {
-    StringBuilder stem = new();
+    StringBuilder stemStringBuilder = new();
     foreach (char character in name)
     {
-      stem.Append(IsPart(character) ? character : '_');
+      stemStringBuilder.Append(IsPart(character) ? character : '_');
     }
 
-    if (stem.Length == 0 || !IsStart(stem[0]))
+    if (stemStringBuilder.Length == 0 || !IsStart(stemStringBuilder[0]))
     {
-      stem.Insert(0, '_');
+      stemStringBuilder.Insert(0, '_');
     }
 
-    stem.Append("_c");
+    stemStringBuilder.Append("_c");
     if (suffix is int number)
     {
-      stem.Append(number.ToString(CultureInfo.InvariantCulture));
+      stemStringBuilder.Append(number.ToString(CultureInfo.InvariantCulture));
     }
 
-    return stem.ToString();
+    return stemStringBuilder.ToString();
   }
 
   private static bool IsSafe(string name)

@@ -8,6 +8,39 @@
 // Same shape as ramani-generator.hierarchy-diagnostics.cs: each input is the Clean machine with one defect,
 // in `public sealed partial class M`. Errors suppress emission; the clean machine must emit code that
 // compiles with the author's code.
+//
+// TransitionIntoASiblingRegion_Should_ReportSM011AndNotEmit:
+// SM011, UML 2.5.1 14.2.3.7: a transition from region a into region b of the same orthogonal state.
+//
+// ExampleClaimCommandAcrossRegions_Should_ReportSM011:
+// SM011 on the example's naive sketch (example.md "Where fork and join would be needed"): `ganda kanban
+// claim` written as one transition from the claim region into the board region.
+// Claimed is no longer reachable either (SM001); SM011 is the error that stops emission.
+//
+// RegionWithoutInitial_Should_ReportSM004AtTheRegion:
+// SM004, UML 2.5.1 14.2.3.2: every region of an orthogonal state needs its initial pseudostate.
+//
+// CompletionWithARegionThatCannotFinish_Should_ReportSM016:
+// SM016, UML 2.5.1 14.2.3.8.3: the orthogonal state completes only when every region is final, so a
+// region with no FinalState means its completion transition never fires.
+//
+// NamedRegionsBesideAnImplicitRegion_Should_ReportSM023:
+// SM023: Build throws for named regions beside the state's own implicit region.
+//
+// RegionNameTwice_Should_ReportSM023:
+// SM023, 7.8.10 members_distinguishable: two regions of one state with one name.
+//
+// HistoryBesideAnOrthogonalState_Should_ReportSM026:
+// SM026: history beside an orthogonal state.
+//
+// ChoiceBesideAnOrthogonalState_Should_ReportSM026:
+// SM026: a choice beside an orthogonal state.
+//
+// DoActivityBesideAnOrthogonalState_Should_ReportSM026:
+// SM026: a doActivity beside an orthogonal state.
+//
+// EntryPointOnAnOrthogonalMachine_Should_ReportSM026:
+// SM026: entry or exit points, so the machine could be a submachine.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -66,38 +99,35 @@ public class RegionDiagnostics_Given_
 
   public static async Task CleanOrthogonalMachine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("// TimeWarp.Ramani.Generators: orthogonal machine dispatch.");
     text.ShouldContain("private static readonly int[] TopRegions = new int[] { 1, 2 };");
     text.ShouldContain("ExitRegion(2);");
     await Task.CompletedTask;
   }
 
-  // SM011, UML 2.5.1 14.2.3.7: a transition from region a into region b of the same orthogonal state.
   public static async Task TransitionIntoASiblingRegion_Should_ReportSM011AndNotEmit()
   {
     string chain = With(".State(S.A1, s => s.On<Go>().GoTo(S.A2).Done())", ".State(S.A1, s => s.On<Go>().GoTo(S.A2).Done().On<Back>().GoTo(S.B2).Done())");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM011");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM011");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldBe
     (
       "Machine 'm': the transition from 'A1' on Back targets 'B2' in region 'b' of orthogonal state 'Top', but its source is in " +
       "region 'a'; a transition into another orthogonal region needs a fork pseudostate (UML 2.5.1 14.2.3.7), which Ramani does not support yet"
     );
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM011 on the example's naive sketch (example.md "Where fork and join would be needed"): `ganda kanban
-  // claim` written as one transition from the claim region into the board region.
   public static async Task ExampleClaimCommandAcrossRegions_Should_ReportSM011()
   {
     string path = Path.Combine(RamaniGeneratorDriver.FindRepoRoot(), RamaniGeneratorDriver.TaskStoresExampleRelativePath);
@@ -105,71 +135,64 @@ public class RegionDiagnostics_Given_
     const string Claim = ".State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.Claimed).Done())";
     source.ShouldContain(Claim);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run
     (
       source.Replace(Claim, ".State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.InProgress).Done())", StringComparison.Ordinal),
       path,
       "global using System; global using System.Collections.Generic; global using System.Linq; global using TimeWarp.Ramani;"
     );
 
-    // Claimed is no longer reachable either (SM001); SM011 is the error that stops emission.
-    Diagnostic crossRegion = run.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM011");
-    Message(crossRegion).ShouldContain("targets 'InProgress' in region 'board' of orthogonal state 'Task', but its source is in region 'claim'");
-    run.GeneratedSources.ShouldBeEmpty();
+    Diagnostic crossRegionDiagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM011");
+    Message(crossRegionDiagnostic).ShouldContain("targets 'InProgress' in region 'board' of orthogonal state 'Task', but its source is in region 'claim'");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM004, UML 2.5.1 14.2.3.2: every region of an orthogonal state needs its initial pseudostate.
   public static async Task RegionWithoutInitial_Should_ReportSM004AtTheRegion()
   {
     string chain = With(".Initial(S.B1)", string.Empty);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM004");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM004");
     Message(diagnostic).ShouldContain("region 'b' of state 'Top'");
     diagnostic.Location.SourceTree.ShouldNotBeNull().ToString().Substring(diagnostic.Location.SourceSpan.Start, 10).ShouldBe("Region(\"b\"");
     await Task.CompletedTask;
   }
 
-  // SM016, UML 2.5.1 14.2.3.8.3: the orthogonal state completes only when every region is final, so a
-  // region with no FinalState means its completion transition never fires.
   public static async Task CompletionWithARegionThatCannotFinish_Should_ReportSM016()
   {
     string chain = With(".State(S.B2, s => s.On<Go>().GoTo(S.BDone).Done())", ".State(S.B2, s => s.On<Go>().GoTo(S.B1).Done())")
       .Replace(".Final(S.BDone)", string.Empty, StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM016");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM016");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM023: Build throws for named regions beside the state's own implicit region.
   public static async Task NamedRegionsBesideAnImplicitRegion_Should_ReportSM023()
   {
     string chain = With(".State(S.Top, t => t", ".State(S.Top, t => t\n            .Initial(S.C).State(S.C, static _ => { })");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM023")).ShouldContain("declares named regions and also substates or an initial pseudostate of its own");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM023")).ShouldContain("declares named regions and also substates or an initial pseudostate of its own");
     await Task.CompletedTask;
   }
 
-  // SM023, 7.8.10 members_distinguishable: two regions of one state with one name.
   public static async Task RegionNameTwice_Should_ReportSM023()
   {
     string chain = With(".Region(\"b\", b => b", ".Region(\"a\", b => b");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM023")).ShouldContain("declares region 'a' twice");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM023")).ShouldContain("declares region 'a' twice");
     await Task.CompletedTask;
   }
 
-  // SM026: history beside an orthogonal state.
   public static async Task HistoryBesideAnOrthogonalState_Should_ReportSM026()
   {
     string chain = With
@@ -179,17 +202,16 @@ public class RegionDiagnostics_Given_
       "          .State(S.C, c => c.Initial(S.C1).History(HistoryKind.Shallow, @default: S.C1).On<Go>().GoTo(S.Out).Done().State(S.C1, static _ => { }))"
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldBe
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldBe
     (
       "Machine 'm': the machine has orthogonal state 'Top' and a history pseudostate in 'C'; history is not supported beside orthogonal regions yet (060-010 scope)"
     );
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM026: a choice beside an orthogonal state.
   public static async Task ChoiceBesideAnOrthogonalState_Should_ReportSM026()
   {
     string chain = With
@@ -199,31 +221,29 @@ public class RegionDiagnostics_Given_
       "          .Choice(\"pick\").When(static (ctx, _) => ctx.Count > 0, S.B2).Else(S.Top).Done()"
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldContain("choice 'pick'; choice and junction are not supported beside orthogonal regions yet");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldContain("choice 'pick'; choice and junction are not supported beside orthogonal regions yet");
     await Task.CompletedTask;
   }
 
-  // SM026: a doActivity beside an orthogonal state.
   public static async Task DoActivityBesideAnOrthogonalState_Should_ReportSM026()
   {
     string chain = With(".State(S.Out, o => o.On<Back>()", ".State(S.Out, o => o.Do(static (ctx, ct) => Task.CompletedTask).On<Back>()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldContain("a doActivity in 'Out'");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldContain("a doActivity in 'Out'");
     await Task.CompletedTask;
   }
 
-  // SM026: entry or exit points, so the machine could be a submachine.
   public static async Task EntryPointOnAnOrthogonalMachine_Should_ReportSM026()
   {
     string chain = With(".Initial(S.Top)\n", ".Initial(S.Top)\n          .EntryPoint(\"back\", S.Out)\n");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Message(run.SingleDiagnostic("SM026")).ShouldContain("a machine with orthogonal regions cannot be a submachine yet");
+    Message(ramaniGeneratorRun.SingleDiagnostic("SM026")).ShouldContain("a machine with orthogonal regions cannot be a submachine yet");
     await Task.CompletedTask;
   }
 }

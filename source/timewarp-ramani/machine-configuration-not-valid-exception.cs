@@ -9,31 +9,16 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Thrown when a stored configuration is not valid for the machine definition.
-/// </summary>
 public sealed class MachineConfigurationNotValidException : InvalidOperationException
 {
-  /// <summary>
-  /// Creates the refusal.
-  /// </summary>
-  /// <param name="machineName">The machine name.</param>
-  /// <param name="configuration">The refused configuration.</param>
-  /// <param name="reason">Why it is not valid.</param>
-  public MachineConfigurationNotValidException(string machineName, MachineConfiguration configuration, string reason)
-    : base($"Configuration {configuration} not valid for machine '{machineName}' definition: {reason}.")
+  public MachineConfigurationNotValidException(string machineName, MachineConfiguration machineConfiguration, string reason)
+    : base($"Configuration {machineConfiguration} not valid for machine '{machineName}' definition: {reason}.")
   {
     MachineName = machineName;
-    Configuration = configuration;
+    MachineConfiguration = machineConfiguration;
   }
 
-  /// <summary>
-  /// Gets the machine name.
-  /// </summary>
   public string MachineName { get; }
 
-  /// <summary>
-  /// Gets the refused configuration.
-  /// </summary>
-  public MachineConfiguration Configuration { get; }
+  public MachineConfiguration MachineConfiguration { get; }
 }

@@ -6,23 +6,23 @@ namespace TimeWarp.Ramani.Interactions;
 
 public static partial class DefinitionValidator
 {
-  private static void CheckEndpoints(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckEndpoints(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     HashSet<string> lifelines = new(StringComparer.Ordinal);
-    foreach (Lifeline lifeline in definition.Lifelines)
+    foreach (Lifeline lifeline in interactionDefinition.Lifelines)
     {
       lifelines.Add(lifeline.Name);
     }
 
-    foreach (Message message in definition.Messages)
+    foreach (Message message in interactionDefinition.Messages)
     {
-      if (message.Kind == MessageKind.Lost)
+      if (message.MessageKind == MessageKind.Lost)
       {
         RequireEnd(diagnostics, lifelines, message.Sender, message.Name, "sender");
         continue;
       }
 
-      if (message.Kind == MessageKind.Found)
+      if (message.MessageKind == MessageKind.Found)
       {
         RequireEnd(diagnostics, lifelines, message.Receiver, message.Name, "receiver");
         continue;
@@ -32,21 +32,21 @@ public static partial class DefinitionValidator
       RequireEnd(diagnostics, lifelines, message.Receiver, message.Name, "receiver");
     }
 
-    foreach (StateInvariant invariant in definition.Invariants)
+    foreach (StateInvariant stateInvariant in interactionDefinition.Invariants)
     {
-      if (!lifelines.Contains(invariant.LifelineName))
+      if (!lifelines.Contains(stateInvariant.LifelineName))
       {
-        diagnostics.Add(Error("IN001", $"State invariant '{invariant.Name}' names lifeline '{invariant.LifelineName}', which is not in '{definition.Name}'."));
+        diagnostics.Add(Error("IN001", $"State invariant '{stateInvariant.Name}' names lifeline '{stateInvariant.LifelineName}', which is not in '{interactionDefinition.Name}'."));
       }
     }
 
-    foreach (InteractionUse use in definition.Uses)
+    foreach (InteractionUse interactionUse in interactionDefinition.Uses)
     {
-      foreach (string lifeline in use.Lifelines)
+      foreach (string lifeline in interactionUse.Lifelines)
       {
         if (!lifelines.Contains(lifeline))
         {
-          diagnostics.Add(Error("IN001", $"InteractionUse '{use.Name}' names lifeline '{lifeline}', which is not in '{definition.Name}'."));
+          diagnostics.Add(Error("IN001", $"InteractionUse '{interactionUse.Name}' names lifeline '{lifeline}', which is not in '{interactionDefinition.Name}'."));
         }
       }
     }
@@ -68,65 +68,65 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckReplies(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckReplies(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Message reply in definition.Messages)
+    foreach (Message replyMessage in interactionDefinition.Messages)
     {
-      if (reply.Sort != MessageSort.Reply)
+      if (replyMessage.MessageSort != MessageSort.Reply)
       {
         continue;
       }
 
-      Message? call = FindMessage(definition, reply.ReplyTo);
-      bool paired = call is not null
-        && call.Sort == MessageSort.SynchronousCall
-        && call.Order < reply.Order
-        && reply.Sender is not null
-        && reply.Receiver is not null
-        && call.Sender == reply.Receiver
-        && call.Receiver == reply.Sender;
+      Message? callMessage = FindMessage(interactionDefinition, replyMessage.ReplyTo);
+      bool paired = callMessage is not null
+        && callMessage.MessageSort == MessageSort.SynchronousCall
+        && callMessage.Order < replyMessage.Order
+        && replyMessage.Sender is not null
+        && replyMessage.Receiver is not null
+        && callMessage.Sender == replyMessage.Receiver
+        && callMessage.Receiver == replyMessage.Sender;
       if (paired)
       {
         continue;
       }
 
-      string target = reply.ReplyTo ?? "(none)";
+      string target = replyMessage.ReplyTo ?? "(none)";
       diagnostics.Add
       (
         Error
         (
           "IN002",
-          $"Reply '{reply.Name}' does not pair with an earlier synchronous call on the same lifelines (replyTo '{target}')."
+          $"Reply '{replyMessage.Name}' does not pair with an earlier synchronous call on the same lifelines (replyTo '{target}')."
         )
       );
     }
   }
 
-  private readonly record struct OperandPlace(string FragmentName, string? Parent, InteractionOperator Operator);
+  private readonly record struct OperandPlace(string FragmentName, string? Parent, InteractionOperator InteractionOperator);
 
   private readonly record struct Death(string LifelineName, int Order, string MessageName, string? Operand);
 
-  private static void CheckDestruction(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckDestruction(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    Dictionary<string, OperandPlace> places = OperandPlaces(definition);
+    Dictionary<string, OperandPlace> places = OperandPlaces(interactionDefinition);
     List<Death> deaths = [];
-    foreach (MessageOccurrence occurrence in definition.Occurrences)
+    foreach (MessageOccurrence messageOccurrence in interactionDefinition.Occurrences)
     {
-      Message? message = FindMessage(definition, occurrence.MessageName);
-      if (message is null || message.Sort != MessageSort.Delete || occurrence.Kind != OccurrenceKind.Receive)
+      Message? message = FindMessage(interactionDefinition, messageOccurrence.MessageName);
+      if (message is null || message.MessageSort != MessageSort.Delete || messageOccurrence.OccurrenceKind != OccurrenceKind.Receive)
       {
         continue;
       }
 
-      deaths.Add(new Death(occurrence.LifelineName, occurrence.Order, message.Name, message.EnclosingOperand));
+      deaths.Add(new Death(messageOccurrence.LifelineName, messageOccurrence.Order, message.Name, message.EnclosingOperand));
     }
 
-    foreach (MessageOccurrence occurrence in definition.Occurrences)
+    foreach (MessageOccurrence messageOccurrence in interactionDefinition.Occurrences)
     {
-      string? operand = OperandOf(definition, occurrence);
+      string? operand = OperandOf(interactionDefinition, messageOccurrence);
       foreach (Death death in deaths)
       {
-        if (death.LifelineName != occurrence.LifelineName || occurrence.Order <= death.Order)
+        if (death.LifelineName != messageOccurrence.LifelineName || messageOccurrence.Order <= death.Order)
         {
           continue;
         }
@@ -141,7 +141,7 @@ public static partial class DefinitionValidator
           Error
           (
             "IN003",
-            $"Lifeline '{occurrence.LifelineName}' is destroyed by '{death.MessageName}' and later takes part in '{occurrence.MessageName}'."
+            $"Lifeline '{messageOccurrence.LifelineName}' is destroyed by '{death.MessageName}' and later takes part in '{messageOccurrence.MessageName}'."
           )
         );
         break;
@@ -149,34 +149,34 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckCreates(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckCreates(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    Dictionary<string, OperandPlace> places = OperandPlaces(definition);
-    foreach (Message message in definition.Messages)
+    Dictionary<string, OperandPlace> places = OperandPlaces(interactionDefinition);
+    foreach (Message message in interactionDefinition.Messages)
     {
-      if (message.Sort != MessageSort.Create || message.Receiver is null)
+      if (message.MessageSort != MessageSort.Create || message.Receiver is null)
       {
         continue;
       }
 
-      MessageOccurrence? first = null;
-      foreach (MessageOccurrence occurrence in definition.Occurrences)
+      MessageOccurrence? firstMessageOccurrence = null;
+      foreach (MessageOccurrence messageOccurrence in interactionDefinition.Occurrences)
       {
-        if (occurrence.LifelineName != message.Receiver)
+        if (messageOccurrence.LifelineName != message.Receiver)
         {
           continue;
         }
 
-        if (ExclusiveAlt(places, OperandOf(definition, occurrence), message.EnclosingOperand))
+        if (ExclusiveAlt(places, OperandOf(interactionDefinition, messageOccurrence), message.EnclosingOperand))
         {
           continue;
         }
 
-        first = occurrence;
+        firstMessageOccurrence = messageOccurrence;
         break;
       }
 
-      if (first is not null && first.MessageName == message.Name && first.Kind == OccurrenceKind.Receive)
+      if (firstMessageOccurrence is not null && firstMessageOccurrence.MessageName == message.Name && firstMessageOccurrence.OccurrenceKind == OccurrenceKind.Receive)
       {
         continue;
       }
@@ -185,22 +185,22 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static Dictionary<string, OperandPlace> OperandPlaces(InteractionDefinition definition)
+  private static Dictionary<string, OperandPlace> OperandPlaces(InteractionDefinition interactionDefinition)
   {
     Dictionary<string, OperandPlace> places = new(StringComparer.Ordinal);
-    foreach (CombinedFragment fragment in definition.Fragments)
+    foreach (CombinedFragment combinedFragment in interactionDefinition.Fragments)
     {
-      foreach (InteractionOperand operand in fragment.Operands)
+      foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
       {
-        places[operand.Name] = new OperandPlace(fragment.Name, fragment.EnclosingOperand, fragment.Operator);
+        places[interactionOperand.Name] = new OperandPlace(combinedFragment.Name, combinedFragment.EnclosingOperand, combinedFragment.InteractionOperator);
       }
     }
 
     return places;
   }
 
-  private static string? OperandOf(InteractionDefinition definition, MessageOccurrence occurrence) =>
-    FindMessage(definition, occurrence.MessageName)?.EnclosingOperand;
+  private static string? OperandOf(InteractionDefinition interactionDefinition, MessageOccurrence messageOccurrence) =>
+    FindMessage(interactionDefinition, messageOccurrence.MessageName)?.EnclosingOperand;
 
   private static bool ExclusiveAlt(Dictionary<string, OperandPlace> places, string? left, string? right)
   {
@@ -227,12 +227,12 @@ public static partial class DefinitionValidator
 
     string leftOperand = leftChain[index]!;
     string rightOperand = rightChain[index]!;
-    if (!places.TryGetValue(leftOperand, out OperandPlace leftPlace) || !places.TryGetValue(rightOperand, out OperandPlace rightPlace))
+    if (!places.TryGetValue(leftOperand, out OperandPlace leftOperandPlace) || !places.TryGetValue(rightOperand, out OperandPlace rightOperandPlace))
     {
       return false;
     }
 
-    return leftPlace.Operator == InteractionOperator.Alt && leftPlace.FragmentName == rightPlace.FragmentName;
+    return leftOperandPlace.InteractionOperator == InteractionOperator.Alt && leftOperandPlace.FragmentName == rightOperandPlace.FragmentName;
   }
 
   private static List<string?> Chain(Dictionary<string, OperandPlace> places, string? operand)
@@ -243,7 +243,7 @@ public static partial class DefinitionValidator
     while (current is not null && steps++ <= places.Count)
     {
       chain.Add(current);
-      current = places.TryGetValue(current, out OperandPlace place) ? place.Parent : null;
+      current = places.TryGetValue(current, out OperandPlace operandPlace) ? operandPlace.Parent : null;
     }
 
     chain.Add(null);

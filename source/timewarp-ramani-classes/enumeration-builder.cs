@@ -2,33 +2,28 @@
 // Nested builder for one enumeration.
 #endregion
 
+#region Design
+// Done:
+// Finishes the enumeration and returns to the model builder.
+#endregion
+
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Builds one enumeration inside a <see cref="ClassModelBuilder"/>.
-/// </summary>
 public sealed class EnumerationBuilder
 {
-  private readonly ClassModelBuilder Parent;
+  private readonly ClassModelBuilder ParentClassModelBuilder;
   private readonly string Name;
   private readonly bool ConfiguredByLambda;
   private readonly List<string> Literals = [];
   private bool Completed;
 
-  internal EnumerationBuilder(ClassModelBuilder parent, string name, bool configuredByLambda)
+  internal EnumerationBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool configuredByLambda)
   {
-    Parent = parent;
+    ParentClassModelBuilder = parentClassModelBuilder;
     Name = name;
     ConfiguredByLambda = configuredByLambda;
   }
 
-  /// <summary>
-  /// Adds a literal.
-  /// </summary>
-  /// <param name="name">The literal name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the enumeration is already complete, or when <paramref name="name"/> is not a C# identifier or is already a literal.</exception>
   public EnumerationBuilder Literal(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -51,11 +46,6 @@ public sealed class EnumerationBuilder
     return this;
   }
 
-  /// <summary>
-  /// Finishes the enumeration and returns to the model builder.
-  /// </summary>
-  /// <returns>The model builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the enumeration was opened with a lambda, or Done was already called.</exception>
   public ClassModelBuilder Done()
   {
     if (ConfiguredByLambda)
@@ -66,8 +56,8 @@ public sealed class EnumerationBuilder
       );
     }
 
-    Parent.AddEnumeration(Complete());
-    return Parent;
+    ParentClassModelBuilder.AddEnumeration(Complete());
+    return ParentClassModelBuilder;
   }
 
   internal ModelEnumeration Complete()

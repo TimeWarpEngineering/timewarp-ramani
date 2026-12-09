@@ -9,8 +9,4 @@
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// One failed class invariant, named as declared on the class.
-/// </summary>
-/// <param name="Name">The invariant name passed to <c>Invariant</c>.</param>
 public sealed record InvariantViolation(string Name);

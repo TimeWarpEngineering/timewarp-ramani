@@ -11,6 +11,16 @@
 // KioskMachine is `.Exhaustive()` with a declared universe and no per-state refusal at all: it compiles
 // only because the machine-wide RefuseOthers decides every pair (SM027 satisfied).
 // SplitBayMachine is orthogonal; its machine-wide reason names the first active leaf.
+//
+// BayStranger:
+// Named by no state of BayMachine: outside its signal universe.
+//
+// Implemented on purpose: the tests prove the machine-wide refusal never lets it run.
+//
+// NotHere:
+// A method group form of the machine-wide reason factory.
+//
+// Left and Right only refuse: the test reads refusals, not progress.
 #endregion
 
 namespace RamaniExamples;
@@ -31,7 +41,6 @@ public sealed record BayPing : ISignal;
 
 public sealed record BayHold : ISignal;
 
-// Named by no state of BayMachine: outside its signal universe.
 public sealed record BayStranger : ISignal;
 
 public sealed partial class BayMachine
@@ -54,8 +63,8 @@ public sealed partial class BayMachine
         .On<BayNext>().GoTo(Bay.Dock).Done())
       .Build();
 
-#pragma warning disable SM031 // Implemented on purpose: the tests prove the machine-wide refusal never lets it run.
-  partial void OnUnhandled(ISignal signal, Bay state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+#pragma warning disable SM031
+  partial void OnUnhandled(ISignal signal, Bay bay) => Unhandled.Add($"{signal.GetType().Name} in {bay}");
 #pragma warning restore SM031
 }
 
@@ -90,8 +99,7 @@ public sealed partial class KioskMachine
 
 public static class KioskReasons
 {
-  // A method group form of the machine-wide reason factory.
-  public static string NotHere(RefusalLog log, Kiosk state, ISignal signal) => $"{signal.GetType().Name}: not while {state}";
+  public static string NotHere(RefusalLog refusalLog, Kiosk kiosk, ISignal signal) => $"{signal.GetType().Name}: not while {kiosk}";
 }
 
 public enum SplitBay
@@ -107,7 +115,7 @@ public sealed record SplitBayStop : ISignal;
 
 public sealed partial class SplitBayMachine
 {
-#pragma warning disable SM010 // Left and Right only refuse: the test reads refusals, not progress.
+#pragma warning disable SM010
   public static StateMachineDefinition Definition() =>
     Machine.Named<SplitBay, RefusalLog>("split-bay")
       .RefuseOthers(static (_, state, _) => $"first leaf {state}")

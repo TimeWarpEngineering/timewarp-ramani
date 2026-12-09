@@ -21,9 +21,9 @@ public class SequenceDiagramSnapshots_Given_
 
   public static async Task Posting_Should_MatchTheSnapshots()
   {
-    InteractionDefinition definition = PostingFlow.Definition();
-    await SequenceSnapshots.Match(SequenceSnapshots.Dump(RamaniSequenceDiagram.ToSequenceDb(definition)), "posting-flow.model", "txt");
-    string svg = RamaniSequenceDiagram.Render(definition).Svg;
+    InteractionDefinition interactionDefinition = PostingFlow.Definition();
+    await SequenceSnapshots.Match(SequenceSnapshots.Dump(RamaniSequenceDiagram.ToSequenceDb(interactionDefinition)), "posting-flow.model", "txt");
+    string svg = RamaniSequenceDiagram.Render(interactionDefinition).Svg;
     svg.ShouldContain("Post");
     svg.ShouldContain("pele-frame-alt");
     svg.ShouldContain("pele-activation");
@@ -32,9 +32,9 @@ public class SequenceDiagramSnapshots_Given_
 
   public static async Task Coverage_Should_MatchTheSnapshots()
   {
-    InteractionDefinition definition = OperatorCoverage.Definition();
-    await SequenceSnapshots.Match(SequenceSnapshots.Dump(RamaniSequenceDiagram.ToSequenceDb(definition)), "operator-coverage.model", "txt");
-    string svg = RamaniSequenceDiagram.Render(definition).Svg;
+    InteractionDefinition interactionDefinition = OperatorCoverage.Definition();
+    await SequenceSnapshots.Match(SequenceSnapshots.Dump(RamaniSequenceDiagram.ToSequenceDb(interactionDefinition)), "operator-coverage.model", "txt");
+    string svg = RamaniSequenceDiagram.Render(interactionDefinition).Svg;
     svg.ShouldContain("pele-frame-loop");
     svg.ShouldContain("pele-frame-par");
     svg.ShouldContain("ref Check");

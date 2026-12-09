@@ -52,7 +52,7 @@
 // derive function); refusing on mismatch (a failed push leaves the journal ahead of the board, and
 // refusing would block the one move that repairs it).
 //
-// Deferred queue (060-007): each row stores the deferred queue after its step, in full, as
+// Deferred queue: each row stores the deferred queue after its step, in full, as
 // SignalRecords written with the host's payload contract. Restore rebuilds each one with
 // MachineJournalOptions.SignalReader and passes them in the snapshot; the machine holds them deferred
 // and releases them at its next Send, because the row is written before the step's release. A row
@@ -63,75 +63,82 @@
 // Not here (Taratibu follow-ups, 060-005 Results): a dedicated step NodeKind, a stream or run id on
 // JournalEntry, a durable file journal in Taratibu. Do not run JournalConformance on a machine
 // journal: these rows are not routine IR nodes.
+//
+// MachineJournal:
+// Journals the steps of one machine instance through an IJournal and restores it.
+//
+// MachineJournal constructor:
+// Attaches a journal to machine. The machine's step observer is set to this journal.
+//
+// NextStep:
+// Gets the step number the next appended row will have.
+//
+// PendingStepCount:
+// Gets the number of completed steps that have no row yet (a failed append, or a direct Send).
+//
+// StartAsync:
+// Starts the machine and appends the Started row (step 0) and any steps run during Start.
+//
+// RestoreAsync:
+// Restores the machine from the last journaled step without running any behavior.
+//
+// StartOrRestoreAsync:
+// Restores the machine when the journal has rows for it; otherwise starts it.
+//
+// SendAsync:
+// Sends a signal and appends a row for every step it completed, including signals sent by
+// behaviors.
+//
+// FlushAsync:
+// Appends every completed step that has no row yet: a step whose append failed or was cancelled,
+// or a signal sent with the machine's Send directly. Steps keep their numbers and are written in
+// order.
+// Remove the step only after the append returns: a failed append keeps it for the next flush.
 #endregion
 
 namespace TimeWarp.Ramani.Taratibu;
 
-/// <summary>
-/// Journals the steps of one machine instance through an <see cref="IJournal"/> and restores it.
-/// </summary>
-/// <typeparam name="TContext">The machine's context type.</typeparam>
 public sealed class MachineJournal<TContext>
 {
-  private readonly IRestorableMachine<TContext> Machine;
+  private readonly IRestorableMachine<TContext> RestorableMachine;
   private readonly IJournal Journal;
-  private readonly MachineJournalOptions Options;
-  private readonly StepBuffer Buffer = new();
+  private readonly MachineJournalOptions MachineJournalOptions;
+  private readonly StepBuffer ObservedStepBuffer = new();
 
-  /// <summary>
-  /// Attaches a journal to <paramref name="machine"/>. The machine's step observer is set to this journal.
-  /// </summary>
-  /// <param name="machine">The machine. It must not be started and must have no step observer.</param>
-  /// <param name="journal">The journal rows are appended to.</param>
-  /// <param name="options">Nest path, clock and signal payload contract; defaults when null.</param>
-  /// <exception cref="InvalidOperationException">The machine is started or already has a step observer.</exception>
-  public MachineJournal(IRestorableMachine<TContext> machine, IJournal journal, MachineJournalOptions? options = null)
+  public MachineJournal(IRestorableMachine<TContext> restorableMachine, IJournal journal, MachineJournalOptions? machineJournalOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(machine);
+    ArgumentNullException.ThrowIfNull(restorableMachine);
     ArgumentNullException.ThrowIfNull(journal);
-    if (machine.IsStarted)
+    if (restorableMachine.IsStarted)
     {
-      throw new InvalidOperationException($"Machine '{machine.Name}' is already started. Attach the journal before Start or Restore.");
+      throw new InvalidOperationException($"Machine '{restorableMachine.Name}' is already started. Attach the journal before Start or Restore.");
     }
 
-    if (machine.StepObserver is not null)
+    if (restorableMachine.MachineStepObserver is not null)
     {
-      throw new InvalidOperationException($"Machine '{machine.Name}' already has a step observer.");
+      throw new InvalidOperationException($"Machine '{restorableMachine.Name}' already has a step observer.");
     }
 
-    Machine = machine;
+    RestorableMachine = restorableMachine;
     Journal = journal;
-    Options = options ?? new MachineJournalOptions();
-    machine.StepObserver = Buffer;
+    MachineJournalOptions = machineJournalOptions ?? new MachineJournalOptions();
+    restorableMachine.MachineStepObserver = ObservedStepBuffer;
   }
 
-  /// <summary>
-  /// Gets the step number the next appended row will have.
-  /// </summary>
   public int NextStep { get; private set; }
 
-  /// <summary>
-  /// Gets the number of completed steps that have no row yet (a failed append, or a direct Send).
-  /// </summary>
-  public int PendingStepCount => Buffer.Steps.Count;
+  public int PendingStepCount => ObservedStepBuffer.Steps.Count;
 
-  /// <summary>
-  /// Starts the machine and appends the Started row (step 0) and any steps run during Start.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <param name="cancellationToken">Token used to cancel the append.</param>
-  /// <returns>A task that completes when the rows are appended.</returns>
-  /// <exception cref="InvalidOperationException">The journal already has rows for this machine; restore it instead.</exception>
   public async Task StartAsync(TContext context, CancellationToken cancellationToken = default)
   {
-    if (MachineJournalRow.Read(Journal, Machine.Name, Options.NestPath).Count > 0)
+    if (MachineJournalRow.Read(Journal, RestorableMachine.Name, MachineJournalOptions.NestPath).Count > 0)
     {
-      throw new InvalidOperationException($"Journal already has steps for machine '{Machine.Name}'. Call RestoreAsync instead of StartAsync.");
+      throw new InvalidOperationException($"Journal already has steps for machine '{RestorableMachine.Name}'. Call RestoreAsync instead of StartAsync.");
     }
 
     try
     {
-      Machine.Start(context);
+      RestorableMachine.Start(context);
     }
     finally
     {
@@ -139,48 +146,33 @@ public sealed class MachineJournal<TContext>
     }
   }
 
-  /// <summary>
-  /// Restores the machine from the last journaled step without running any behavior.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <param name="cancellationToken">Token used to cancel the operation.</param>
-  /// <returns>True when the machine was restored; false when the journal has no rows for it (start it instead).</returns>
-  /// <exception cref="MachineDefinitionChangedException">A row was written under another definition.</exception>
-  /// <exception cref="MachineConfigurationNotValidException">The last row's configuration is not valid for this definition.</exception>
-  /// <exception cref="InvalidOperationException">The rows are not a gap-free sequence of machine steps.</exception>
   public Task<bool> RestoreAsync(TContext context, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    IReadOnlyList<MachineJournalRow> rows = MachineJournalRow.Read(Journal, Machine.Name, Options.NestPath);
+    IReadOnlyList<MachineJournalRow> rows = MachineJournalRow.Read(Journal, RestorableMachine.Name, MachineJournalOptions.NestPath);
     if (rows.Count == 0)
     {
       return Task.FromResult(false);
     }
 
-    foreach (MachineJournalRow row in rows)
+    foreach (MachineJournalRow machineJournalRow in rows)
     {
-      if (!string.Equals(row.Result.DefinitionHash, Machine.DefinitionHash, StringComparison.Ordinal))
+      if (!string.Equals(machineJournalRow.MachineStepResult.DefinitionHash, RestorableMachine.DefinitionHash, StringComparison.Ordinal))
       {
-        throw new MachineDefinitionChangedException(Machine.Name, row.Result.DefinitionHash, Machine.DefinitionHash, row.Step);
+        throw new MachineDefinitionChangedException(RestorableMachine.Name, machineJournalRow.MachineStepResult.DefinitionHash, RestorableMachine.DefinitionHash, machineJournalRow.Step);
       }
     }
 
-    MachineJournalRow last = rows[rows.Count - 1];
-    MachineSnapshot snapshot = new(last.Result.DefinitionHash, last.Result.ActiveConfiguration)
+    MachineJournalRow lastMachineJournalRow = rows[rows.Count - 1];
+    MachineSnapshot machineSnapshot = new(lastMachineJournalRow.MachineStepResult.DefinitionHash, lastMachineJournalRow.MachineStepResult.ActiveMachineConfiguration)
     {
-      Deferred = DeferredOf(last),
+      Deferred = DeferredOf(lastMachineJournalRow),
     };
-    Machine.Restore(snapshot, context);
-    NextStep = last.Step + 1;
+    RestorableMachine.Restore(machineSnapshot, context);
+    NextStep = lastMachineJournalRow.Step + 1;
     return Task.FromResult(true);
   }
 
-  /// <summary>
-  /// Restores the machine when the journal has rows for it; otherwise starts it.
-  /// </summary>
-  /// <param name="context">The context object passed to every behavior.</param>
-  /// <param name="cancellationToken">Token used to cancel the operation.</param>
-  /// <returns>True when restored; false when started.</returns>
   public async Task<bool> StartOrRestoreAsync(TContext context, CancellationToken cancellationToken = default)
   {
     if (await RestoreAsync(context, cancellationToken).ConfigureAwait(false))
@@ -192,17 +184,11 @@ public sealed class MachineJournal<TContext>
     return false;
   }
 
-  /// <summary>
-  /// Sends a signal and appends a row for every step it completed, including signals sent by behaviors.
-  /// </summary>
-  /// <param name="signal">The signal.</param>
-  /// <param name="cancellationToken">Token used to cancel the append.</param>
-  /// <returns>A task that completes when the rows are appended.</returns>
   public async Task SendAsync(ISignal signal, CancellationToken cancellationToken = default)
   {
     try
     {
-      Machine.Send(signal);
+      RestorableMachine.Send(signal);
     }
     finally
     {
@@ -210,63 +196,56 @@ public sealed class MachineJournal<TContext>
     }
   }
 
-  /// <summary>
-  /// Appends every completed step that has no row yet: a step whose append failed or was cancelled, or
-  /// a signal sent with the machine's Send directly. Steps keep their numbers and are written in order.
-  /// </summary>
-  /// <param name="cancellationToken">Token used to cancel the append.</param>
-  /// <returns>A task that completes when every pending step is appended.</returns>
   public async Task FlushAsync(CancellationToken cancellationToken = default)
   {
-    while (Buffer.Steps.Count > 0)
+    while (ObservedStepBuffer.Steps.Count > 0)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      MachineStep step = Buffer.Steps[0];
-      MachineStepResult result = new
+      MachineStep machineStep = ObservedStepBuffer.Steps[0];
+      MachineStepResult machineStepResult = new
       (
-        Machine.DefinitionHash,
-        SignalRecordOf(step.Signal),
-        step.Configuration,
-        step.Outcome,
-        step.Deferred.Count == 0 ? null : step.Deferred.Select(signal => SignalRecordOf(signal)!).ToArray(),
-        step.Violations.Count == 0 ? null : step.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray(),
-        step.Reason
+        RestorableMachine.DefinitionHash,
+        SignalRecordOf(machineStep.Signal),
+        machineStep.MachineConfiguration,
+        machineStep.MachineStepOutcome,
+        machineStep.Deferred.Count == 0 ? null : machineStep.Deferred.Select(signal => SignalRecordOf(signal)!).ToArray(),
+        machineStep.Violations.Count == 0 ? null : machineStep.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray(),
+        machineStep.Reason
       );
       IReadOnlyList<JournalEntry> existing = Journal.Entries;
-      JournalEntry? previous = existing.Count == 0 ? null : existing[existing.Count - 1];
-      JournalEntry entry = new()
+      JournalEntry? previousJournalEntry = existing.Count == 0 ? null : existing[existing.Count - 1];
+      JournalEntry journalEntry = new()
       {
         EventId = existing.Count + 1,
-        Timestamp = Options.TimeProvider.GetUtcNow(),
-        NodeId = MachineJournalRow.NodeId(Machine.Name, NextStep),
+        Timestamp = MachineJournalOptions.TimeProvider.GetUtcNow(),
+        NodeId = MachineJournalRow.NodeId(RestorableMachine.Name, NextStep),
         Kind = NodeKind.Compute,
-        Result = result,
-        ResultHash = ProvenanceHash.Sha256Hex(result, MachineJournalJsonContext.Default.MachineStepResult),
-        NestPath = Options.NestPath,
-        PreviousEntryHash = previous is null ? null : ProvenanceHash.EntrySha256Hex(previous),
+        Result = machineStepResult,
+        ResultHash = ProvenanceHash.Sha256Hex(machineStepResult, MachineJournalJsonContext.Default.MachineStepResult),
+        NestPath = MachineJournalOptions.NestPath,
+        PreviousEntryHash = previousJournalEntry is null ? null : ProvenanceHash.EntrySha256Hex(previousJournalEntry),
       };
 
-      // Remove the step only after the append returns: a failed append keeps it for the next flush.
-      await Journal.AppendAsync(entry, cancellationToken).ConfigureAwait(false);
-      Buffer.Steps.RemoveAt(0);
+      await Journal.AppendAsync(journalEntry, cancellationToken).ConfigureAwait(false);
+      ObservedStepBuffer.Steps.RemoveAt(0);
       NextStep++;
     }
   }
 
-  private ISignal[] DeferredOf(MachineJournalRow row)
+  private ISignal[] DeferredOf(MachineJournalRow machineJournalRow)
   {
-    IReadOnlyList<SignalRecord> records = row.Result.Deferred ?? [];
+    IReadOnlyList<SignalRecord> records = machineJournalRow.MachineStepResult.Deferred ?? [];
     if (records.Count == 0)
     {
       return [];
     }
 
-    if (Options.SignalReader is not Func<SignalRecord, ISignal?> reader)
+    if (MachineJournalOptions.SignalReader is not Func<SignalRecord, ISignal?> reader)
     {
       throw new InvalidOperationException
       (
-        $"Journal for machine '{Machine.Name}' holds {records.Count.ToString(CultureInfo.InvariantCulture)} deferred signal(s) at step " +
-        $"{row.Step.ToString(CultureInfo.InvariantCulture)}, but MachineJournalOptions.SignalReader is not set. Restore refuses rather than drop them."
+        $"Journal for machine '{RestorableMachine.Name}' holds {records.Count.ToString(CultureInfo.InvariantCulture)} deferred signal(s) at step " +
+        $"{machineJournalRow.Step.ToString(CultureInfo.InvariantCulture)}, but MachineJournalOptions.SignalReader is not set. Restore refuses rather than drop them."
       );
     }
 
@@ -275,8 +254,8 @@ public sealed class MachineJournal<TContext>
     {
       signals[i] = reader(records[i]) ?? throw new InvalidOperationException
       (
-        $"Journal for machine '{Machine.Name}': SignalReader could not rebuild the deferred signal '{records[i].TypeName}' at step " +
-        $"{row.Step.ToString(CultureInfo.InvariantCulture)}. Restore refuses rather than drop it."
+        $"Journal for machine '{RestorableMachine.Name}': SignalReader could not rebuild the deferred signal '{records[i].TypeName}' at step " +
+        $"{machineJournalRow.Step.ToString(CultureInfo.InvariantCulture)}. Restore refuses rather than drop it."
       );
     }
 
@@ -292,9 +271,9 @@ public sealed class MachineJournal<TContext>
 
     Type type = signal.GetType();
     JsonElement? payload = null;
-    if (Options.SignalPayloadOptions is JsonSerializerOptions options && options.TryGetTypeInfo(type, out JsonTypeInfo? typeInfo))
+    if (MachineJournalOptions.SignalPayloadJsonSerializerOptions is JsonSerializerOptions jsonSerializerOptions && jsonSerializerOptions.TryGetTypeInfo(type, out JsonTypeInfo? jsonTypeInfo))
     {
-      payload = JsonSerializer.SerializeToElement(signal, typeInfo);
+      payload = JsonSerializer.SerializeToElement(signal, jsonTypeInfo);
     }
 
     return new SignalRecord(type.FullName ?? type.Name, payload);
@@ -304,6 +283,6 @@ public sealed class MachineJournal<TContext>
   {
     public List<MachineStep> Steps { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
   }
 }

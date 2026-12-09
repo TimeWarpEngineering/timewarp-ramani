@@ -12,6 +12,48 @@
 // Clean uses: Defer<Back> in Idle with only a guarded transition on Back (a deferral that can take
 // effect); an invariant with .OnViolation() in Busy; .OnCompletion() on a simple state (Settle) and
 // on a composite with a Final substate (Group).
+//
+// DeferWithAnUnguardedTransitionOnTheSameType_Should_ReportSM014AndNotEmit:
+// SM014, UML 2.5.1 14.2.3.4.4: an unguarded transition from the deferring state overrides the deferral.
+//
+// DeferWithAnElseTransitionOnTheSameType_Should_ReportSM014:
+// An Else row that does not go into a junction is always enabled when its guarded siblings are false.
+//
+// DeferWithAnElseTransitionIntoAJunction_Should_ReportSM014:
+// An Else row into a junction is always enabled as well: an emitted junction is exhaustive (SM006
+// rejects one with no else and no constant-true branch), so its Select never fails (review M2).
+//
+// DeferWithAnUnguardedTransitionOnASupertype_Should_ReportSM014:
+// 14.2.3.9.2: a signal of a compatible type matches the trigger, so an unguarded transition on a
+// supertype of the deferred record also overrides the deferral.
+//
+// DeferWithOnlyGuardedTransitionsOnTheSameType_Should_NotReportSM014:
+// Guarded rows only: the deferral is the fallback when every guard is false, which is legal.
+//
+// CompletionTransitionWithATrigger_Should_ReportSM015:
+// SM015, UML 2.5.1 14.2.3.8.3: a completion transition has no trigger, so `.OnCompletion().On<T>()`
+// does not bind and the interpreter names the rule.
+//
+// CompletionTransitionWithATwoParameterGuard_Should_ReportSM015:
+// The other form: a guard that takes the signal (two parameters) on a completion transition.
+//
+// CompletionFromACompositeWithoutAFinalSubstate_Should_ReportSM016AndStillEmit:
+// SM016, UML 2.5.1 14.2.3.8.3 / 14.2.3.6: a composite whose region has no FinalState never completes.
+// A Warning: the machine is still generated and compiles.
+//
+// InvariantOnAPseudostateOrFinal_Should_ReportSM019:
+// SM019, UML 2.5.1 14.5.9, 14.5.2.5: only a State that is not final owns invariants. Each form does
+// not bind, so the interpreter names the rule.
+//
+// InvariantLambdaThatCaptures_Should_ReportSM020:
+// SM020: an invariant is copied into a static method of the machine class, so a lambda that captures
+// a local (here a parameter of Definition) cannot be read.
+//
+// Phase4RulesBuildEnforces_Should_ReportSM023:
+// SM023: the rules Build() enforces for the new constructs.
+//
+// Hash_Should_ChangeWhenADeferralIsAdded:
+// The definition hash covers the deferral, the invariant and the completion transition.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -75,10 +117,10 @@ public class Phase4Diagnostics_Given_
 
   private static string HashOf(string chain)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     Match match = Regex.Match(text, "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;
@@ -86,33 +128,31 @@ public class Phase4Diagnostics_Given_
 
   public static async Task CleanPhase4Machine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private static bool Defers(");
     text.ShouldContain("private void RunCompletions()");
     text.ShouldContain("FirstViolatedInvariantOf");
     await Task.CompletedTask;
   }
 
-  // SM014, UML 2.5.1 14.2.3.4.4: an unguarded transition from the deferring state overrides the deferral.
   public static async Task DeferWithAnUnguardedTransitionOnTheSameType_Should_ReportSM014AndNotEmit()
   {
     string chain = With(".On<Back>().When(static (ctx, _) => ctx.Count > 0).Internal().Done()", ".On<Back>().GoTo(S.Out).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldStartWith("Machine 'm': state 'Idle' defers Back but handles Back with an unguarded transition, which is always enabled");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // An Else row that does not go into a junction is always enabled when its guarded siblings are false.
   public static async Task DeferWithAnElseTransitionOnTheSameType_Should_ReportSM014()
   {
     string chain = With
@@ -121,17 +161,15 @@ public class Phase4Diagnostics_Given_
       ".On<Back>().When(static (ctx, _) => ctx.Count > 0).Internal().Done()\n.On<Back>().Else().GoTo(S.Out).Done()"
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' defers Back but handles Back with an Else transition");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // An Else row into a junction is always enabled as well: an emitted junction is exhaustive (SM006
-  // rejects one with no else and no constant-true branch), so its Select never fails (review M2).
   public static async Task DeferWithAnElseTransitionIntoAJunction_Should_ReportSM014()
   {
     string chain = With
@@ -145,17 +183,15 @@ public class Phase4Diagnostics_Given_
       StringComparison.Ordinal
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' defers Back but handles Back with an Else transition");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // 14.2.3.9.2: a signal of a compatible type matches the trigger, so an unguarded transition on a
-  // supertype of the deferred record also overrides the deferral.
   public static async Task DeferWithAnUnguardedTransitionOnASupertype_Should_ReportSM014()
   {
     string chain = With(".Defer<Back>()", ".Defer<Job>()")
@@ -167,76 +203,68 @@ public class Phase4Diagnostics_Given_
       StringComparison.Ordinal
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM014");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM014");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' defers Job but handles IWork with an unguarded transition");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Guarded rows only: the deferral is the fallback when every guard is false, which is legal.
   public static async Task DeferWithOnlyGuardedTransitionsOnTheSameType_Should_NotReportSM014()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.GeneratorDiagnosticIds.ShouldNotContain("SM014");
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM014");
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM015, UML 2.5.1 14.2.3.8.3: a completion transition has no trigger, so `.OnCompletion().On<T>()`
-  // does not bind and the interpreter names the rule.
   public static async Task CompletionTransitionWithATrigger_Should_ReportSM015()
   {
     string chain = With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().On<Go>().GoTo(S.Group).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM015");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM015");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("a completion transition cannot have a trigger");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // The other form: a guard that takes the signal (two parameters) on a completion transition.
   public static async Task CompletionTransitionWithATwoParameterGuard_Should_ReportSM015()
   {
     string chain = With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().When((ctx, s) => true).GoTo(S.Group).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.GeneratorDiagnostics.First(static d => d.Id == "SM015");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.First(static d => d.Id == "SM015");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("a completion transition cannot have a trigger");
     Message(diagnostic).ShouldContain("When(");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM016, UML 2.5.1 14.2.3.8.3 / 14.2.3.6: a composite whose region has no FinalState never completes.
-  // A Warning: the machine is still generated and compiles.
   public static async Task CompletionFromACompositeWithoutAFinalSubstate_Should_ReportSM016AndStillEmit()
   {
     string chain = With(".Final(S.Over)", string.Empty)
       .Replace(".State(S.Step, st => st.On<Go>().GoTo(S.Over).Done())", ".State(S.Step, st => st.On<Go>().GoTo(S.Out).Done())", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM016");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM016");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldStartWith("Machine 'm': state 'Group' has a completion transition, but its region has no final state");
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("private void RunCompletions()");
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("private void RunCompletions()");
     await Task.CompletedTask;
   }
 
-  // SM019, UML 2.5.1 14.5.9, 14.5.2.5: only a State that is not final owns invariants. Each form does
-  // not bind, so the interpreter names the rule.
   public static async Task InvariantOnAPseudostateOrFinal_Should_ReportSM019()
   {
     const string Invariant = ".Invariant(static ctx => true, \"x\")";
@@ -249,30 +277,28 @@ public class Phase4Diagnostics_Given_
 
     foreach ((string chain, string host) in cases)
     {
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-      Diagnostic diagnostic = run.GeneratorDiagnostics.Single(static d => d.Id == "SM019");
+      Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM019");
       diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
       Message(diagnostic).ShouldContain($"an invariant is attached to {host}");
-      run.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     await Task.CompletedTask;
   }
 
-  // SM020: an invariant is copied into a static method of the machine class, so a lambda that captures
-  // a local (here a parameter of Definition) cannot be read.
   public static async Task InvariantLambdaThatCaptures_Should_ReportSM020()
   {
     string chain = With("static ctx => ctx.Count >= 0", "ctx => ctx.Count >= limit");
     string source = Machine(chain).Replace("Definition()", "Definition(int limit)", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM020");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM020");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("the invariant lambda uses 'limit' from outside the lambda");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -282,16 +308,15 @@ public class Phase4Diagnostics_Given_
     string source = Machine(chain)
       .Replace("public static StateMachineDefinition Definition()", "private bool Check(Ctx ctx) => ctx.Count >= 0;\n  public StateMachineDefinition Definition()", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = run.GeneratorDiagnostics.Single(static d => d.Id == "SM020");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM020");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("the invariant 'Check' is an instance method");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM023: the rules Build() enforces for the new constructs.
   public static async Task Phase4RulesBuildEnforces_Should_ReportSM023()
   {
     (string Chain, string Expected)[] cases =
@@ -313,16 +338,15 @@ public class Phase4Diagnostics_Given_
 
     foreach ((string chain, string expected) in cases)
     {
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-      run.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {expected}");
-      run.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {expected}");
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     await Task.CompletedTask;
   }
 
-  // The definition hash covers the deferral, the invariant and the completion transition.
   public static async Task Hash_Should_ChangeWhenADeferralIsAdded()
   {
     string withDefer = HashOf(Clean);

@@ -4,24 +4,34 @@
 #region Design
 // LedgerUseCases is the conformance model under the use case tests, compiled from that source so
 // the page cannot drift from it. The list is fixed. The page does not discover models by reflection.
+//
+// DemoUseCaseModel:
+// One use case model the use case page can draw.
+//
+// Name:
+// Gets the name shown in the list.
+//
+// Build:
+// Gets the builder for this model's definition.
+//
+// DemoUseCaseModels:
+// The use case models the use case page lists.
+//
+// All:
+// Gets the models in list order.
 #endregion
 
 namespace RamaniBlazorDemo;
 
-/// <summary>One use case model the use case page can draw.</summary>
 public sealed class DemoUseCaseModel
 {
-  /// <summary>Gets the name shown in the list.</summary>
   public required string Name { get; init; }
 
-  /// <summary>Gets the builder for this model's definition.</summary>
   public required Func<UseCaseModelDefinition> Build { get; init; }
 }
 
-/// <summary>The use case models the use case page lists.</summary>
 public static class DemoUseCaseModels
 {
-  /// <summary>Gets the models in list order.</summary>
   public static IReadOnlyList<DemoUseCaseModel> All { get; } =
   [
     Model("LedgerUseCases", LedgerUseCases.Definition),

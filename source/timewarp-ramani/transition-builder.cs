@@ -1,7 +1,7 @@
 #region Purpose
 // Nested fluent builder for one Transition:
 // `.On<TSignal>().When(guard).GoTo(target).Effect(behavior).Done()`, or `.Internal()`, `.Else()`,
-// `.GoToChoice(name)`, `.GoToJunction(name)` in place of the guard or the target, and (060-006)
+// `.GoToChoice(name)`, `.GoToJunction(name)` in place of the guard or the target, and
 // `.GoToLocal(state)`, `.GoToHistory(state)` in place of the target.
 #endregion
 #region Design
@@ -11,22 +11,22 @@
 //
 // Target (14.2.3.8, Figure 14.1 target 1): exactly one of GoTo, GoToLocal, GoToHistory, Internal,
 // GoToChoice and GoToJunction. Done without one, or a second one, throws.
-// - GoTo: kind external. With composite states (060-006) it exits every active state up to the least
+// - GoTo: kind external. With composite states it exits every active state up to the least
 //   common ancestor of source and target, so a transition from a composite to its own substate exits
 //   and re-enters the composite (14.2.3.8.1 external).
-// - GoToLocal (060-006): kind local. The source must be a composite State and the target a state
+// - GoToLocal: kind local. The source must be a composite State and the target a state
 //   inside it (14.5.11.8 state_is_local); the source is not exited or re-entered, only its active
 //   substates are (14.2.3.8.1 local). Rejected: a `.Local()` modifier after GoTo, which would let a
 //   chain say GoTo(...).Local() and Local().GoTo(...) for one thing; a separate target verb keeps
 //   "one target call" as the only rule, like GoToChoice.
-// - GoToHistory (060-006): the target is the history pseudostate of the named composite state,
+// - GoToHistory: the target is the history pseudostate of the named composite state,
 //   declared with `.History(kind, @default)` on it (14.2.3.7). Rejected: the example sketch's
 //   `.GoTo(state, history: true)`, a Boolean flag the generator would have to read as a constant
 //   and that reads as "go to the state" first; GoToHistory names the target vertex, as GoToChoice
 //   does for a choice.
-// - Internal (060-004): kind internal, target = source state, no exit or entry behavior
+// - Internal: kind internal, target = source state, no exit or entry behavior
 //   (14.2.3.8.1, 14.5.11.8 state_is_internal). Example: a re-run that changes nothing.
-// - GoToChoice / GoToJunction (060-004): the transition is the first segment of a compound
+// - GoToChoice / GoToJunction: the transition is the first segment of a compound
 //   transition through that pseudostate (14.2.3.7). The name must be declared with `.Choice(name)`
 //   or `.Junction(name)` on the machine builder; Build checks it.
 //
@@ -40,7 +40,7 @@
 // `.Else()` is the else guard (14.2.3.7): it holds when no sibling transition of the same state on
 // the same trigger is enabled. When and Else are mutually exclusive, and each is 0..1.
 //
-// Effect (060-002) is the 0..1 effect Behavior (Figure 14.1). It is Action<TContext, TSignal> so the
+// Effect is the 0..1 effect Behavior (Figure 14.1). It is Action<TContext, TSignal> so the
 // behavior can read the triggering signal's data (14.2.3.1 leaves the access method open; a typed
 // parameter is the AOT-safe choice). A second Effect throws, like a second Entry or Exit.
 //
@@ -53,21 +53,61 @@
 // exception type kept as FaultType. The type is a filter in front of the guard; rows of one state are
 // tried most specific type first (see StateBuilder Design). `.Else()` is refused on a fault row: the
 // fallback is a less specific OnFault, so "else" has one meaning per state.
+//
+// GoTo:
+// Sets the target state of an external transition.
+//
+// GoToLocal:
+// Sets the target of a local transition: a state inside the source composite state. The source is
+// not exited; only its active substates are (UML 2.5.1 14.2.3.8.1 local).
+//
+// GoToHistory:
+// Targets the history pseudostate of a composite state: the composite is entered and its last
+// active substate (shallow) or configuration (deep) is restored (UML 2.5.1 14.2.3.7, 14.2.3.4.5).
+//
+// Internal:
+// Makes this an internal transition: the state handles the signal without exiting or entering
+// itself, so no exit or entry behavior runs (UML 2.5.1 14.2.3.8.1).
+//
+// GoToChoice:
+// Targets a choice pseudostate declared with StateMachineBuilder{TState, TContext}.Choice. Its
+// guards are evaluated after the source state is exited and this transition's effect has run (UML
+// 2.5.1 14.2.3.7).
+//
+// GoToJunction:
+// Targets a junction pseudostate declared with StateMachineBuilder{TState, TContext}.Junction. Its
+// guards are evaluated before the source state is exited (UML 2.5.1 14.2.3.7).
+//
+// ExitVia:
+// Targets an exit point of this machine, declared with StateMachineBuilder{TState,
+// TContext}.ExitPoint. Every active state is exited, the effect runs, and the containing
+// submachine state continues with the transition bound to that exit point (UML 2.5.1 14.2.3.7
+// exitPoint).
+//
+// When:
+// Sets the guard. The transition is enabled only when it returns true (UML 2.5.1 14.2.3.9.2). The
+// guard must have no side effects: it may be evaluated even when the transition does not fire.
+//
+// Else:
+// Sets the else guard: the transition is enabled only when no other transition of this state on
+// the same signal type is enabled (UML 2.5.1 14.2.3.7 else).
+//
+// Effect:
+// Sets the effect behavior, which runs after the source state is exited and before the target
+// state is entered (UML 2.5.1 14.2.3.9.6). On an internal transition it is the only behavior that
+// runs.
+//
+// Done:
+// Completes the transition and returns to the state builder.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Declares one transition of a state. <see cref="Done"/> returns to the state builder.
-/// </summary>
-/// <typeparam name="TState">The enum whose members are the state ids.</typeparam>
-/// <typeparam name="TContext">The type passed to the machine's behaviors.</typeparam>
-/// <typeparam name="TSignal">The signal type that triggers the transition.</typeparam>
 public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilder<StateBuilder<TState, TContext>>
   where TState : struct, Enum
   where TSignal : ISignal
 {
-  private readonly StateBuilder<TState, TContext> Parent;
+  private readonly StateBuilder<TState, TContext> ParentStateBuilder;
   private TState? Target;
   private bool IsInternal;
   private bool IsLocal;
@@ -80,20 +120,14 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
   private bool IsElse;
   private readonly Type? FaultType;
 
-  internal TransitionBuilder(StateBuilder<TState, TContext> parent, Type? faultType = null)
+  internal TransitionBuilder(StateBuilder<TState, TContext> parentStateBuilder, Type? faultType = null)
   {
-    Parent = parent;
+    ParentStateBuilder = parentStateBuilder;
     FaultType = faultType;
   }
 
   private bool HasTarget => Target is not null || IsInternal || PseudostateName is not null || ExitPointName is not null;
 
-  /// <summary>
-  /// Sets the target state of an external transition.
-  /// </summary>
-  /// <param name="target">The target state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> GoTo(TState target)
   {
     ThrowIfTargetSet();
@@ -101,13 +135,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Sets the target of a local transition: a state inside the source composite state. The source is
-  /// not exited; only its active substates are (UML 2.5.1 14.2.3.8.1 local).
-  /// </summary>
-  /// <param name="target">A state inside the source state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> GoToLocal(TState target)
   {
     ThrowIfTargetSet();
@@ -116,13 +143,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Targets the history pseudostate of a composite state: the composite is entered and its last
-  /// active substate (shallow) or configuration (deep) is restored (UML 2.5.1 14.2.3.7, 14.2.3.4.5).
-  /// </summary>
-  /// <param name="composite">The composite state whose region declares <c>.History(...)</c>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> GoToHistory(TState composite)
   {
     ThrowIfTargetSet();
@@ -131,12 +151,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Makes this an internal transition: the state handles the signal without exiting or entering
-  /// itself, so no exit or entry behavior runs (UML 2.5.1 14.2.3.8.1).
-  /// </summary>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> Internal()
   {
     ThrowIfTargetSet();
@@ -144,14 +158,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Targets a choice pseudostate declared with <see cref="StateMachineBuilder{TState, TContext}.Choice"/>.
-  /// Its guards are evaluated after the source state is exited and this transition's effect has run
-  /// (UML 2.5.1 14.2.3.7).
-  /// </summary>
-  /// <param name="name">The choice name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> GoToChoice(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -161,13 +167,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Targets a junction pseudostate declared with <see cref="StateMachineBuilder{TState, TContext}.Junction"/>.
-  /// Its guards are evaluated before the source state is exited (UML 2.5.1 14.2.3.7).
-  /// </summary>
-  /// <param name="name">The junction name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> GoToJunction(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -177,14 +176,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Targets an exit point of this machine, declared with <see cref="StateMachineBuilder{TState, TContext}.ExitPoint"/>.
-  /// Every active state is exited, the effect runs, and the containing submachine state continues with
-  /// the transition bound to that exit point (UML 2.5.1 14.2.3.7 exitPoint, 060-009).
-  /// </summary>
-  /// <param name="exitPoint">The exit point name.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> ExitVia(string exitPoint)
   {
     ArgumentException.ThrowIfNullOrEmpty(exitPoint);
@@ -193,13 +184,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Sets the guard. The transition is enabled only when it returns true (UML 2.5.1 14.2.3.9.2).
-  /// The guard must have no side effects: it may be evaluated even when the transition does not fire.
-  /// </summary>
-  /// <param name="guard">The guard. It receives the context and the triggering signal.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or else is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> When(Func<TContext, TSignal, bool> guard)
   {
     ArgumentNullException.ThrowIfNull(guard);
@@ -208,12 +192,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Sets the else guard: the transition is enabled only when no other transition of this state on
-  /// the same signal type is enabled (UML 2.5.1 14.2.3.7 else).
-  /// </summary>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or else is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> Else()
   {
     ThrowIfGuardSet();
@@ -221,13 +199,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Sets the effect behavior, which runs after the source state is exited and before the target
-  /// state is entered (UML 2.5.1 14.2.3.9.6). On an internal transition it is the only behavior that runs.
-  /// </summary>
-  /// <param name="behavior">The effect behavior. It receives the context and the triggering signal.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when an effect is already set.</exception>
   public TransitionBuilder<TState, TContext, TSignal> Effect(Action<TContext, TSignal> behavior)
   {
     ArgumentNullException.ThrowIfNull(behavior);
@@ -243,11 +214,6 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
     return this;
   }
 
-  /// <summary>
-  /// Completes the transition and returns to the state builder.
-  /// </summary>
-  /// <returns>The state builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when no target is set.</exception>
   public StateBuilder<TState, TContext> Done()
   {
     if (!HasTarget)
@@ -287,7 +253,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
       );
     }
 
-    Parent.AddTransition
+    ParentStateBuilder.AddTransition
     (
       new TransitionDeclaration<TState>(typeof(TSignal), Target, IsInternal, PseudostateName, PseudostateKind, EffectBehavior, GuardCondition, IsElse)
       {
@@ -297,7 +263,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilde
         ExitPointName = ExitPointName,
       }
     );
-    return Parent;
+    return ParentStateBuilder;
   }
 
   private void ThrowIfTargetSet()

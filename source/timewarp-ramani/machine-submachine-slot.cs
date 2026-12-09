@@ -10,45 +10,35 @@
 // so a bare state name would be ambiguous. Instead the slot names the submachine state (the containing
 // machine's enum member name) and nests the submachine's configuration, history slots and its own
 // submachine slots included, so a chain of submachines nests once per level.
-// The journal (060-005) stores MachineConfiguration as is, so the slot travels in every step row and
+// The journal stores MachineConfiguration as is, so the slot travels in every step row and
 // Restore(snapshot) rebuilds the submachine from it. Value equality is structural, like
 // MachineHistorySlot. Rejected: path-qualified names in ActiveStates ("Walking/Implementing"), which
 // put a second grammar inside a state name and leave the submachine's history slots nowhere.
+//
+// State:
+// Gets the submachine state's enum member name in the containing machine.
+//
+// MachineConfiguration keeps the JSON name configuration, so journal rows written before the
+// property took its type name still read back.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// The active configuration of the submachine held by one submachine state (UML 2.5.1 14.2.3.4.7).
-/// </summary>
 public sealed record MachineSubmachineSlot
 {
-  /// <summary>
-  /// Initializes a new instance of the <see cref="MachineSubmachineSlot"/> class.
-  /// </summary>
-  /// <param name="state">The submachine state's enum member name in the containing machine.</param>
-  /// <param name="configuration">The submachine's active configuration.</param>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="state"/> is null or empty.</exception>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="configuration"/> is null.</exception>
-  public MachineSubmachineSlot(string state, MachineConfiguration configuration)
+  public MachineSubmachineSlot(string state, MachineConfiguration machineConfiguration)
   {
     ArgumentException.ThrowIfNullOrEmpty(state);
-    ArgumentNullException.ThrowIfNull(configuration);
+    ArgumentNullException.ThrowIfNull(machineConfiguration);
     State = state;
-    Configuration = configuration;
+    MachineConfiguration = machineConfiguration;
   }
 
-  /// <summary>
-  /// Gets the submachine state's enum member name in the containing machine.
-  /// </summary>
   public string State { get; }
 
-  /// <summary>
-  /// Gets the submachine's active configuration.
-  /// </summary>
-  public MachineConfiguration Configuration { get; }
+  [System.Text.Json.Serialization.JsonPropertyName("configuration")]
+  public MachineConfiguration MachineConfiguration { get; }
 
-  /// <inheritdoc/>
   public bool Equals(MachineSubmachineSlot? other)
   {
     if (other is null)
@@ -61,12 +51,10 @@ public sealed record MachineSubmachineSlot
       return true;
     }
 
-    return string.Equals(State, other.State, StringComparison.Ordinal) && Configuration.Equals(other.Configuration);
+    return string.Equals(State, other.State, StringComparison.Ordinal) && MachineConfiguration.Equals(other.MachineConfiguration);
   }
 
-  /// <inheritdoc/>
-  public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(State), Configuration);
+  public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(State), MachineConfiguration);
 
-  /// <inheritdoc/>
-  public override string ToString() => State + ": " + Configuration;
+  public override string ToString() => State + ": " + MachineConfiguration;
 }

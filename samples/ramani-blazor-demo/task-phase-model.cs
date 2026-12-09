@@ -6,19 +6,15 @@
 // on it, the worktree that claim owns, and the pull request that belongs to the task. The phase
 // enumeration uses the same names as the machine's TaskPhase. No operation or invariant, so the
 // demo can draw it without the class-model generator.
+//
+// Definition:
+// The task, claim, worktree and pull request.
 #endregion
 
 namespace RamaniBlazorDemo;
 
-/// <summary>
-/// The class model paired with <c>TaskPhaseMachine</c>.
-/// </summary>
 public static class TaskPhaseModel
 {
-  /// <summary>
-  /// The task, claim, worktree and pull request.
-  /// </summary>
-  /// <returns>The built definition.</returns>
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("task-phase")
       .Enumeration("TaskPhase", static phase => phase

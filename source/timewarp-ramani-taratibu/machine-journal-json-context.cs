@@ -9,9 +9,6 @@
 
 namespace TimeWarp.Ramani.Taratibu;
 
-/// <summary>
-/// Source-generated JSON contract for <see cref="MachineStepResult"/>.
-/// </summary>
 [JsonSourceGenerationOptions(
   PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
   DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

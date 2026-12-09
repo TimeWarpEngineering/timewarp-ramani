@@ -26,6 +26,30 @@
 //   sees the child that just ran; the next entry moves on.
 // - ChildContinueGate (stacked runs auto-merge) is the host sending MergeApproved; MergeWithheld is the
 //   non-stacked park. The oracle answers are the Answer signal. Review-skip is omitted, as in the sketch.
+//
+// Answer:
+// An oracle's answer (implement or review node).
+//
+// MergeApproved:
+// The child's human-merge gate continues (ChildContinueGate under a stack).
+//
+// MergeWithheld:
+// The child's human-merge gate parks (a non-stacked run).
+//
+// NodeFailed:
+// A node of the child walk threw: oracle or merge failure, stale branch, no CI.
+//
+// MasterMerged:
+// The feature branch's master PR merged.
+//
+// Journaled:
+// Child ids whose task-work journal has a completed node (claim): they resume.
+//
+// Landed:
+// The resume ledger (park.cs): children merged onto the feature branch, and parked ones.
+//
+// NextChild:
+// Walking's entry: the next child the ledger says to walk (ShouldRewalk, park.cs:177).
 #endregion
 
 namespace RamaniExamples;
@@ -60,19 +84,14 @@ public enum Continue
   Blocked,
 }
 
-/// <summary>An oracle's answer (implement or review node).</summary>
-public sealed record Answer(Continue Value) : ISignal;
+public sealed record Answer(Continue ValueContinue) : ISignal;
 
-/// <summary>The child's human-merge gate continues (ChildContinueGate under a stack).</summary>
 public sealed record MergeApproved : ISignal;
 
-/// <summary>The child's human-merge gate parks (a non-stacked run).</summary>
 public sealed record MergeWithheld : ISignal;
 
-/// <summary>A node of the child walk threw: oracle or merge failure, stale branch, no CI.</summary>
 public sealed record NodeFailed(string Reason) : ISignal;
 
-/// <summary>The feature branch's master PR merged.</summary>
 public sealed record MasterMerged : ISignal;
 
 public sealed class StackCtx
@@ -87,10 +106,8 @@ public sealed class StackCtx
 
   public bool FailFast { get; init; }
 
-  // Child ids whose task-work journal has a completed node (claim): they resume.
   public HashSet<int> Journaled { get; } = [];
 
-  // The resume ledger (park.cs): children merged onto the feature branch, and parked ones.
   public List<int> Landed { get; } = [];
 
   public List<(int Id, bool Blocked)> Parked { get; } = [];
@@ -117,82 +134,81 @@ public sealed class StackCtx
 
 public static class TaskWorkActions
 {
-  public static void Claim(StackCtx ctx) => ctx.Log.Add($"claim {ctx.Current}");
+  public static void Claim(StackCtx stackCtx) => stackCtx.Log.Add($"claim {stackCtx.Current}");
 
-  public static void LandClaim(StackCtx ctx)
+  public static void LandClaim(StackCtx stackCtx)
   {
-    ctx.Journaled.Add(ctx.Current);
-    ctx.Log.Add($"land-claim {ctx.Current}");
+    stackCtx.Journaled.Add(stackCtx.Current);
+    stackCtx.Log.Add($"land-claim {stackCtx.Current}");
   }
 
-  public static void Implement(StackCtx ctx) => ctx.Log.Add($"implement {ctx.Current}");
+  public static void Implement(StackCtx stackCtx) => stackCtx.Log.Add($"implement {stackCtx.Current}");
 
-  public static void Review(StackCtx ctx) => ctx.Log.Add($"review {ctx.Current}");
+  public static void Review(StackCtx stackCtx) => stackCtx.Log.Add($"review {stackCtx.Current}");
 
-  public static void OpenPr(StackCtx ctx) => ctx.Log.Add($"open-pr {ctx.Current}");
+  public static void OpenPr(StackCtx stackCtx) => stackCtx.Log.Add($"open-pr {stackCtx.Current}");
 
-  public static void HumanMergeGate(StackCtx ctx) => ctx.Log.Add($"human-merge {ctx.Current}");
+  public static void HumanMergeGate(StackCtx stackCtx) => stackCtx.Log.Add($"human-merge {stackCtx.Current}");
 
-  public static void Merge(StackCtx ctx) => ctx.Log.Add($"merge {ctx.Current} onto {ctx.Into}");
+  public static void Merge(StackCtx stackCtx) => stackCtx.Log.Add($"merge {stackCtx.Current} onto {stackCtx.Into}");
 
-  public static void MarkDone(StackCtx ctx) => ctx.Log.Add($"kanban-done {ctx.Current}");
+  public static void MarkDone(StackCtx stackCtx) => stackCtx.Log.Add($"kanban-done {stackCtx.Current}");
 
-  public static void Collect(StackCtx ctx) => ctx.Log.Add($"gc {ctx.Current}");
+  public static void Collect(StackCtx stackCtx) => stackCtx.Log.Add($"gc {stackCtx.Current}");
 
-  public static void RecordFailure(StackCtx ctx, NodeFailed signal)
+  public static void RecordFailure(StackCtx stackCtx, NodeFailed signalNodeFailed)
   {
-    ctx.Failure = signal.Reason;
-    ctx.Log.Add($"failed {ctx.Current}: {signal.Reason}");
+    stackCtx.Failure = signalNodeFailed.Reason;
+    stackCtx.Log.Add($"failed {stackCtx.Current}: {signalNodeFailed.Reason}");
   }
 }
 
 public static class TaskWorkGuards
 {
-  public static bool IsDone(StackCtx ctx, Answer answer) => answer.Value == Continue.Done;
+  public static bool IsDone(StackCtx stackCtx, Answer answer) => answer.ValueContinue == Continue.Done;
 
-  public static bool IsBlocked(StackCtx ctx, Answer answer) => answer.Value == Continue.Blocked;
+  public static bool IsBlocked(StackCtx stackCtx, Answer answer) => answer.ValueContinue == Continue.Blocked;
 }
 
 public static class SetActions
 {
-  // Walking's entry: the next child the ledger says to walk (ShouldRewalk, park.cs:177).
-  public static void NextChild(StackCtx ctx)
+  public static void NextChild(StackCtx stackCtx)
   {
-    ctx.Index = ctx.NextIndex(ctx.Index);
-    ctx.Log.Add($"walk {ctx.Current}");
+    stackCtx.Index = stackCtx.NextIndex(stackCtx.Index);
+    stackCtx.Log.Add($"walk {stackCtx.Current}");
   }
 
-  public static void MergeIntoFeature(StackCtx ctx)
+  public static void MergeIntoFeature(StackCtx stackCtx)
   {
-    ctx.Landed.Add(ctx.Current);
-    ctx.Parked.RemoveAll(parked => parked.Id == ctx.Current);
-    ctx.Log.Add($"landed {ctx.Current} on {ctx.Into}");
+    stackCtx.Landed.Add(stackCtx.Current);
+    stackCtx.Parked.RemoveAll(parked => parked.Id == stackCtx.Current);
+    stackCtx.Log.Add($"landed {stackCtx.Current} on {stackCtx.Into}");
   }
 
-  public static void ParkChild(StackCtx ctx, bool blocked)
+  public static void ParkChild(StackCtx stackCtx, bool blocked)
   {
-    ctx.Parked.RemoveAll(parked => parked.Id == ctx.Current);
-    ctx.Parked.Add((ctx.Current, blocked));
-    ctx.Log.Add($"task-work {ctx.Current}: walk-set parked{(blocked ? " (blocked)" : string.Empty)}. The set continues.");
+    stackCtx.Parked.RemoveAll(parked => parked.Id == stackCtx.Current);
+    stackCtx.Parked.Add((stackCtx.Current, blocked));
+    stackCtx.Log.Add($"task-work {stackCtx.Current}: walk-set parked{(blocked ? " (blocked)" : string.Empty)}. The set continues.");
   }
 
-  public static void Summarize(StackCtx ctx) =>
-    ctx.Log.Add($"summary landed [{string.Join(", ", ctx.Landed.Order())}] parked [{string.Join(", ", ctx.Parked.Select(static parked => parked.Id).Order())}]");
+  public static void Summarize(StackCtx stackCtx) =>
+    stackCtx.Log.Add($"summary landed [{string.Join(", ", stackCtx.Landed.Order())}] parked [{string.Join(", ", stackCtx.Parked.Select(static parked => parked.Id).Order())}]");
 
-  public static void OpenMasterPr(StackCtx ctx) => ctx.Log.Add($"master PR [{string.Join(", ", ctx.Landed.Order())}]");
+  public static void OpenMasterPr(StackCtx stackCtx) => stackCtx.Log.Add($"master PR [{string.Join(", ", stackCtx.Landed.Order())}]");
 
-  public static void StackCascadeDone(StackCtx ctx) => ctx.Log.Add($"cascade done [{string.Join(", ", ctx.Landed.Order())}]");
+  public static void StackCascadeDone(StackCtx stackCtx) => stackCtx.Log.Add($"cascade done [{string.Join(", ", stackCtx.Landed.Order())}]");
 }
 
 public static class SetGuards
 {
-  public static bool HasNext(StackCtx ctx) => ctx.NextIndex(ctx.Index) >= 0;
+  public static bool HasNext(StackCtx stackCtx) => stackCtx.NextIndex(stackCtx.Index) >= 0;
 
-  public static bool ChildIsJournaled(StackCtx ctx) => ctx.Journaled.Contains(ctx.Current);
+  public static bool ChildIsJournaled(StackCtx stackCtx) => stackCtx.Journaled.Contains(stackCtx.Current);
 
-  public static bool NothingLanded(StackCtx ctx) => ctx.Parked.Count > 0 && ctx.Landed.Count == 0;
+  public static bool NothingLanded(StackCtx stackCtx) => stackCtx.Parked.Count > 0 && stackCtx.Landed.Count == 0;
 
-  public static bool ContinuesAfterFailure(StackCtx ctx) => !ctx.FailFast && HasNext(ctx);
+  public static bool ContinuesAfterFailure(StackCtx stackCtx) => !stackCtx.FailFast && HasNext(stackCtx);
 }
 
 public sealed partial class TaskWorkMachine

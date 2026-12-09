@@ -23,18 +23,18 @@ public class JournalEntryPost_Given_
 
   public static async Task BalancedEntryInAnOpenPeriod_Should_PostAndMoveTheBalances()
   {
-    JournalEntry draft = LedgerObjects.Balanced().Materialize<JournalEntry>("je-1");
+    JournalEntry draftJournalEntry = LedgerObjects.Balanced().Materialize<JournalEntry>("je-1");
 
-    JournalEntry posted = draft.Post();
+    JournalEntry postedJournalEntry = draftJournalEntry.Post();
 
-    posted.Status.ShouldBe(EntryStatus.Posted);
-    draft.Status.ShouldBe(EntryStatus.Draft);
-    posted.Lines[0].Account.ShouldBeOfType<AssetAccount>().Balance.ShouldBe(100m);
-    posted.Lines[1].Account.ShouldBeOfType<LiabilityAccount>().Balance.ShouldBe(-100m);
-    posted.Violations().ShouldBeEmpty();
-    foreach (OperationCondition condition in PostOperation().Postconditions)
+    postedJournalEntry.Status.ShouldBe(EntryStatus.Posted);
+    draftJournalEntry.Status.ShouldBe(EntryStatus.Draft);
+    postedJournalEntry.Lines[0].Account.ShouldBeOfType<AssetAccount>().Balance.ShouldBe(100m);
+    postedJournalEntry.Lines[1].Account.ShouldBeOfType<LiabilityAccount>().Balance.ShouldBe(-100m);
+    postedJournalEntry.Violations().ShouldBeEmpty();
+    foreach (OperationCondition operationCondition in PostOperation().Postconditions)
     {
-      condition.Holds(draft, posted).ShouldBeTrue(condition.Name);
+      operationCondition.Holds(draftJournalEntry, postedJournalEntry).ShouldBeTrue(operationCondition.Name);
     }
 
     await Task.CompletedTask;
@@ -42,71 +42,71 @@ public class JournalEntryPost_Given_
 
   public static async Task UnbalancedEntry_Should_FailBalanced()
   {
-    JournalEntry entry = LedgerObjects.Unbalanced().Materialize<JournalEntry>("je-2");
+    JournalEntry journalEntry = LedgerObjects.Unbalanced().Materialize<JournalEntry>("je-2");
 
-    ContractViolationException violation = Should.Throw<ContractViolationException>(() => entry.Post());
+    ContractViolationException violationContractViolationException = Should.Throw<ContractViolationException>(() => journalEntry.Post());
 
-    violation.ConditionName.ShouldBe("Balanced");
-    violation.Kind.ShouldBe(ConditionKind.Precondition);
-    violation.ClassName.ShouldBe("JournalEntry");
-    violation.OperationName.ShouldBe("Post");
-    violation.Message.ShouldBe("JournalEntry.Post: precondition 'Balanced' does not hold.");
+    violationContractViolationException.ConditionName.ShouldBe("Balanced");
+    violationContractViolationException.ConditionKind.ShouldBe(ConditionKind.Precondition);
+    violationContractViolationException.ClassName.ShouldBe("JournalEntry");
+    violationContractViolationException.OperationName.ShouldBe("Post");
+    violationContractViolationException.Message.ShouldBe("JournalEntry.Post: precondition 'Balanced' does not hold.");
     await Task.CompletedTask;
   }
 
   public static async Task ClosedPeriod_Should_FailPeriodOpen()
   {
-    ObjectModelDefinition closed = LedgerObjects.ClosedPeriod();
-    JournalEntry entry = closed.Materialize<JournalEntry>("je-3");
+    ObjectModelDefinition closedObjectModelDefinition = LedgerObjects.ClosedPeriod();
+    JournalEntry journalEntry = closedObjectModelDefinition.Materialize<JournalEntry>("je-3");
 
-    closed.Diagnostics.ShouldBeEmpty();
-    ContractViolationException violation = Should.Throw<ContractViolationException>(() => entry.Post());
+    closedObjectModelDefinition.Diagnostics.ShouldBeEmpty();
+    ContractViolationException violationContractViolationException = Should.Throw<ContractViolationException>(() => journalEntry.Post());
 
-    violation.ConditionName.ShouldBe("PeriodOpen");
-    violation.Kind.ShouldBe(ConditionKind.Precondition);
+    violationContractViolationException.ConditionName.ShouldBe("PeriodOpen");
+    violationContractViolationException.ConditionKind.ShouldBe(ConditionKind.Precondition);
     await Task.CompletedTask;
   }
 
   public static async Task PostedEntry_Should_FailDraft()
   {
-    JournalEntry posted = LedgerObjects.Balanced().Materialize<JournalEntry>("je-1").Post();
+    JournalEntry postedJournalEntry = LedgerObjects.Balanced().Materialize<JournalEntry>("je-1").Post();
 
-    Should.Throw<ContractViolationException>(() => posted.Post()).ConditionName.ShouldBe("Draft");
+    Should.Throw<ContractViolationException>(() => postedJournalEntry.Post()).ConditionName.ShouldBe("Draft");
     await Task.CompletedTask;
   }
 
   public static async Task DefinitionConditions_Should_AgreeWithTheGuard()
   {
-    ModelOperation post = PostOperation();
-    JournalEntry balanced = LedgerObjects.Balanced().Materialize<JournalEntry>("je-1");
-    JournalEntry unbalanced = LedgerObjects.Unbalanced().Materialize<JournalEntry>("je-2");
-    JournalEntry closed = LedgerObjects.ClosedPeriod().Materialize<JournalEntry>("je-3");
+    ModelOperation postModelOperation = PostOperation();
+    JournalEntry balancedJournalEntry = LedgerObjects.Balanced().Materialize<JournalEntry>("je-1");
+    JournalEntry unbalancedJournalEntry = LedgerObjects.Unbalanced().Materialize<JournalEntry>("je-2");
+    JournalEntry closedJournalEntry = LedgerObjects.ClosedPeriod().Materialize<JournalEntry>("je-3");
 
-    post.IsGuarded.ShouldBeTrue();
-    post.IsConstrained.ShouldBeTrue();
-    post.ReturnTypeName.ShouldBe("JournalEntry");
-    post.Parameters.ShouldBeEmpty();
-    post.Preconditions.Select(static condition => condition.Name).ShouldBe(["Balanced", "PeriodOpen", "Draft"]);
-    post.Postconditions.Select(static condition => condition.Name).ShouldBe(["BalancesMoved", "Immutable"]);
-    post.Preconditions.ShouldAllBe(condition => condition.Holds(balanced));
-    Unmet(post, unbalanced).ShouldBe(["Balanced"]);
-    Unmet(post, closed).ShouldBe(["PeriodOpen"]);
-    post.Postconditions.Single(static condition => condition.Name == "Immutable").Holds(balanced, balanced).ShouldBeFalse();
+    postModelOperation.IsGuarded.ShouldBeTrue();
+    postModelOperation.IsConstrained.ShouldBeTrue();
+    postModelOperation.ReturnTypeName.ShouldBe("JournalEntry");
+    postModelOperation.Parameters.ShouldBeEmpty();
+    postModelOperation.Preconditions.Select(static condition => condition.Name).ShouldBe(["Balanced", "PeriodOpen", "Draft"]);
+    postModelOperation.Postconditions.Select(static condition => condition.Name).ShouldBe(["BalancesMoved", "Immutable"]);
+    postModelOperation.Preconditions.ShouldAllBe(condition => condition.Holds(balancedJournalEntry));
+    Unmet(postModelOperation, unbalancedJournalEntry).ShouldBe(["Balanced"]);
+    Unmet(postModelOperation, closedJournalEntry).ShouldBe(["PeriodOpen"]);
+    postModelOperation.Postconditions.Single(static condition => condition.Name == "Immutable").Holds(balancedJournalEntry, balancedJournalEntry).ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task ConditionOnAnotherRecord_Should_Throw()
   {
-    OperationCondition balanced = PostOperation().Preconditions[0];
+    OperationCondition balancedOperationCondition = PostOperation().Preconditions[0];
     Money money = new() { Amount = 1m, Currency = "EUR" };
 
-    Should.Throw<ArgumentException>(() => balanced.Holds(money)).Message.ShouldContain("not a 'JournalEntry' record");
+    Should.Throw<ArgumentException>(() => balancedOperationCondition.Holds(money)).Message.ShouldContain("not a 'JournalEntry' record");
     await Task.CompletedTask;
   }
 
   private static ModelOperation PostOperation() =>
     LedgerModel.Definition().Classes.Single(static modelClass => modelClass.Name == "JournalEntry").Operations.ShouldHaveSingleItem();
 
-  private static string[] Unmet(ModelOperation operation, JournalEntry entry) =>
-    [.. operation.Preconditions.Where(condition => !condition.Holds(entry)).Select(static condition => condition.Name)];
+  private static string[] Unmet(ModelOperation modelOperation, JournalEntry journalEntry) =>
+    [.. modelOperation.Preconditions.Where(condition => !condition.Holds(journalEntry)).Select(static condition => condition.Name)];
 }

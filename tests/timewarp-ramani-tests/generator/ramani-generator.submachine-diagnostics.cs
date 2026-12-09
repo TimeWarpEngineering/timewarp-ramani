@@ -10,6 +10,17 @@
 // Each input is Clean with one defect: a child machine C (connection points in, out, alt) and a
 // parent P holding it in a submachine state S.Hold. Errors suppress emission of the machine they are
 // reported on; SM018 is a Warning, so its machines are still generated and must compile.
+//
+// ThreeLevels_Should_GenerateAndCompile:
+// A submachine that holds a submachine (three levels), with an invariant on the top machine: every
+// level generates and the result compiles, including host code that drives the top machine (Top.Run).
+// The two-level behavior runs in uml-conformance/submachine.cs and the example traces.
+//
+// ChangingTheSubmachine_Should_ChangeTheContainingMachineHash:
+// The containing machine's definition hash covers its submachine's definition.
+//
+// ChangingABinding_Should_ChangeTheHash:
+// The definition hash covers the entry reference guard and the exit point bindings.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -95,47 +106,44 @@ public partial class SubmachineDiagnostics_Given_
     return Child.Replace(from, to, StringComparison.Ordinal);
   }
 
-  private static Diagnostic Single(RamaniGeneratorRun run, string id)
+  private static Diagnostic Single(RamaniGeneratorRun ramaniGeneratorRun, string id)
   {
-    run.Exception.ShouldBeNull();
-    return run.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == id).ShouldHaveSingleItem();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    return ramaniGeneratorRun.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == id).ShouldHaveSingleItem();
   }
 
-  private static string GeneratedFor(RamaniGeneratorRun run, string hint) =>
-    run.GeneratedSources.Single(source => source.HintName == hint).SourceText.ToString();
+  private static string GeneratedFor(RamaniGeneratorRun ramaniGeneratorRun, string hint) =>
+    ramaniGeneratorRun.GeneratedSources.Single(source => source.HintName == hint).SourceText.ToString();
 
   private static string ParentHash(string child, string parent)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(child, parent));
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    Match match = Regex.Match(GeneratedFor(run, "Demo.P.Ramani.g.cs"), "public const string DefinitionHash = \"([^\"]*)\";");
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(child, parent));
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    Match match = Regex.Match(GeneratedFor(ramaniGeneratorRun, "Demo.P.Ramani.g.cs"), "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;
   }
 
   public static async Task Clean_Should_GenerateBothMachinesAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, Parent));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(Child, Parent));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string child = GeneratedFor(run, "Demo.C.Ramani.g.cs");
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string child = GeneratedFor(ramaniGeneratorRun, "Demo.C.Ramani.g.cs");
     child.ShouldContain("public enum SubmachineResult");
     child.ShouldContain("ExitedVia_out,");
     child.ShouldContain("public SubmachineResult EnterVia_in(global::Demo.Ctx context)");
     child.ShouldContain("public SubmachineResult DispatchAsSubmachine(global::TimeWarp.Ramani.ISignal signal)");
-    string parent = GeneratedFor(run, "Demo.P.Ramani.g.cs");
+    string parent = GeneratedFor(ramaniGeneratorRun, "Demo.P.Ramani.g.cs");
     parent.ShouldContain("private readonly global::Demo.C HoldSubmachine = new();");
     parent.ShouldContain("enabled0 ? HoldSubmachine.EnterVia_in(MachineContext) : HoldSubmachine.EnterDefault(MachineContext)");
     parent.ShouldContain("if (DispatchSubmachine(State, signal, out string? submachineRefusal))");
     await Task.CompletedTask;
   }
 
-  // A submachine that holds a submachine (three levels), with an invariant on the top machine: every
-  // level generates and the result compiles, including host code that drives the top machine (Top.Run).
-  // The two-level behavior runs in uml-conformance/submachine.cs and the example traces.
   public static async Task ThreeLevels_Should_GenerateAndCompile()
   {
     const string Middle = """
@@ -168,25 +176,24 @@ public partial class SubmachineDiagnostics_Given_
         {
           Top top = new();
           top.Start(new Ctx());
-          string entered = top.Configuration.ToString();
+          string entered = top.MachineConfiguration.ToString();
           top.Send(new Finish());
-          string left = top.Configuration.ToString();
+          string left = top.MachineConfiguration.ToString();
           top.Send(new Go());
-          return entered + " | " + left + " | " + top.Configuration;
+          return entered + " | " + left + " | " + top.MachineConfiguration;
         }
       }
       """;
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source(Child, Parent, Middle));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(Child, Parent, Middle));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.Select(static source => source.HintName).ShouldBe(["Demo.C.Ramani.g.cs", "Demo.P.Ramani.g.cs", "Demo.Mid.Ramani.g.cs", "Demo.Top.Ramani.g.cs"]);
-    GeneratedFor(run, "Demo.Mid.Ramani.g.cs").ShouldContain("public SubmachineResult EnterDefault(global::Demo.Ctx context)");
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldBe(["Demo.C.Ramani.g.cs", "Demo.P.Ramani.g.cs", "Demo.Mid.Ramani.g.cs", "Demo.Top.Ramani.g.cs"]);
+    GeneratedFor(ramaniGeneratorRun, "Demo.Mid.Ramani.g.cs").ShouldContain("public SubmachineResult EnterDefault(global::Demo.Ctx context)");
     await Task.CompletedTask;
   }
 
-  // The containing machine's definition hash covers its submachine's definition.
   public static async Task ChangingTheSubmachine_Should_ChangeTheContainingMachineHash()
   {
     string before = ParentHash(Child, Parent);
@@ -196,7 +203,6 @@ public partial class SubmachineDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // The definition hash covers the entry reference guard and the exit point bindings.
   public static async Task ChangingABinding_Should_ChangeTheHash()
   {
     string before = ParentHash(Child, Parent);

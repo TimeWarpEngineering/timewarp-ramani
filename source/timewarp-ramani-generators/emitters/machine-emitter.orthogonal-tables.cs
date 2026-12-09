@@ -1,22 +1,26 @@
 #region Purpose
-// Emits the tables of a machine with an orthogonal state (060-010): the parent table, the region
+// Emits the tables of a machine with an orthogonal state: the parent table, the region
 // tables and the configuration readers built on them.
+#endregion
+
+#region Design
+// EmitOrthogonalTables:
+// The parent table, the region tables and the configuration readers built on them.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // The parent table, the region tables and the configuration readers built on them.
-  private static void EmitOrthogonalTables(Writer writer, MachineModel model, OrthogonalLayout layout, string state, string nameText)
+  private static void EmitOrthogonalTables(Writer writer, MachineModel machineModel, OrthogonalLayout orthogonalLayout, string state, string nameText)
   {
-    StateModel[] states = model.States.ToArray();
+    StateModel[] states = machineModel.StatesEquatableArray.ToArray();
     writer.Line("// Parent table: the composite state whose region owns each state; null in the top region.");
     writer.Line($"private static {state}? ParentOf({state} state) => state switch");
     writer.Open();
-    foreach (IGrouping<string, StateModel> children in states.Where(static s => s.Parent is not null).GroupBy(static s => s.Parent!))
+    foreach (IGrouping<string, StateModel> childrenGrouping in states.Where(static s => s.Parent is not null).GroupBy(static s => s.Parent!))
     {
-      writer.Line($"{string.Join(" or ", children.Select(s => $"{state}.{s.Name}"))} => {state}.{children.Key},");
+      writer.Line($"{string.Join(" or ", childrenGrouping.Select(s => $"{state}.{s.Name}"))} => {state}.{childrenGrouping.Key},");
     }
 
     writer.Line("_ => null,");
@@ -26,9 +30,9 @@ internal static partial class MachineEmitter
     writer.Line("// Region table: the id of the region that owns each state (0 is the top region).");
     writer.Line($"private static int RegionOf({state} state) => state switch");
     writer.Open();
-    foreach (IGrouping<int, StateModel> region in states.GroupBy(layout.RegionIdOf).OrderBy(static region => region.Key))
+    foreach (IGrouping<int, StateModel> regionGrouping in states.GroupBy(orthogonalLayout.RegionIdOf).OrderBy(static region => region.Key))
     {
-      writer.Line($"{string.Join(" or ", region.Select(s => $"{state}.{s.Name}"))} => {region.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)},");
+      writer.Line($"{string.Join(" or ", regionGrouping.Select(s => $"{state}.{s.Name}"))} => {regionGrouping.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)},");
     }
 
     writer.Line($"_ => throw new global::System.ArgumentOutOfRangeException(nameof(state), state, \"Not a state of machine '{nameText}'.\"),");
@@ -38,9 +42,9 @@ internal static partial class MachineEmitter
     writer.Line("// The regions a composite state owns, in declaration order.");
     writer.Line($"private static int[] RegionsOf({state} state) => state switch");
     writer.Open();
-    foreach (StateModel composite in states.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in states.Where(static s => s.IsComposite))
     {
-      writer.Line($"{state}.{composite.Name} => {composite.Name}Regions,");
+      writer.Line($"{state}.{compositeStateModel.Name} => {compositeStateModel.Name}Regions,");
     }
 
     writer.Line("_ => NoRegions,");
@@ -50,14 +54,14 @@ internal static partial class MachineEmitter
     writer.Line("private static string RegionNameOf(int region) => region switch");
     writer.Open();
     writer.Line("0 => \"the top region\",");
-    foreach (StateModel composite in states.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in states.Where(static s => s.IsComposite))
     {
-      int[] ids = layout.RegionIdsOf(composite);
+      int[] ids = orthogonalLayout.RegionIdsOf(compositeStateModel);
       for (int index = 0; index < ids.Length; index++)
       {
-        string text = composite.Regions.Length > 0
-          ? $"region '{InLiteral(composite.RegionName(index))}' of '{composite.Name}'"
-          : $"the region of '{composite.Name}'";
+        string text = compositeStateModel.RegionsEquatableArray.Length > 0
+          ? $"region '{InLiteral(compositeStateModel.RegionName(index))}' of '{compositeStateModel.Name}'"
+          : $"the region of '{compositeStateModel.Name}'";
         writer.Line($"{ids[index].ToString(System.Globalization.CultureInfo.InvariantCulture)} => \"{text}\",");
       }
     }

@@ -11,12 +11,12 @@
 //   ParkedExhausted, ParkedTerminal, ParkedFixBlocked (wait for Resume), Continuing (final).
 //
 // Differences from the sketch, each because a feature belongs to a later child or to UML:
-// - `.Do(oracle)` (doActivity, 060-008) is an entry behavior that logs the oracle launch; the host
+// - `.Do(oracle)` (doActivity) is an entry behavior that logs the oracle launch; the host
 //   sends the oracle's answer as a signal (ReviewReturned, FixReturned).
-// - `.OnCompletion()` (completion transitions, 060-007) is a signal the host sends where the
+// - `.OnCompletion()` (completion transitions) is a signal the host sends where the
 //   completion event would fire: Evaluate for Classify, Landed for Land. The trace step numbering of
 //   example.md is kept: "Launch completes" is ReviewReturned, "guard N" is Evaluate.
-// - Classify's guards are evaluated in order in the sketch. Ramani (060-004) requires mutually
+// - Classify's guards are evaluated in order in the sketch. Ramani requires mutually
 //   exclusive guards with an explicit Else, as UML gives guards of one state no order (14.2.3.9.4),
 //   so guard 2 and guard 3 each restate "not done", and guard 3 restates "no pass left"; guard 4 is
 //   the Else.
@@ -32,6 +32,41 @@
 // slots included, from the snapshot.
 //
 // The emitted code for this file is pinned by generator/snapshots/review-loop-machine.verified.txt.
+//
+// ReviewReturned:
+// The review oracle's answer: Done, or Blocked with a reason. Merged is true when merged.md
+// exists.
+//
+// Evaluate:
+// Stand-in for Classify's completion event (completion transitions are 060-007).
+//
+// FixReturned:
+// The implement-fix oracle's answer.
+//
+// Landed:
+// Stand-in for Land's completion event.
+//
+// Resume:
+// A new walk resumes a parked review loop.
+//
+// RequestsFixPass:
+// The reason names an open finding id (M1): a fix pass is requested (example.md, "What the code does").
+//
+// CloseDone:
+// Guard 1: journal Done, write the kitchen round line, close the round.
+//
+// CloseForFix:
+// Guard 2: journal Fix, capture base.sha, write the round line, close the round.
+//
+// CloseExhausted:
+// Guard 3: journal Stop, capture base.sha, write the round line, close the round. The Stop marker
+// is not rewritten when it exists (an unchanged exhausted round stays parked, example.md T2).
+//
+// CloseIfMerged:
+// Guard 4 (Else): close the round only when merged.md exists; report the matched phrase.
+//
+// MovePastClosed:
+// ParkedTerminal -> Launch: Round unchanged, the directory moves past the closed one.
 #endregion
 
 namespace RamaniExamples;
@@ -51,19 +86,14 @@ public enum ReviewState
   Continuing,
 }
 
-/// <summary>The review oracle's answer: Done, or Blocked with a reason. Merged is true when merged.md exists.</summary>
 public sealed record ReviewReturned(bool Done, string Reason = "", bool Merged = true) : ISignal;
 
-/// <summary>Stand-in for Classify's completion event (completion transitions are 060-007).</summary>
 public sealed record Evaluate : ISignal;
 
-/// <summary>The implement-fix oracle's answer.</summary>
 public sealed record FixReturned(bool Blocked) : ISignal;
 
-/// <summary>Stand-in for Land's completion event.</summary>
 public sealed record Landed : ISignal;
 
-/// <summary>A new walk resumes a parked review loop.</summary>
 public sealed record Resume : ISignal;
 
 public sealed class ReviewCtx
@@ -88,7 +118,6 @@ public sealed class ReviewCtx
 
   public List<string> Log { get; } = [];
 
-  // The reason names an open finding id (M1): a fix pass is requested (example.md, "What the code does").
   public bool RequestsFixPass => !ReviewDone && NamesOpenFinding(Reason);
 
   public string ReviewNode => Round == 1 ? "review" : $"review-{Round}";
@@ -111,99 +140,93 @@ public sealed class ReviewCtx
 
 public static class ReviewGuards
 {
-  public static bool ReviewDone(ReviewCtx ctx, Evaluate signal) => ctx.ReviewDone;
+  public static bool ReviewDone(ReviewCtx reviewCtx, Evaluate signalEvaluate) => reviewCtx.ReviewDone;
 
-  public static bool FixPassLeft(ReviewCtx ctx, Evaluate signal) => ctx.RequestsFixPass && ctx.Round - 1 < ctx.Budget;
+  public static bool FixPassLeft(ReviewCtx reviewCtx, Evaluate signalEvaluate) => reviewCtx.RequestsFixPass && reviewCtx.Round - 1 < reviewCtx.Budget;
 
-  public static bool Exhausted(ReviewCtx ctx, Evaluate signal) => ctx.RequestsFixPass && ctx.Round - 1 >= ctx.Budget && ctx.Budget > 0;
+  public static bool Exhausted(ReviewCtx reviewCtx, Evaluate signalEvaluate) => reviewCtx.RequestsFixPass && reviewCtx.Round - 1 >= reviewCtx.Budget && reviewCtx.Budget > 0;
 
-  public static bool FixBlocked(ReviewCtx ctx, FixReturned signal) => signal.Blocked;
+  public static bool FixBlocked(ReviewCtx reviewCtx, FixReturned signalFixReturned) => signalFixReturned.Blocked;
 }
 
 public static class ReviewActions
 {
-  public static void LaunchReview(ReviewCtx ctx)
+  public static void LaunchReview(ReviewCtx reviewCtx)
   {
-    ctx.Log.Add("entry Launch");
-    ctx.Log.Add($"oracle {ctx.ReviewNode}");
+    reviewCtx.Log.Add("entry Launch");
+    reviewCtx.Log.Add($"oracle {reviewCtx.ReviewNode}");
   }
 
-  public static void LaunchFix(ReviewCtx ctx)
+  public static void LaunchFix(ReviewCtx reviewCtx)
   {
-    ctx.Log.Add("entry FixLaunch");
-    ctx.Log.Add($"oracle {ctx.FixNode}");
+    reviewCtx.Log.Add("entry FixLaunch");
+    reviewCtx.Log.Add($"oracle {reviewCtx.FixNode}");
   }
 
-  public static void NoteRoundLeft(ReviewCtx ctx) => ctx.Log.Add("exit ReviewRound");
+  public static void NoteRoundLeft(ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit ReviewRound");
 
-  public static void RecordReview(ReviewCtx ctx, ReviewReturned signal)
+  public static void RecordReview(ReviewCtx reviewCtx, ReviewReturned signalReviewReturned)
   {
-    ctx.ReviewDone = signal.Done;
-    ctx.Reason = signal.Reason;
-    ctx.MergedExists = signal.Merged;
+    reviewCtx.ReviewDone = signalReviewReturned.Done;
+    reviewCtx.Reason = signalReviewReturned.Reason;
+    reviewCtx.MergedExists = signalReviewReturned.Merged;
   }
 
-  // Guard 1: journal Done, write the kitchen round line, close the round.
-  public static void CloseDone(ReviewCtx ctx, Evaluate signal)
+  public static void CloseDone(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    ctx.Log.Add("JournalDone");
-    ctx.Log.Add("WriteRound");
-    MarkClosed(ctx);
+    reviewCtx.Log.Add("JournalDone");
+    reviewCtx.Log.Add("WriteRound");
+    MarkClosed(reviewCtx);
   }
 
-  // Guard 2: journal Fix, capture base.sha, write the round line, close the round.
-  public static void CloseForFix(ReviewCtx ctx, Evaluate signal)
+  public static void CloseForFix(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    ctx.Log.Add("JournalFix");
-    ctx.Log.Add("CaptureBaseSha");
-    ctx.Log.Add("WriteRound");
-    MarkClosed(ctx);
+    reviewCtx.Log.Add("JournalFix");
+    reviewCtx.Log.Add("CaptureBaseSha");
+    reviewCtx.Log.Add("WriteRound");
+    MarkClosed(reviewCtx);
   }
 
-  // Guard 3: journal Stop, capture base.sha, write the round line, close the round. The Stop marker
-  // is not rewritten when it exists (an unchanged exhausted round stays parked, example.md T2).
-  public static void CloseExhausted(ReviewCtx ctx, Evaluate signal)
+  public static void CloseExhausted(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    if (ctx.StopMarker is not null)
+    if (reviewCtx.StopMarker is not null)
     {
-      ctx.Log.Add("Stop marker kept");
+      reviewCtx.Log.Add("Stop marker kept");
       return;
     }
 
-    ctx.StopMarker = $"Stop|{ctx.Round} rounds, M1 still open (raise --review-rounds)";
-    ctx.Log.Add($"JournalStop({ctx.StopMarker})");
-    ctx.Log.Add("CaptureBaseSha");
-    ctx.Log.Add("WriteRound");
-    MarkClosed(ctx);
+    reviewCtx.StopMarker = $"Stop|{reviewCtx.Round} rounds, M1 still open (raise --review-rounds)";
+    reviewCtx.Log.Add($"JournalStop({reviewCtx.StopMarker})");
+    reviewCtx.Log.Add("CaptureBaseSha");
+    reviewCtx.Log.Add("WriteRound");
+    MarkClosed(reviewCtx);
   }
 
-  // Guard 4 (Else): close the round only when merged.md exists; report the matched phrase.
-  public static void CloseIfMerged(ReviewCtx ctx, Evaluate signal)
+  public static void CloseIfMerged(ReviewCtx reviewCtx, Evaluate signalEvaluate)
   {
-    if (ctx.MergedExists)
+    if (reviewCtx.MergedExists)
     {
-      ctx.Log.Add("CaptureBaseSha");
-      MarkClosed(ctx);
+      reviewCtx.Log.Add("CaptureBaseSha");
+      MarkClosed(reviewCtx);
     }
 
-    ctx.Log.Add($"review parked; matched terminal phrase '{ctx.Reason}'");
+    reviewCtx.Log.Add($"review parked; matched terminal phrase '{reviewCtx.Reason}'");
   }
 
-  public static void JournalFixDone(ReviewCtx ctx, FixReturned signal) => ctx.Log.Add("JournalFixDone");
+  public static void JournalFixDone(ReviewCtx reviewCtx, FixReturned signalFixReturned) => reviewCtx.Log.Add("JournalFixDone");
 
-  // ParkedTerminal -> Launch: Round unchanged, the directory moves past the closed one.
-  public static void MovePastClosed(ReviewCtx ctx, Resume signal)
+  public static void MovePastClosed(ReviewCtx reviewCtx, Resume signalResume)
   {
-    if (ctx.Closed.Contains(ctx.Directory))
+    if (reviewCtx.Closed.Contains(reviewCtx.Directory))
     {
-      ctx.Offset++;
+      reviewCtx.Offset++;
     }
   }
 
-  private static void MarkClosed(ReviewCtx ctx)
+  private static void MarkClosed(ReviewCtx reviewCtx)
   {
-    ctx.Closed.Add(ctx.Directory);
-    ctx.Log.Add($"MarkClosed(d{ctx.Directory})");
+    reviewCtx.Closed.Add(reviewCtx.Directory);
+    reviewCtx.Log.Add($"MarkClosed(d{reviewCtx.Directory})");
   }
 }
 

@@ -1,6 +1,6 @@
 #region Purpose
 // Runs a trace class's tests with a TraceCoverage attached to every machine they create, so the
-// coverage report covers exactly the existing trace files (task 027).
+// coverage report covers exactly the existing trace files.
 #endregion
 #region Design
 // The trace files call Track(machine) where they create a machine (before Start) or restore one (after
@@ -8,6 +8,9 @@
 // collector is ambient (AsyncLocal), so coverage runs of different machines can run in parallel.
 // RunAsync calls the trace class's public static Task methods with no parameters, the same set the
 // Jaribu runner registers, in declaration order. Reflection is test-only; the library has none.
+//
+// Track:
+// Attaches the coverage being collected to a machine of its definition. Call before Start or after Restore.
 #endregion
 
 using System.Reflection;
@@ -16,42 +19,41 @@ namespace RamaniMachineTests;
 
 internal static class TraceCoverageScope
 {
-  private static readonly AsyncLocal<TraceCoverage?> Current = new();
+  private static readonly AsyncLocal<TraceCoverage?> CurrentAsyncLocal = new();
 
-  // Attaches the coverage being collected to a machine of its definition. Call before Start or after Restore.
-  public static void Track<TContext>(IRestorableMachine<TContext> machine)
+  public static void Track<TContext>(IRestorableMachine<TContext> restorableMachine)
   {
-    if (Current.Value is TraceCoverage coverage && string.Equals(coverage.Definition.Name, machine.Name, StringComparison.Ordinal))
+    if (CurrentAsyncLocal.Value is TraceCoverage traceCoverage && string.Equals(traceCoverage.StateMachineDefinition.Name, restorableMachine.Name, StringComparison.Ordinal))
     {
-      coverage.Observe(machine);
+      traceCoverage.Observe(restorableMachine);
     }
   }
 
   public static async Task<TraceCoverageReport> RunAsync
   (
-    StateMachineDefinition definition,
-    Type traces,
+    StateMachineDefinition stateMachineDefinition,
+    Type tracesType,
     IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null
   )
   {
-    TraceCoverage coverage = new(definition, submachines);
-    Current.Value = coverage;
+    TraceCoverage traceCoverage = new(stateMachineDefinition, submachines);
+    CurrentAsyncLocal.Value = traceCoverage;
     try
     {
-      IEnumerable<MethodInfo> tests = traces
+      IEnumerable<MethodInfo> tests = tracesType
         .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
         .Where(static method => method.ReturnType == typeof(Task) && method.GetParameters().Length == 0)
         .OrderBy(static method => method.MetadataToken);
-      foreach (MethodInfo test in tests)
+      foreach (MethodInfo testMethodInfo in tests)
       {
-        await ((Task)test.Invoke(null, null)!).ConfigureAwait(false);
+        await ((Task)testMethodInfo.Invoke(null, null)!).ConfigureAwait(false);
       }
     }
     finally
     {
-      Current.Value = null;
+      CurrentAsyncLocal.Value = null;
     }
 
-    return coverage.Report();
+    return traceCoverage.Report();
   }
 }

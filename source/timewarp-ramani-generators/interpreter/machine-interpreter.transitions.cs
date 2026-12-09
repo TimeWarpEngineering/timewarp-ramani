@@ -3,281 +3,287 @@
 // completes each transition when the next call starts another.
 #endregion
 
+#region Design
+// ReportOpenTransition:
+// SM023 for a transition still open when the lambda's chain ends, or when a later `.On` in the same
+// configure block starts another: Build throws, because the open one was never added.
+//
+// DispatchOnCompletion:
+// `.OnCompletion()` starts a completion transition: no trigger (TriggerId -1).
+#endregion
+
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  // SM023 for a transition still open when the lambda's chain ends, or when a later `.On` in the same
-  // configure block starts another: Build throws, because the open one was never added.
   private void ReportOpenTransition()
   {
-    if (CurrentTransition is not PendingTransition open)
+    if (CurrentPendingTransition is not PendingTransition openPendingTransition)
     {
       return;
     }
 
-    CurrentTransition = null;
+    CurrentPendingTransition = null;
     IllFormed
     (
-      open.Location,
-      $"the transition on {open.TriggerName} in state '{open.Source}' is not completed with .Done(); " +
+      openPendingTransition.LocationInfo,
+      $"the transition on {openPendingTransition.TriggerName} in state '{openPendingTransition.Source}' is not completed with .Done(); " +
       "Build throws, because a transition without it is not part of the machine"
     );
   }
 
-  private void DispatchOn(IMethodSymbol method, LocationInfo location)
+  private void DispatchOn(IMethodSymbol methodSymbol, LocationInfo locationInfo)
   {
     ReportOpenTransition();
-    ITypeSymbol signalType = method.TypeArguments[0];
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    if (signalType is ITypeParameterSymbol or IErrorTypeSymbol)
+    ITypeSymbol signalTypeSymbol = methodSymbol.TypeArguments[0];
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    if (signalTypeSymbol is ITypeParameterSymbol or IErrorTypeSymbol)
     {
-      Unreadable(location, $"the signal type '{signalType.ToDisplayString()}' of On<TSignal>() must be a concrete type");
-      CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType, -1, location) { IsReadable = false };
+      Unreadable(locationInfo, $"the signal type '{signalTypeSymbol.ToDisplayString()}' of On<TSignal>() must be a concrete type");
+      CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, -1, locationInfo) { IsReadable = false };
       return;
     }
 
-    if (signalType.ContainingNamespace?.ToDisplayString() == RamaniNamespace && signalType.Name is "DoActivityFaulted" or "DoActivityCompleted")
+    if (signalTypeSymbol.ContainingNamespace?.ToDisplayString() == RamaniNamespace && signalTypeSymbol.Name is "DoActivityFaulted" or "DoActivityCompleted")
     {
       IllFormed
       (
-        location,
-        $"state '{state.Name}' declares .On<{signalType.Name}>(); the pump's own records are not signals a transition takes. " +
+        locationInfo,
+        $"state '{pendingState.Name}' declares .On<{signalTypeSymbol.Name}>(); the pump's own records are not signals a transition takes. " +
         "Use .OnFault<TException>() for a doActivity that throws and .OnCompletion() for one that completes (Build throws)"
       );
-      CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType, -1, location) { IsReadable = false };
+      CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, -1, locationInfo) { IsReadable = false };
       return;
     }
 
-    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalType));
+    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalTypeSymbol));
     if (triggerId < 0)
     {
       triggerId = TriggerTypes.Count;
-      TriggerTypes.Add(signalType);
+      TriggerTypes.Add(signalTypeSymbol);
     }
 
-    CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType, triggerId, location)
+    CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {
-      IsReadable = state.Name is not null,
+      IsReadable = pendingState.Name is not null,
     };
   }
 
-  // 060-007: `.OnCompletion()` starts a completion transition: no trigger (TriggerId -1).
-  private void DispatchOnCompletion(LocationInfo location)
+  private void DispatchOnCompletion(LocationInfo locationInfo)
   {
     ReportOpenTransition();
-    PendingState state = CurrentState ?? PendingState.Unreadable(location);
-    CurrentTransition = new PendingTransition(state.Name ?? string.Empty, signalType: null, triggerId: -1, location)
+    PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
+    CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol: null, triggerId: -1, locationInfo)
     {
-      IsReadable = state.Name is not null,
+      IsReadable = pendingState.Name is not null,
       IsCompletion = true,
     };
   }
 
-  private void DispatchGoTo(InvocationExpressionSyntax call, LocationInfo location, bool isLocal = false)
+  private void DispatchGoTo(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, bool isLocal = false)
   {
-    if (CurrentTransition is not PendingTransition transition)
+    if (CurrentPendingTransition is not PendingTransition pendingTransition)
     {
       return;
     }
 
-    (string Name, string Value)? target = ReadState(call);
-    if (IsSecondTarget(transition, location))
+    (string Name, string Value)? target = ReadState(callInvocationExpressionSyntax);
+    if (IsSecondTarget(pendingTransition, locationInfo))
     {
       return;
     }
 
-    transition.HasTarget = true;
-    transition.Target = target?.Name;
-    transition.TargetLocation = location;
-    transition.IsLocal = isLocal;
-    transition.IsReadable &= target is not null;
+    pendingTransition.HasTarget = true;
+    pendingTransition.Target = target?.Name;
+    pendingTransition.TargetLocationInfo = locationInfo;
+    pendingTransition.IsLocal = isLocal;
+    pendingTransition.IsReadable &= target is not null;
   }
 
-  private void DispatchGoToHistory(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchGoToHistory(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (CurrentTransition is not PendingTransition transition)
+    if (CurrentPendingTransition is not PendingTransition pendingTransition)
     {
       return;
     }
 
-    (string Name, string Value)? target = ReadState(call);
-    if (IsSecondTarget(transition, location))
+    (string Name, string Value)? target = ReadState(callInvocationExpressionSyntax);
+    if (IsSecondTarget(pendingTransition, locationInfo))
     {
       return;
     }
 
-    transition.HasTarget = true;
-    transition.Target = target?.Name;
-    transition.TargetKind = TransitionTargetKind.History;
-    transition.TargetLocation = location;
-    transition.IsReadable &= target is not null;
+    pendingTransition.HasTarget = true;
+    pendingTransition.Target = target?.Name;
+    pendingTransition.TransitionTargetKind = TransitionTargetKind.History;
+    pendingTransition.TargetLocationInfo = locationInfo;
+    pendingTransition.IsReadable &= target is not null;
   }
 
-  private void DispatchInternal(LocationInfo location)
+  private void DispatchInternal(LocationInfo locationInfo)
   {
-    if (CurrentTransition is not PendingTransition transition || IsSecondTarget(transition, location))
+    if (CurrentPendingTransition is not PendingTransition pendingTransition || IsSecondTarget(pendingTransition, locationInfo))
     {
       return;
     }
 
-    transition.HasTarget = true;
-    transition.IsInternal = true;
-    transition.Target = transition.Source;
-    transition.TargetLocation = location;
+    pendingTransition.HasTarget = true;
+    pendingTransition.IsInternal = true;
+    pendingTransition.Target = pendingTransition.Source;
+    pendingTransition.TargetLocationInfo = locationInfo;
   }
 
-  private void DispatchGoToPseudostate(InvocationExpressionSyntax call, LocationInfo location, TransitionTargetKind kind)
+  private void DispatchGoToPseudostate(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, TransitionTargetKind transitionTargetKind)
   {
-    if (CurrentTransition is not PendingTransition transition)
+    if (CurrentPendingTransition is not PendingTransition pendingTransition)
     {
       return;
     }
 
-    string? name = ReadName(call);
-    if (IsSecondTarget(transition, location))
+    string? name = ReadName(callInvocationExpressionSyntax);
+    if (IsSecondTarget(pendingTransition, locationInfo))
     {
       return;
     }
 
-    transition.HasTarget = true;
-    transition.Target = name;
-    transition.TargetKind = kind;
-    transition.TargetLocation = location;
-    transition.IsReadable &= name is not null;
+    pendingTransition.HasTarget = true;
+    pendingTransition.Target = name;
+    pendingTransition.TransitionTargetKind = transitionTargetKind;
+    pendingTransition.TargetLocationInfo = locationInfo;
+    pendingTransition.IsReadable &= name is not null;
   }
 
-  private bool IsSecondTarget(PendingTransition transition, LocationInfo location)
+  private bool IsSecondTarget(PendingTransition pendingTransition, LocationInfo locationInfo)
   {
-    if (!transition.HasTarget)
+    if (!pendingTransition.HasTarget)
     {
       return false;
     }
 
-    string existing = transition.IsInternal ? "is internal" : $"already targets '{transition.Target}'";
+    string existing = pendingTransition.IsInternal ? "is internal" : $"already targets '{pendingTransition.Target}'";
     IllFormed
     (
-      location,
-      $"the transition on {transition.TriggerName} {existing} " +
+      locationInfo,
+      $"the transition on {pendingTransition.TriggerName} {existing} " +
       "(UML 2.5.1 14.2.3.8: a Transition has a single target Vertex)"
     );
     return true;
   }
 
-  private void DispatchWhen(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchWhen(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (CurrentTransition is not PendingTransition transition)
+    if (CurrentPendingTransition is not PendingTransition pendingTransition)
     {
       return;
     }
 
-    ExpressionSyntax? guardArgument = ReadSingleArgument(call);
-    if (transition.IsCompletion && guardArgument is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: > 1 })
+    ExpressionSyntax? guardArgumentExpressionSyntax = ReadSingleArgument(callInvocationExpressionSyntax);
+    if (pendingTransition.IsCompletion && guardArgumentExpressionSyntax is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: > 1 })
     {
-      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionWithTrigger, location, MachineName, $"When({guardArgument})"));
+      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionWithTriggerDiagnosticDescriptor, locationInfo, MachineName, $"When({guardArgumentExpressionSyntax})"));
       IsStopped = true;
       return;
     }
 
-    ActivityModel? guard = guardArgument is ExpressionSyntax argument ? ReadActivity(argument, ActivityRole.Guard) : null;
-    if (IsSecondGuard(transition, location))
+    ActivityModel? guardActivityModel = guardArgumentExpressionSyntax is ExpressionSyntax argumentExpressionSyntax ? ReadActivity(argumentExpressionSyntax, ActivityRole.Guard) : null;
+    if (IsSecondGuard(pendingTransition, locationInfo))
     {
       return;
     }
 
-    transition.HasGuard = true;
-    transition.Guard = guard;
-    transition.IsReadable &= guard is not null;
+    pendingTransition.HasGuard = true;
+    pendingTransition.GuardActivityModel = guardActivityModel;
+    pendingTransition.IsReadable &= guardActivityModel is not null;
   }
 
-  private void DispatchElse(LocationInfo location)
+  private void DispatchElse(LocationInfo locationInfo)
   {
-    if (CurrentTransition is not PendingTransition transition || IsSecondGuard(transition, location))
+    if (CurrentPendingTransition is not PendingTransition pendingTransition || IsSecondGuard(pendingTransition, locationInfo))
     {
       return;
     }
 
-    transition.HasGuard = true;
-    transition.IsElse = true;
+    pendingTransition.HasGuard = true;
+    pendingTransition.IsElse = true;
   }
 
-  private bool IsSecondGuard(PendingTransition transition, LocationInfo location)
+  private bool IsSecondGuard(PendingTransition pendingTransition, LocationInfo locationInfo)
   {
-    if (!transition.HasGuard)
+    if (!pendingTransition.HasGuard)
     {
       return false;
     }
 
-    IllFormed(location, $"the transition on {transition.TriggerName} already has a guard (UML 2.5.1 Figure 14.1 guard 0..1)");
+    IllFormed(locationInfo, $"the transition on {pendingTransition.TriggerName} already has a guard (UML 2.5.1 Figure 14.1 guard 0..1)");
     return true;
   }
 
-  private void DispatchEffect(InvocationExpressionSyntax call, LocationInfo location)
+  private void DispatchEffect(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
-    if (CurrentTransition is not PendingTransition transition)
+    if (CurrentPendingTransition is not PendingTransition pendingTransition)
     {
       return;
     }
 
-    ActivityModel? effect = ReadBehavior(call);
-    if (transition.HasEffect)
+    ActivityModel? effectActivityModel = ReadBehavior(callInvocationExpressionSyntax);
+    if (pendingTransition.HasEffect)
     {
       IllFormed
       (
-        location,
-        $"the transition on {transition.TriggerName} already has an effect (UML 2.5.1 Figure 14.1 effect 0..1)"
+        locationInfo,
+        $"the transition on {pendingTransition.TriggerName} already has an effect (UML 2.5.1 Figure 14.1 effect 0..1)"
       );
       return;
     }
 
-    transition.HasEffect = true;
-    transition.Effect = effect;
+    pendingTransition.HasEffect = true;
+    pendingTransition.EffectActivityModel = effectActivityModel;
   }
 
-  private void DispatchTransitionDone(LocationInfo location)
+  private void DispatchTransitionDone(LocationInfo locationInfo)
   {
-    if (CurrentTransition is not PendingTransition transition)
+    if (CurrentPendingTransition is not PendingTransition pendingTransition)
     {
       return;
     }
 
-    CurrentTransition = null;
-    if (!transition.HasTarget)
+    CurrentPendingTransition = null;
+    if (!pendingTransition.HasTarget)
     {
       IllFormed
       (
-        location,
-        $"the transition on {transition.TriggerName} has no target; call .GoTo(state), .GoToLocal(state), .GoToHistory(state), " +
+        locationInfo,
+        $"the transition on {pendingTransition.TriggerName} has no target; call .GoTo(state), .GoToLocal(state), .GoToHistory(state), " +
         ".Internal(), .GoToChoice(name) or .GoToJunction(name) (UML 2.5.1 14.2.3.8: a Transition terminates on a single target Vertex)"
       );
       return;
     }
 
-    if (transition.IsViolation && (transition.IsInternal || transition.IsLocal || transition.TargetKind is TransitionTargetKind.Choice or TransitionTargetKind.Junction))
+    if (pendingTransition.IsViolation && (pendingTransition.IsInternal || pendingTransition.IsLocal || pendingTransition.TransitionTargetKind is TransitionTargetKind.Choice or TransitionTargetKind.Junction))
     {
       IllFormed
       (
-        location,
-        $"the violation transition of state '{transition.Source}' must leave it with .GoTo(state) or .GoToHistory(state); internal, local, " +
+        locationInfo,
+        $"the violation transition of state '{pendingTransition.Source}' must leave it with .GoTo(state) or .GoToHistory(state); internal, local, " +
         "choice and junction targets are not supported, because the state may not have been entered (Build throws)"
       );
       return;
     }
 
-    if (transition.FaultType is not null && transition.IsElse)
+    if (pendingTransition.FaultTypeSymbol is not null && pendingTransition.IsElse)
     {
       IllFormed
       (
-        location,
-        $"the fault transition of state '{transition.Source}' on {transition.FaultType.Name} uses .Else(); declare the fallback " +
+        locationInfo,
+        $"the fault transition of state '{pendingTransition.Source}' on {pendingTransition.FaultTypeSymbol.Name} uses .Else(); declare the fallback " +
         "as a less specific .OnFault<TException>() or .OnFault() instead (Build throws)"
       );
       return;
     }
 
-    if (transition.IsReadable)
+    if (pendingTransition.IsReadable)
     {
-      CurrentState?.Transitions.Add(transition);
+      CurrentPendingState?.Transitions.Add(pendingTransition);
     }
   }
 }

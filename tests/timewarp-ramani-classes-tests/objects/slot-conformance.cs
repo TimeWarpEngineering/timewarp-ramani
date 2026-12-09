@@ -46,15 +46,15 @@ public class SlotConformance_Given_
 
   public static async Task IntForDecimal_Should_FailOm004()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition())
         .Instance<Money>("money", static money => money.Slot("Amount", 100).Slot("Currency", "EUR"))
         .Build()
     );
 
-    exception.Message.ShouldStartWith("OM004");
-    exception.Message.ShouldContain("not a 'decimal'");
+    invalidOperationException.Message.ShouldStartWith("OM004");
+    invalidOperationException.Message.ShouldContain("not a 'decimal'");
     await Task.CompletedTask;
   }
 
@@ -127,12 +127,12 @@ public class SlotConformance_Given_
 
   public static async Task LoneNull_Should_BeAnEmptySlot()
   {
-    ObjectModelDefinition definition = ObjectModel.Of(RosterModel.Definition())
+    ObjectModelDefinition objectModelDefinition = ObjectModel.Of(RosterModel.Definition())
       .Instance<Team>("blues", static team => team.Slot("Name", "Blues").Slot("Motto", null))
       .Build();
 
-    definition.Diagnostics.ShouldBeEmpty();
-    definition.Materialize<Team>("blues").Motto.ShouldBeNull();
+    objectModelDefinition.Diagnostics.ShouldBeEmpty();
+    objectModelDefinition.Materialize<Team>("blues").Motto.ShouldBeNull();
     await Task.CompletedTask;
   }
 

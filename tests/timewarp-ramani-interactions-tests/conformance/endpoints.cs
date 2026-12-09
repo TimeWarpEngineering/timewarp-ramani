@@ -12,13 +12,13 @@ public class Endpoints_Given_
 
   public static async Task UnknownReceiver_Should_FailIn001()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start().Call("m", "a", "missing").Build()
     );
 
-    exception.Message.ShouldContain("IN001");
-    exception.Message.ShouldContain("missing");
+    invalidOperationException.Message.ShouldContain("IN001");
+    invalidOperationException.Message.ShouldContain("missing");
     await Task.CompletedTask;
   }
 }

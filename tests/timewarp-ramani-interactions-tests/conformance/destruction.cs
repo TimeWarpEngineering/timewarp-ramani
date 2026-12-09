@@ -12,7 +12,7 @@ public class Destruction_Given_
 
   public static async Task MessageAfterDelete_Should_FailIn003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Delete("drop", "a", "b")
@@ -20,27 +20,27 @@ public class Destruction_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN003");
-    exception.Message.ShouldContain("b");
-    exception.Message.ShouldContain("late");
+    invalidOperationException.Message.ShouldContain("IN003");
+    invalidOperationException.Message.ShouldContain("b");
+    invalidOperationException.Message.ShouldContain("late");
     await Task.CompletedTask;
   }
 
   public static async Task DeleteInOneAltOperand_Should_AllowAMessageInTheOther()
   {
-    InteractionDefinition definition = TwoLifelines.Start()
+    InteractionDefinition interactionDefinition = TwoLifelines.Start()
       .Alt("choice", static alt => alt
         .Operand("left", "p", static left => left.Delete("drop", "a", "b"))
         .Operand("right", "q", static right => right.Signal("ping", "a", "b")))
       .Build();
 
-    definition.Diagnostics.ShouldBeEmpty();
+    interactionDefinition.Diagnostics.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task DeleteThenMessageInOneOperand_Should_FailIn003()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Alt("choice", static alt => alt
@@ -51,14 +51,14 @@ public class Destruction_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN003");
-    exception.Message.ShouldContain("late");
+    invalidOperationException.Message.ShouldContain("IN003");
+    invalidOperationException.Message.ShouldContain("late");
     await Task.CompletedTask;
   }
 
   public static async Task DeleteInOneOperand_Should_RejectALaterTopLevelMessage()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
         .Alt("choice", static alt => alt
@@ -68,8 +68,8 @@ public class Destruction_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN003");
-    exception.Message.ShouldContain("after");
+    invalidOperationException.Message.ShouldContain("IN003");
+    invalidOperationException.Message.ShouldContain("after");
     await Task.CompletedTask;
   }
 }

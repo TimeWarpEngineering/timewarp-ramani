@@ -9,16 +9,16 @@ namespace TimeWarp.Ramani.Interactions;
 
 public static partial class DefinitionValidator
 {
-  private static void CheckOperands(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckOperands(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     Dictionary<string, string?> parents = new(StringComparer.Ordinal);
     Dictionary<string, List<string>> covered = new(StringComparer.Ordinal);
-    foreach (CombinedFragment fragment in definition.Fragments)
+    foreach (CombinedFragment combinedFragment in interactionDefinition.Fragments)
     {
-      foreach (InteractionOperand operand in fragment.Operands)
+      foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
       {
-        parents[operand.Name] = fragment.EnclosingOperand;
-        foreach (string messageName in operand.Messages)
+        parents[interactionOperand.Name] = combinedFragment.EnclosingOperand;
+        foreach (string messageName in interactionOperand.Messages)
         {
           if (!covered.TryGetValue(messageName, out List<string>? operands))
           {
@@ -26,17 +26,17 @@ public static partial class DefinitionValidator
             covered.Add(messageName, operands);
           }
 
-          if (!operands.Contains(operand.Name))
+          if (!operands.Contains(interactionOperand.Name))
           {
-            operands.Add(operand.Name);
+            operands.Add(interactionOperand.Name);
           }
         }
       }
     }
 
-    foreach (KeyValuePair<string, List<string>> pair in covered)
+    foreach (KeyValuePair<string, List<string>> keyValuePair in covered)
     {
-      List<string> operands = pair.Value;
+      List<string> operands = keyValuePair.Value;
       for (int left = 0; left < operands.Count; left++)
       {
         for (int right = left + 1; right < operands.Count; right++)
@@ -46,7 +46,7 @@ public static partial class DefinitionValidator
             continue;
           }
 
-          diagnostics.Add(Error("IN005", $"Operands '{operands[left]}' and '{operands[right]}' both cover message '{pair.Key}'."));
+          diagnostics.Add(Error("IN005", $"Operands '{operands[left]}' and '{operands[right]}' both cover message '{keyValuePair.Key}'."));
         }
       }
     }
@@ -69,18 +69,18 @@ public static partial class DefinitionValidator
     return false;
   }
 
-  private static void CheckGuards(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckGuards(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (CombinedFragment fragment in definition.Fragments)
+    foreach (CombinedFragment combinedFragment in interactionDefinition.Fragments)
     {
-      if (fragment.Operator is not (InteractionOperator.Alt or InteractionOperator.Opt or InteractionOperator.Break))
+      if (combinedFragment.InteractionOperator is not (InteractionOperator.Alt or InteractionOperator.Opt or InteractionOperator.Break))
       {
         continue;
       }
 
-      foreach (InteractionOperand operand in fragment.Operands)
+      foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
       {
-        if (!string.IsNullOrWhiteSpace(operand.Guard))
+        if (!string.IsNullOrWhiteSpace(interactionOperand.Guard))
         {
           continue;
         }
@@ -90,37 +90,37 @@ public static partial class DefinitionValidator
           Error
           (
             "IN006",
-            $"Operand '{operand.Name}' of {fragment.Operator.ToString().ToLowerInvariant()} fragment '{fragment.Name}' has no guard."
+            $"Operand '{interactionOperand.Name}' of {combinedFragment.InteractionOperator.ToString().ToLowerInvariant()} fragment '{combinedFragment.Name}' has no guard."
           )
         );
       }
     }
   }
 
-  private static void CheckLoops(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckLoops(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (CombinedFragment fragment in definition.Fragments)
+    foreach (CombinedFragment combinedFragment in interactionDefinition.Fragments)
     {
-      if (fragment.Operator != InteractionOperator.Loop)
+      if (combinedFragment.InteractionOperator != InteractionOperator.Loop)
       {
         continue;
       }
 
-      if (fragment.Minimum is null || fragment.Minimum < 0)
+      if (combinedFragment.Minimum is null || combinedFragment.Minimum < 0)
       {
-        string shown = fragment.Minimum is null ? "(none)" : fragment.Minimum.Value.ToString();
-        diagnostics.Add(Error("IN007", $"Loop '{fragment.Name}' has a minimum of {shown}. The minimum is zero or more."));
+        string shown = combinedFragment.Minimum is null ? "(none)" : combinedFragment.Minimum.Value.ToString();
+        diagnostics.Add(Error("IN007", $"Loop '{combinedFragment.Name}' has a minimum of {shown}. The minimum is zero or more."));
         continue;
       }
 
-      if (fragment.Maximum is int maximum && maximum < fragment.Minimum)
+      if (combinedFragment.Maximum is int maximum && maximum < combinedFragment.Minimum)
       {
         diagnostics.Add
         (
           Error
           (
             "IN007",
-            $"Loop '{fragment.Name}' has bounds {fragment.Minimum}..{maximum}. The maximum is below the minimum."
+            $"Loop '{combinedFragment.Name}' has bounds {combinedFragment.Minimum}..{maximum}. The maximum is below the minimum."
           )
         );
       }
@@ -129,14 +129,14 @@ public static partial class DefinitionValidator
 
   private static void CheckUses
   (
-    InteractionDefinition definition,
+    InteractionDefinition interactionDefinition,
     IReadOnlyDictionary<string, InteractionDefinition> catalog,
     List<ConformanceDiagnostic> diagnostics
   )
   {
-    foreach (InteractionUse use in definition.Uses)
+    foreach (InteractionUse interactionUse in interactionDefinition.Uses)
     {
-      if (catalog.ContainsKey(use.RefersTo))
+      if (catalog.ContainsKey(interactionUse.RefersTo))
       {
         continue;
       }
@@ -146,18 +146,18 @@ public static partial class DefinitionValidator
         Error
         (
           "IN008",
-          $"InteractionUse '{use.Name}' names '{use.RefersTo}', which is not an interaction in this model."
+          $"InteractionUse '{interactionUse.Name}' names '{interactionUse.RefersTo}', which is not an interaction in this model."
         )
       );
     }
 
     HashSet<string> visiting = new(StringComparer.Ordinal);
     HashSet<string> reported = new(StringComparer.Ordinal);
-    Walk(definition.Name);
+    Walk(interactionDefinition.Name);
 
     void Walk(string name)
     {
-      if (!catalog.TryGetValue(name, out InteractionDefinition? current))
+      if (!catalog.TryGetValue(name, out InteractionDefinition? currentInteractionDefinition))
       {
         return;
       }
@@ -166,44 +166,44 @@ public static partial class DefinitionValidator
       {
         if (reported.Add(name))
         {
-          diagnostics.Add(Error("IN008", $"Interaction '{definition.Name}' reaches '{name}' through InteractionUse edges that form a cycle."));
+          diagnostics.Add(Error("IN008", $"Interaction '{interactionDefinition.Name}' reaches '{name}' through InteractionUse edges that form a cycle."));
         }
 
         return;
       }
 
-      foreach (InteractionUse use in current.Uses)
+      foreach (InteractionUse interactionUse in currentInteractionDefinition.Uses)
       {
-        Walk(use.RefersTo);
+        Walk(interactionUse.RefersTo);
       }
 
       visiting.Remove(name);
     }
   }
 
-  private static void CheckLifelineTypes(InteractionDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckLifelineTypes(InteractionDefinition interactionDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Lifeline lifeline in definition.Lifelines)
+    foreach (Lifeline lifeline in interactionDefinition.Lifelines)
     {
       if (lifeline.ClassName is null)
       {
         continue;
       }
 
-      if (definition.ClassModel is null)
+      if (interactionDefinition.ClassModelDefinition is null)
       {
         diagnostics.Add
         (
           Error
           (
             "IN009",
-            $"Lifeline '{lifeline.Name}' is typed by '{lifeline.ClassName}', and '{definition.Name}' has no bound class model."
+            $"Lifeline '{lifeline.Name}' is typed by '{lifeline.ClassName}', and '{interactionDefinition.Name}' has no bound class model."
           )
         );
         continue;
       }
 
-      if (HasClass(definition.ClassModel, lifeline.ClassName))
+      if (HasClass(interactionDefinition.ClassModelDefinition, lifeline.ClassName))
       {
         continue;
       }
@@ -213,15 +213,15 @@ public static partial class DefinitionValidator
         Error
         (
           "IN009",
-          $"Lifeline '{lifeline.Name}' is typed by '{lifeline.ClassName}', which is not a class in the bound class model '{definition.ClassModel.Name}'."
+          $"Lifeline '{lifeline.Name}' is typed by '{lifeline.ClassName}', which is not a class in the bound class model '{interactionDefinition.ClassModelDefinition.Name}'."
         )
       );
     }
   }
 
-  private static bool HasClass(ClassModelDefinition classModel, string className)
+  private static bool HasClass(ClassModelDefinition classModelDefinition, string className)
   {
-    foreach (ModelClass modelClass in classModel.Classes)
+    foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
       if (modelClass.Name == className)
       {

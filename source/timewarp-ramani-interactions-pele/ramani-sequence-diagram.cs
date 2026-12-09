@@ -8,86 +8,72 @@
 // Mermaid text is not an intermediate.
 // RenderOptions has init-only properties and no copy method, so PinFont copies them one by one; a property
 // added to RenderOptions must be added there.
+//
+// FontFamily:
+// The font family the diagram is drawn in. The widths match Pele's default text measurer.
+//
+// ToSequenceDb:
+// Maps definition to a new Pele SequenceDb.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions.Pele;
 
-/// <summary>
-/// Draws a Ramani <see cref="InteractionDefinition"/> as a UML sequence diagram with Pele.
-/// </summary>
 public static class RamaniSequenceDiagram
 {
-  /// <summary>
-  /// The font family the diagram is drawn in. The widths match Pele's default text measurer.
-  /// </summary>
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  /// <summary>
-  /// Maps <paramref name="definition"/> to a new Pele <see cref="SequenceDb"/>.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="options">Title.</param>
-  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderSequence"/>.</returns>
-  public static SequenceDb ToSequenceDb(InteractionDefinition definition, SequenceDiagramOptions? options = null)
+  public static SequenceDb ToSequenceDb(InteractionDefinition interactionDefinition, SequenceDiagramOptions? sequenceDiagramOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    options ??= new SequenceDiagramOptions();
-    return new SequenceDiagramWriter(definition).Write(options);
+    ArgumentNullException.ThrowIfNull(interactionDefinition);
+    sequenceDiagramOptions ??= new SequenceDiagramOptions();
+    return new SequenceDiagramWriter(interactionDefinition).Write(sequenceDiagramOptions);
   }
 
-  /// <summary>
-  /// Draws <paramref name="definition"/> as SVG.
-  /// </summary>
-  /// <param name="definition">The built interaction.</param>
-  /// <param name="options">Title.</param>
-  /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
-  /// <returns>The SVG, its size and its links.</returns>
-  /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
   public static RenderResult Render
   (
-    InteractionDefinition definition,
-    SequenceDiagramOptions? options = null,
+    InteractionDefinition interactionDefinition,
+    SequenceDiagramOptions? sequenceDiagramOptions = null,
     RenderOptions? renderOptions = null
   )
   {
-    SequenceDb db = ToSequenceDb(definition, options);
-    return PeleRenderer.RenderSequence(db, PinFont(renderOptions));
+    SequenceDb sequenceDb = ToSequenceDb(interactionDefinition, sequenceDiagramOptions);
+    return PeleRenderer.RenderSequence(sequenceDb, PinFont(renderOptions));
   }
 
-  internal static RenderOptions PinFont(RenderOptions? options)
+  internal static RenderOptions PinFont(RenderOptions? renderOptions)
   {
-    if (options is null)
+    if (renderOptions is null)
     {
       return new RenderOptions { FontFamily = FontFamily };
     }
 
-    if (options.FontFamily is not null)
+    if (renderOptions.FontFamily is not null)
     {
-      return options;
+      return renderOptions;
     }
 
     return new RenderOptions
     {
-      Measurer = options.Measurer,
-      FontSize = options.FontSize,
-      MaxWidth = options.MaxWidth,
-      AutoDirection = options.AutoDirection,
-      DirectionBreakpoint = options.DirectionBreakpoint,
-      Padding = options.Padding,
-      OutputLimit = options.OutputLimit,
-      Icons = options.Icons,
-      Math = options.Math,
-      Config = options.Config,
+      Measurer = renderOptions.Measurer,
+      FontSize = renderOptions.FontSize,
+      MaxWidth = renderOptions.MaxWidth,
+      AutoDirection = renderOptions.AutoDirection,
+      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
+      Padding = renderOptions.Padding,
+      OutputLimit = renderOptions.OutputLimit,
+      Icons = renderOptions.Icons,
+      Math = renderOptions.Math,
+      Config = renderOptions.Config,
       FontFamily = FontFamily,
-      FontFamilyMono = options.FontFamilyMono,
-      Monospace = options.Monospace,
-      IdPrefix = options.IdPrefix,
-      Responsive = options.Responsive,
-      LinkSchemes = options.LinkSchemes,
-      ImageSchemes = options.ImageSchemes,
-      Links = options.Links,
-      Images = options.Images,
-      LinkRel = options.LinkRel,
+      FontFamilyMono = renderOptions.FontFamilyMono,
+      Monospace = renderOptions.Monospace,
+      IdPrefix = renderOptions.IdPrefix,
+      Responsive = renderOptions.Responsive,
+      LinkSchemes = renderOptions.LinkSchemes,
+      ImageSchemes = renderOptions.ImageSchemes,
+      Links = renderOptions.Links,
+      Images = renderOptions.Images,
+      LinkRel = renderOptions.LinkRel,
     };
   }
 }

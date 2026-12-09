@@ -2,15 +2,26 @@
 // TraceCoverage: crediting a step's explanations and refusal, and the text of listed steps.
 #endregion
 
+#region Design
+// CreditRefusal:
+// The runtime's refusal order (machine-emitter.orthogonal-dispatch.cs Design, refusals bullet; the
+// single-chain dispatch is the one-leaf case): walk the active leaves in configuration order, climbing
+// each to the root, and the first explicit refusal found answers; else the innermost RefuseOthers of
+// each leaf, in the same order; else the machine-wide RefuseOthers.
+//
+// LeafNames:
+// The active states with no active substate: the innermost state of each active region.
+#endregion
+
 namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
 {
-  private void Credit(MachineConfiguration before, MachineStep step, List<Explanation> explanations, string missing)
+  private void Credit(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, List<Explanation> explanations, string missing)
   {
     if (explanations.Count == 0)
     {
-      AddStep(Unmatched, before, step, missing);
+      AddStep(Unmatched, beforeMachineConfiguration, machineStep, missing);
       return;
     }
 
@@ -37,55 +48,51 @@ public sealed partial class TraceCoverage
       (
         explanation => explanation.Triggered.Count == 0 ? "no host transition" : string.Join(" then ", explanation.Triggered.Select(Describe))
       );
-      AddStep(Ambiguous, before, step, $"{distinct.Count} explanations: {string.Join(" | ", choices)}");
+      AddStep(Ambiguous, beforeMachineConfiguration, machineStep, $"{distinct.Count} explanations: {string.Join(" | ", choices)}");
     }
   }
 
-  // The runtime's refusal order (machine-emitter.orthogonal-dispatch.cs Design, refusals bullet; the
-  // single-chain dispatch is the one-leaf case): walk the active leaves in configuration order, climbing
-  // each to the root, and the first explicit refusal found answers; else the innermost RefuseOthers of
-  // each leaf, in the same order; else the machine-wide RefuseOthers.
-  private void CreditRefusal(MachineConfiguration before, MachineStep step, HashSet<string> after)
+  private void CreditRefusal(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, HashSet<string> after)
   {
-    Type signalType = step.Signal?.GetType() ?? typeof(ISignal);
-    IReadOnlyList<string> configuration = step.Configuration.ActiveStates;
+    Type signalType = machineStep.Signal?.GetType() ?? typeof(ISignal);
+    IReadOnlyList<string> configuration = machineStep.MachineConfiguration.ActiveStates;
     HashSet<string> leafNames = LeafNames(configuration);
     List<State> leaves = [];
     foreach (string name in configuration)
     {
-      if (leafNames.Contains(name) && StateNamed(name) is State leaf)
+      if (leafNames.Contains(name) && StateNamed(name) is State leafState)
       {
-        leaves.Add(leaf);
+        leaves.Add(leafState);
       }
     }
 
-    foreach (State leaf in leaves)
+    foreach (State leafState in leaves)
     {
-      for (State? state = leaf; state is not null; state = Parent(state))
+      for (State? state = leafState; state is not null; state = Parent(state))
       {
-        StateRefusal? best = null;
-        foreach (StateRefusal refusal in state.Refusals)
+        StateRefusal? bestStateRefusal = null;
+        foreach (StateRefusal stateRefusal in state.Refusals)
         {
-          if (refusal.Trigger.SignalType.IsAssignableFrom(signalType)
-            && (best is null || best.Trigger.SignalType.IsAssignableFrom(refusal.Trigger.SignalType)))
+          if (stateRefusal.Trigger.SignalType.IsAssignableFrom(signalType)
+            && (bestStateRefusal is null || bestStateRefusal.Trigger.SignalType.IsAssignableFrom(stateRefusal.Trigger.SignalType)))
           {
-            best = refusal;
+            bestStateRefusal = stateRefusal;
           }
         }
 
-        if (best is not null)
+        if (bestStateRefusal is not null)
         {
-          ExercisedRefusals.Add(new DeclaredRefusal(state, best.Trigger.SignalType));
+          ExercisedRefusals.Add(new DeclaredRefusal(state, bestStateRefusal.Trigger.SignalType));
           return;
         }
       }
     }
 
-    foreach (State leaf in leaves)
+    foreach (State leafState in leaves)
     {
-      for (State? state = leaf; state is not null; state = Parent(state))
+      for (State? state = leafState; state is not null; state = Parent(state))
       {
-        if (state.RefuseOthers is not null)
+        if (state.RefuseOthersDelegate is not null)
         {
           ExercisedRefusals.Add(new DeclaredRefusal(state, SignalType: null));
           return;
@@ -93,7 +100,7 @@ public sealed partial class TraceCoverage
       }
     }
 
-    if (Definition.RefuseOthers is not null)
+    if (StateMachineDefinition.RefuseOthersDelegate is not null)
     {
       ExercisedRefusals.Add(new DeclaredRefusal(State: null, SignalType: null));
       return;
@@ -101,17 +108,17 @@ public sealed partial class TraceCoverage
 
     if (!AnySubmachine(after))
     {
-      AddStep(Unmatched, before, step, "refused, but no declared refusal covers it");
+      AddStep(Unmatched, beforeMachineConfiguration, machineStep, "refused, but no declared refusal covers it");
     }
   }
 
-  private void AddStep(List<TraceCoverageStep> steps, MachineConfiguration before, MachineStep step, string reason)
+  private void AddStep(List<TraceCoverageStep> steps, MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, string reason)
   {
-    string description = $"{Leaves(before.ActiveStates)} + {SignalName(step.Signal)}: {reason}";
+    string description = $"{Leaves(beforeMachineConfiguration.ActiveStates)} + {SignalName(machineStep.Signal)}: {reason}";
     int index = steps.FindIndex(seen => string.Equals(seen.Description, description, StringComparison.Ordinal));
     if (index < 0)
     {
-      steps.Add(new TraceCoverageStep(description, before, step, 1));
+      steps.Add(new TraceCoverageStep(description, beforeMachineConfiguration, machineStep, 1));
     }
     else
     {
@@ -125,7 +132,6 @@ public sealed partial class TraceCoverage
     return leaves.Count == 0 ? "(not started)" : string.Join(", ", leaves);
   }
 
-  // The active states with no active substate: the innermost state of each active region.
   private HashSet<string> LeafNames(IEnumerable<string> names)
   {
     List<string> active = [.. names];
@@ -134,7 +140,7 @@ public sealed partial class TraceCoverage
     {
       State? state = StateNamed(name);
       bool hasActiveChild = state is not null
-        && active.Any(other => !string.Equals(other, name, StringComparison.Ordinal) && StateNamed(other) is State child && IsWithin(child, state));
+        && active.Any(other => !string.Equals(other, name, StringComparison.Ordinal) && StateNamed(other) is State childState && IsWithin(childState, state));
       if (!hasActiveChild)
       {
         leaves.Add(name);
@@ -148,12 +154,12 @@ public sealed partial class TraceCoverage
   private static string SignalName(ISignal? signal) => signal switch
   {
     null => "start",
-    DoActivityCompleted completed => $"DoActivityCompleted({completed.State})",
-    DoActivityFaulted faulted => $"DoActivityFaulted({faulted.State}, {faulted.Exception.GetType().Name})",
+    DoActivityCompleted doActivityCompleted => $"DoActivityCompleted({doActivityCompleted.State})",
+    DoActivityFaulted doActivityFaulted => $"DoActivityFaulted({doActivityFaulted.State}, {doActivityFaulted.Exception.GetType().Name})",
     _ => signal.GetType().Name,
   };
 
-  private static string OutcomeName(MachineStepOutcome outcome) => outcome switch
+  private static string OutcomeName(MachineStepOutcome machineStepOutcome) => machineStepOutcome switch
   {
     MachineStepOutcome.Ignored => "ignored",
     MachineStepOutcome.Deferred => "deferred",
@@ -165,12 +171,12 @@ public sealed partial class TraceCoverage
 
   private State? StateNamed(string name) => StatesByName.GetValueOrDefault(name);
 
-  private static State? Parent(State state) => state.Container?.State;
+  private static State? Parent(State state) => state.ContainerRegion?.State;
 
   private static int Depth(State state)
   {
     int depth = 0;
-    for (State? parent = Parent(state); parent is not null; parent = Parent(parent))
+    for (State? parentState = Parent(state); parentState is not null; parentState = Parent(parentState))
     {
       depth++;
     }
@@ -178,11 +184,11 @@ public sealed partial class TraceCoverage
     return depth;
   }
 
-  private static bool IsWithin(State state, State ancestor)
+  private static bool IsWithin(State state, State ancestorState)
   {
-    for (State? current = state; current is not null; current = Parent(current))
+    for (State? currentState = state; currentState is not null; currentState = Parent(currentState))
     {
-      if (ReferenceEquals(current, ancestor))
+      if (ReferenceEquals(currentState, ancestorState))
       {
         return true;
       }

@@ -6,6 +6,57 @@
 // The machines are in dynamic-refusal-machines.cs. Each refusal test records the steps and the two
 // events, so it asserts the outcome, the context-formatted reason and the event count together. The
 // SignalsEffectiveIn tests read the generated static query of a flat, a nested and an orthogonal machine.
+//
+// Dynamic_refusal_Should_BeRefusedWithTheContextFormattedReason:
+// A dynamic refusal is Refused with the text its factory builds from the context at the time
+// of the step. OnUnhandled does not run, SignalRefused is raised, and no transition fires.
+//
+// Guarded_transition_beside_dynamic_refusal_Should_FallBackToTheRefusal:
+// With UML 2.5.1 14.2.3.9.4: the state's transitions are tried first. With the guard false the
+// dynamic refusal (a static method-group factory here) is the fallback; with it true the row fires.
+//
+// Dynamic_subtype_refusal_Should_WinOverTheBaseTypesConstantRefusal:
+// A dynamic refusal of a subtype beside a constant refusal of its base type answers the
+// subtype (most specific wins), even though the base was declared first; the base answers the rest.
+//
+// Substate_dynamic_refusal_Should_ShadowTheContainersTransition:
+// With UML 2.5.1 14.2.3.9.4: a dynamic refusal is a row of its state, so a substate's refusal
+// shadows a container's transition on the same signal.
+//
+// Dynamic_refusal_Should_AnswerBeforeTheContainersDeferral:
+// With UML 2.5.1 14.2.3.4.4: Outer defers DnHold. In InnerA it is Deferred; once InnerB is
+// active, InnerB's dynamic refusal answers before Outer's deferral, so the released signal is Refused
+// with the factory text and not kept, and a new DnHold is Refused, not Deferred.
+//
+// Orthogonal_dynamic_refusal_Should_AnswerWhenNoRegionTakesTheSignal:
+// In orthogonal regions (the generated Plan): a region that takes the signal makes the step
+// Taken; a region's dynamic refusal answers when no region takes it.
+//
+// Submachine_dynamic_refusal_Should_BeReportedByTheContainingMachine:
+// With UML 2.5.1 14.2.3.4.7: a dynamic refusal inside a submachine shadows the submachine
+// state's transition and is reported once by the containing machine with the factory text.
+//
+// Exhaustive_machine_Should_BeDecidedByDynamicRefusals:
+// An `.Exhaustive()` machine whose pairs are decided only by dynamic refusals compiles and runs.
+//
+// Refusal_queries_and_Mermaid_Should_ListDynamicRefusalsLikeConstantOnes:
+// SignalsRefusedIn lists dynamic refusals beside constant ones, in declaration order, and
+// SignalsHandledIn stays transitions only. Mermaid draws a dynamic refusal as a constant one is drawn.
+//
+// Definition_Should_RecordTheFactoryAndRejectConflictingRefusals:
+// The run-time definition keeps the factory on State.Refusals (Reason null), and Build rejects
+// a dynamic refusal of a type the state already refuses or defers, as the constant overload does.
+//
+// SignalsEffectiveIn_OnAFlatMachine_Should_EqualSignalsHandledIn:
+// A flat machine has no containers, so SignalsEffectiveIn is SignalsHandledIn.
+//
+// SignalsEffectiveIn_OnNestedComposites_Should_ListInnermostFirstWithoutDuplicates:
+// SignalsEffectiveIn walks the state and every composite that contains it, innermost first,
+// declaration order within each level, and drops a signal an outer level repeats (DnShared on Mid and
+// Outer). SignalsHandledIn stays the state's own rows.
+//
+// SignalsEffectiveIn_OnAnOrthogonalMachine_Should_IncludeTheOrthogonalStatesRows:
+// In an orthogonal machine each region's leaf sees its own rows, then the orthogonal state's.
 #endregion
 
 using RamaniExamples;
@@ -24,191 +75,173 @@ public class DynamicRefusal_Given_
 
     public List<string> Events { get; } = [];
 
-    public void OnStep(MachineStep step) => Steps.Add(step);
+    public void OnStep(MachineStep machineStep) => Steps.Add(machineStep);
 
-    public MachineStep Last => Steps[^1];
+    public MachineStep LastMachineStep => Steps[^1];
   }
 
   private static (DynGateMachine Machine, DynamicRefusalLog Log, Recorder Recorder) Gate()
   {
-    DynGateMachine machine = new();
-    DynamicRefusalLog log = new();
+    DynGateMachine dynGateMachine = new();
+    DynamicRefusalLog dynamicRefusalLog = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    machine.Start(log);
-    return (machine, log, recorder);
+    dynGateMachine.MachineStepObserver = recorder;
+    dynGateMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
+    dynGateMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    dynGateMachine.Start(dynamicRefusalLog);
+    return (dynGateMachine, dynamicRefusalLog, recorder);
   }
 
   private static (DynNestMachine Machine, DynamicRefusalLog Log, Recorder Recorder) Nest()
   {
-    DynNestMachine machine = new();
-    DynamicRefusalLog log = new();
+    DynNestMachine dynNestMachine = new();
+    DynamicRefusalLog dynamicRefusalLog = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    machine.Start(log);
-    return (machine, log, recorder);
+    dynNestMachine.MachineStepObserver = recorder;
+    dynNestMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
+    dynNestMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    dynNestMachine.Start(dynamicRefusalLog);
+    return (dynNestMachine, dynamicRefusalLog, recorder);
   }
 
-  // Task 034: a dynamic refusal is Refused with the text its factory builds from the context at the time
-  // of the step. OnUnhandled does not run, SignalRefused is raised, and no transition fires.
   public static async Task Dynamic_refusal_Should_BeRefusedWithTheContextFormattedReason()
   {
-    (DynGateMachine machine, DynamicRefusalLog log, Recorder recorder) = Gate();
+    (DynGateMachine dynGateMachine, DynamicRefusalLog dynamicRefusalLog, Recorder recorder) = Gate();
 
-    machine.Send(new DgStop());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("task 034 is not running");
+    dynGateMachine.Send(new DgStop());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("task 034 is not running");
 
-    log.TaskId = "713";
-    machine.Send(new DgStop());
-    recorder.Last.Reason.ShouldBe("task 713 is not running");
+    dynamicRefusalLog.TaskId = "713";
+    dynGateMachine.Send(new DgStop());
+    recorder.LastMachineStep.Reason.ShouldBe("task 713 is not running");
 
-    machine.Unhandled.ShouldBeEmpty();
+    dynGateMachine.Unhandled.ShouldBeEmpty();
     recorder.Events.ShouldBe(["refused DgStop: task 034 is not running", "refused DgStop: task 713 is not running"]);
-    machine.State.ShouldBe(DynGate.Idle);
+    dynGateMachine.State.ShouldBe(DynGate.Idle);
     await Task.CompletedTask;
   }
 
-  // Task 034 with UML 2.5.1 14.2.3.9.4: the state's transitions are tried first. With the guard false the
-  // dynamic refusal (a static method-group factory here) is the fallback; with it true the row fires.
   public static async Task Guarded_transition_beside_dynamic_refusal_Should_FallBackToTheRefusal()
   {
-    (DynGateMachine machine, DynamicRefusalLog log, Recorder recorder) = Gate();
+    (DynGateMachine dynGateMachine, DynamicRefusalLog dynamicRefusalLog, Recorder recorder) = Gate();
 
-    machine.Send(new DgPoke());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("poke not allowed for 034");
+    dynGateMachine.Send(new DgPoke());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("poke not allowed for 034");
 
-    log.AllowPoke = true;
-    machine.Send(new DgPoke());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
-    recorder.Last.Reason.ShouldBeNull();
-    log.Entries.ShouldBe(["poked"]);
+    dynamicRefusalLog.AllowPoke = true;
+    dynGateMachine.Send(new DgPoke());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Taken);
+    recorder.LastMachineStep.Reason.ShouldBeNull();
+    dynamicRefusalLog.Entries.ShouldBe(["poked"]);
     await Task.CompletedTask;
   }
 
-  // Task 034: a dynamic refusal of a subtype beside a constant refusal of its base type answers the
-  // subtype (most specific wins), even though the base was declared first; the base answers the rest.
   public static async Task Dynamic_subtype_refusal_Should_WinOverTheBaseTypesConstantRefusal()
   {
-    (DynGateMachine machine, _, Recorder recorder) = Gate();
+    (DynGateMachine dynGateMachine, _, Recorder recorder) = Gate();
 
-    machine.Send(new DgDerived(1));
-    recorder.Last.Reason.ShouldBe("derived refused for 034");
+    dynGateMachine.Send(new DgDerived(1));
+    recorder.LastMachineStep.Reason.ShouldBe("derived refused for 034");
 
-    machine.Send(new DgBase(2));
-    recorder.Last.Reason.ShouldBe("base refused");
+    dynGateMachine.Send(new DgBase(2));
+    recorder.LastMachineStep.Reason.ShouldBe("base refused");
     await Task.CompletedTask;
   }
 
-  // Task 034 with UML 2.5.1 14.2.3.9.4: a dynamic refusal is a row of its state, so a substate's refusal
-  // shadows a container's transition on the same signal.
   public static async Task Substate_dynamic_refusal_Should_ShadowTheContainersTransition()
   {
-    (DynNestMachine machine, _, Recorder recorder) = Nest();
-    machine.Send(new DnNext());
-    machine.State.ShouldBe(DynNest.InnerB);
+    (DynNestMachine dynNestMachine, _, Recorder recorder) = Nest();
+    dynNestMachine.Send(new DnNext());
+    dynNestMachine.State.ShouldBe(DynNest.InnerB);
 
-    machine.Send(new DnGo());
+    dynNestMachine.Send(new DnGo());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("task 034: inner says no");
-    machine.State.ShouldBe(DynNest.InnerB);
-    machine.Unhandled.ShouldBeEmpty();
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("task 034: inner says no");
+    dynNestMachine.State.ShouldBe(DynNest.InnerB);
+    dynNestMachine.Unhandled.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Task 034 with UML 2.5.1 14.2.3.4.4: Outer defers DnHold. In InnerA it is Deferred; once InnerB is
-  // active, InnerB's dynamic refusal answers before Outer's deferral, so the released signal is Refused
-  // with the factory text and not kept, and a new DnHold is Refused, not Deferred.
   public static async Task Dynamic_refusal_Should_AnswerBeforeTheContainersDeferral()
   {
-    (DynNestMachine machine, _, Recorder recorder) = Nest();
-    machine.Send(new DnHold());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Deferred);
+    (DynNestMachine dynNestMachine, _, Recorder recorder) = Nest();
+    dynNestMachine.Send(new DnHold());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Deferred);
 
-    machine.Send(new DnNext());
+    dynNestMachine.Send(new DnNext());
 
-    MachineStep released = recorder.Steps.Last(static step => step.Signal is DnHold);
-    released.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    released.Reason.ShouldBe("task 034: inner refuses hold");
-    machine.Deferred.ShouldBeEmpty();
+    MachineStep releasedMachineStep = recorder.Steps.Last(static step => step.Signal is DnHold);
+    releasedMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    releasedMachineStep.Reason.ShouldBe("task 034: inner refuses hold");
+    dynNestMachine.Deferred.ShouldBeEmpty();
 
-    machine.Send(new DnHold());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    machine.Deferred.ShouldBeEmpty();
+    dynNestMachine.Send(new DnHold());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    dynNestMachine.Deferred.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Task 034 in orthogonal regions (the generated Plan): a region that takes the signal makes the step
-  // Taken; a region's dynamic refusal answers when no region takes it.
   public static async Task Orthogonal_dynamic_refusal_Should_AnswerWhenNoRegionTakesTheSignal()
   {
-    DynOrthoMachine machine = new();
+    DynOrthoMachine dynOrthoMachine = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.Start(new DynamicRefusalLog { TaskId = "42" });
+    dynOrthoMachine.MachineStepObserver = recorder;
+    dynOrthoMachine.Start(new DynamicRefusalLog { TaskId = "42" });
 
-    machine.Send(new DyoStop());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("b says stop is not legal for 42");
+    dynOrthoMachine.Send(new DyoStop());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("b says stop is not legal for 42");
 
-    machine.Send(new DyoGo());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Taken);
-    machine.Configuration.ActiveStates.ShouldContain("A2");
+    dynOrthoMachine.Send(new DyoGo());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Taken);
+    dynOrthoMachine.MachineConfiguration.ActiveStates.ShouldContain("A2");
 
-    machine.Send(new DyoGo());
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("a2 says no to 42");
+    dynOrthoMachine.Send(new DyoGo());
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("a2 says no to 42");
     await Task.CompletedTask;
   }
 
-  // Task 034 with UML 2.5.1 14.2.3.4.7: a dynamic refusal inside a submachine shadows the submachine
-  // state's transition and is reported once by the containing machine with the factory text.
   public static async Task Submachine_dynamic_refusal_Should_BeReportedByTheContainingMachine()
   {
-    DynHostMachine machine = new();
-    DynamicRefusalLog log = new() { TaskId = "7" };
+    DynHostMachine dynHostMachine = new();
+    DynamicRefusalLog dynamicRefusalLog = new() { TaskId = "7" };
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    machine.Start(log);
-    machine.Send(new DsEnter());
-    machine.State.ShouldBe(DynHost.Hosting);
+    dynHostMachine.MachineStepObserver = recorder;
+    dynHostMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    dynHostMachine.Start(dynamicRefusalLog);
+    dynHostMachine.Send(new DsEnter());
+    dynHostMachine.State.ShouldBe(DynHost.Hosting);
 
-    machine.Send(new DsKnock());
+    dynHostMachine.Send(new DsKnock());
 
-    recorder.Last.Outcome.ShouldBe(MachineStepOutcome.Refused);
-    recorder.Last.Reason.ShouldBe("inner refuses knock for 7");
+    recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
+    recorder.LastMachineStep.Reason.ShouldBe("inner refuses knock for 7");
     recorder.Events.ShouldBe(["refused DsKnock: inner refuses knock for 7"]);
-    machine.State.ShouldBe(DynHost.Hosting);
-    log.Entries.ShouldBeEmpty();
+    dynHostMachine.State.ShouldBe(DynHost.Hosting);
+    dynamicRefusalLog.Entries.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Task 034: an `.Exhaustive()` machine whose pairs are decided only by dynamic refusals compiles and runs.
   public static async Task Exhaustive_machine_Should_BeDecidedByDynamicRefusals()
   {
-    DynLampMachine machine = new();
+    DynLampMachine dynLampMachine = new();
     Recorder recorder = new();
-    machine.StepObserver = recorder;
-    machine.Start(new DynamicRefusalLog());
+    dynLampMachine.MachineStepObserver = recorder;
+    dynLampMachine.Start(new DynamicRefusalLog());
 
-    machine.Send(new DlRepair());
-    recorder.Last.Reason.ShouldBe("nothing to repair on 034");
-    machine.Send(new DlSwitch());
-    machine.Send(new DlRepair());
-    recorder.Last.Reason.ShouldBe("lamp 034 is lit");
+    dynLampMachine.Send(new DlRepair());
+    recorder.LastMachineStep.Reason.ShouldBe("nothing to repair on 034");
+    dynLampMachine.Send(new DlSwitch());
+    dynLampMachine.Send(new DlRepair());
+    recorder.LastMachineStep.Reason.ShouldBe("lamp 034 is lit");
     DynLampMachine.Definition().IsExhaustive.ShouldBeTrue();
     await Task.CompletedTask;
   }
 
-  // Task 034: SignalsRefusedIn lists dynamic refusals beside constant ones, in declaration order, and
-  // SignalsHandledIn stays transitions only. Mermaid draws a dynamic refusal as a constant one is drawn.
   public static async Task Refusal_queries_and_Mermaid_Should_ListDynamicRefusalsLikeConstantOnes()
   {
     DynGateMachine.SignalsHandledIn(DynGate.Idle).ShouldBe([typeof(DgGo), typeof(DgPoke)]);
@@ -221,18 +254,16 @@ public class DynamicRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 034: the run-time definition keeps the factory on State.Refusals (Reason null), and Build rejects
-  // a dynamic refusal of a type the state already refuses or defers, as the constant overload does.
   public static async Task Definition_Should_RecordTheFactoryAndRejectConflictingRefusals()
   {
-    StateMachineDefinition definition = DynGateMachine.Definition();
-    State idle = definition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Idle");
-    StateRefusal stop = idle.Refusals.Single(static refusal => refusal.Trigger.Name == "DgStop");
-    stop.Reason.ShouldBeNull();
-    stop.ReasonFactory.ShouldNotBeNull();
-    StateRefusal constant = idle.Refusals.Single(static refusal => refusal.Trigger.Name == "DgBase");
-    constant.Reason.ShouldBe("base refused");
-    constant.ReasonFactory.ShouldBeNull();
+    StateMachineDefinition stateMachineDefinition = DynGateMachine.Definition();
+    State idleState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Idle");
+    StateRefusal stopStateRefusal = idleState.Refusals.Single(static refusal => refusal.Trigger.Name == "DgStop");
+    stopStateRefusal.Reason.ShouldBeNull();
+    stopStateRefusal.ReasonFactoryDelegate.ShouldNotBeNull();
+    StateRefusal constantStateRefusal = idleState.Refusals.Single(static refusal => refusal.Trigger.Name == "DgBase");
+    constantStateRefusal.Reason.ShouldBe("base refused");
+    constantStateRefusal.ReasonFactoryDelegate.ShouldBeNull();
 
     Should.Throw<InvalidOperationException>(() => Machine.Named<DynGate, DynamicRefusalLog>("dup").Initial(DynGate.Idle).State(DynGate.Idle).Refuse<DgStop>("a").Refuse<DgStop>(static _ => "b"));
     Should.Throw<InvalidOperationException>(() => Machine.Named<DynGate, DynamicRefusalLog>("dup").Initial(DynGate.Idle).State(DynGate.Idle).Refuse<DgStop>(static _ => "a").Refuse<DgStop>(static _ => "b"));
@@ -242,7 +273,6 @@ public class DynamicRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 034: a flat machine has no containers, so SignalsEffectiveIn is SignalsHandledIn.
   public static async Task SignalsEffectiveIn_OnAFlatMachine_Should_EqualSignalsHandledIn()
   {
     DynGateMachine.SignalsEffectiveIn(DynGate.Idle).ShouldBe(DynGateMachine.SignalsHandledIn(DynGate.Idle));
@@ -250,9 +280,6 @@ public class DynamicRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 034: SignalsEffectiveIn walks the state and every composite that contains it, innermost first,
-  // declaration order within each level, and drops a signal an outer level repeats (DnShared on Mid and
-  // Outer). SignalsHandledIn stays the state's own rows.
   public static async Task SignalsEffectiveIn_OnNestedComposites_Should_ListInnermostFirstWithoutDuplicates()
   {
     DynNestMachine.SignalsHandledIn(DynNest.InnerA).ShouldBe([typeof(DnNext)]);
@@ -265,7 +292,6 @@ public class DynamicRefusal_Given_
     await Task.CompletedTask;
   }
 
-  // Task 034: in an orthogonal machine each region's leaf sees its own rows, then the orthogonal state's.
   public static async Task SignalsEffectiveIn_OnAnOrthogonalMachine_Should_IncludeTheOrthogonalStatesRows()
   {
     DynOrthoMachine.SignalsEffectiveIn(DynOrtho.A1).ShouldBe([typeof(DyoGo), typeof(DyoLeave)]);

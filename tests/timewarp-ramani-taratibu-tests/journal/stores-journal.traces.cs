@@ -19,48 +19,48 @@ public class StoresJournal_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<StoresJournal_Given_>();
 
-  private static readonly MachineConfiguration ClaimedWithWorktree = new(["Task", "ToDo", "Claimed", "WorktreeOnly"]);
+  private static readonly MachineConfiguration ClaimedWithWorktreeMachineConfiguration = new(["Task", "ToDo", "Claimed", "WorktreeOnly"]);
 
   private static (MachineJournal<JournalStoreContext> Journal, JournalStoresMachine Machine) Attach(IJournal journal)
   {
-    JournalStoresMachine machine = new();
-    return (new MachineJournal<JournalStoreContext>(machine, journal), machine);
+    JournalStoresMachine journalStoresMachine = new();
+    return (new MachineJournal<JournalStoreContext>(journalStoresMachine, journal), journalStoresMachine);
   }
 
   private static async Task ClaimAndCut(IJournal journal)
   {
-    (MachineJournal<JournalStoreContext> journaled, JournalStoresMachine machine) = Attach(journal);
-    JournalStoreContext context = new();
-    await journaled.StartAsync(context);
-    machine.Configuration.ShouldBe(new MachineConfiguration(["Task", "ToDo", "Unclaimed", "NoWorktree"]));
-    await journaled.SendAsync(new StoreClaim());
-    await journaled.SendAsync(new StoreCut());
-    machine.Configuration.ShouldBe(ClaimedWithWorktree);
-    context.Log.ShouldBe(["enter ToDo", "enter Unclaimed", "enter NoWorktree", "enter Claimed", "enter WorktreeOnly"]);
+    (MachineJournal<JournalStoreContext> journaledMachineJournal, JournalStoresMachine journalStoresMachine) = Attach(journal);
+    JournalStoreContext journalStoreContext = new();
+    await journaledMachineJournal.StartAsync(journalStoreContext);
+    journalStoresMachine.MachineConfiguration.ShouldBe(new MachineConfiguration(["Task", "ToDo", "Unclaimed", "NoWorktree"]));
+    await journaledMachineJournal.SendAsync(new StoreClaim());
+    await journaledMachineJournal.SendAsync(new StoreCut());
+    journalStoresMachine.MachineConfiguration.ShouldBe(ClaimedWithWorktreeMachineConfiguration);
+    journalStoreContext.Log.ShouldBe(["enter ToDo", "enter Unclaimed", "enter NoWorktree", "enter Claimed", "enter WorktreeOnly"]);
   }
 
   private static async Task ContinueOnTheBoard(IJournal journal)
   {
-    (MachineJournal<JournalStoreContext> journaled, JournalStoresMachine machine) = Attach(journal);
-    JournalStoreContext context = new();
-    (await journaled.RestoreAsync(context)).ShouldBeTrue();
-    machine.Configuration.ShouldBe(ClaimedWithWorktree);
-    context.Log.ShouldBeEmpty();
+    (MachineJournal<JournalStoreContext> journaledMachineJournal, JournalStoresMachine journalStoresMachine) = Attach(journal);
+    JournalStoreContext journalStoreContext = new();
+    (await journaledMachineJournal.RestoreAsync(journalStoreContext)).ShouldBeTrue();
+    journalStoresMachine.MachineConfiguration.ShouldBe(ClaimedWithWorktreeMachineConfiguration);
+    journalStoreContext.Log.ShouldBeEmpty();
 
-    await journaled.SendAsync(new StoreMove("in-progress"));
+    await journaledMachineJournal.SendAsync(new StoreMove("in-progress"));
 
-    context.Log.ShouldBe(["enter InProgress"]);
-    machine.Configuration.ShouldBe(new MachineConfiguration(["Task", "InProgress", "Claimed", "WorktreeOnly"]));
+    journalStoreContext.Log.ShouldBe(["enter InProgress"]);
+    journalStoresMachine.MachineConfiguration.ShouldBe(new MachineConfiguration(["Task", "InProgress", "Claimed", "WorktreeOnly"]));
   }
 
   public static async Task InMemoryJournal_Should_RestoreEveryRegionAndContinue()
   {
-    InMemoryJournal journal = new();
-    await ClaimAndCut(journal);
+    InMemoryJournal inMemoryJournal = new();
+    await ClaimAndCut(inMemoryJournal);
 
-    MachineJournalRow last = MachineJournalRow.Read(journal, "stores")[^1];
-    last.Result.ActiveConfiguration.ShouldBe(ClaimedWithWorktree);
-    await ContinueOnTheBoard(journal);
+    MachineJournalRow lastMachineJournalRow = MachineJournalRow.Read(inMemoryJournal, "stores")[^1];
+    lastMachineJournalRow.MachineStepResult.ActiveMachineConfiguration.ShouldBe(ClaimedWithWorktreeMachineConfiguration);
+    await ContinueOnTheBoard(inMemoryJournal);
   }
 
   public static async Task FileJournal_Should_RoundTripEveryRegionAcrossARestart()
@@ -72,10 +72,10 @@ public class StoresJournal_Given_
     {
       await ClaimAndCut(new MachineFileJournal(path));
 
-      MachineFileJournal reopened = new(path);
-      JsonElement configuration = reopened.Entries[^1].Result.ShouldBeOfType<JsonElement>().GetProperty("activeConfiguration");
+      MachineFileJournal reopenedMachineFileJournal = new(path);
+      JsonElement configuration = reopenedMachineFileJournal.Entries[^1].Result.ShouldBeOfType<JsonElement>().GetProperty("activeConfiguration");
       configuration.GetProperty("activeStates").EnumerateArray().Select(static name => name.GetString()).ShouldBe(["Task", "ToDo", "Claimed", "WorktreeOnly"]);
-      await ContinueOnTheBoard(reopened);
+      await ContinueOnTheBoard(reopenedMachineFileJournal);
     }
     finally
     {

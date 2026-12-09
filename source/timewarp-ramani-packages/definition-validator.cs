@@ -14,112 +14,106 @@
 // cycle that contains one cannot be kept. A cycle whose every edge is a marked Depends is kept.
 // A self-relationship is PK004 and is left out of this graph.
 // Rules after PK001 skip ends that do not resolve, so one bad name is reported once.
+//
+// Validate:
+// Checks definition. Errors reject the model.
 #endregion
 
 namespace TimeWarp.Ramani.Packages;
 
-/// <summary>
-/// Checks a <see cref="PackageModelDefinition"/> against the package rules.
-/// </summary>
 public static class DefinitionValidator
 {
-  /// <summary>
-  /// Checks <paramref name="definition"/>. Errors reject the model.
-  /// </summary>
-  /// <param name="definition">The built model.</param>
-  /// <returns>The findings, in rule order.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is null.</exception>
-  public static IReadOnlyList<ConformanceDiagnostic> Validate(PackageModelDefinition definition)
+  public static IReadOnlyList<ConformanceDiagnostic> Validate(PackageModelDefinition packageModelDefinition)
   {
-    ArgumentNullException.ThrowIfNull(definition);
+    ArgumentNullException.ThrowIfNull(packageModelDefinition);
     List<ConformanceDiagnostic> diagnostics = [];
-    CheckReferences(definition, diagnostics);
-    CheckNesting(definition, diagnostics);
-    CheckBoundNames(definition, diagnostics);
-    CheckSelfRelationships(definition, diagnostics);
-    CheckDependencyCycles(definition, diagnostics);
+    CheckReferences(packageModelDefinition, diagnostics);
+    CheckNesting(packageModelDefinition, diagnostics);
+    CheckBoundNames(packageModelDefinition, diagnostics);
+    CheckSelfRelationships(packageModelDefinition, diagnostics);
+    CheckDependencyCycles(packageModelDefinition, diagnostics);
     return diagnostics;
   }
 
   private static ConformanceDiagnostic Error(string id, string text) =>
     new(id, ConformanceSeverity.Error, id + ": " + text);
 
-  private static void CheckReferences(PackageModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckReferences(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Package package in definition.Packages)
+    foreach (Package package in packageModelDefinition.Packages)
     {
-      if (package.Parent is not null && definition.FindPackage(package.Parent) is null)
+      if (package.Parent is not null && packageModelDefinition.FindPackage(package.Parent) is null)
       {
         diagnostics.Add(Error("PK001", $"Package '{package.Name}' names parent '{package.Parent}', which is not a declared package."));
       }
     }
 
-    foreach (Dependency dependency in definition.Dependencies)
+    foreach (Dependency dependency in packageModelDefinition.Dependencies)
     {
-      RequirePackage(definition, diagnostics, dependency.Client, $"Dependency '{dependency.Client}' to '{dependency.Supplier}'");
-      RequirePackage(definition, diagnostics, dependency.Supplier, $"Dependency '{dependency.Client}' to '{dependency.Supplier}'");
+      RequirePackage(packageModelDefinition, diagnostics, dependency.Client, $"Dependency '{dependency.Client}' to '{dependency.Supplier}'");
+      RequirePackage(packageModelDefinition, diagnostics, dependency.Supplier, $"Dependency '{dependency.Client}' to '{dependency.Supplier}'");
     }
 
-    foreach (PackageImport import in definition.Imports)
+    foreach (PackageImport packageImport in packageModelDefinition.Imports)
     {
-      RequirePackage(definition, diagnostics, import.ImportingPackage, $"Package import '{import.ImportingPackage}' of '{import.ImportedPackage}'");
-      RequirePackage(definition, diagnostics, import.ImportedPackage, $"Package import '{import.ImportingPackage}' of '{import.ImportedPackage}'");
+      RequirePackage(packageModelDefinition, diagnostics, packageImport.ImportingPackage, $"Package import '{packageImport.ImportingPackage}' of '{packageImport.ImportedPackage}'");
+      RequirePackage(packageModelDefinition, diagnostics, packageImport.ImportedPackage, $"Package import '{packageImport.ImportingPackage}' of '{packageImport.ImportedPackage}'");
     }
 
-    foreach (PackageMerge merge in definition.Merges)
+    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
     {
-      RequirePackage(definition, diagnostics, merge.ReceivingPackage, $"Package merge of '{merge.MergedPackage}' into '{merge.ReceivingPackage}'");
-      RequirePackage(definition, diagnostics, merge.MergedPackage, $"Package merge of '{merge.MergedPackage}' into '{merge.ReceivingPackage}'");
+      RequirePackage(packageModelDefinition, diagnostics, packageMerge.ReceivingPackage, $"Package merge of '{packageMerge.MergedPackage}' into '{packageMerge.ReceivingPackage}'");
+      RequirePackage(packageModelDefinition, diagnostics, packageMerge.MergedPackage, $"Package merge of '{packageMerge.MergedPackage}' into '{packageMerge.ReceivingPackage}'");
     }
 
-    foreach (string parent in definition.IsolatedParents)
+    foreach (string parent in packageModelDefinition.IsolatedParents)
     {
-      if (definition.FindPackage(parent) is null)
+      if (packageModelDefinition.FindPackage(parent) is null)
       {
         diagnostics.Add(Error("PK001", $"IsolateChildren names '{parent}', which is not a declared package."));
       }
     }
   }
 
-  private static void RequirePackage(PackageModelDefinition definition, List<ConformanceDiagnostic> diagnostics, string name, string relationship)
+  private static void RequirePackage(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics, string name, string relationship)
   {
-    if (definition.FindPackage(name) is null)
+    if (packageModelDefinition.FindPackage(name) is null)
     {
       diagnostics.Add(Error("PK001", $"{relationship} names '{name}', which is not a declared package."));
     }
   }
 
-  private static void CheckNesting(PackageModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckNesting(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Package start in definition.Packages)
+    foreach (Package startPackage in packageModelDefinition.Packages)
     {
-      List<string> path = [start.Name];
-      HashSet<string> seen = new(StringComparer.Ordinal) { start.Name };
-      Package? current = start;
-      while (current?.Parent is not null)
+      List<string> path = [startPackage.Name];
+      HashSet<string> seen = new(StringComparer.Ordinal) { startPackage.Name };
+      Package? currentPackage = startPackage;
+      while (currentPackage?.Parent is not null)
       {
-        Package? parent = definition.FindPackage(current.Parent);
-        if (parent is null)
+        Package? parentPackage = packageModelDefinition.FindPackage(currentPackage.Parent);
+        if (parentPackage is null)
         {
           break;
         }
 
-        path.Add(parent.Name);
-        if (!seen.Add(parent.Name))
+        path.Add(parentPackage.Name);
+        if (!seen.Add(parentPackage.Name))
         {
           diagnostics.Add(Error("PK002", $"Package nesting is cyclic: {string.Join(" -> ", path)}."));
           break;
         }
 
-        current = parent;
+        currentPackage = parentPackage;
       }
     }
   }
 
-  private static void CheckBoundNames(PackageModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckBoundNames(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     Dictionary<string, string> owners = new(StringComparer.Ordinal);
-    foreach (Package package in definition.Packages)
+    foreach (Package package in packageModelDefinition.Packages)
     {
       if (package.BoundName is null)
       {
@@ -136,9 +130,9 @@ public static class DefinitionValidator
     }
   }
 
-  private static void CheckSelfRelationships(PackageModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckSelfRelationships(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Dependency dependency in definition.Dependencies)
+    foreach (Dependency dependency in packageModelDefinition.Dependencies)
     {
       if (dependency.Client == dependency.Supplier)
       {
@@ -146,40 +140,40 @@ public static class DefinitionValidator
       }
     }
 
-    foreach (PackageImport import in definition.Imports)
+    foreach (PackageImport packageImport in packageModelDefinition.Imports)
     {
-      if (import.ImportingPackage == import.ImportedPackage)
+      if (packageImport.ImportingPackage == packageImport.ImportedPackage)
       {
-        diagnostics.Add(Error("PK004", $"Package import '{import.ImportingPackage}' of '{import.ImportedPackage}' names its own package."));
+        diagnostics.Add(Error("PK004", $"Package import '{packageImport.ImportingPackage}' of '{packageImport.ImportedPackage}' names its own package."));
       }
     }
 
-    foreach (PackageMerge merge in definition.Merges)
+    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
     {
-      if (merge.ReceivingPackage == merge.MergedPackage)
+      if (packageMerge.ReceivingPackage == packageMerge.MergedPackage)
       {
-        diagnostics.Add(Error("PK004", $"Package merge of '{merge.MergedPackage}' into '{merge.ReceivingPackage}' names its own package."));
+        diagnostics.Add(Error("PK004", $"Package merge of '{packageMerge.MergedPackage}' into '{packageMerge.ReceivingPackage}' names its own package."));
       }
     }
   }
 
-  private static void CheckDependencyCycles(PackageModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckDependencyCycles(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     List<(string From, string To)> edges = [];
     List<(string From, string To)> unmarked = [];
-    foreach (Dependency dependency in definition.Dependencies)
+    foreach (Dependency dependency in packageModelDefinition.Dependencies)
     {
-      AddAllowanceEdge(definition, edges, unmarked, dependency.Client, dependency.Supplier, dependency.AllowCycle);
+      AddAllowanceEdge(packageModelDefinition, edges, unmarked, dependency.Client, dependency.Supplier, dependency.AllowCycle);
     }
 
-    foreach (PackageImport import in definition.Imports)
+    foreach (PackageImport packageImport in packageModelDefinition.Imports)
     {
-      AddAllowanceEdge(definition, edges, unmarked, import.ImportingPackage, import.ImportedPackage, allowCycle: false);
+      AddAllowanceEdge(packageModelDefinition, edges, unmarked, packageImport.ImportingPackage, packageImport.ImportedPackage, allowCycle: false);
     }
 
-    foreach (PackageMerge merge in definition.Merges)
+    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
     {
-      AddAllowanceEdge(definition, edges, unmarked, merge.ReceivingPackage, merge.MergedPackage, allowCycle: false);
+      AddAllowanceEdge(packageModelDefinition, edges, unmarked, packageMerge.ReceivingPackage, packageMerge.MergedPackage, allowCycle: false);
     }
 
     HashSet<string> reported = new(StringComparer.Ordinal);
@@ -203,7 +197,7 @@ public static class DefinitionValidator
 
   private static void AddAllowanceEdge
   (
-    PackageModelDefinition definition,
+    PackageModelDefinition packageModelDefinition,
     List<(string From, string To)> edges,
     List<(string From, string To)> unmarked,
     string from,
@@ -216,7 +210,7 @@ public static class DefinitionValidator
       return;
     }
 
-    if (definition.FindPackage(from) is null || definition.FindPackage(to) is null)
+    if (packageModelDefinition.FindPackage(from) is null || packageModelDefinition.FindPackage(to) is null)
     {
       return;
     }

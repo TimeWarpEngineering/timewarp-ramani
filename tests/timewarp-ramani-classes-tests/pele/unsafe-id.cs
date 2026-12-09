@@ -21,10 +21,10 @@ public class UnsafeId_Given_
 
   public static async Task KeywordAndReservedSuffix_Should_KeepTheClassName()
   {
-    ClassDb db = RamaniClassDiagram.ToClassDb(Ids());
+    ClassDb classDb = RamaniClassDiagram.ToClassDb(Ids());
 
-    db.Classes.ContainsKey("State").ShouldBeTrue();
-    db.Classes.ContainsKey("Order_end").ShouldBeTrue();
+    classDb.Classes.ContainsKey("State").ShouldBeTrue();
+    classDb.Classes.ContainsKey("Order_end").ShouldBeTrue();
     RamaniClassDiagram.Render(Ids()).Svg.ShouldContain("data-id=\"Order_end\"");
     await Task.CompletedTask;
   }

@@ -19,20 +19,43 @@
 // Separate type, not TransitionBuilder<..., TSignal> over a marker signal: a marker type would let an
 // author write `.On<CompletionMarker>()`, a completion transition with a trigger (SM015), and the
 // guard would take a signal argument that carries nothing.
+//
+// GoTo:
+// Sets the target state of an external completion transition.
+//
+// GoToLocal:
+// Sets the target of a local completion transition: a state inside the source composite state (UML
+// 2.5.1 14.2.3.8.1 local).
+//
+// GoToHistory:
+// Targets the history pseudostate of a composite state (UML 2.5.1 14.2.3.7).
+//
+// ExitVia:
+// Targets an exit point of this machine (UML 2.5.1 14.2.3.7 exitPoint): every active
+// state is exited, the effect runs, and the containing submachine state continues with the
+// transition bound to that exit point.
+//
+// When:
+// Sets the guard. The completion transition fires only when it returns true; when no completion
+// transition of the state is enabled the completion event is discarded (UML 2.5.1 14.2.3.8.3).
+//
+// Else:
+// Sets the else guard: enabled only when no other completion transition of this state is enabled.
+//
+// Effect:
+// Sets the effect behavior, which runs after the source state is exited and before the target is
+// entered (UML 2.5.1 14.2.3.9.6).
+//
+// Done:
+// Completes the completion transition and returns to the state builder.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Declares one completion transition of a state: a transition with no trigger, enabled when the
-/// state completes (UML 2.5.1 14.2.3.8.3). <see cref="Done"/> returns to the state builder.
-/// </summary>
-/// <typeparam name="TState">The enum whose members are the state ids.</typeparam>
-/// <typeparam name="TContext">The type passed to the machine's behaviors.</typeparam>
 public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuilder<StateBuilder<TState, TContext>>
   where TState : struct, Enum
 {
-  private readonly StateBuilder<TState, TContext> Parent;
+  private readonly StateBuilder<TState, TContext> ParentStateBuilder;
   private TState? Target;
   private bool IsLocal;
   private bool IsHistory;
@@ -41,17 +64,11 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
   private Func<TContext, bool>? GuardCondition;
   private bool IsElse;
 
-  internal CompletionTransitionBuilder(StateBuilder<TState, TContext> parent)
+  internal CompletionTransitionBuilder(StateBuilder<TState, TContext> parentStateBuilder)
   {
-    Parent = parent;
+    ParentStateBuilder = parentStateBuilder;
   }
 
-  /// <summary>
-  /// Sets the target state of an external completion transition.
-  /// </summary>
-  /// <param name="target">The target state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> GoTo(TState target)
   {
     ThrowIfTargetSet();
@@ -59,13 +76,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Sets the target of a local completion transition: a state inside the source composite state
-  /// (UML 2.5.1 14.2.3.8.1 local).
-  /// </summary>
-  /// <param name="target">A state inside the source state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> GoToLocal(TState target)
   {
     ThrowIfTargetSet();
@@ -74,12 +84,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Targets the history pseudostate of a composite state (UML 2.5.1 14.2.3.7).
-  /// </summary>
-  /// <param name="composite">The composite state whose region declares <c>.History(...)</c>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> GoToHistory(TState composite)
   {
     ThrowIfTargetSet();
@@ -88,14 +92,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Targets an exit point of this machine (UML 2.5.1 14.2.3.7 exitPoint, 060-009): every active state
-  /// is exited, the effect runs, and the containing submachine state continues with the transition bound
-  /// to that exit point.
-  /// </summary>
-  /// <param name="exitPoint">The exit point name, declared with <see cref="StateMachineBuilder{TState, TContext}.ExitPoint"/>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a target is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> ExitVia(string exitPoint)
   {
     ArgumentException.ThrowIfNullOrEmpty(exitPoint);
@@ -104,13 +100,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Sets the guard. The completion transition fires only when it returns true; when no completion
-  /// transition of the state is enabled the completion event is discarded (UML 2.5.1 14.2.3.8.3).
-  /// </summary>
-  /// <param name="guard">The guard. It receives the context; a completion event carries no data.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or else is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> When(Func<TContext, bool> guard)
   {
     ArgumentNullException.ThrowIfNull(guard);
@@ -119,11 +108,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Sets the else guard: enabled only when no other completion transition of this state is enabled.
-  /// </summary>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when a guard or else is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> Else()
   {
     ThrowIfGuardSet();
@@ -131,13 +115,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Sets the effect behavior, which runs after the source state is exited and before the target is
-  /// entered (UML 2.5.1 14.2.3.9.6).
-  /// </summary>
-  /// <param name="behavior">The effect behavior. It receives the context.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when an effect is already set.</exception>
   public CompletionTransitionBuilder<TState, TContext> Effect(Action<TContext> behavior)
   {
     ArgumentNullException.ThrowIfNull(behavior);
@@ -153,11 +130,6 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
     return this;
   }
 
-  /// <summary>
-  /// Completes the completion transition and returns to the state builder.
-  /// </summary>
-  /// <returns>The state builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when no target is set.</exception>
   public StateBuilder<TState, TContext> Done()
   {
     if (Target is null && ExitPointName is null)
@@ -169,7 +141,7 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
       );
     }
 
-    Parent.AddTransition
+    ParentStateBuilder.AddTransition
     (
       new TransitionDeclaration<TState>(SignalType: null, Target, IsInternal: false, PseudostateName: null, PseudostateKind: null, EffectBehavior, GuardCondition, IsElse)
       {
@@ -178,7 +150,7 @@ public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuild
         ExitPointName = ExitPointName,
       }
     );
-    return Parent;
+    return ParentStateBuilder;
   }
 
   private void ThrowIfTargetSet()

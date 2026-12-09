@@ -7,6 +7,30 @@
 // Same shape as ramani-generator.exhaustive-diagnostics.cs: each input is the Clean machine with one
 // change. Clean is exhaustive and decides every pair of {Go, Stop, Ping} with transitions and dynamic
 // refusals only (no RefuseOthers), so its only expected diagnostic set is empty. Runs keep SM028.
+//
+// ExhaustiveMachine_DecidedByDynamicRefusals_Should_GenerateWithNoDiagnostic:
+// Dynamic refusals are explicit per-signal decisions, so an exhaustive machine decided by them
+// generates and compiles with no SM027 and no SM029 (that note is for RefuseOthers only).
+//
+// RemovingADynamicRefusal_Should_LeaveThePairUndecided:
+// Removing a dynamic refusal leaves the pair undecided (SM027), and without `.Exhaustive()`
+// the same pair is SM028, as for the constant overload.
+//
+// DynamicRefusalBehindAnUnguardedTransition_Should_WarnSM030:
+// A dynamic refusal behind an unguarded transition on the same type never takes effect: SM030.
+//
+// IllFormedDynamicRefusals_Should_ReportSM023AndSM012:
+// What Build() throws on is SM023 (a type refused twice in either form, refused and deferred),
+// and a factory that captures or is an instance member is SM012, the behavior rule.
+//
+// DefinitionHash_Should_CoverTheDynamicRefusalFactory:
+// A dynamic refusal changes dispatch, so the hash covers its factory (body included), and it
+// differs from the constant form; a machine with constant refusals only keeps its hash (the snapshot
+// tests pin those).
+//
+// SignalsEffectiveIn_Should_DelegateOnAFlatMachineAndPrecomputeOnAHierarchy:
+// A flat machine emits SignalsEffectiveIn as a call to SignalsHandledIn and no extra arrays;
+// a hierarchical one emits one array per state that has an effective signal.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -69,45 +93,38 @@ public class DynamicRefusalDiagnostics_Given_
 
   private static RamaniGeneratorRun Run(string chain) => RamaniGeneratorDriver.Run(Machine(chain), keepUndecidedPairs: true);
 
-  // Task 034: dynamic refusals are explicit per-signal decisions, so an exhaustive machine decided by them
-  // generates and compiles with no SM027 and no SM029 (that note is for RefuseOthers only).
   public static async Task ExhaustiveMachine_DecidedByDynamicRefusals_Should_GenerateWithNoDiagnostic()
   {
-    RamaniGeneratorRun run = Run(Clean);
+    RamaniGeneratorRun ramaniGeneratorRun = Run(Clean);
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string generated = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string generated = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     generated.ShouldContain("BusyReason(MachineContext)");
     await Task.CompletedTask;
   }
 
-  // Task 034: removing a dynamic refusal leaves the pair undecided (SM027), and without `.Exhaustive()`
-  // the same pair is SM028, as for the constant overload.
   public static async Task RemovingADynamicRefusal_Should_LeaveThePairUndecided()
   {
-    RamaniGeneratorRun run = Run(With(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty));
-    Message(run.GeneratorDiagnostics.Single(static d => d.Id == "SM027")).ShouldContain("state 'Idle' does not decide Stop");
+    RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty));
+    Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM027")).ShouldContain("state 'Idle' does not decide Stop");
 
-    RamaniGeneratorRun warn = Run(With(".Exhaustive()", string.Empty).Replace(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty, StringComparison.Ordinal));
-    Message(warn.GeneratorDiagnostics.ShouldHaveSingleItem()).ShouldContain("state 'Idle' does not decide Stop");
+    RamaniGeneratorRun warnRamaniGeneratorRun = Run(With(".Exhaustive()", string.Empty).Replace(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty, StringComparison.Ordinal));
+    Message(warnRamaniGeneratorRun.GeneratorDiagnostics.ShouldHaveSingleItem()).ShouldContain("state 'Idle' does not decide Stop");
     await Task.CompletedTask;
   }
 
-  // Task 034: a dynamic refusal behind an unguarded transition on the same type never takes effect: SM030.
   public static async Task DynamicRefusalBehindAnUnguardedTransition_Should_WarnSM030()
   {
-    RamaniGeneratorRun run = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(static ctx => \"dead\")"));
+    RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(static ctx => \"dead\")"));
 
-    Diagnostic diagnostic = run.GeneratorDiagnostics.Single(static d => d.Id == "SM030");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM030");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldContain("state 'Idle' refuses Go but handles Go with an unguarded transition");
     await Task.CompletedTask;
   }
 
-  // Task 034: what Build() throws on is SM023 (a type refused twice in either form, refused and deferred),
-  // and a factory that captures or is an instance member is SM012, the behavior rule.
   public static async Task IllFormedDynamicRefusals_Should_ReportSM023AndSM012()
   {
     string[] sm023 =
@@ -119,9 +136,9 @@ public class DynamicRefusalDiagnostics_Given_
     ];
     foreach (string chain in sm023)
     {
-      RamaniGeneratorRun run = Run(chain);
-      run.GeneratorDiagnosticIds.ShouldContain("SM023", chain);
-      run.GeneratedSources.ShouldBeEmpty();
+      RamaniGeneratorRun ramaniGeneratorRun = Run(chain);
+      ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldContain("SM023", chain);
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     string capturing = Machine(Clean).Replace
@@ -135,9 +152,6 @@ public class DynamicRefusalDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 034: a dynamic refusal changes dispatch, so the hash covers its factory (body included), and it
-  // differs from the constant form; a machine with constant refusals only keeps its hash (the snapshot
-  // tests pin those).
   public static async Task DefinitionHash_Should_CoverTheDynamicRefusalFactory()
   {
     string clean = HashOf(Clean);
@@ -148,8 +162,6 @@ public class DynamicRefusalDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // Task 034: a flat machine emits SignalsEffectiveIn as a call to SignalsHandledIn and no extra arrays;
-  // a hierarchical one emits one array per state that has an effective signal.
   public static async Task SignalsEffectiveIn_Should_DelegateOnAFlatMachineAndPrecomputeOnAHierarchy()
   {
     const string Flat = """
@@ -170,9 +182,9 @@ public class DynamicRefusalDiagnostics_Given_
 
   private static string HashOf(string chain)
   {
-    RamaniGeneratorRun run = Run(chain);
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    return run.Constant("Demo.M", "DefinitionHash");
+    RamaniGeneratorRun ramaniGeneratorRun = Run(chain);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    return ramaniGeneratorRun.Constant("Demo.M", "DefinitionHash");
   }
 }

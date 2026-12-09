@@ -1,5 +1,5 @@
 #region Purpose
-// Machines for the adapter's mapping tests (064-009): awkward names and text, and the UML rows the example
+// Machines for the adapter's mapping tests: awkward names and text, and the UML rows the example
 // machines do not reach (shallow history, local transition, junction). The same chains as 063-001's Odd and
 // Nest Mermaid tests, so the ids can be compared with odd-names-machine.verified.mmd and
 // nest-keyword-machine.verified.mmd.
@@ -7,6 +7,10 @@
 #region Design
 // Partial classes with a static Definition(), like the 060 examples, so the generator (an analyzer in this
 // project) accepts the chains. They are drawn from the run-time definition only.
+//
+// Wide:
+// A machine-wide RefuseOthers beside a state-level one, so the drawing shows one machine-level
+// note and one state line, never a line per state.
 #endregion
 
 namespace RamaniPeleTests.Machines;
@@ -44,13 +48,13 @@ public sealed partial class OddMachine
 
 public static class OddBehaviors
 {
-  public static void Remember(OddCtx ctx) => ctx.Last = "remembered";
+  public static void Remember(OddCtx oddCtx) => oddCtx.Last = "remembered";
 
-  public static bool HasText(OddCtx ctx, Go go) => go.Text.Length > 0;
+  public static bool HasText(OddCtx oddCtx, Go go) => go.Text.Length > 0;
 
-  public static void Count(OddCtx ctx, Go go) => ctx.N++;
+  public static void Count(OddCtx oddCtx, Go go) => oddCtx.N++;
 
-  public static bool Many(OddCtx ctx, ISignal signal) => ctx.N > 1;
+  public static bool Many(OddCtx oddCtx, ISignal signal) => oddCtx.N > 1;
 }
 
 public enum Nest { Style, Leaf, Other, Away }
@@ -82,8 +86,6 @@ public sealed partial class NestMachine
       .Build();
 }
 
-// Task 012: a machine-wide RefuseOthers beside a state-level one, so the drawing shows one machine-level
-// note and one state line, never a line per state.
 public enum Wide { Open, Shut }
 
 public sealed record Flip : ISignal;

@@ -18,18 +18,18 @@ namespace TimeWarp.Ramani.Classes;
 
 internal static class OperationRules
 {
-  public static void Check(ClassModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  public static void Check(ClassModelDefinition classModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    ClassHierarchy hierarchy = new(definition);
-    Dictionary<string, HashSet<string>> members = Members(definition);
-    foreach (ModelClass modelClass in definition.Classes)
+    ClassHierarchy classHierarchy = new(classModelDefinition);
+    Dictionary<string, HashSet<string>> members = Members(classModelDefinition);
+    foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
       HashSet<string> own = new(StringComparer.Ordinal);
-      foreach (ModelOperation operation in modelClass.Operations)
+      foreach (ModelOperation modelOperation in modelClass.Operations)
       {
-        CheckName(modelClass, operation, own, hierarchy, members, diagnostics);
-        CheckSignature(modelClass, operation, hierarchy, diagnostics);
-        CheckConditions(modelClass, operation, diagnostics);
+        CheckName(modelClass, modelOperation, own, classHierarchy, members, diagnostics);
+        CheckSignature(modelClass, modelOperation, classHierarchy, diagnostics);
+        CheckConditions(modelClass, modelOperation, diagnostics);
       }
     }
   }
@@ -37,37 +37,37 @@ internal static class OperationRules
   private static void CheckName
   (
     ModelClass modelClass,
-    ModelOperation operation,
+    ModelOperation modelOperation,
     HashSet<string> own,
-    ClassHierarchy hierarchy,
+    ClassHierarchy classHierarchy,
     Dictionary<string, HashSet<string>> members,
     List<ConformanceDiagnostic> diagnostics
   )
   {
-    string where = $"{modelClass.Name}.{operation.Name}";
-    if (!own.Add(operation.Name))
+    string where = $"{modelClass.Name}.{modelOperation.Name}";
+    if (!own.Add(modelOperation.Name))
     {
-      diagnostics.Add(Error($"'{modelClass.Name}' declares operation '{operation.Name}' more than once. Ramani operations are not overloaded."));
+      diagnostics.Add(Error($"'{modelClass.Name}' declares operation '{modelOperation.Name}' more than once. Ramani operations are not overloaded."));
       return;
     }
 
-    foreach (string owner in hierarchy.Ancestry(modelClass.Name))
+    foreach (string owner in classHierarchy.Ancestry(modelClass.Name))
     {
       HashSet<string> names = members.GetValueOrDefault(owner) ?? [];
-      if (names.Contains(operation.Name))
+      if (names.Contains(modelOperation.Name))
       {
         diagnostics.Add(Error($"operation '{where}' reuses the name of a member of '{owner}'."));
         return;
       }
 
-      string core = operation.Name + "Core";
-      if (names.Contains(core) || hierarchy.Class(owner)?.Operations.Any(other => other.Name == core) == true)
+      string core = modelOperation.Name + "Core";
+      if (names.Contains(core) || classHierarchy.Class(owner)?.Operations.Any(other => other.Name == core) == true)
       {
-        diagnostics.Add(Error($"operation '{where}' is implemented by '{operation.Name}Core', which is a member of '{owner}'."));
+        diagnostics.Add(Error($"operation '{where}' is implemented by '{modelOperation.Name}Core', which is a member of '{owner}'."));
         return;
       }
 
-      if (owner != modelClass.Name && hierarchy.Class(owner)?.Operations.Any(inherited => inherited.Name == operation.Name) == true)
+      if (owner != modelClass.Name && classHierarchy.Class(owner)?.Operations.Any(inherited => inherited.Name == modelOperation.Name) == true)
       {
         diagnostics.Add(Error($"operation '{where}' redeclares an operation of '{owner}'. Ramani operations are not overridden."));
         return;
@@ -78,47 +78,47 @@ internal static class OperationRules
   private static void CheckSignature
   (
     ModelClass modelClass,
-    ModelOperation operation,
-    ClassHierarchy hierarchy,
+    ModelOperation modelOperation,
+    ClassHierarchy classHierarchy,
     List<ConformanceDiagnostic> diagnostics
   )
   {
-    string where = $"{modelClass.Name}.{operation.Name}";
+    string where = $"{modelClass.Name}.{modelOperation.Name}";
     HashSet<string> parameterNames = new(StringComparer.Ordinal);
-    foreach (OperationParameter parameter in operation.Parameters)
+    foreach (OperationParameter operationParameter in modelOperation.Parameters)
     {
-      if (!parameterNames.Add(parameter.Name))
+      if (!parameterNames.Add(operationParameter.Name))
       {
-        diagnostics.Add(Error($"operation '{where}' has more than one parameter named '{parameter.Name}'."));
+        diagnostics.Add(Error($"operation '{where}' has more than one parameter named '{operationParameter.Name}'."));
       }
 
-      RequireType(diagnostics, hierarchy, parameter.TypeName, $"parameter '{parameter.Name}' of '{where}'");
-      RequireMultiplicity(diagnostics, parameter.Multiplicity, $"parameter '{parameter.Name}' of '{where}'");
+      RequireType(diagnostics, classHierarchy, operationParameter.TypeName, $"parameter '{operationParameter.Name}' of '{where}'");
+      RequireMultiplicity(diagnostics, operationParameter.Multiplicity, $"parameter '{operationParameter.Name}' of '{where}'");
     }
 
-    if (operation.ReturnTypeName is string returnType)
+    if (modelOperation.ReturnTypeName is string returnType)
     {
-      RequireType(diagnostics, hierarchy, returnType, $"the return of '{where}'");
-      RequireMultiplicity(diagnostics, operation.ReturnMultiplicity, $"the return of '{where}'");
+      RequireType(diagnostics, classHierarchy, returnType, $"the return of '{where}'");
+      RequireMultiplicity(diagnostics, modelOperation.ReturnMultiplicity, $"the return of '{where}'");
     }
   }
 
-  private static void CheckConditions(ModelClass modelClass, ModelOperation operation, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckConditions(ModelClass modelClass, ModelOperation modelOperation, List<ConformanceDiagnostic> diagnostics)
   {
     HashSet<string> names = new(StringComparer.Ordinal);
-    foreach (OperationCondition condition in operation.Preconditions.Concat(operation.Postconditions))
+    foreach (OperationCondition operationCondition in modelOperation.Preconditions.Concat(modelOperation.Postconditions))
     {
-      if (!names.Add(condition.Name))
+      if (!names.Add(operationCondition.Name))
       {
-        diagnostics.Add(Error($"operation '{modelClass.Name}.{operation.Name}' has more than one condition named '{condition.Name}'."));
+        diagnostics.Add(Error($"operation '{modelClass.Name}.{modelOperation.Name}' has more than one condition named '{operationCondition.Name}'."));
       }
     }
   }
 
-  private static void RequireType(List<ConformanceDiagnostic> diagnostics, ClassHierarchy hierarchy, string typeName, string owner)
+  private static void RequireType(List<ConformanceDiagnostic> diagnostics, ClassHierarchy classHierarchy, string typeName, string owner)
   {
     string bare = ModelTypes.Bare(typeName);
-    if (hierarchy.Class(bare) is not null || hierarchy.Enumeration(bare) is not null || ModelTypes.IsBuiltIn(typeName))
+    if (classHierarchy.Class(bare) is not null || classHierarchy.Enumeration(bare) is not null || ModelTypes.IsBuiltIn(typeName))
     {
       return;
     }
@@ -150,29 +150,29 @@ internal static class OperationRules
     }
   }
 
-  private static Dictionary<string, HashSet<string>> Members(ClassModelDefinition definition)
+  private static Dictionary<string, HashSet<string>> Members(ClassModelDefinition classModelDefinition)
   {
     Dictionary<string, HashSet<string>> members = new(StringComparer.Ordinal);
-    foreach (ModelClass modelClass in definition.Classes)
+    foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
       HashSet<string> names = new(StringComparer.Ordinal);
-      foreach (ModelAttribute attribute in modelClass.Attributes)
+      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
-        names.Add(attribute.Name);
+        names.Add(modelAttribute.Name);
       }
 
-      foreach (ClassInvariant invariant in modelClass.Invariants)
+      foreach (ClassInvariant classInvariant in modelClass.Invariants)
       {
-        names.Add(invariant.Name);
+        names.Add(classInvariant.Name);
       }
 
       members.TryAdd(modelClass.Name, names);
     }
 
-    foreach (Association association in definition.Associations)
+    foreach (Association association in classModelDefinition.Associations)
     {
-      members.GetValueOrDefault(association.End1.TypeName)?.Add(association.End1.Role);
-      members.GetValueOrDefault(association.End2.TypeName)?.Add(association.End2.Role);
+      members.GetValueOrDefault(association.End1AssociationEnd.TypeName)?.Add(association.End1AssociationEnd.Role);
+      members.GetValueOrDefault(association.End2AssociationEnd.TypeName)?.Add(association.End2AssociationEnd.Role);
     }
 
     return members;

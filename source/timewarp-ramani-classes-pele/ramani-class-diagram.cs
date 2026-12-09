@@ -6,92 +6,78 @@
 // Pele 1.0.0-beta.2 added (task 023; until then the model was drawn as state statements). The font is
 // pinned to Arial, the family Pele's measurer describes. RamaniObjectDiagram still draws with RenderState
 // and shares PinFont.
+//
+// FontFamily:
+// The font family the diagram is drawn in. The widths match Pele's default text measurer.
+//
+// ToClassDb:
+// Maps definition to a new Pele ClassDb.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
 
-/// <summary>
-/// Draws a Ramani <see cref="ClassModelDefinition"/> as a UML class diagram with Pele.
-/// </summary>
 public static class RamaniClassDiagram
 {
-  /// <summary>
-  /// The font family the diagram is drawn in. The widths match Pele's default text measurer.
-  /// </summary>
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  /// <summary>
-  /// Maps <paramref name="definition"/> to a new Pele <see cref="ClassDb"/>.
-  /// </summary>
-  /// <param name="definition">The built class model.</param>
-  /// <param name="options">Title and direction.</param>
-  /// <returns>The diagram model, ready for <see cref="PeleRenderer.RenderClass"/>.</returns>
-  public static ClassDb ToClassDb(ClassModelDefinition definition, ClassDiagramOptions? options = null)
+  public static ClassDb ToClassDb(ClassModelDefinition classModelDefinition, ClassDiagramOptions? classDiagramOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    options ??= new ClassDiagramOptions();
-    ClassDb db = new ClassDiagramWriter(definition).Write(options);
-    if (options.ShowTitle)
+    ArgumentNullException.ThrowIfNull(classModelDefinition);
+    classDiagramOptions ??= new ClassDiagramOptions();
+    ClassDb classDb = new ClassDiagramWriter(classModelDefinition).Write(classDiagramOptions);
+    if (classDiagramOptions.ShowTitle)
     {
-      db.Title = PeleStatements.Text(definition.Name);
+      classDb.Title = PeleStatements.Text(classModelDefinition.Name);
     }
 
-    return db;
+    return classDb;
   }
 
-  /// <summary>
-  /// Draws <paramref name="definition"/> as SVG.
-  /// </summary>
-  /// <param name="definition">The built class model.</param>
-  /// <param name="options">Title and direction.</param>
-  /// <param name="renderOptions">Pele's render options. The font family defaults to <see cref="FontFamily"/>.</param>
-  /// <returns>The SVG, its size and its links.</returns>
-  /// <exception cref="PeleException">The SVG is longer than the output limit.</exception>
   public static RenderResult Render
   (
-    ClassModelDefinition definition,
-    ClassDiagramOptions? options = null,
+    ClassModelDefinition classModelDefinition,
+    ClassDiagramOptions? classDiagramOptions = null,
     RenderOptions? renderOptions = null
   )
   {
-    ClassDb db = ToClassDb(definition, options);
-    return PeleRenderer.RenderClass(db, PinFont(renderOptions));
+    ClassDb classDb = ToClassDb(classModelDefinition, classDiagramOptions);
+    return PeleRenderer.RenderClass(classDb, PinFont(renderOptions));
   }
 
-  internal static RenderOptions PinFont(RenderOptions? options)
+  internal static RenderOptions PinFont(RenderOptions? renderOptions)
   {
-    if (options is null)
+    if (renderOptions is null)
     {
       return new RenderOptions { FontFamily = FontFamily };
     }
 
-    if (options.FontFamily is not null)
+    if (renderOptions.FontFamily is not null)
     {
-      return options;
+      return renderOptions;
     }
 
     return new RenderOptions
     {
-      Measurer = options.Measurer,
-      FontSize = options.FontSize,
-      MaxWidth = options.MaxWidth,
-      AutoDirection = options.AutoDirection,
-      DirectionBreakpoint = options.DirectionBreakpoint,
-      Padding = options.Padding,
-      OutputLimit = options.OutputLimit,
-      Icons = options.Icons,
-      Math = options.Math,
-      Config = options.Config,
+      Measurer = renderOptions.Measurer,
+      FontSize = renderOptions.FontSize,
+      MaxWidth = renderOptions.MaxWidth,
+      AutoDirection = renderOptions.AutoDirection,
+      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
+      Padding = renderOptions.Padding,
+      OutputLimit = renderOptions.OutputLimit,
+      Icons = renderOptions.Icons,
+      Math = renderOptions.Math,
+      Config = renderOptions.Config,
       FontFamily = FontFamily,
-      FontFamilyMono = options.FontFamilyMono,
-      Monospace = options.Monospace,
-      IdPrefix = options.IdPrefix,
-      Responsive = options.Responsive,
-      LinkSchemes = options.LinkSchemes,
-      ImageSchemes = options.ImageSchemes,
-      Links = options.Links,
-      Images = options.Images,
-      LinkRel = options.LinkRel,
+      FontFamilyMono = renderOptions.FontFamilyMono,
+      Monospace = renderOptions.Monospace,
+      IdPrefix = renderOptions.IdPrefix,
+      Responsive = renderOptions.Responsive,
+      LinkSchemes = renderOptions.LinkSchemes,
+      ImageSchemes = renderOptions.ImageSchemes,
+      Links = renderOptions.Links,
+      Images = renderOptions.Images,
+      LinkRel = renderOptions.LinkRel,
     };
   }
 }

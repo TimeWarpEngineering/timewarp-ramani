@@ -4,8 +4,8 @@
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
-internal sealed record DiagnosticInfo(string Id, LocationInfo Location, EquatableArray<string> MessageArguments)
+internal sealed record DiagnosticInfo(string Id, LocationInfo LocationInfo, EquatableArray<string> MessageArgumentsEquatableArray)
 {
-  public static DiagnosticInfo Create(DiagnosticDescriptor descriptor, LocationInfo location, params string[] messageArguments) =>
-    new(descriptor.Id, location, new EquatableArray<string>(messageArguments.ToImmutableArray()));
+  public static DiagnosticInfo Create(DiagnosticDescriptor diagnosticDescriptor, LocationInfo locationInfo, params string[] messageArguments) =>
+    new(diagnosticDescriptor.Id, locationInfo, new EquatableArray<string>(messageArguments.ToImmutableArray()));
 }

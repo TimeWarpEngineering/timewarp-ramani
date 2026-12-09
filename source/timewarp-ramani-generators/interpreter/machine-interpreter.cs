@@ -24,10 +24,33 @@
 // a call that does not bind at all is on an unknown receiver, so the interpreter stops there (one
 // root-cause diagnostic, not one per later call).
 //
-// Partial files (task 005): dispatch, states, regions, pseudostates, transitions, triggers, arguments,
+// Partial files: dispatch, states, regions, pseudostates, transitions, triggers, arguments,
 // deferral-invariants, activities, submachines and pending are in machine-interpreter.<concern>.cs,
 // each holding its part of this Design. Task 008 adds refusals (Refuse, RefuseOthers, Exhaustive,
 // Signals and the pair-exhaustiveness check).
+//
+// Run:
+// The rest of the chain is unread, so whole-chain checks (targets, pseudostates) would only
+// report follow-on errors. The root-cause diagnostic is enough; nothing is emitted.
+//
+// ResolveCall:
+// A behavior lambda may use members this generator emits (`log.Machine.Send(...)`), which do not
+// exist yet while the generator runs. The lambda then fails to bind and the builder call has no
+// Symbol, only candidates. Builder methods are overloaded only by arity (`State(id)` and
+// `State(id, configure)`), so the one candidate that takes the call's argument count is it.
+//
+// ReceiverIsBuilder:
+// The receiver of an unbound call has a type when the chain before it binds.
+//
+// PlainMethodName:
+// `On<Go>` -> `On`.
+//
+// CallLocation:
+// From the method name to the end of the argument list: `.State(TaskPhase.Done)` points at
+// `State(TaskPhase.Done)`, not the whole receiver chain before it.
+//
+// MachineRefuseOthersActivityModel:
+// The machine-wide RefuseOthers reason factory and where it is declared, or null.
 #endregion
 
 using Microsoft.CodeAnalysis.Text;
@@ -48,7 +71,7 @@ internal sealed partial class MachineInterpreter
   private readonly SemanticModel SemanticModel;
   private readonly CancellationToken CancellationToken;
   private readonly string MachineName;
-  private readonly INamedTypeSymbol StateType;
+  private readonly INamedTypeSymbol StateTypeNamedTypeSymbol;
   private readonly List<DiagnosticInfo> Diagnostics = [];
   private readonly List<(int Order, StateModel Model)> States = [];
   private readonly Dictionary<string, string> StateNamesByValue = new(StringComparer.Ordinal);
@@ -62,11 +85,11 @@ internal sealed partial class MachineInterpreter
   private readonly Dictionary<(string Source, string ExitPoint), int> ViaExitTriggerIds = [];
 
   private string? InitialState;
-  private LocationInfo? InitialLocation;
-  private PendingState? CurrentState;
-  private PendingTransition? CurrentTransition;
-  private PendingPseudostate? CurrentPseudostate;
-  private PendingRegion? CurrentRegion;
+  private LocationInfo? InitialLocationInfo;
+  private PendingState? CurrentPendingState;
+  private PendingTransition? CurrentPendingTransition;
+  private PendingPseudostate? CurrentPendingPseudostate;
+  private PendingRegion? CurrentPendingRegion;
   private string? PreviousCall;
   private bool IsStopped;
   private int NextOrder;
@@ -76,40 +99,38 @@ internal sealed partial class MachineInterpreter
     SemanticModel semanticModel,
     CancellationToken cancellationToken,
     string machineName,
-    INamedTypeSymbol stateType
+    INamedTypeSymbol stateTypeNamedTypeSymbol
   )
   {
     SemanticModel = semanticModel;
     CancellationToken = cancellationToken;
     MachineName = machineName;
-    StateType = stateType;
+    StateTypeNamedTypeSymbol = stateTypeNamedTypeSymbol;
   }
 
   public static InterpretedMachine Interpret
   (
     SemanticModel semanticModel,
-    InvocationExpressionSyntax named,
-    InvocationExpressionSyntax build,
+    InvocationExpressionSyntax namedInvocationExpressionSyntax,
+    InvocationExpressionSyntax buildInvocationExpressionSyntax,
     string machineName,
-    INamedTypeSymbol stateType,
+    INamedTypeSymbol stateTypeNamedTypeSymbol,
     CancellationToken cancellationToken
   )
   {
-    MachineInterpreter interpreter = new(semanticModel, cancellationToken, machineName, stateType);
-    return interpreter.Run(named, build);
+    MachineInterpreter machineInterpreter = new(semanticModel, cancellationToken, machineName, stateTypeNamedTypeSymbol);
+    return machineInterpreter.Run(namedInvocationExpressionSyntax, buildInvocationExpressionSyntax);
   }
 
-  private InterpretedMachine Run(InvocationExpressionSyntax named, InvocationExpressionSyntax build)
+  private InterpretedMachine Run(InvocationExpressionSyntax namedInvocationExpressionSyntax, InvocationExpressionSyntax buildInvocationExpressionSyntax)
   {
-    foreach (InvocationExpressionSyntax call in ChainBetween(named, build))
+    foreach (InvocationExpressionSyntax callInvocationExpressionSyntax in ChainBetween(namedInvocationExpressionSyntax, buildInvocationExpressionSyntax))
     {
       CancellationToken.ThrowIfCancellationRequested();
-      Dispatch(call);
+      Dispatch(callInvocationExpressionSyntax);
       if (IsStopped)
       {
-        // The rest of the chain is unread, so whole-chain checks (targets, pseudostates) would only
-        // report follow-on errors. The root-cause diagnostic is enough; nothing is emitted.
-        return new InterpretedMachine(InitialState, default, default, default, default, Diagnostics.ToImmutableArray()) { ConnectionPoints = default };
+        return new InterpretedMachine(InitialState, default, default, default, default, Diagnostics.ToImmutableArray()) { ConnectionPointsEquatableArray = default };
       }
     }
 
@@ -121,7 +142,7 @@ internal sealed partial class MachineInterpreter
     {
       IllFormed
       (
-        InitialLocation!,
+        InitialLocationInfo!,
         $"the initial pseudostate targets '{InitialState}', which is not a declared state " +
         "(UML 2.5.1 14.5.11.8 transition_vertices)"
       );
@@ -130,7 +151,7 @@ internal sealed partial class MachineInterpreter
     {
       IllFormed
       (
-        InitialLocation!,
+        InitialLocationInfo!,
         $"the initial pseudostate targets '{InitialState}', which is a substate of '{initialParent}', not a state of the top region " +
         "(Ramani: the initial transition targets a direct substate of its own region, UML 2.5.1 14.2.3.4.5 default entry)"
       );
@@ -139,113 +160,113 @@ internal sealed partial class MachineInterpreter
     CheckRegions(byName);
 
     HashSet<string> entered = new(StringComparer.Ordinal);
-    foreach (PendingTransition pending in Transitions)
+    foreach (PendingTransition pendingTransition in Transitions)
     {
-      if (pending.Target is null)
+      if (pendingTransition.Target is null)
       {
         continue;
       }
 
-      if (pending.TargetKind == TransitionTargetKind.ExitPoint && !ConnectionPoints.Any(point => !point.IsEntry && point.Name == pending.Target))
+      if (pendingTransition.TransitionTargetKind == TransitionTargetKind.ExitPoint && !ConnectionPoints.Any(point => !point.IsEntry && point.Name == pendingTransition.Target))
       {
         IllFormed
         (
-          pending.TargetLocation!,
-          $"the transition from '{pending.Source}' on {pending.TriggerName} targets exit point '{pending.Target}', which is not a declared " +
+          pendingTransition.TargetLocationInfo!,
+          $"the transition from '{pendingTransition.Source}' on {pendingTransition.TriggerName} targets exit point '{pendingTransition.Target}', which is not a declared " +
           "exit point; declare it with .ExitPoint(name) (UML 2.5.1 14.5.11.8 transition_vertices)"
         );
         continue;
       }
 
-      if (pending.TargetKind is TransitionTargetKind.State or TransitionTargetKind.History && !declared.Contains(pending.Target))
+      if (pendingTransition.TransitionTargetKind is TransitionTargetKind.State or TransitionTargetKind.History && !declared.Contains(pendingTransition.Target))
       {
         IllFormed
         (
-          pending.TargetLocation!,
-          $"the transition from '{pending.Source}' on {pending.TriggerName} targets '{pending.Target}', " +
+          pendingTransition.TargetLocationInfo!,
+          $"the transition from '{pendingTransition.Source}' on {pendingTransition.TriggerName} targets '{pendingTransition.Target}', " +
           "which is not a declared state (UML 2.5.1 14.5.11.8 transition_vertices)"
         );
         continue;
       }
 
-      if (pending.TargetKind == TransitionTargetKind.History && byName[pending.Target].History is null)
+      if (pendingTransition.TransitionTargetKind == TransitionTargetKind.History && byName[pendingTransition.Target].HistoryModel is null)
       {
         IllFormed
         (
-          pending.TargetLocation!,
-          $"the transition from '{pending.Source}' on {pending.TriggerName} targets the history of '{pending.Target}', which is not " +
+          pendingTransition.TargetLocationInfo!,
+          $"the transition from '{pendingTransition.Source}' on {pendingTransition.TriggerName} targets the history of '{pendingTransition.Target}', which is not " +
           "a composite state with a .History(...) pseudostate (UML 2.5.1 14.5.11.8 transition_vertices, 14.2.3.7)"
         );
         continue;
       }
 
-      if (pending.IsLocal && !IsInside(byName, pending.Target, pending.Source))
+      if (pendingTransition.IsLocal && !IsInside(byName, pendingTransition.Target, pendingTransition.Source))
       {
         IllFormed
         (
-          pending.TargetLocation!,
-          $"the local transition from '{pending.Source}' on {pending.TriggerName} targets '{pending.Target}', which is not a state " +
-          $"inside '{pending.Source}' (UML 2.5.1 14.5.11.8 state_is_local: a local Transition has a composite source State and does not exit it)"
+          pendingTransition.TargetLocationInfo!,
+          $"the local transition from '{pendingTransition.Source}' on {pendingTransition.TriggerName} targets '{pendingTransition.Target}', which is not a state " +
+          $"inside '{pendingTransition.Source}' (UML 2.5.1 14.5.11.8 state_is_local: a local Transition has a composite source State and does not exit it)"
         );
         continue;
       }
 
-      if (pending.TargetKind is TransitionTargetKind.Choice or TransitionTargetKind.Junction)
+      if (pendingTransition.TransitionTargetKind is TransitionTargetKind.Choice or TransitionTargetKind.Junction)
       {
-        bool isChoice = pending.TargetKind == TransitionTargetKind.Choice;
-        if (UnreadablePseudostates.Contains(pending.Target))
+        bool isChoice = pendingTransition.TransitionTargetKind == TransitionTargetKind.Choice;
+        if (UnreadablePseudostates.Contains(pendingTransition.Target))
         {
           continue;
         }
 
-        if (!Pseudostates.Any(pseudostate => pseudostate.Name == pending.Target && pseudostate.IsChoice == isChoice))
+        if (!Pseudostates.Any(pseudostate => pseudostate.Name == pendingTransition.Target && pseudostate.IsChoice == isChoice))
         {
           string kind = isChoice ? "choice" : "junction";
           IllFormed
           (
-            pending.TargetLocation!,
-            $"the transition from '{pending.Source}' on {pending.TriggerName} targets {kind} '{pending.Target}', " +
+            pendingTransition.TargetLocationInfo!,
+            $"the transition from '{pendingTransition.Source}' on {pendingTransition.TriggerName} targets {kind} '{pendingTransition.Target}', " +
             $"which is not a declared {kind} (UML 2.5.1 14.5.11.8 transition_vertices)"
           );
           continue;
         }
 
-        entered.Add(pending.Target);
+        entered.Add(pendingTransition.Target);
       }
 
       transitions.Add
       (
         new TransitionModel
         (
-          pending.Source,
-          pending.Target,
-          pending.TargetKind,
-          pending.IsInternal,
-          pending.TriggerId,
-          pending.Guard,
-          pending.IsElse,
-          pending.Effect,
-          pending.Location
+          pendingTransition.Source,
+          pendingTransition.Target,
+          pendingTransition.TransitionTargetKind,
+          pendingTransition.IsInternal,
+          pendingTransition.TriggerId,
+          pendingTransition.GuardActivityModel,
+          pendingTransition.IsElse,
+          pendingTransition.EffectActivityModel,
+          pendingTransition.LocationInfo
         )
         {
-          IsLocal = pending.IsLocal,
-          IsCompletion = pending.IsCompletion,
-          IsViolation = pending.IsViolation,
-          FaultType = pending.FaultType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-          FaultDepth = pending.FaultType is ITypeSymbol faultType ? FaultDepthOf(faultType) : 0,
-          ViaExitPoint = pending.ViaExitPoint,
+          IsLocal = pendingTransition.IsLocal,
+          IsCompletion = pendingTransition.IsCompletion,
+          IsViolation = pendingTransition.IsViolation,
+          FaultType = pendingTransition.FaultTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+          FaultDepth = pendingTransition.FaultTypeSymbol is ITypeSymbol faultTypeSymbol ? FaultDepthOf(faultTypeSymbol) : 0,
+          ViaExitPoint = pendingTransition.ViaExitPoint,
         }
       );
     }
 
-    foreach (ConnectionPointModel point in ConnectionPoints)
+    foreach (ConnectionPointModel pointConnectionPointModel in ConnectionPoints)
     {
-      if (point.Target is string target && !declared.Contains(target))
+      if (pointConnectionPointModel.Target is string target && !declared.Contains(target))
       {
         IllFormed
         (
-          point.Location,
-          $"entry point '{point.Name}' targets '{target}', which is not a declared state (UML 2.5.1 14.5.11.8 transition_vertices)"
+          pointConnectionPointModel.LocationInfo,
+          $"entry point '{pointConnectionPointModel.Name}' targets '{target}', which is not a declared state (UML 2.5.1 14.5.11.8 transition_vertices)"
         );
       }
     }
@@ -268,98 +289,90 @@ internal sealed partial class MachineInterpreter
       Diagnostics.ToImmutableArray()
     )
     {
-      ConnectionPoints = new EquatableArray<ConnectionPointModel>(ConnectionPoints.ToImmutableArray()),
-      MachineRefuseOthers = MachineRefuseOthers,
-      MachineRefuseOthersLocation = MachineRefuseOthersLocation,
+      ConnectionPointsEquatableArray = new EquatableArray<ConnectionPointModel>(ConnectionPoints.ToImmutableArray()),
+      MachineRefuseOthersActivityModel = MachineRefuseOthersActivityModel,
+      MachineRefuseOthersLocationInfo = MachineRefuseOthersLocationInfo,
     };
   }
 
-  private static List<InvocationExpressionSyntax> ChainBetween(InvocationExpressionSyntax named, InvocationExpressionSyntax build)
+  private static List<InvocationExpressionSyntax> ChainBetween(InvocationExpressionSyntax namedInvocationExpressionSyntax, InvocationExpressionSyntax buildInvocationExpressionSyntax)
   {
     List<InvocationExpressionSyntax> calls = [];
-    ExpressionSyntax? receiver = MachineChainLocator.ReceiverOf(build);
-    while (receiver is InvocationExpressionSyntax invocation && invocation != named)
+    ExpressionSyntax? receiverExpressionSyntax = MachineChainLocator.ReceiverOf(buildInvocationExpressionSyntax);
+    while (receiverExpressionSyntax is InvocationExpressionSyntax invocationExpressionSyntax && invocationExpressionSyntax != namedInvocationExpressionSyntax)
     {
-      calls.Add(invocation);
-      receiver = MachineChainLocator.ReceiverOf(invocation);
+      calls.Add(invocationExpressionSyntax);
+      receiverExpressionSyntax = MachineChainLocator.ReceiverOf(invocationExpressionSyntax);
     }
 
     calls.Reverse();
     return calls;
   }
 
-  // A behavior lambda may use members this generator emits (`log.Machine.Send(...)`), which do not
-  // exist yet while the generator runs. The lambda then fails to bind and the builder call has no
-  // Symbol, only candidates. Builder methods are overloaded only by arity (`State(id)` and
-  // `State(id, configure)`, 060-006), so the one candidate that takes the call's argument count is it.
-  private IMethodSymbol? ResolveCall(InvocationExpressionSyntax call)
+  private IMethodSymbol? ResolveCall(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    SymbolInfo info = SemanticModel.GetSymbolInfo(call, CancellationToken);
-    if (info.Symbol is IMethodSymbol method)
+    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(callInvocationExpressionSyntax, CancellationToken);
+    if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      return method;
+      return methodSymbol;
     }
 
-    int count = call.ArgumentList.Arguments.Count;
-    IMethodSymbol[] candidates = info.CandidateSymbols
+    int count = callInvocationExpressionSyntax.ArgumentList.Arguments.Count;
+    IMethodSymbol[] candidates = symbolInfo.CandidateSymbols
       .OfType<IMethodSymbol>()
       .Where(candidate => candidate.Parameters.Count(static parameter => !parameter.IsOptional) <= count && count <= candidate.Parameters.Length)
       .ToArray();
     return candidates.Length == 1 ? candidates[0] : null;
   }
 
-  // The receiver of an unbound call has a type when the chain before it binds.
-  private bool ReceiverIsBuilder(InvocationExpressionSyntax call, string builderName) =>
-    MachineChainLocator.ReceiverOf(call) is ExpressionSyntax receiver
-    && SemanticModel.GetTypeInfo(receiver, CancellationToken).Type is INamedTypeSymbol type
-    && type.Name == builderName
-    && type.ContainingNamespace?.ToDisplayString() == RamaniNamespace;
+  private bool ReceiverIsBuilder(InvocationExpressionSyntax callInvocationExpressionSyntax, string builderName) =>
+    MachineChainLocator.ReceiverOf(callInvocationExpressionSyntax) is ExpressionSyntax receiverExpressionSyntax
+    && SemanticModel.GetTypeInfo(receiverExpressionSyntax, CancellationToken).Type is INamedTypeSymbol typeNamedTypeSymbol
+    && typeNamedTypeSymbol.Name == builderName
+    && typeNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == RamaniNamespace;
 
-  private void Unreadable(LocationInfo location, string message) =>
-    Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.UnreadableChain, location, message));
+  private void Unreadable(LocationInfo locationInfo, string message) =>
+    Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.UnreadableChainDiagnosticDescriptor, locationInfo, message));
 
-  private void GuardError(LocationInfo location, string message) =>
-    Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.ImpureGuard, location, MachineName, message));
+  private void GuardError(LocationInfo locationInfo, string message) =>
+    Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.ImpureGuardDiagnosticDescriptor, locationInfo, MachineName, message));
 
-  private void ReportActivity(ActivityRole role, LocationInfo location, string message)
+  private void ReportActivity(ActivityRole activityRole, LocationInfo locationInfo, string message)
   {
-    if (role == ActivityRole.Invariant)
+    if (activityRole == ActivityRole.Invariant)
     {
-      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.ImpureInvariant, location, MachineName, message));
+      Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.ImpureInvariantDiagnosticDescriptor, locationInfo, MachineName, message));
     }
-    else if (role == ActivityRole.Guard)
+    else if (activityRole == ActivityRole.Guard)
     {
-      GuardError(location, message);
+      GuardError(locationInfo, message);
     }
     else
     {
-      Unreadable(location, message);
+      Unreadable(locationInfo, message);
     }
   }
 
-  private void IllFormed(LocationInfo location, string message) =>
-    Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.IllFormedMachine, location, MachineName, message));
+  private void IllFormed(LocationInfo locationInfo, string message) =>
+    Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.IllFormedMachineDiagnosticDescriptor, locationInfo, MachineName, message));
 
-  private static string MethodName(InvocationExpressionSyntax call) => call.Expression switch
+  private static string MethodName(InvocationExpressionSyntax callInvocationExpressionSyntax) => callInvocationExpressionSyntax.Expression switch
   {
-    MemberAccessExpressionSyntax memberAccess => memberAccess.Name.ToString(),
-    _ => call.Expression.ToString(),
+    MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.ToString(),
+    _ => callInvocationExpressionSyntax.Expression.ToString(),
   };
 
-  // `On<Go>` -> `On`.
-  private static string PlainMethodName(InvocationExpressionSyntax call) => call.Expression switch
+  private static string PlainMethodName(InvocationExpressionSyntax callInvocationExpressionSyntax) => callInvocationExpressionSyntax.Expression switch
   {
-    MemberAccessExpressionSyntax { Name: GenericNameSyntax generic } => generic.Identifier.ValueText,
-    MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.ValueText,
-    _ => call.Expression.ToString(),
+    MemberAccessExpressionSyntax { Name: GenericNameSyntax genericNameSyntax } => genericNameSyntax.Identifier.ValueText,
+    MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.ValueText,
+    _ => callInvocationExpressionSyntax.Expression.ToString(),
   };
 
-  // From the method name to the end of the argument list: `.State(TaskPhase.Done)` points at
-  // `State(TaskPhase.Done)`, not the whole receiver chain before it.
-  private static LocationInfo CallLocation(InvocationExpressionSyntax call)
+  private static LocationInfo CallLocation(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    int start = call.Expression is MemberAccessExpressionSyntax memberAccess ? memberAccess.Name.SpanStart : call.SpanStart;
-    return LocationInfo.From(Location.Create(call.SyntaxTree, TextSpan.FromBounds(start, call.Span.End)));
+    int start = callInvocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax ? memberAccessExpressionSyntax.Name.SpanStart : callInvocationExpressionSyntax.SpanStart;
+    return LocationInfo.From(Location.Create(callInvocationExpressionSyntax.SyntaxTree, TextSpan.FromBounds(start, callInvocationExpressionSyntax.Span.End)));
   }
 }
 
@@ -374,17 +387,16 @@ internal enum ActivityRole
 internal sealed record InterpretedMachine
 (
   string? InitialState,
-  EquatableArray<StateModel> States,
-  EquatableArray<TransitionModel> Transitions,
-  EquatableArray<PseudostateModel> Pseudostates,
-  EquatableArray<TriggerModel> Triggers,
+  EquatableArray<StateModel> StatesEquatableArray,
+  EquatableArray<TransitionModel> TransitionsEquatableArray,
+  EquatableArray<PseudostateModel> PseudostatesEquatableArray,
+  EquatableArray<TriggerModel> TriggersEquatableArray,
   ImmutableArray<DiagnosticInfo> Diagnostics
 )
 {
-  public EquatableArray<ConnectionPointModel> ConnectionPoints { get; init; }
+  public EquatableArray<ConnectionPointModel> ConnectionPointsEquatableArray { get; init; }
 
-  // Task 012: the machine-wide RefuseOthers reason factory and where it is declared, or null.
-  public ActivityModel? MachineRefuseOthers { get; init; }
+  public ActivityModel? MachineRefuseOthersActivityModel { get; init; }
 
-  public LocationInfo? MachineRefuseOthersLocation { get; init; }
+  public LocationInfo? MachineRefuseOthersLocationInfo { get; init; }
 }

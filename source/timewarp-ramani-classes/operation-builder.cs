@@ -12,17 +12,29 @@
 // vocabulary and are checked at Build (CM009, CM001).
 // The generator reads the same calls. A condition lambda has to be static, because the generator pastes
 // its text into the generated record, where a captured local does not exist (CM010 otherwise).
+//
+// Returns:
+// Declares the return type. An operation without one returns nothing.
+//
+// Pre:
+// Adds a named precondition over the record the operation is called on.
+//
+// Post:
+// Adds a named postcondition over the pre-state and the post-state.
+//
+// Guarded:
+// Opts in to the contract guard: the generated method checks every condition and throws a
+// ContractViolationException that names the first one that does not hold.
+//
+// Done:
+// Finishes the operation and returns to the class builder.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-/// <summary>
-/// Builds one operation inside a <see cref="ClassBuilder"/>.
-/// </summary>
-/// <typeparam name="T">The generated record of the declaring class.</typeparam>
 public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
 {
-  private readonly ClassBuilder Parent;
+  private readonly ClassBuilder ParentClassBuilder;
   private readonly string Name;
   private readonly bool ConfiguredByLambda;
   private readonly List<OperationParameter> Parameters = [];
@@ -33,22 +45,13 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
   private bool IsGuarded;
   private bool Completed;
 
-  internal OperationBuilder(ClassBuilder parent, string name, bool configuredByLambda)
+  internal OperationBuilder(ClassBuilder parentClassBuilder, string name, bool configuredByLambda)
   {
-    Parent = parent;
+    ParentClassBuilder = parentClassBuilder;
     Name = name;
     ConfiguredByLambda = configuredByLambda;
   }
 
-  /// <summary>
-  /// Adds a parameter.
-  /// </summary>
-  /// <param name="name">The parameter name. It becomes the generated C# parameter name.</param>
-  /// <param name="typeName">The type name, a model classifier or a C# type.</param>
-  /// <param name="multiplicity">The multiplicity literal. The default is <c>1</c>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when an argument is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the operation is complete or <paramref name="name"/> is not a C# identifier.</exception>
   public OperationBuilder<T> Parameter(string name, string typeName, string multiplicity = "1")
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -60,14 +63,6 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
     return this;
   }
 
-  /// <summary>
-  /// Declares the return type. An operation without one returns nothing.
-  /// </summary>
-  /// <param name="typeName">The type name, a model classifier or a C# type.</param>
-  /// <param name="multiplicity">The multiplicity literal. The default is <c>1</c>.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when an argument is empty.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the operation is complete or already declares a return type.</exception>
   public OperationBuilder<T> Returns(string typeName, string multiplicity = "1")
   {
     ArgumentException.ThrowIfNullOrEmpty(typeName);
@@ -83,15 +78,6 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
     return this;
   }
 
-  /// <summary>
-  /// Adds a named precondition over the record the operation is called on.
-  /// </summary>
-  /// <param name="name">The condition name, reported by a <see cref="ContractViolationException"/>.</param>
-  /// <param name="predicate">A static lambda over the pre-state. It reads declared members only.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="predicate"/> is null.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the operation is complete or <paramref name="name"/> is not a C# identifier.</exception>
   public OperationBuilder<T> Pre(string name, Func<T, bool> predicate)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -102,15 +88,6 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
     return this;
   }
 
-  /// <summary>
-  /// Adds a named postcondition over the pre-state and the post-state.
-  /// </summary>
-  /// <param name="name">The condition name, reported by a <see cref="ContractViolationException"/>.</param>
-  /// <param name="predicate">A static lambda <c>(before, after) =&gt; ...</c>. The post-state is the returned record when the operation returns its own class, and the receiver otherwise.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="predicate"/> is null.</exception>
-  /// <exception cref="InvalidOperationException">Thrown when the operation is complete or <paramref name="name"/> is not a C# identifier.</exception>
   public OperationBuilder<T> Post(string name, Func<T, T, bool> predicate)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -121,12 +98,6 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
     return this;
   }
 
-  /// <summary>
-  /// Opts in to the contract guard: the generated method checks every condition and throws a
-  /// <see cref="ContractViolationException"/> that names the first one that does not hold.
-  /// </summary>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the operation is complete.</exception>
   public OperationBuilder<T> Guarded()
   {
     RequireOpen();
@@ -134,11 +105,6 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
     return this;
   }
 
-  /// <summary>
-  /// Finishes the operation and returns to the class builder.
-  /// </summary>
-  /// <returns>The class builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the operation was opened with a lambda, or Done was already called.</exception>
   public ClassBuilder Done()
   {
     if (ConfiguredByLambda)
@@ -149,8 +115,8 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
       );
     }
 
-    Parent.AddOperation(Complete());
-    return Parent;
+    ParentClassBuilder.AddOperation(Complete());
+    return ParentClassBuilder;
   }
 
   internal ModelOperation Complete()

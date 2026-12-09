@@ -12,19 +12,19 @@ public class Uses_Given_
 
   public static async Task MissingTarget_Should_FailIn008()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => Interaction.Named("Post").Lifeline("a").Use("step", "Missing", "a").Build()
     );
 
-    exception.Message.ShouldContain("IN008");
-    exception.Message.ShouldContain("Missing");
+    invalidOperationException.Message.ShouldContain("IN008");
+    invalidOperationException.Message.ShouldContain("Missing");
     await Task.CompletedTask;
   }
 
   public static async Task Cycle_Should_FailIn008()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => Interaction.Named("Post")
         .Lifeline("a")
@@ -33,21 +33,21 @@ public class Uses_Given_
         .Build()
     );
 
-    exception.Message.ShouldContain("IN008");
-    exception.Message.ShouldContain("cycle");
+    invalidOperationException.Message.ShouldContain("IN008");
+    invalidOperationException.Message.ShouldContain("cycle");
     await Task.CompletedTask;
   }
 
   public static async Task Collaborator_Should_InlineWhenPlayed()
   {
-    InteractionDefinition definition = Interaction.Named("Post")
+    InteractionDefinition interactionDefinition = Interaction.Named("Post")
       .Lifeline("a")
       .Lifeline("b")
       .Use("step", "Check", "a", "b")
       .Also("Check", static check => check.Lifeline("a").Lifeline("b").Call("look", "a", "b"))
       .Build();
 
-    IReadOnlyList<string> trace = InteractionTrace.Play(definition, new TraceScenario());
+    IReadOnlyList<string> trace = InteractionTrace.Play(interactionDefinition, new TraceScenario());
 
     trace.ShouldBe(["look"]);
     await Task.CompletedTask;

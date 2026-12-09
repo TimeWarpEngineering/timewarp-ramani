@@ -17,18 +17,18 @@
 
 namespace TimeWarp.Ramani.Generators;
 
-internal sealed record SubmachineModel(string TypeName, EquatableArray<EntryReferenceModel> Entries, LocationInfo Location)
+internal sealed record SubmachineModel(string TypeName, EquatableArray<EntryReferenceModel> EntriesEquatableArray, LocationInfo LocationInfo)
 {
   public string? DefinitionHash { get; init; }
 
-  public EquatableArray<string> EntryPoints { get; init; }
+  public EquatableArray<string> EntryPointsEquatableArray { get; init; }
 
-  public EquatableArray<string> ExitPoints { get; init; }
+  public EquatableArray<string> ExitPointsEquatableArray { get; init; }
 }
 
-internal sealed record EntryReferenceModel(string Name, ActivityModel? Guard, LocationInfo Location);
+internal sealed record EntryReferenceModel(string Name, ActivityModel? GuardActivityModel, LocationInfo LocationInfo);
 
-internal sealed record ConnectionPointModel(string Name, string? Target, LocationInfo Location)
+internal sealed record ConnectionPointModel(string Name, string? Target, LocationInfo LocationInfo)
 {
   public bool IsEntry => Target is not null;
 }

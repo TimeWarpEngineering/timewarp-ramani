@@ -19,36 +19,36 @@ public static partial class DefinitionValidator
     Subject,
   }
 
-  private static ElementKind KindOf(UseCaseModelDefinition definition, string name)
+  private static ElementKind KindOf(UseCaseModelDefinition useCaseModelDefinition, string name)
   {
-    if (definition.FindActor(name) is not null)
+    if (useCaseModelDefinition.FindActor(name) is not null)
     {
       return ElementKind.Actor;
     }
 
-    if (definition.FindUseCase(name) is not null)
+    if (useCaseModelDefinition.FindUseCase(name) is not null)
     {
       return ElementKind.UseCase;
     }
 
-    return definition.FindSubject(name) is not null ? ElementKind.Subject : ElementKind.None;
+    return useCaseModelDefinition.FindSubject(name) is not null ? ElementKind.Subject : ElementKind.None;
   }
 
-  private static void CheckIncludeExtendCycles(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckIncludeExtendCycles(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     List<(string From, string To)> edges = [];
-    foreach (Include include in definition.Includes)
+    foreach (Include include in useCaseModelDefinition.Includes)
     {
       edges.Add((include.IncludingCase, include.Addition));
     }
 
-    foreach (Extend extend in definition.Extends)
+    foreach (Extend extend in useCaseModelDefinition.Extends)
     {
       edges.Add((extend.Extension, extend.ExtendedCase));
     }
 
     List<string> nodes = [];
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
       nodes.Add(useCase.Name);
     }
@@ -59,21 +59,21 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckGeneralizationCycles(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckGeneralizationCycles(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
     List<(string From, string To)> edges = [];
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in useCaseModelDefinition.Generalizations)
     {
       edges.Add((generalization.Specific, generalization.General));
     }
 
     List<string> nodes = [];
-    foreach (Actor actor in definition.Actors)
+    foreach (Actor actor in useCaseModelDefinition.Actors)
     {
       nodes.Add(actor.Name);
     }
 
-    foreach (UseCase useCase in definition.UseCases)
+    foreach (UseCase useCase in useCaseModelDefinition.UseCases)
     {
       nodes.Add(useCase.Name);
     }
@@ -84,32 +84,32 @@ public static partial class DefinitionValidator
     }
   }
 
-  private static void CheckGeneralizationKinds(UseCaseModelDefinition definition, List<ConformanceDiagnostic> diagnostics)
+  private static void CheckGeneralizationKinds(UseCaseModelDefinition useCaseModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
-    foreach (Generalization generalization in definition.Generalizations)
+    foreach (Generalization generalization in useCaseModelDefinition.Generalizations)
     {
-      ElementKind specific = KindOf(definition, generalization.Specific);
-      ElementKind general = KindOf(definition, generalization.General);
-      if (specific is not (ElementKind.Actor or ElementKind.UseCase) || general is not (ElementKind.Actor or ElementKind.UseCase))
+      ElementKind specificElementKind = KindOf(useCaseModelDefinition, generalization.Specific);
+      ElementKind generalElementKind = KindOf(useCaseModelDefinition, generalization.General);
+      if (specificElementKind is not (ElementKind.Actor or ElementKind.UseCase) || generalElementKind is not (ElementKind.Actor or ElementKind.UseCase))
       {
         continue;
       }
 
-      if (specific != general)
+      if (specificElementKind != generalElementKind)
       {
         diagnostics.Add
         (
           Error
           (
             "UC007",
-            $"Generalization '{generalization.Specific}' to '{generalization.General}' joins {Describe(specific)} to {Describe(general)}. It joins two actors or two use cases."
+            $"Generalization '{generalization.Specific}' to '{generalization.General}' joins {Describe(specificElementKind)} to {Describe(generalElementKind)}. It joins two actors or two use cases."
           )
         );
       }
     }
   }
 
-  private static string Describe(ElementKind kind) => kind == ElementKind.Actor ? "an actor" : "a use case";
+  private static string Describe(ElementKind elementKind) => elementKind == ElementKind.Actor ? "an actor" : "a use case";
 
   private static List<List<string>> Cycles(List<string> nodes, List<(string From, string To)> edges)
   {

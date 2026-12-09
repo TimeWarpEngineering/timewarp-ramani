@@ -21,36 +21,34 @@
 // Outgoing segments carry no effect in this child: a branch is a guard and a target. The effect of
 // the compound transition is the incoming transition's `.Effect(...)`.
 // Targets are states only; chaining a pseudostate into another is later work.
+//
+// When:
+// Declares an outgoing transition to target, taken when guard holds.
+//
+// Else:
+// Declares the else transition to target, taken when no other guard holds (UML 2.5.1 14.2.3.7).
+//
+// Done:
+// Completes the pseudostate and returns to the machine builder.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// Declares a choice or junction pseudostate. <see cref="Done"/> returns to the machine builder.
-/// </summary>
-/// <typeparam name="TState">The enum whose members are the state ids.</typeparam>
-/// <typeparam name="TContext">The type passed to the machine's behaviors.</typeparam>
 public sealed class PseudostateBuilder<TState, TContext> : INestedBuilder<StateMachineBuilder<TState, TContext>>
   where TState : struct, Enum
 {
-  private readonly StateMachineBuilder<TState, TContext> Parent;
+  private readonly StateMachineBuilder<TState, TContext> ParentStateMachineBuilder;
   private readonly string Name;
-  private readonly PseudostateKind Kind;
+  private readonly PseudostateKind PseudostateKind;
   private readonly List<BranchDeclaration<TState>> Branches = [];
 
-  internal PseudostateBuilder(StateMachineBuilder<TState, TContext> parent, string name, PseudostateKind kind)
+  internal PseudostateBuilder(StateMachineBuilder<TState, TContext> parentStateMachineBuilder, string name, PseudostateKind pseudostateKind)
   {
-    Parent = parent;
+    ParentStateMachineBuilder = parentStateMachineBuilder;
     Name = name;
-    Kind = kind;
+    PseudostateKind = pseudostateKind;
   }
 
-  /// <summary>
-  /// Declares an outgoing transition to <paramref name="target"/>, taken when <paramref name="guard"/> holds.
-  /// </summary>
-  /// <param name="guard">The guard. It must have no side effects.</param>
-  /// <param name="target">The target state.</param>
-  /// <returns>This builder.</returns>
   public PseudostateBuilder<TState, TContext> When(Func<TContext, ISignal, bool> guard, TState target)
   {
     ArgumentNullException.ThrowIfNull(guard);
@@ -58,36 +56,24 @@ public sealed class PseudostateBuilder<TState, TContext> : INestedBuilder<StateM
     return this;
   }
 
-  /// <summary>
-  /// Declares the else transition to <paramref name="target"/>, taken when no other guard holds
-  /// (UML 2.5.1 14.2.3.7).
-  /// </summary>
-  /// <param name="target">The target state.</param>
-  /// <returns>This builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when an else transition is already declared.</exception>
   public PseudostateBuilder<TState, TContext> Else(TState target)
   {
     if (Branches.Exists(static branch => branch.IsElse))
     {
       throw new InvalidOperationException
       (
-        $"{Kind} '{Name}' already has an else transition. The else guard may be defined for at most one outgoing " +
+        $"{PseudostateKind} '{Name}' already has an else transition. The else guard may be defined for at most one outgoing " +
         "Transition (UML 2.5.1 14.2.3.7)."
       );
     }
 
-    Branches.Add(new BranchDeclaration<TState>(Guard: null, IsElse: true, target));
+    Branches.Add(new BranchDeclaration<TState>(GuardDelegate: null, IsElse: true, target));
     return this;
   }
 
-  /// <summary>
-  /// Completes the pseudostate and returns to the machine builder.
-  /// </summary>
-  /// <returns>The machine builder.</returns>
-  /// <exception cref="InvalidOperationException">Thrown when the name is already declared.</exception>
   public StateMachineBuilder<TState, TContext> Done()
   {
-    Parent.AddPseudostate(new PseudostateDeclaration<TState>(Name, Kind, Branches.ToArray()));
-    return Parent;
+    ParentStateMachineBuilder.AddPseudostate(new PseudostateDeclaration<TState>(Name, PseudostateKind, Branches.ToArray()));
+    return ParentStateMachineBuilder;
   }
 }

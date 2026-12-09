@@ -7,24 +7,34 @@
 // tests/examples, and the manual check asks for its drawing, so it is linked beside the others.
 // The list is fixed. The page does not discover machines by reflection (the library is AOT-safe
 // and this host does not need a scanner).
+//
+// DemoMachine:
+// One machine the home page can draw.
+//
+// Name:
+// Gets the type name shown in the list.
+//
+// Build:
+// Gets the builder for this machine's definition.
+//
+// DemoMachines:
+// The machines the home page lists.
+//
+// All:
+// Gets the machines in list order. Task phase and the door are first.
 #endregion
 
 namespace RamaniBlazorDemo;
 
-/// <summary>One machine the home page can draw.</summary>
 public sealed class DemoMachine
 {
-  /// <summary>Gets the type name shown in the list.</summary>
   public required string Name { get; init; }
 
-  /// <summary>Gets the builder for this machine's definition.</summary>
   public required Func<StateMachineDefinition> Build { get; init; }
 }
 
-/// <summary>The machines the home page lists.</summary>
 public static class DemoMachines
 {
-  /// <summary>Gets the machines in list order. Task phase and the door are first.</summary>
   public static IReadOnlyList<DemoMachine> All { get; } =
   [
     Machine("TaskPhaseMachine", TaskPhaseMachine.Definition),

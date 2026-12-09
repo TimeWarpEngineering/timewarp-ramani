@@ -30,29 +30,29 @@ internal sealed class ObjectMaterializer
   private readonly HashSet<string> Building = new(StringComparer.Ordinal);
   private readonly HashSet<string> BuildingShells = new(StringComparer.Ordinal);
 
-  public ObjectMaterializer(ObjectModelDefinition definition)
+  public ObjectMaterializer(ObjectModelDefinition objectModelDefinition)
   {
-    foreach (InstanceSpecification instance in definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      Instances[instance.Name] = instance;
+      Instances[instanceSpecification.Name] = instanceSpecification;
     }
 
-    foreach (InstanceLink link in definition.Links)
+    foreach (InstanceLink instanceLink in objectModelDefinition.Links)
     {
-      if (link.Association is not Association association)
+      if (instanceLink.Association is not Association association)
       {
         continue;
       }
 
-      Add(link.End1Instance, association.End1.Role, link.End2Instance);
-      Add(link.End2Instance, association.End2.Role, link.End1Instance);
-      BackNavigations.Add((link.End2Instance, association.End2.Role));
+      Add(instanceLink.End1Instance, association.End1AssociationEnd.Role, instanceLink.End2Instance);
+      Add(instanceLink.End2Instance, association.End2AssociationEnd.Role, instanceLink.End1Instance);
+      BackNavigations.Add((instanceLink.End2Instance, association.End2AssociationEnd.Role));
     }
   }
 
   public InstanceSpecification Instance(string name) =>
-    Instances.TryGetValue(name, out InstanceSpecification? instance)
-      ? instance
+    Instances.TryGetValue(name, out InstanceSpecification? instanceSpecification)
+      ? instanceSpecification
       : throw new InvalidOperationException($"No instance named '{name}' is declared.");
 
   public bool IsBuildingShell(string name) => BuildingShells.Contains(name);
@@ -69,12 +69,12 @@ internal sealed class ObjectMaterializer
       return record;
     }
 
-    InstanceSpecification instance = Instance(name);
+    InstanceSpecification instanceSpecification = Instance(name);
     if (!asShell && Building.Add(name))
     {
       try
       {
-        record = instance.MaterializeRecord(new InstanceReader(this, instance, isShell: false));
+        record = instanceSpecification.MaterializeRecord(new InstanceReader(this, instanceSpecification, isShell: false));
       }
       finally
       {
@@ -100,7 +100,7 @@ internal sealed class ObjectMaterializer
 
     try
     {
-      record = instance.MaterializeRecord(new InstanceReader(this, instance, isShell: true));
+      record = instanceSpecification.MaterializeRecord(new InstanceReader(this, instanceSpecification, isShell: true));
     }
     finally
     {

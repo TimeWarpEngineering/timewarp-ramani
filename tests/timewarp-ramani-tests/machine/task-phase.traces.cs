@@ -3,10 +3,13 @@
 // TaskPhaseMachine (examples/task-phase-machine.cs), one test per trace.
 #endregion
 #region Design
-// "The traces are the tests" (task 060-002). Each step sends one signal and checks the state after.
+// "The traces are the tests". Each step sends one signal and checks the state after.
 // A "(no row ..., discarded)" step must leave the state unchanged and reach the OnUnhandled hook,
 // which records the state and the signals legal there. Traces that start elsewhere than Backlog
 // ("Done", "Archived", "PrOpen (restored)") use Restore, as the example says.
+//
+// Trace5_Should_CollectThenDiscardMoveInProgressThenArchive:
+// Ganda: `Collected + move:in-progress` refuses with "Legal command: ganda kanban archive <id>."
 #endregion
 
 using RamaniExamples;
@@ -21,120 +24,119 @@ public class TaskPhaseTrace_Given_
 
   private static (TaskPhaseMachine Machine, TaskContext Context) Started()
   {
-    TaskPhaseMachine machine = new();
-    TaskContext context = new();
-    TraceCoverageScope.Track(machine);
-    machine.Start(context);
-    machine.State.ShouldBe(TaskPhase.Backlog);
-    return (machine, context);
+    TaskPhaseMachine taskPhaseMachine = new();
+    TaskContext taskContext = new();
+    TraceCoverageScope.Track(taskPhaseMachine);
+    taskPhaseMachine.Start(taskContext);
+    taskPhaseMachine.State.ShouldBe(TaskPhase.Backlog);
+    return (taskPhaseMachine, taskContext);
   }
 
-  private static (TaskPhaseMachine Machine, TaskContext Context) Restored(TaskPhase phase)
+  private static (TaskPhaseMachine Machine, TaskContext Context) Restored(TaskPhase taskPhase)
   {
-    TaskPhaseMachine machine = new();
-    TaskContext context = new();
-    machine.Restore(phase, context);
-    TraceCoverageScope.Track(machine);
-    machine.State.ShouldBe(phase);
-    return (machine, context);
+    TaskPhaseMachine taskPhaseMachine = new();
+    TaskContext taskContext = new();
+    taskPhaseMachine.Restore(taskPhase, taskContext);
+    TraceCoverageScope.Track(taskPhaseMachine);
+    taskPhaseMachine.State.ShouldBe(taskPhase);
+    return (taskPhaseMachine, taskContext);
   }
 
-  private static void Step(TaskPhaseMachine machine, ISignal signal, TaskPhase expected)
+  private static void Step(TaskPhaseMachine taskPhaseMachine, ISignal signal, TaskPhase expectedTaskPhase)
   {
-    machine.Send(signal);
-    machine.State.ShouldBe(expected);
+    taskPhaseMachine.Send(signal);
+    taskPhaseMachine.State.ShouldBe(expectedTaskPhase);
   }
 
   public static async Task Trace1_Should_MoveBacklogToDoClaimInProgressArchived()
   {
-    (TaskPhaseMachine machine, TaskContext context) = Started();
+    (TaskPhaseMachine taskPhaseMachine, TaskContext taskContext) = Started();
 
-    Step(machine, new MoveToDo(), TaskPhase.ToDo);
-    Step(machine, new Claim(), TaskPhase.Claimed);
-    Step(machine, new MoveInProgress(), TaskPhase.InProgress);
-    context.Log.ShouldBe(["write in-progress column"]);
-    machine.IsCompleted.ShouldBeFalse();
-    Step(machine, new Archive(), TaskPhase.Archived);
+    Step(taskPhaseMachine, new MoveToDo(), TaskPhase.ToDo);
+    Step(taskPhaseMachine, new Claim(), TaskPhase.Claimed);
+    Step(taskPhaseMachine, new MoveInProgress(), TaskPhase.InProgress);
+    taskContext.Log.ShouldBe(["write in-progress column"]);
+    taskPhaseMachine.IsCompleted.ShouldBeFalse();
+    Step(taskPhaseMachine, new Archive(), TaskPhase.Archived);
 
-    machine.IsCompleted.ShouldBeTrue();
-    machine.Discarded.ShouldBeEmpty();
+    taskPhaseMachine.IsCompleted.ShouldBeTrue();
+    taskPhaseMachine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace2_Should_ClaimThenReleaseBackToBacklog()
   {
-    (TaskPhaseMachine machine, _) = Started();
+    (TaskPhaseMachine taskPhaseMachine, _) = Started();
 
-    Step(machine, new Claim(), TaskPhase.Claimed);
-    Step(machine, new MoveToDo(), TaskPhase.ToDo);
-    Step(machine, new MoveBacklog(), TaskPhase.Backlog);
+    Step(taskPhaseMachine, new Claim(), TaskPhase.Claimed);
+    Step(taskPhaseMachine, new MoveToDo(), TaskPhase.ToDo);
+    Step(taskPhaseMachine, new MoveBacklog(), TaskPhase.Backlog);
 
-    machine.Discarded.ShouldBeEmpty();
+    taskPhaseMachine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace3_Should_DiscardMoveInProgressFromBacklogAndToDo()
   {
-    (TaskPhaseMachine machine, TaskContext context) = Started();
+    (TaskPhaseMachine taskPhaseMachine, TaskContext taskContext) = Started();
 
-    Step(machine, new MoveInProgress(), TaskPhase.Backlog);
-    Step(machine, new MoveToDo(), TaskPhase.ToDo);
-    Step(machine, new MoveInProgress(), TaskPhase.ToDo);
+    Step(taskPhaseMachine, new MoveInProgress(), TaskPhase.Backlog);
+    Step(taskPhaseMachine, new MoveToDo(), TaskPhase.ToDo);
+    Step(taskPhaseMachine, new MoveInProgress(), TaskPhase.ToDo);
 
-    machine.Discarded.ShouldBe
+    taskPhaseMachine.Discarded.ShouldBe
     ([
       "Backlog + MoveInProgress (legal: MoveToDo, Claim, Archive)",
       "ToDo + MoveInProgress (legal: MoveBacklog, Claim, Archive)",
     ]);
-    context.Log.ShouldBeEmpty();
+    taskContext.Log.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace4_Should_DiscardASecondClaim()
   {
-    (TaskPhaseMachine machine, _) = Started();
+    (TaskPhaseMachine taskPhaseMachine, _) = Started();
 
-    Step(machine, new Claim(), TaskPhase.Claimed);
-    Step(machine, new Claim(), TaskPhase.Claimed);
+    Step(taskPhaseMachine, new Claim(), TaskPhase.Claimed);
+    Step(taskPhaseMachine, new Claim(), TaskPhase.Claimed);
 
-    machine.Discarded.ShouldBe(["Claimed + Claim (legal: MoveBacklog, MoveToDo, MoveInProgress, Archive)"]);
+    taskPhaseMachine.Discarded.ShouldBe(["Claimed + Claim (legal: MoveBacklog, MoveToDo, MoveInProgress, Archive)"]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace5_Should_CollectThenDiscardMoveInProgressThenArchive()
   {
-    (TaskPhaseMachine machine, TaskContext context) = Restored(TaskPhase.Done);
+    (TaskPhaseMachine taskPhaseMachine, TaskContext taskContext) = Restored(TaskPhase.Done);
 
-    Step(machine, new Collect(), TaskPhase.Collected);
-    context.Log.ShouldBe(["release claim and remove worktree"]);
-    Step(machine, new MoveInProgress(), TaskPhase.Collected);
-    Step(machine, new Archive(), TaskPhase.Archived);
+    Step(taskPhaseMachine, new Collect(), TaskPhase.Collected);
+    taskContext.Log.ShouldBe(["release claim and remove worktree"]);
+    Step(taskPhaseMachine, new MoveInProgress(), TaskPhase.Collected);
+    Step(taskPhaseMachine, new Archive(), TaskPhase.Archived);
 
-    // ganda: `Collected + move:in-progress` refuses with "Legal command: ganda kanban archive <id>."
-    machine.Discarded.ShouldBe(["Collected + MoveInProgress (legal: Archive)"]);
-    machine.IsCompleted.ShouldBeTrue();
+    taskPhaseMachine.Discarded.ShouldBe(["Collected + MoveInProgress (legal: Archive)"]);
+    taskPhaseMachine.IsCompleted.ShouldBeTrue();
     await Task.CompletedTask;
   }
 
   public static async Task Trace6_Should_DiscardEverySignalOnceArchived()
   {
-    (TaskPhaseMachine machine, _) = Restored(TaskPhase.Archived);
-    machine.IsCompleted.ShouldBeTrue();
+    (TaskPhaseMachine taskPhaseMachine, _) = Restored(TaskPhase.Archived);
+    taskPhaseMachine.IsCompleted.ShouldBeTrue();
 
-    Step(machine, new MoveToDo(), TaskPhase.Archived);
+    Step(taskPhaseMachine, new MoveToDo(), TaskPhase.Archived);
 
-    machine.Discarded.ShouldBe(["Archived + MoveToDo (legal: )"]);
+    taskPhaseMachine.Discarded.ShouldBe(["Archived + MoveToDo (legal: )"]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace7_Should_MoveRestoredPrOpenToInProgress()
   {
-    (TaskPhaseMachine machine, TaskContext context) = Restored(TaskPhase.PrOpen);
+    (TaskPhaseMachine taskPhaseMachine, TaskContext taskContext) = Restored(TaskPhase.PrOpen);
 
-    Step(machine, new MoveInProgress(), TaskPhase.InProgress);
+    Step(taskPhaseMachine, new MoveInProgress(), TaskPhase.InProgress);
 
-    context.Log.ShouldBe(["write in-progress column"]);
-    machine.Discarded.ShouldBeEmpty();
+    taskContext.Log.ShouldBe(["write in-progress column"]);
+    taskPhaseMachine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

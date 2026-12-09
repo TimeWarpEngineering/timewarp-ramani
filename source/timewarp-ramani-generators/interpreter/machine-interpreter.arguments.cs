@@ -6,7 +6,7 @@
 // Arguments must be readable at compile time:
 // - states: an enum member of TState (`TaskPhase.Backlog`), via IFieldSymbol.ConstantValue;
 // - behaviors: a static method group or a non-capturing, non-async lambda (see ActivityModel);
-// - guards (060-004): the same two forms, else SM013 (the draft's "guard not static or
+// - guards: the same two forms, else SM013 (the draft's "guard not static or
 //   non-capturing"): the generator copies a guard into a static method, so a guard that captures
 //   or reads an instance could see state the machine does not own, and its purity could not be
 //   reasoned about;
@@ -20,6 +20,22 @@
 // class, so a lambda body may use only its own parameters and locals, static members, and types.
 // A reference to an outer local or parameter, a local function, `this`/`base`, or an instance
 // member through implicit `this` is a capture (SM012). `static` lambdas pass by construction.
+//
+// ReadName:
+// A pseudostate name: a compile-time constant string.
+//
+// IdentifierOf:
+// "pr-state" -> "PrState"; null when the name has no letter or digit.
+//
+// ReadLambda:
+// Two or more `_` parameters are discards in a lambda but duplicate names in a method.
+//
+// IsCapture:
+// A named argument (`ParkChild(ctx, blocked: true)`) names the callee's parameter; it reads nothing.
+//
+// IsImplicitThis:
+// An instance member named without a receiver (`Count`, `Run()`) binds through implicit `this`.
+// `x.Count`, `x?.Count` and `new X { Count = 1 }` name a member of another object.
 #endregion
 
 using Microsoft.CodeAnalysis.Text;
@@ -28,69 +44,67 @@ namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
 {
-  private (string Name, string Value)? ReadState(InvocationExpressionSyntax call)
+  private (string Name, string Value)? ReadState(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    if (call.ArgumentList.Arguments.Count != 1)
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
     {
-      Unreadable(CallLocation(call), $"'{MethodName(call)}' needs exactly one state argument");
+      Unreadable(CallLocation(callInvocationExpressionSyntax), $"'{MethodName(callInvocationExpressionSyntax)}' needs exactly one state argument");
       return null;
     }
 
-    return ReadStateExpression(call.ArgumentList.Arguments[0].Expression);
+    return ReadStateExpression(callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression);
   }
 
-  private (string Name, string Value)? ReadStateExpression(ExpressionSyntax argument)
+  private (string Name, string Value)? ReadStateExpression(ExpressionSyntax argumentExpressionSyntax)
   {
-    if (SemanticModel.GetSymbolInfo(argument, CancellationToken).Symbol is IFieldSymbol { HasConstantValue: true } field
-      && SymbolEqualityComparer.Default.Equals(field.ContainingType, StateType))
+    if (SemanticModel.GetSymbolInfo(argumentExpressionSyntax, CancellationToken).Symbol is IFieldSymbol { HasConstantValue: true } fieldSymbol
+      && SymbolEqualityComparer.Default.Equals(fieldSymbol.ContainingType, StateTypeNamedTypeSymbol))
     {
-      return (field.Name, Convert.ToString(field.ConstantValue, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+      return (fieldSymbol.Name, Convert.ToString(fieldSymbol.ConstantValue, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
     }
 
     Unreadable
     (
-      LocationInfo.From(argument),
-      $"the state argument '{argument}' is not a member of {StateType.Name}; write the enum member, " +
-      $"for example {StateType.Name}.{StateType.MemberNames.FirstOrDefault() ?? "Member"}"
+      LocationInfo.From(argumentExpressionSyntax),
+      $"the state argument '{argumentExpressionSyntax}' is not a member of {StateTypeNamedTypeSymbol.Name}; write the enum member, " +
+      $"for example {StateTypeNamedTypeSymbol.Name}.{StateTypeNamedTypeSymbol.MemberNames.FirstOrDefault() ?? "Member"}"
     );
     return null;
   }
 
-  private ActivityModel? ReadBehavior(InvocationExpressionSyntax call) =>
-    ReadSingleArgument(call) is ExpressionSyntax argument ? ReadActivity(argument, ActivityRole.Behavior) : null;
+  private ActivityModel? ReadBehavior(InvocationExpressionSyntax callInvocationExpressionSyntax) =>
+    ReadSingleArgument(callInvocationExpressionSyntax) is ExpressionSyntax argumentExpressionSyntax ? ReadActivity(argumentExpressionSyntax, ActivityRole.Behavior) : null;
 
-  private ExpressionSyntax? ReadSingleArgument(InvocationExpressionSyntax call)
+  private ExpressionSyntax? ReadSingleArgument(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    if (call.ArgumentList.Arguments.Count != 1)
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
     {
-      Unreadable(CallLocation(call), $"'{MethodName(call)}' needs exactly one argument");
+      Unreadable(CallLocation(callInvocationExpressionSyntax), $"'{MethodName(callInvocationExpressionSyntax)}' needs exactly one argument");
       return null;
     }
 
-    return call.ArgumentList.Arguments[0].Expression;
+    return callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
   }
 
-  // A pseudostate name: a compile-time constant string.
-  private string? ReadName(InvocationExpressionSyntax call)
+  private string? ReadName(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    if (ReadSingleArgument(call) is not ExpressionSyntax argument)
+    if (ReadSingleArgument(callInvocationExpressionSyntax) is not ExpressionSyntax argumentExpressionSyntax)
     {
       return null;
     }
 
-    if (SemanticModel.GetConstantValue(argument, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
+    if (SemanticModel.GetConstantValue(argumentExpressionSyntax, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
     {
       return name;
     }
 
-    Unreadable(LocationInfo.From(argument), $"the pseudostate name '{argument}' must be a non-empty compile-time constant string");
+    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the pseudostate name '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
     return null;
   }
 
-  // "pr-state" -> "PrState"; null when the name has no letter or digit.
   private static string? IdentifierOf(string name)
   {
-    StringBuilder identifier = new();
+    StringBuilder identifierStringBuilder = new();
     bool upper = true;
     foreach (char c in name)
     {
@@ -100,70 +114,70 @@ internal sealed partial class MachineInterpreter
         continue;
       }
 
-      identifier.Append(upper ? char.ToUpperInvariant(c) : c);
+      identifierStringBuilder.Append(upper ? char.ToUpperInvariant(c) : c);
       upper = false;
     }
 
-    if (identifier.Length == 0)
+    if (identifierStringBuilder.Length == 0)
     {
       return null;
     }
 
-    return char.IsDigit(identifier[0]) ? "Pseudostate" + identifier : identifier.ToString();
+    return char.IsDigit(identifierStringBuilder[0]) ? "Pseudostate" + identifierStringBuilder : identifierStringBuilder.ToString();
   }
 
-  private ActivityModel? ReadActivity(ExpressionSyntax argument, ActivityRole role) => argument switch
+  private ActivityModel? ReadActivity(ExpressionSyntax argumentExpressionSyntax, ActivityRole activityRole) => argumentExpressionSyntax switch
   {
-    LambdaExpressionSyntax lambda => ReadLambda(lambda, role),
-    _ => ReadMethodGroup(argument, role),
+    LambdaExpressionSyntax lambdaExpressionSyntax => ReadLambda(lambdaExpressionSyntax, activityRole),
+    _ => ReadMethodGroup(argumentExpressionSyntax, activityRole),
   };
 
-  private ActivityModel? ReadLambda(LambdaExpressionSyntax lambda, ActivityRole role)
+  private ActivityModel? ReadLambda(LambdaExpressionSyntax lambdaExpressionSyntax, ActivityRole activityRole)
   {
-    if (lambda.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword))
+    if (lambdaExpressionSyntax.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword))
     {
-      if (role == ActivityRole.Invariant)
+      if (activityRole == ActivityRole.Invariant)
       {
-        ReportActivity(role, LocationInfo.From(lambda), "the invariant is an async lambda; an invariant is a synchronous Boolean condition");
+        ReportActivity(activityRole, LocationInfo.From(lambdaExpressionSyntax), "the invariant is an async lambda; an invariant is a synchronous Boolean condition");
       }
-      else if (role == ActivityRole.Guard)
+      else if (activityRole == ActivityRole.Guard)
       {
-        GuardError(LocationInfo.From(lambda), "the guard is an async lambda; a guard is a synchronous Boolean condition");
+        GuardError(LocationInfo.From(lambdaExpressionSyntax), "the guard is an async lambda; a guard is a synchronous Boolean condition");
       }
-      else if (role != ActivityRole.DoActivity)
+      else if (activityRole != ActivityRole.DoActivity)
       {
         Unreadable
         (
-          LocationInfo.From(lambda),
+          LocationInfo.From(lambdaExpressionSyntax),
           "the behavior is an async lambda; only a doActivity (.Do(...)) may be async. Entry, exit and effect behaviors run to " +
           "completion inside a step (UML 2.5.1 14.2.3.9.1); move long-running work into .Do(...)"
         );
       }
 
-      if (role != ActivityRole.DoActivity)
+      if (activityRole != ActivityRole.DoActivity)
       {
         return null;
       }
     }
 
-    if (FindCapture(lambda) is string capture)
+    if (FindCapture(lambdaExpressionSyntax) is string capture)
     {
-      if (role == ActivityRole.Invariant)
+      if (activityRole == ActivityRole.Invariant)
       {
         ReportActivity
         (
-          role,
-          LocationInfo.From(lambda),
+          activityRole,
+          LocationInfo.From(lambdaExpressionSyntax),
           $"the invariant lambda uses '{capture}' from outside the lambda. The generator copies an invariant into a static method " +
           "of the machine class, so it may use only its parameter (the context), static members and types; anything else is " +
           "state the machine does not own, and the invariant could not be shown to be pure"
         );
       }
-      else if (role == ActivityRole.Guard)
+      else if (activityRole == ActivityRole.Guard)
       {
         GuardError
         (
-          LocationInfo.From(lambda),
+          LocationInfo.From(lambdaExpressionSyntax),
           $"the guard lambda uses '{capture}' from outside the lambda. The generator copies a guard into a static method " +
           "of the machine class, so it may use only its parameters (the context and the signal), static members and types; " +
           "anything else is state the machine does not own, and the guard could not be shown to be pure"
@@ -173,7 +187,7 @@ internal sealed partial class MachineInterpreter
       {
         Unreadable
         (
-          LocationInfo.From(lambda),
+          LocationInfo.From(lambdaExpressionSyntax),
           $"the behavior lambda uses '{capture}' from outside the lambda. The generator copies the lambda into a " +
           "static method of the machine class, so it may use only its parameters, static members and types."
         );
@@ -182,16 +196,15 @@ internal sealed partial class MachineInterpreter
       return null;
     }
 
-    List<string> parameters = lambda switch
+    List<string> parameters = lambdaExpressionSyntax switch
     {
-      SimpleLambdaExpressionSyntax simple => [simple.Parameter.Identifier.Text],
-      ParenthesizedLambdaExpressionSyntax parenthesized => parenthesized.ParameterList.Parameters
+      SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => [simpleLambdaExpressionSyntax.Parameter.Identifier.Text],
+      ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters
         .Select(static parameter => parameter.Identifier.Text)
         .ToList(),
       _ => [],
     };
 
-    // Two or more `_` parameters are discards in a lambda but duplicate names in a method.
     if (parameters.Count(static name => name == "_") > 1)
     {
       for (int i = 0; i < parameters.Count; i++)
@@ -203,18 +216,18 @@ internal sealed partial class MachineInterpreter
       }
     }
 
-    bool isAsync = lambda.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword);
-    return lambda.Block is BlockSyntax block
-      ? new ActivityModel(ActivityForm.Lambda, null, new EquatableArray<string>(parameters.ToImmutableArray()), block.ToString(), IsExpressionBody: false) { IsAsync = isAsync }
-      : new ActivityModel(ActivityForm.Lambda, null, new EquatableArray<string>(parameters.ToImmutableArray()), lambda.ExpressionBody!.ToString(), IsExpressionBody: true) { IsAsync = isAsync };
+    bool isAsync = lambdaExpressionSyntax.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword);
+    return lambdaExpressionSyntax.Block is BlockSyntax blockSyntax
+      ? new ActivityModel(ActivityForm.Lambda, null, new EquatableArray<string>(parameters.ToImmutableArray()), blockSyntax.ToString(), IsExpressionBody: false) { IsAsync = isAsync }
+      : new ActivityModel(ActivityForm.Lambda, null, new EquatableArray<string>(parameters.ToImmutableArray()), lambdaExpressionSyntax.ExpressionBody!.ToString(), IsExpressionBody: true) { IsAsync = isAsync };
   }
 
-  private ActivityModel? ReadMethodGroup(ExpressionSyntax argument, ActivityRole role)
+  private ActivityModel? ReadMethodGroup(ExpressionSyntax argumentExpressionSyntax, ActivityRole activityRole)
   {
-    SymbolInfo info = SemanticModel.GetSymbolInfo(argument, CancellationToken);
-    IMethodSymbol? method = info.Symbol as IMethodSymbol
-      ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] as IMethodSymbol : null);
-    string what = role switch
+    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(argumentExpressionSyntax, CancellationToken);
+    IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
+      ?? (symbolInfo.CandidateSymbols.Length == 1 ? symbolInfo.CandidateSymbols[0] as IMethodSymbol : null);
+    string what = activityRole switch
     {
       ActivityRole.Guard => "guard",
       ActivityRole.Invariant => "invariant",
@@ -222,46 +235,46 @@ internal sealed partial class MachineInterpreter
       _ => "behavior",
     };
 
-    if (method is null || method.MethodKind != MethodKind.Ordinary)
+    if (methodSymbol is null || methodSymbol.MethodKind != MethodKind.Ordinary)
     {
       ReportActivity
       (
-        role,
-        LocationInfo.From(argument),
-        $"the {what} '{argument}' must be a static method or a non-capturing lambda, so the generator can call it directly"
+        activityRole,
+        LocationInfo.From(argumentExpressionSyntax),
+        $"the {what} '{argumentExpressionSyntax}' must be a static method or a non-capturing lambda, so the generator can call it directly"
       );
       return null;
     }
 
-    if (!method.IsStatic)
+    if (!methodSymbol.IsStatic)
     {
-      ReportActivity(role, LocationInfo.From(argument), $"the {what} '{argument}' is an instance method; use a static method or a non-capturing lambda");
+      ReportActivity(activityRole, LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' is an instance method; use a static method or a non-capturing lambda");
       return null;
     }
 
-    string typeArguments = method.IsGenericMethod
-      ? "<" + string.Join(", ", method.TypeArguments.Select(static type => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))) + ">"
+    string typeArguments = methodSymbol.IsGenericMethod
+      ? "<" + string.Join(", ", methodSymbol.TypeArguments.Select(static type => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))) + ">"
       : string.Empty;
-    string name = $"{method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{method.Name}{typeArguments}";
+    string name = $"{methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{methodSymbol.Name}{typeArguments}";
     return new ActivityModel(ActivityForm.MethodGroup, name, default, null, IsExpressionBody: false);
   }
 
-  private string? FindCapture(LambdaExpressionSyntax lambda)
+  private string? FindCapture(LambdaExpressionSyntax lambdaExpressionSyntax)
   {
-    TextSpan inside = lambda.Span;
-    foreach (SyntaxNode node in lambda.Body.DescendantNodesAndSelf())
+    TextSpan insideTextSpan = lambdaExpressionSyntax.Span;
+    foreach (SyntaxNode syntaxNode in lambdaExpressionSyntax.Body.DescendantNodesAndSelf())
     {
-      switch (node)
+      switch (syntaxNode)
       {
         case ThisExpressionSyntax:
           return "this";
         case BaseExpressionSyntax:
           return "base";
-        case IdentifierNameSyntax identifier:
-          ISymbol? symbol = SemanticModel.GetSymbolInfo(identifier, CancellationToken).Symbol;
-          if (IsCapture(symbol, identifier, inside))
+        case IdentifierNameSyntax identifierNameSyntax:
+          ISymbol? symbol = SemanticModel.GetSymbolInfo(identifierNameSyntax, CancellationToken).Symbol;
+          if (IsCapture(symbol, identifierNameSyntax, insideTextSpan))
           {
-            return identifier.Identifier.ValueText;
+            return identifierNameSyntax.Identifier.ValueText;
           }
 
           break;
@@ -271,10 +284,9 @@ internal sealed partial class MachineInterpreter
     return null;
   }
 
-  private static bool IsCapture(ISymbol? symbol, IdentifierNameSyntax identifier, TextSpan inside)
+  private static bool IsCapture(ISymbol? symbol, IdentifierNameSyntax identifierNameSyntax, TextSpan insideTextSpan)
   {
-    // A named argument (`ParkChild(ctx, blocked: true)`) names the callee's parameter; it reads nothing (060-009).
-    if (identifier.Parent is NameColonSyntax { Parent: ArgumentSyntax })
+    if (identifierNameSyntax.Parent is NameColonSyntax { Parent: ArgumentSyntax })
     {
       return false;
     }
@@ -283,21 +295,19 @@ internal sealed partial class MachineInterpreter
     {
       case ILocalSymbol or IParameterSymbol or IRangeVariableSymbol:
       case IMethodSymbol { MethodKind: MethodKind.LocalFunction }:
-        return !symbol.DeclaringSyntaxReferences.Any(reference => inside.Contains(reference.Span));
+        return !symbol.DeclaringSyntaxReferences.Any(reference => insideTextSpan.Contains(reference.Span));
       case IFieldSymbol or IPropertySymbol or IMethodSymbol or IEventSymbol when !symbol.IsStatic:
-        return IsImplicitThis(identifier);
+        return IsImplicitThis(identifierNameSyntax);
       default:
         return false;
     }
   }
 
-  // An instance member named without a receiver (`Count`, `Run()`) binds through implicit `this`.
-  // `x.Count`, `x?.Count` and `new X { Count = 1 }` name a member of another object.
-  private static bool IsImplicitThis(IdentifierNameSyntax identifier) => identifier.Parent switch
+  private static bool IsImplicitThis(IdentifierNameSyntax identifierNameSyntax) => identifierNameSyntax.Parent switch
   {
-    MemberAccessExpressionSyntax memberAccess when memberAccess.Name == identifier => false,
+    MemberAccessExpressionSyntax memberAccessExpressionSyntax when memberAccessExpressionSyntax.Name == identifierNameSyntax => false,
     MemberBindingExpressionSyntax => false,
-    AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignment when assignment.Left == identifier => false,
+    AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignmentExpressionSyntax when assignmentExpressionSyntax.Left == identifierNameSyntax => false,
     NameColonSyntax or NameEqualsSyntax => false,
     _ => true,
   };

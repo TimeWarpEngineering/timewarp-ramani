@@ -22,15 +22,8 @@ using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Classes.Examples;
 
-/// <summary>
-/// The journal entry aggregate used to prove the class-model DSL.
-/// </summary>
 public static partial class LedgerModel
 {
-  /// <summary>
-  /// The ledger class model.
-  /// </summary>
-  /// <returns>The built definition.</returns>
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("ledger")
       .Enumeration("EntrySide", static side => side

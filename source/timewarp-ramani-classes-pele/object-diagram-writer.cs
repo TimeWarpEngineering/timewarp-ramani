@@ -17,51 +17,51 @@ using static TimeWarp.Ramani.Classes.Pele.PeleStatements;
 
 internal sealed class ObjectDiagramWriter
 {
-  private readonly ObjectModelDefinition Definition;
-  private readonly PeleIds Ids = new();
+  private readonly ObjectModelDefinition ObjectModelDefinition;
+  private readonly PeleIds PeleIds = new();
 
-  public ObjectDiagramWriter(ObjectModelDefinition definition)
+  public ObjectDiagramWriter(ObjectModelDefinition objectModelDefinition)
   {
-    Definition = definition;
-    foreach (InstanceSpecification instance in definition.Instances)
+    ObjectModelDefinition = objectModelDefinition;
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      Ids.Assign(instance.Name);
+      PeleIds.Assign(instanceSpecification.Name);
     }
   }
 
-  public List<Stmt> Write(ObjectDiagramOptions options)
+  public List<Stmt> Write(ObjectDiagramOptions objectDiagramOptions)
   {
     List<Stmt> doc = [];
-    if (options.Direction.Length > 0)
+    if (objectDiagramOptions.Direction.Length > 0)
     {
-      doc.Add(new DirectionStmt(options.Direction));
+      doc.Add(new DirectionStmt(objectDiagramOptions.Direction));
     }
 
-    foreach (InstanceSpecification instance in Definition.Instances)
+    foreach (InstanceSpecification instanceSpecification in ObjectModelDefinition.Instances)
     {
-      string id = Ids[instance.Name];
-      doc.Add(Declared(id, instance.Name + " : " + instance.ClassName));
-      foreach (Slot slot in instance.Slots)
+      string id = PeleIds[instanceSpecification.Name];
+      doc.Add(Declared(id, instanceSpecification.Name + " : " + instanceSpecification.ClassName));
+      foreach (Slot slot in instanceSpecification.Slots)
       {
         doc.Add(Line(id, Text(slot.AttributeName + " = " + Format(slot.Values))));
       }
     }
 
-    foreach (InstanceLink link in Definition.Links)
+    foreach (InstanceLink instanceLink in ObjectModelDefinition.Links)
     {
-      if (link.Association is not Association association || !Ids.Contains(link.End1Instance) || !Ids.Contains(link.End2Instance))
+      if (instanceLink.Association is not Association association || !PeleIds.Contains(instanceLink.End1Instance) || !PeleIds.Contains(instanceLink.End2Instance))
       {
         continue;
       }
 
-      string kind = association.Kind switch
+      string kind = association.AggregationKind switch
       {
         AggregationKind.Composite => "«composition» ",
         AggregationKind.Shared => "«aggregation» ",
         _ => "",
       };
-      string label = kind + association.End1.Role + " — " + association.End2.Role;
-      doc.Add(Relation(Ids[link.End1Instance], Ids[link.End2Instance], Text(label)));
+      string label = kind + association.End1AssociationEnd.Role + " — " + association.End2AssociationEnd.Role;
+      doc.Add(Relation(PeleIds[instanceLink.End1Instance], PeleIds[instanceLink.End2Instance], Text(label)));
     }
 
     return doc;
@@ -74,18 +74,18 @@ internal sealed class ObjectDiagramWriter
       return Format(values[0]);
     }
 
-    StringBuilder text = new("[");
+    StringBuilder stringBuilder = new("[");
     for (int index = 0; index < values.Count; index++)
     {
       if (index > 0)
       {
-        text.Append(", ");
+        stringBuilder.Append(", ");
       }
 
-      text.Append(Format(values[index]));
+      stringBuilder.Append(Format(values[index]));
     }
 
-    return text.Append(']').ToString();
+    return stringBuilder.Append(']').ToString();
   }
 
   private static string Format(object? value) => value switch

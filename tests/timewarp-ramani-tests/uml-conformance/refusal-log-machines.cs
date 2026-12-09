@@ -10,6 +10,8 @@
 // RefusalOrthoMachine covers the orthogonal Plan. LampMachine compiles only because every pair of its
 // declared universe is decided. SM028 is off for the test project (tests/Directory.Build.props); the
 // dead ends of the orthogonal machine are intended (SM010).
+//
+// A2 and B1 only refuse: the test reads refusals, not progress.
 #endregion
 
 namespace RamaniExamples;
@@ -54,7 +56,7 @@ public sealed partial class GateLogMachine
         .Done()
       .Build();
 
-  partial void OnUnhandled(ISignal signal, GateState state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, GateState gateState) => Unhandled.Add($"{signal.GetType().Name} in {gateState}");
 }
 
 public enum RefusalNest
@@ -96,7 +98,7 @@ public sealed partial class RefusalNestMachine
         .On<RnNext>().GoTo(RefusalNest.Outer).Done())
       .Build();
 
-  partial void OnUnhandled(ISignal signal, RefusalNest state) => Unhandled.Add($"{signal.GetType().Name} in {state}");
+  partial void OnUnhandled(ISignal signal, RefusalNest refusalNest) => Unhandled.Add($"{signal.GetType().Name} in {refusalNest}");
 }
 
 public enum RefusalOrtho
@@ -115,7 +117,7 @@ public sealed record SplitPing : ISignal;
 
 public sealed partial class RefusalOrthoMachine
 {
-#pragma warning disable SM010 // A2 and B1 only refuse: the test reads refusals, not progress.
+#pragma warning disable SM010
   public static StateMachineDefinition Definition() =>
     Machine.Named<RefusalOrtho, RefusalLog>("refusal-ortho")
       .Initial(RefusalOrtho.Both)

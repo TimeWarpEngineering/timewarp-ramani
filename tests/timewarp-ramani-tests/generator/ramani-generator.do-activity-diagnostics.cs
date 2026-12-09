@@ -11,6 +11,33 @@
 // still generated and must compile. Clean has a Do with a result behavior, an async Do on a second
 // state, a fault row on a specific type beside an unguarded OnFault() (legal: not SM003), and
 // completion transitions.
+//
+// MachineWithoutDo_Should_NotEmitThePump:
+// A machine without a doActivity keeps its synchronous surface: no pump, no SendAsync.
+//
+// SecondDo_Should_ReportSM023:
+// Figure 14.1 doActivity 0..1: a second Do is SM023 (Build throws).
+//
+// ElseOnAFaultRow_Should_ReportSM023:
+// Ramani: the fallback of a fault row is a less specific type, so Else on one is SM023 (Build throws).
+//
+// OnDoActivityFaulted_Should_ReportSM023:
+// Ramani: the pump's own records are not signals a transition takes (Build throws).
+//
+// AsyncEntryBehavior_Should_ReportSM012:
+// Decision: only the doActivity may be async (14.2.3.9.1 runs entry inside the step).
+//
+// CapturingDoLambda_Should_ReportSM012:
+// A Do lambda is copied into a static method, so it may not capture (the behavior rule).
+//
+// FaultRowWithoutADoActivity_Should_ReportSM024AndStillCompile:
+// SM024: a fault row where no doActivity can fault. A Warning: the machine is still generated.
+//
+// TwoUnguardedFaultRowsOnOneType_Should_ReportSM002:
+// SM002: two unguarded fault rows of one state on one exception type.
+//
+// DefinitionHash_Should_CoverTheDoActivityAndTheFaultType:
+// The definition hash covers the doActivity and the fault type.
 #endregion
 
 using System.Text.RegularExpressions;
@@ -71,10 +98,10 @@ public class DoActivityDiagnostics_Given_
 
   private static string HashOf(string chain)
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
-    run.Exception.ShouldBeNull();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     Match match = Regex.Match(text, "public const string DefinitionHash = \"([^\"]*)\";");
     match.Success.ShouldBeTrue();
     return match.Groups[1].Value;
@@ -82,12 +109,12 @@ public class DoActivityDiagnostics_Given_
 
   public static async Task CleanDoMachine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private void StartBusyActivity()");
     text.ShouldContain("private static async global::System.Threading.Tasks.Task WaitDoActivity(");
     text.ShouldContain("public global::System.Threading.Tasks.Task<global::TimeWarp.Ramani.MachineStep> SendAsync(");
@@ -95,7 +122,6 @@ public class DoActivityDiagnostics_Given_
     await Task.CompletedTask;
   }
 
-  // A machine without a doActivity keeps its synchronous surface: no pump, no SendAsync.
   public static async Task MachineWithoutDo_Should_NotEmitThePump()
   {
     string chain = """
@@ -106,109 +132,101 @@ public class DoActivityDiagnostics_Given_
             .Build();
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldNotContain("MachineMailbox");
     text.ShouldNotContain("SendAsync");
     await Task.CompletedTask;
   }
 
-  // Figure 14.1 doActivity 0..1: a second Do is SM023 (Build throws).
   public static async Task SecondDo_Should_ReportSM023()
   {
     string chain = With(".Do(static async (_, ct) => await Task.Delay(10, ct))", ".Do(static async (_, ct) => await Task.Delay(10, ct))\n.Do(static (_, _) => Task.CompletedTask)");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM023");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM023");
     Message(diagnostic).ShouldContain("state 'Wait' already has a doActivity");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Ramani: the fallback of a fault row is a less specific type, so Else on one is SM023 (Build throws).
   public static async Task ElseOnAFaultRow_Should_ReportSM023()
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".OnFault().Else().GoTo(S.Failed).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM023");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM023");
     Message(diagnostic).ShouldContain("uses .Else()");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Ramani: the pump's own records are not signals a transition takes (Build throws).
   public static async Task OnDoActivityFaulted_Should_ReportSM023()
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".On<DoActivityFaulted>().GoTo(S.Failed).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM023");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM023");
     Message(diagnostic).ShouldContain("Use .OnFault<TException>()");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // 060-008 decision: only the doActivity may be async (14.2.3.9.1 runs entry inside the step).
   public static async Task AsyncEntryBehavior_Should_ReportSM012()
   {
     string chain = With(".On<Go>().GoTo(S.Busy).Done())", ".Entry(static async ctx => await Task.Yield())\n.On<Go>().GoTo(S.Busy).Done())");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM012");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM012");
     Message(diagnostic).ShouldContain("only a doActivity (.Do(...)) may be async");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // A Do lambda is copied into a static method, so it may not capture (the behavior rule).
   public static async Task CapturingDoLambda_Should_ReportSM012()
   {
     string source = Machine(With(".Do(static async (_, ct) => await Task.Delay(10, ct))", ".Do(async (_, ct) => await Task.Delay(Pause, ct))"))
       .Replace("public sealed partial class M\n{", "public sealed partial class M\n{\n  private int Pause = 10;\n", StringComparison.Ordinal);
     source.ShouldContain("private int Pause = 10;");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    run.GeneratorDiagnosticIds.ShouldContain("SM012");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldContain("SM012");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM024: a fault row where no doActivity can fault. A Warning: the machine is still generated.
   public static async Task FaultRowWithoutADoActivity_Should_ReportSM024AndStillCompile()
   {
     string chain = With(".On<Go>().GoTo(S.Busy).Done())", ".OnFault().GoTo(S.Failed).Done()\n.On<Go>().GoTo(S.Busy).Done())");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM024");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM024");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldContain("state 'Idle' has a .OnFault() transition");
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
     await Task.CompletedTask;
   }
 
-  // SM002: two unguarded fault rows of one state on one exception type.
   public static async Task TwoUnguardedFaultRowsOnOneType_Should_ReportSM002()
   {
     string chain = With(".OnFault().GoTo(S.Failed).Done()", ".OnFault().GoTo(S.Failed).Done()\n.OnFault<Exception>().GoTo(S.Idle).Done()");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    run.SingleDiagnostic("SM002");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.SingleDiagnostic("SM002");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // The definition hash covers the doActivity and the fault type.
   public static async Task DefinitionHash_Should_CoverTheDoActivityAndTheFaultType()
   {
     string clean = HashOf(Clean);

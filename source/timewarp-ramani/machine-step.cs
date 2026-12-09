@@ -17,31 +17,24 @@
 // dropped as stale is not a step and is not reported.
 // Task 008: Reason is the refusal reason of a Refused step, null for every other outcome, so the
 // caller reads why a signal was refused from the step itself, not from a log.
+//
+// Deferred:
+// Gets the deferred queue after the step, oldest first.
+//
+// Violations:
+// Gets the invariant violations the step handled, in order.
+//
+// Reason:
+// Gets the refusal reason of a MachineStepOutcome.Refused step; null for every other outcome.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// One completed run-to-completion step.
-/// </summary>
-/// <param name="Signal">The dispatched signal; null for the <see cref="MachineStepOutcome.Started"/> step.</param>
-/// <param name="Outcome">What the step did.</param>
-/// <param name="Configuration">The active configuration after the step.</param>
-public sealed record MachineStep(ISignal? Signal, MachineStepOutcome Outcome, MachineConfiguration Configuration)
+public sealed record MachineStep(ISignal? Signal, MachineStepOutcome MachineStepOutcome, MachineConfiguration MachineConfiguration)
 {
-  /// <summary>
-  /// Gets the deferred queue after the step, oldest first (060-007).
-  /// </summary>
   public IReadOnlyList<ISignal> Deferred { get; init; } = Array.Empty<ISignal>();
 
-  /// <summary>
-  /// Gets the invariant violations the step handled, in order (060-007).
-  /// </summary>
   public IReadOnlyList<InvariantViolated> Violations { get; init; } = Array.Empty<InvariantViolated>();
 
-  /// <summary>
-  /// Gets the refusal reason of a <see cref="MachineStepOutcome.Refused"/> step; null for every other
-  /// outcome (task 008).
-  /// </summary>
   public string? Reason { get; init; }
 }

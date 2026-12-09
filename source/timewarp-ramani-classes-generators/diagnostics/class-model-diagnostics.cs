@@ -1,7 +1,7 @@
 #region Purpose
 // Diagnostics the class-model generator reports. CM001 to CM009 match DefinitionValidator.
 // CM006 is a class with more than one general. CM003 is only a cycle. CM008 and CM009 are the
-// operation rules, and CM012 (a condition reads an undeclared member) is generator only (task 004).
+// operation rules, and CM012 (a condition reads an undeclared member) is generator only.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -10,7 +10,7 @@ internal static class ClassModelDiagnostics
 {
   private const string Category = "TimeWarp.Ramani.Classes";
 
-  public static readonly DiagnosticDescriptor Multiplicity = new
+  public static readonly DiagnosticDescriptor MultiplicityDiagnosticDescriptor = new
   (
     id: "CM001",
     title: "Multiplicity is ill-formed",
@@ -20,7 +20,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor CompositeOwner = new
+  public static readonly DiagnosticDescriptor CompositeOwnerDiagnosticDescriptor = new
   (
     id: "CM002",
     title: "Composite part has more than one owner",
@@ -30,7 +30,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor GeneralizationCycle = new
+  public static readonly DiagnosticDescriptor GeneralizationCycleDiagnosticDescriptor = new
   (
     id: "CM003",
     title: "Generalization cycle",
@@ -40,7 +40,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor MultipleGenerals = new
+  public static readonly DiagnosticDescriptor MultipleGeneralsDiagnosticDescriptor = new
   (
     id: "CM006",
     title: "Class has more than one general",
@@ -50,7 +50,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor AbstractLeaf = new
+  public static readonly DiagnosticDescriptor AbstractLeafDiagnosticDescriptor = new
   (
     id: "CM004",
     title: "Abstract class has no subclass",
@@ -60,7 +60,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UnknownClassifier = new
+  public static readonly DiagnosticDescriptor UnknownClassifierDiagnosticDescriptor = new
   (
     id: "CM005",
     title: "Classifier is not declared",
@@ -70,7 +70,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DuplicateMember = new
+  public static readonly DiagnosticDescriptor DuplicateMemberDiagnosticDescriptor = new
   (
     id: "CM007",
     title: "Duplicate member or classifier",
@@ -80,7 +80,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor DuplicateOperation = new
+  public static readonly DiagnosticDescriptor DuplicateOperationDiagnosticDescriptor = new
   (
     id: "CM008",
     title: "Operation name is not unique",
@@ -90,7 +90,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UnresolvedType = new
+  public static readonly DiagnosticDescriptor UnresolvedTypeDiagnosticDescriptor = new
   (
     id: "CM009",
     title: "Operation type does not resolve",
@@ -100,7 +100,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UndeclaredMember = new
+  public static readonly DiagnosticDescriptor UndeclaredMemberDiagnosticDescriptor = new
   (
     id: "CM012",
     title: "Condition reads a member the model does not declare",
@@ -110,7 +110,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor UnreadableChain = new
+  public static readonly DiagnosticDescriptor UnreadableChainDiagnosticDescriptor = new
   (
     id: "CM010",
     title: "Class model chain cannot be read",
@@ -120,7 +120,7 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static readonly DiagnosticDescriptor NotGenerated = new
+  public static readonly DiagnosticDescriptor NotGeneratedDiagnosticDescriptor = new
   (
     id: "CM011",
     title: "Class model was not generated",
@@ -130,25 +130,25 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
-  public static Diagnostic Create(DiagnosticInfo info, Compilation compilation)
+  public static Diagnostic Create(DiagnosticInfo diagnosticInfo, Compilation compilation)
   {
-    DiagnosticDescriptor descriptor = Descriptor(info.Id);
-    return Diagnostic.Create(descriptor, info.Location.ToLocation(compilation), info.MessageArguments.AsArray().ToArray());
+    DiagnosticDescriptor diagnosticDescriptor = Descriptor(diagnosticInfo.Id);
+    return Diagnostic.Create(diagnosticDescriptor, diagnosticInfo.LocationInfo.ToLocation(compilation), diagnosticInfo.MessageArgumentsEquatableArray.AsArray().ToArray());
   }
 
   private static DiagnosticDescriptor Descriptor(string id) => id switch
   {
-    "CM001" => Multiplicity,
-    "CM002" => CompositeOwner,
-    "CM003" => GeneralizationCycle,
-    "CM004" => AbstractLeaf,
-    "CM006" => MultipleGenerals,
-    "CM005" => UnknownClassifier,
-    "CM007" => DuplicateMember,
-    "CM008" => DuplicateOperation,
-    "CM009" => UnresolvedType,
-    "CM012" => UndeclaredMember,
-    "CM011" => NotGenerated,
-    _ => UnreadableChain,
+    "CM001" => MultiplicityDiagnosticDescriptor,
+    "CM002" => CompositeOwnerDiagnosticDescriptor,
+    "CM003" => GeneralizationCycleDiagnosticDescriptor,
+    "CM004" => AbstractLeafDiagnosticDescriptor,
+    "CM006" => MultipleGeneralsDiagnosticDescriptor,
+    "CM005" => UnknownClassifierDiagnosticDescriptor,
+    "CM007" => DuplicateMemberDiagnosticDescriptor,
+    "CM008" => DuplicateOperationDiagnosticDescriptor,
+    "CM009" => UnresolvedTypeDiagnosticDescriptor,
+    "CM012" => UndeclaredMemberDiagnosticDescriptor,
+    "CM011" => NotGeneratedDiagnosticDescriptor,
+    _ => UnreadableChainDiagnosticDescriptor,
   };
 }

@@ -32,7 +32,7 @@
 //
 // Failures (decision). A step that throws reaches whoever can observe it: RunExclusive rethrows to its
 // caller, and PostAndWaitAsync faults the caller's task; the machine keeps running, as a synchronous
-// Send that throws does (060-007). The process function returns the step for a waited host signal.
+// Send that throws does. The process function returns the step for a waited host signal.
 // For an activity end the return is unused and may be null (a dropped end, or no observer attached).
 // A step nobody awaits (a Post, an activity end) fails the machine:
 // the pump stops, Completion faults with the exception, items still queued are dropped (their waiters
@@ -48,15 +48,65 @@
 // WhenIdleAsync waits until both lanes are empty, no step runs, and every activity of an exited state
 // has finished unwinding (TrackUnwinding), so a test or a host shutdown can observe a quiet machine.
 // An activity of an active state is not waited for: it may run for as long as its state is active.
+//
+// MachineMailbox:
+// The event pump of a machine with a doActivity: thread-safe producers, one consumer at a time.
+// Generated machines create and drive it; hosts use the machine's Send, SendAsync, WhenIdleAsync
+// and Completion members.
+//
+// Completion:
+// Gets a task that completes when the machine completes, faults when a step nobody awaits fails,
+// and is cancelled when the host token is cancelled.
+//
+// IsConsumerThread:
+// Gets a value indicating whether the calling thread is the consumer, running a step.
+//
+// QueuedCount:
+// Gets the number of queued items (activity ends and host signals) not yet taken by the consumer.
+//
+// MaxConcurrentStepCount:
+// Gets the most steps that ever ran at once. One unless the mailbox is broken; a test reads it.
+//
+// ObserveHostCancellation:
+// Cancels Completion when hostCancellation is cancelled.
+//
+// Post:
+// Posts a host signal. It runs in its own step after the items already queued.
+//
+// PostAndWaitAsync:
+// Posts a host signal and returns a task that completes with the signal's MachineStep (the same
+// instance reported to IMachineStepObserver.OnStep), or faults with the exception the step threw.
+//
+// PostActivityEnd:
+// Posts the end of a doActivity (DoActivityCompleted or DoActivityFaulted). Activity ends run
+// before queued host signals. Ignored after the pump stopped.
+// The failure check and the enqueue are one critical section, so an end that races a failed
+// step is dropped here instead of throwing into the activity's wrapper.
+//
+// RunExclusive:
+// Runs action on the calling thread as the consumer (Start and Restore). Items posted meanwhile
+// run after it, on the thread pool. An exception propagates to the caller.
+//
+// TrackUnwinding:
+// Tells the mailbox about the task of a doActivity whose state was exited, so WhenIdleAsync waits
+// for it to unwind.
+//
+// Complete:
+// Completes Completion: the machine reached a final state of its top region.
+//
+// WhenIdleAsync:
+// Waits until no item is queued, no step runs and every exited state's doActivity has unwound.
+// An activity task never faults (the generated wrapper posts its exception), but stay safe.
+//
+// TryEnqueue:
+// Queues the item and schedules a consumer when none runs; false (nothing queued) after the pump stopped.
+//
+// ReleaseConsumer:
+// Hands the consumer role on (items arrived meanwhile) or goes idle and wakes WhenIdleAsync.
 #endregion
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// The event pump of a machine with a doActivity: thread-safe producers, one consumer at a time.
-/// Generated machines create and drive it; hosts use the machine's Send, SendAsync, WhenIdleAsync
-/// and Completion members.
-/// </summary>
 public sealed class MachineMailbox
 {
   private readonly object Gate = new();
@@ -65,20 +115,15 @@ public sealed class MachineMailbox
   private readonly List<Task> Unwinding = [];
   private readonly string MachineName;
   private readonly Func<ISignal, bool, MachineStep?> Process;
-  private readonly TaskCompletionSource CompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  private TaskCompletionSource? IdleSource;
+  private readonly TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private TaskCompletionSource? IdleTaskCompletionSource;
   private bool IsDraining;
   private int ConsumerThreadId;
-  private Exception? Failure;
+  private Exception? FailureException;
   private int MaxConcurrentSteps;
   private int RunningSteps;
-  private CancellationTokenRegistration HostRegistration;
+  private CancellationTokenRegistration HostCancellationTokenRegistration;
 
-  /// <summary>
-  /// Creates the mailbox.
-  /// </summary>
-  /// <param name="machineName">The machine name, for messages.</param>
-  /// <param name="process">Runs one step: the item and whether it is an activity end. Returns the step for a host signal. For an activity end the value is unused and may be null. Called by one consumer at a time.</param>
   public MachineMailbox(string machineName, Func<ISignal, bool, MachineStep?> process)
   {
     ArgumentNullException.ThrowIfNull(machineName);
@@ -87,15 +132,8 @@ public sealed class MachineMailbox
     Process = process;
   }
 
-  /// <summary>
-  /// Gets a task that completes when the machine completes, faults when a step nobody awaits fails,
-  /// and is cancelled when the host token is cancelled.
-  /// </summary>
-  public Task Completion => CompletionSource.Task;
+  public Task Completion => TaskCompletionSource.Task;
 
-  /// <summary>
-  /// Gets a value indicating whether the calling thread is the consumer, running a step.
-  /// </summary>
   public bool IsConsumerThread
   {
     get
@@ -107,9 +145,6 @@ public sealed class MachineMailbox
     }
   }
 
-  /// <summary>
-  /// Gets the number of queued items (activity ends and host signals) not yet taken by the consumer.
-  /// </summary>
   public int QueuedCount
   {
     get
@@ -121,76 +156,43 @@ public sealed class MachineMailbox
     }
   }
 
-  /// <summary>
-  /// Gets the most steps that ever ran at once. One unless the mailbox is broken; a test reads it.
-  /// </summary>
   public int MaxConcurrentStepCount => Volatile.Read(ref MaxConcurrentSteps);
 
-  /// <summary>
-  /// Cancels <see cref="Completion"/> when <paramref name="hostCancellation"/> is cancelled.
-  /// </summary>
-  /// <param name="hostCancellation">The host's token.</param>
-  public void ObserveHostCancellation(CancellationToken hostCancellation)
+  public void ObserveHostCancellation(CancellationToken hostCancellationToken)
   {
-    if (!hostCancellation.CanBeCanceled)
+    if (!hostCancellationToken.CanBeCanceled)
     {
       return;
     }
 
-    HostRegistration.Dispose();
-    HostRegistration = hostCancellation.Register
+    HostCancellationTokenRegistration.Dispose();
+    HostCancellationTokenRegistration = hostCancellationToken.Register
     (
-      static (state, token) => ((MachineMailbox)state!).CompletionSource.TrySetCanceled(token),
+      static (state, token) => ((MachineMailbox)state!).TaskCompletionSource.TrySetCanceled(token),
       this
     );
   }
 
-  /// <summary>
-  /// Posts a host signal. It runs in its own step after the items already queued.
-  /// </summary>
-  /// <param name="signal">The signal.</param>
-  /// <exception cref="InvalidOperationException">The pump stopped after a failed step.</exception>
   public void Post(ISignal signal)
   {
     ArgumentNullException.ThrowIfNull(signal);
-    Enqueue(new PumpItem(signal, IsActivityEnd: false, Done: null));
+    Enqueue(new PumpItem(signal, IsActivityEnd: false, DoneTaskCompletionSource: null));
   }
 
-  /// <summary>
-  /// Posts a host signal and returns a task that completes with the signal's <see cref="MachineStep"/>
-  /// (the same instance reported to <see cref="IMachineStepObserver.OnStep"/>), or faults with the
-  /// exception the step threw.
-  /// </summary>
-  /// <param name="signal">The signal.</param>
-  /// <returns>A task that completes with the signal's step.</returns>
-  /// <exception cref="InvalidOperationException">The pump stopped after a failed step.</exception>
   public Task<MachineStep> PostAndWaitAsync(ISignal signal)
   {
     ArgumentNullException.ThrowIfNull(signal);
-    TaskCompletionSource<MachineStep> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    Enqueue(new PumpItem(signal, IsActivityEnd: false, done));
-    return done.Task;
+    TaskCompletionSource<MachineStep> doneTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    Enqueue(new PumpItem(signal, IsActivityEnd: false, doneTaskCompletionSource));
+    return doneTaskCompletionSource.Task;
   }
 
-  /// <summary>
-  /// Posts the end of a doActivity (<see cref="DoActivityCompleted"/> or <see cref="DoActivityFaulted"/>).
-  /// Activity ends run before queued host signals. Ignored after the pump stopped.
-  /// </summary>
-  /// <param name="end">The activity end.</param>
-  public void PostActivityEnd(ISignal end)
+  public void PostActivityEnd(ISignal endSignal)
   {
-    ArgumentNullException.ThrowIfNull(end);
-    // The failure check and the enqueue are one critical section, so an end that races a failed
-    // step is dropped here instead of throwing into the activity's wrapper.
-    _ = TryEnqueue(new PumpItem(end, IsActivityEnd: true, Done: null));
+    ArgumentNullException.ThrowIfNull(endSignal);
+    _ = TryEnqueue(new PumpItem(endSignal, IsActivityEnd: true, DoneTaskCompletionSource: null));
   }
 
-  /// <summary>
-  /// Runs <paramref name="action"/> on the calling thread as the consumer (Start and Restore). Items
-  /// posted meanwhile run after it, on the thread pool. An exception propagates to the caller.
-  /// </summary>
-  /// <param name="action">The work to run as the consumer.</param>
-  /// <exception cref="InvalidOperationException">Another step is running.</exception>
   public void RunExclusive(Action action)
   {
     ArgumentNullException.ThrowIfNull(action);
@@ -215,11 +217,6 @@ public sealed class MachineMailbox
     }
   }
 
-  /// <summary>
-  /// Tells the mailbox about the task of a doActivity whose state was exited, so WhenIdleAsync waits
-  /// for it to unwind.
-  /// </summary>
-  /// <param name="activity">The activity's task.</param>
   public void TrackUnwinding(Task activity)
   {
     ArgumentNullException.ThrowIfNull(activity);
@@ -233,15 +230,8 @@ public sealed class MachineMailbox
     }
   }
 
-  /// <summary>
-  /// Completes <see cref="Completion"/>: the machine reached a final state of its top region.
-  /// </summary>
-  public void Complete() => CompletionSource.TrySetResult();
+  public void Complete() => TaskCompletionSource.TrySetResult();
 
-  /// <summary>
-  /// Waits until no item is queued, no step runs and every exited state's doActivity has unwound.
-  /// </summary>
-  /// <returns>A task that completes when the pump is idle.</returns>
   public async Task WhenIdleAsync()
   {
     while (true)
@@ -254,8 +244,8 @@ public sealed class MachineMailbox
         unwinding = Unwinding.ToArray();
         if (IsDraining || ActivityEnds.Count > 0 || Signals.Count > 0)
         {
-          IdleSource ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-          idle = IdleSource.Task;
+          IdleTaskCompletionSource ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+          idle = IdleTaskCompletionSource.Task;
         }
         else if (unwinding.Length == 0)
         {
@@ -269,38 +259,36 @@ public sealed class MachineMailbox
       }
       else
       {
-        // An activity task never faults (the generated wrapper posts its exception), but stay safe.
         await Task.WhenAll(unwinding).ContinueWith(static _ => { }, TaskScheduler.Default).ConfigureAwait(false);
       }
     }
   }
 
-  private void Enqueue(PumpItem item)
+  private void Enqueue(PumpItem pumpItem)
   {
-    if (!TryEnqueue(item))
+    if (!TryEnqueue(pumpItem))
     {
-      Exception? failure;
+      Exception? failureException;
       lock (Gate)
       {
-        failure = Failure;
+        failureException = FailureException;
       }
 
-      throw new InvalidOperationException($"Machine '{MachineName}' stopped after a step failed; see Completion.", failure);
+      throw new InvalidOperationException($"Machine '{MachineName}' stopped after a step failed; see Completion.", failureException);
     }
   }
 
-  // Queues the item and schedules a consumer when none runs; false (nothing queued) after the pump stopped.
-  private bool TryEnqueue(PumpItem item)
+  private bool TryEnqueue(PumpItem pumpItem)
   {
     bool schedule = false;
     lock (Gate)
     {
-      if (Failure is not null)
+      if (FailureException is not null)
       {
         return false;
       }
 
-      (item.IsActivityEnd ? ActivityEnds : Signals).Enqueue(item);
+      (pumpItem.IsActivityEnd ? ActivityEnds : Signals).Enqueue(pumpItem);
       if (!IsDraining)
       {
         IsDraining = true;
@@ -326,10 +314,10 @@ public sealed class MachineMailbox
 
     while (true)
     {
-      PumpItem item;
+      PumpItem pumpItem;
       lock (Gate)
       {
-        if (Failure is not null || !TryDequeue(out item))
+        if (FailureException is not null || !TryDequeue(out pumpItem))
         {
           break;
         }
@@ -337,22 +325,22 @@ public sealed class MachineMailbox
 
       try
       {
-        MachineStep? step = RunStep(() => Process(item.Signal, item.IsActivityEnd));
-        if (item.Done is not null)
+        MachineStep? machineStep = RunStep(() => Process(pumpItem.Signal, pumpItem.IsActivityEnd));
+        if (pumpItem.DoneTaskCompletionSource is not null)
         {
-          if (step is null)
+          if (machineStep is null)
           {
-            item.Done.TrySetException(new InvalidOperationException($"Machine '{MachineName}' finished a waited signal without a step."));
+            pumpItem.DoneTaskCompletionSource.TrySetException(new InvalidOperationException($"Machine '{MachineName}' finished a waited signal without a step."));
           }
           else
           {
-            item.Done.TrySetResult(step);
+            pumpItem.DoneTaskCompletionSource.TrySetResult(machineStep);
           }
         }
       }
-      catch (Exception exception) when (item.Done is not null)
+      catch (Exception exception) when (pumpItem.DoneTaskCompletionSource is not null)
       {
-        item.Done.TrySetException(exception);
+        pumpItem.DoneTaskCompletionSource.TrySetException(exception);
       }
       catch (Exception exception)
       {
@@ -405,23 +393,22 @@ public sealed class MachineMailbox
     }
   }
 
-  // Hands the consumer role on (items arrived meanwhile) or goes idle and wakes WhenIdleAsync.
   private void ReleaseConsumer()
   {
     bool schedule = false;
-    TaskCompletionSource? idle = null;
+    TaskCompletionSource? idleTaskCompletionSource = null;
     lock (Gate)
     {
       ConsumerThreadId = 0;
-      if (Failure is null && (ActivityEnds.Count > 0 || Signals.Count > 0))
+      if (FailureException is null && (ActivityEnds.Count > 0 || Signals.Count > 0))
       {
         schedule = true;
       }
       else
       {
         IsDraining = false;
-        idle = IdleSource;
-        IdleSource = null;
+        idleTaskCompletionSource = IdleTaskCompletionSource;
+        IdleTaskCompletionSource = null;
       }
     }
 
@@ -430,24 +417,24 @@ public sealed class MachineMailbox
       ThreadPool.UnsafeQueueUserWorkItem(static mailbox => mailbox.Drain(), this, preferLocal: false);
     }
 
-    idle?.TrySetResult();
+    idleTaskCompletionSource?.TrySetResult();
   }
 
-  private bool TryDequeue(out PumpItem item)
+  private bool TryDequeue(out PumpItem pumpItem)
   {
     if (ActivityEnds.Count > 0)
     {
-      item = ActivityEnds.Dequeue();
+      pumpItem = ActivityEnds.Dequeue();
       return true;
     }
 
     if (Signals.Count > 0)
     {
-      item = Signals.Dequeue();
+      pumpItem = Signals.Dequeue();
       return true;
     }
 
-    item = default;
+    pumpItem = default;
     return false;
   }
 
@@ -456,12 +443,12 @@ public sealed class MachineMailbox
     List<TaskCompletionSource<MachineStep>> waiting = [];
     lock (Gate)
     {
-      Failure ??= exception;
-      foreach (PumpItem queued in ActivityEnds.Concat(Signals))
+      FailureException ??= exception;
+      foreach (PumpItem queuedPumpItem in ActivityEnds.Concat(Signals))
       {
-        if (queued.Done is not null)
+        if (queuedPumpItem.DoneTaskCompletionSource is not null)
         {
-          waiting.Add(queued.Done);
+          waiting.Add(queuedPumpItem.DoneTaskCompletionSource);
         }
       }
 
@@ -469,14 +456,14 @@ public sealed class MachineMailbox
       Signals.Clear();
     }
 
-    InvalidOperationException stopped = new($"Machine '{MachineName}' stopped after a step failed; see Completion.", exception);
-    foreach (TaskCompletionSource<MachineStep> done in waiting)
+    InvalidOperationException stoppedInvalidOperationException = new($"Machine '{MachineName}' stopped after a step failed; see Completion.", exception);
+    foreach (TaskCompletionSource<MachineStep> doneTaskCompletionSource in waiting)
     {
-      done.TrySetException(stopped);
+      doneTaskCompletionSource.TrySetException(stoppedInvalidOperationException);
     }
 
-    CompletionSource.TrySetException(exception);
+    TaskCompletionSource.TrySetException(exception);
   }
 
-  private readonly record struct PumpItem(ISignal Signal, bool IsActivityEnd, TaskCompletionSource<MachineStep>? Done);
+  private readonly record struct PumpItem(ISignal Signal, bool IsActivityEnd, TaskCompletionSource<MachineStep>? DoneTaskCompletionSource);
 }

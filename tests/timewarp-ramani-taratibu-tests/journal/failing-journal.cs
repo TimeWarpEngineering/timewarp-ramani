@@ -10,13 +10,13 @@ namespace RamaniJournalTests;
 
 public sealed class FailingJournal : IJournal
 {
-  private readonly InMemoryJournal Inner = new();
+  private readonly InMemoryJournal InnerInMemoryJournal = new();
 
   public int FailNext { get; set; }
 
   public int Attempts { get; private set; }
 
-  public IReadOnlyList<JournalEntry> Entries => Inner.Entries;
+  public IReadOnlyList<JournalEntry> Entries => InnerInMemoryJournal.Entries;
 
   public Task AppendAsync(JournalEntry entry, CancellationToken cancellationToken = default)
   {
@@ -27,6 +27,6 @@ public sealed class FailingJournal : IJournal
       throw new IOException($"Simulated append failure for '{entry.NodeId}'.");
     }
 
-    return Inner.AppendAsync(entry, cancellationToken);
+    return InnerInMemoryJournal.AppendAsync(entry, cancellationToken);
   }
 }

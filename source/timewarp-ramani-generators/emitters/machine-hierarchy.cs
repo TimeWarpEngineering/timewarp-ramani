@@ -26,6 +26,24 @@
 //   below the LCA, innermost first; the active states below the source come first, at run time.
 // - 14.2.3.4.5 Entering a State, explicit entry: the ancestors of the target below the LCA are
 //   entered outermost first, then the target; a composite target then gets default entry.
+//
+// SelfAndAncestors:
+// Name, its parent, ..., the top-level ancestor.
+//
+// ExitPath:
+// The source and its ancestors strictly below lca, innermost first.
+//
+// EntryPath:
+// The ancestors of target strictly below lca, then target, outermost first.
+//
+// ChildrenOf:
+// The direct substates of a composite, in declaration order.
+//
+// DescendantsOf:
+// Every state strictly inside a composite, in declaration order.
+//
+// ChildOn:
+// The direct substate of composite on the chain of a state inside it.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -34,10 +52,10 @@ internal sealed class MachineHierarchy
 {
   private readonly Dictionary<string, StateModel> ByName;
 
-  public MachineHierarchy(MachineModel model)
+  public MachineHierarchy(MachineModel machineModel)
   {
-    ByName = model.States.ToDictionary(static state => state.Name, StringComparer.Ordinal);
-    States = model.States.ToArray();
+    ByName = machineModel.StatesEquatableArray.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+    States = machineModel.StatesEquatableArray.ToArray();
   }
 
   public StateModel[] States { get; }
@@ -46,7 +64,6 @@ internal sealed class MachineHierarchy
 
   public string? ParentOf(string name) => ByName[name].Parent;
 
-  // name, its parent, ..., the top-level ancestor.
   public List<string> SelfAndAncestors(string name)
   {
     List<string> chain = [];
@@ -60,27 +77,25 @@ internal sealed class MachineHierarchy
 
   public bool IsInside(string name, string ancestor) => SelfAndAncestors(name).Skip(1).Contains(ancestor, StringComparer.Ordinal);
 
-  public string? Lca(TransitionModel row)
+  public string? Lca(TransitionModel rowTransitionModel)
   {
-    if (row.IsLocal)
+    if (rowTransitionModel.IsLocal)
     {
-      return row.Source;
+      return rowTransitionModel.Source;
     }
 
-    HashSet<string> containers = row.TargetKind switch
+    HashSet<string> containers = rowTransitionModel.TransitionTargetKind switch
     {
-      TransitionTargetKind.State => new(SelfAndAncestors(row.Target).Skip(1), StringComparer.Ordinal),
-      TransitionTargetKind.History => new(SelfAndAncestors(row.Target), StringComparer.Ordinal),
+      TransitionTargetKind.State => new(SelfAndAncestors(rowTransitionModel.Target).Skip(1), StringComparer.Ordinal),
+      TransitionTargetKind.History => new(SelfAndAncestors(rowTransitionModel.Target), StringComparer.Ordinal),
       _ => new(StringComparer.Ordinal),
     };
-    return SelfAndAncestors(row.Source).Skip(1).FirstOrDefault(containers.Contains);
+    return SelfAndAncestors(rowTransitionModel.Source).Skip(1).FirstOrDefault(containers.Contains);
   }
 
-  // The source and its ancestors strictly below lca, innermost first.
   public List<string> ExitPath(string source, string? lca) =>
     SelfAndAncestors(source).TakeWhile(level => level != lca).ToList();
 
-  // The ancestors of target strictly below lca, then target, outermost first.
   public List<string> EntryPath(string? lca, string target)
   {
     List<string> path = SelfAndAncestors(target).TakeWhile(level => level != lca).ToList();
@@ -88,12 +103,9 @@ internal sealed class MachineHierarchy
     return path;
   }
 
-  // The direct substates of a composite, in declaration order.
   public IEnumerable<StateModel> ChildrenOf(string composite) => States.Where(state => state.Parent == composite);
 
-  // Every state strictly inside a composite, in declaration order.
   public IEnumerable<StateModel> DescendantsOf(string composite) => States.Where(state => IsInside(state.Name, composite));
 
-  // The direct substate of composite on the chain of a state inside it.
   public string ChildOn(string composite, string inside) => SelfAndAncestors(inside).First(level => ParentOf(level) == composite);
 }

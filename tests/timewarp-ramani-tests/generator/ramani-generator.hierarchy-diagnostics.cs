@@ -8,6 +8,34 @@
 // Same shape as ramani-generator.branching-diagnostics.cs: each input is the Clean machine with one
 // defect, in `public sealed partial class M`. Errors suppress emission; the clean machine must emit
 // code that compiles with the author's code.
+//
+// HistoryOnASimpleState_Should_ReportSM007AndNotEmit:
+// SM007, UML 2.5.1 14.2.3.7: history on a state with no substates.
+//
+// HistoryOnTheMachine_Should_ReportSM007:
+// SM007 on the machine builder: the call does not bind (the top region has no history), and the
+// interpreter names the rule instead of leaving a bare CS1061.
+//
+// HistoryWithoutDefault_Should_ReportSM008AndStillEmit:
+// SM008, UML 2.5.1 14.2.3.4.5: history without a default falls back to default entry. A Warning:
+// the machine still generates.
+//
+// CompositeWithoutInitial_Should_ReportSM004AtTheState:
+// SM004, UML 2.5.1 14.2.3.2 / 14.2.3.4.5: a composite's region with no initial pseudostate.
+//
+// HierarchyRulesBuildEnforces_Should_ReportSM023:
+// SM023: the rules Build() enforces for hierarchy.
+//
+// UnreadableConfigureLambda_Should_ReportSM012:
+// SM012: a configure argument the generator cannot read as a chain on the lambda parameter.
+//
+// NestedStatesUnderAHandlingContainer_Should_NotReportSM010OrSM001:
+// SM010 with hierarchy: a substate with no transitions of its own is not a dead end when a
+// container handles signals (B: Top handles Go); SM001: nested states reached by default entry,
+// explicit entry and history are reachable.
+//
+// NestedDeadEnd_Should_ReportSM010:
+// SM010 still fires for a nested state when no container handles anything.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -67,26 +95,25 @@ public class HierarchyDiagnostics_Given_
 
   public static async Task CleanHierarchicalMachine_Should_ReportNothingAndCompile()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private static global::Demo.S? ParentOf(global::Demo.S state) => state switch");
     text.ShouldContain("private void EnterHistory_Top()");
     text.ShouldContain("ExitBelow(global::Demo.S.A, leaf);");
     await Task.CompletedTask;
   }
 
-  // SM007, UML 2.5.1 14.2.3.7: history on a state with no substates.
   public static async Task HistoryOnASimpleState_Should_ReportSM007AndNotEmit()
   {
     string chain = With(".State(S.B, b => b.Entry(static ctx => ctx.Count++))", ".State(S.B, b => b.History(HistoryKind.Shallow).Entry(static ctx => ctx.Count++))");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM007");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM007");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldBe
     (
@@ -94,57 +121,51 @@ public class HierarchyDiagnostics_Given_
       "for composite States (UML 2.5.1 14.2.3.7)"
     );
     Spanned(diagnostic).ShouldBe("History(HistoryKind.Shallow)");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM007 on the machine builder: the call does not bind (the top region has no history), and the
-  // interpreter names the rule instead of leaving a bare CS1061.
   public static async Task HistoryOnTheMachine_Should_ReportSM007()
   {
     string chain = With(".Initial(S.Top)\n", ".Initial(S.Top)\n      .History(HistoryKind.Deep)\n");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM007");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM007");
     Message(diagnostic).ShouldContain("declared in the top region of the machine");
     Spanned(diagnostic).ShouldBe("History(HistoryKind.Deep)");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM008, UML 2.5.1 14.2.3.4.5: history without a default falls back to default entry. A Warning:
-  // the machine still generates.
   public static async Task HistoryWithoutDefault_Should_ReportSM008AndStillEmit()
   {
     string chain = With(".History(HistoryKind.Deep, @default: S.A2)", ".History(HistoryKind.Deep)");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM008");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM008");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldStartWith("Machine 'm': the deep history of 'Top' has no default; on the first history entry, or after a final substate, default entry enters 'A'");
     Spanned(diagnostic).ShouldBe("History(HistoryKind.Deep)");
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("EnterInitial_Top();\n        return;");
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("EnterInitial_Top();\n        return;");
     await Task.CompletedTask;
   }
 
-  // SM004, UML 2.5.1 14.2.3.2 / 14.2.3.4.5: a composite's region with no initial pseudostate.
   public static async Task CompositeWithoutInitial_Should_ReportSM004AtTheState()
   {
     string chain = With(".Initial(S.A1)\n", "\n");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM004");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM004");
     Message(diagnostic).ShouldStartWith("Machine 'm': the region of composite state 'A' has no initial pseudostate");
     Spanned(diagnostic).ShouldStartWith("State(S.A, a => a");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // SM023: the rules Build() enforces for hierarchy.
   public static async Task HierarchyRulesBuildEnforces_Should_ReportSM023()
   {
     (string From, string To, string Expected)[] cases =
@@ -165,16 +186,15 @@ public class HierarchyDiagnostics_Given_
 
     foreach ((string from, string to, string expected) in cases)
     {
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(With(from, to)));
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(With(from, to)));
 
-      run.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {to}");
-      run.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {to}");
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     await Task.CompletedTask;
   }
 
-  // SM012: a configure argument the generator cannot read as a chain on the lambda parameter.
   public static async Task UnreadableConfigureLambda_Should_ReportSM012()
   {
     string[] chains =
@@ -189,35 +209,31 @@ public class HierarchyDiagnostics_Given_
         "public sealed partial class M\n{",
         "public sealed partial class M\n{\n  private static void Configure(StateBuilder<S, Ctx> b) { }\n",
         StringComparison.Ordinal);
-      RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-      run.GeneratorDiagnosticIds.ShouldContain("SM012");
-      run.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldContain("SM012");
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
     await Task.CompletedTask;
   }
 
-  // SM010 with hierarchy: a substate with no transitions of its own is not a dead end when a
-  // container handles signals (B: Top handles Go); SM001: nested states reached by default entry,
-  // explicit entry and history are reachable.
   public static async Task NestedStatesUnderAHandlingContainer_Should_NotReportSM010OrSM001()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Clean));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Clean));
 
-    run.GeneratorDiagnosticIds.ShouldNotContain("SM010");
-    run.GeneratorDiagnosticIds.ShouldNotContain("SM001");
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM010");
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM001");
     await Task.CompletedTask;
   }
 
-  // SM010 still fires for a nested state when no container handles anything.
   public static async Task NestedDeadEnd_Should_ReportSM010()
   {
     string chain = With(".On<Go>().GoTo(S.Out).Done()\n", "\n");
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    run.GeneratorDiagnostics.Where(static d => d.Id == "SM010").ShouldHaveSingleItem().GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("state 'B'");
+    ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM010").ShouldHaveSingleItem().GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("state 'B'");
     await Task.CompletedTask;
   }
 }

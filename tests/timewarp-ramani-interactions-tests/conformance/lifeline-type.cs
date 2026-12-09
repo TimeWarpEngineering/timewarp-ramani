@@ -14,27 +14,27 @@ public class LifelineType_Given_
 
   public static async Task UnknownClass_Should_FailIn009()
   {
-    ClassModelDefinition model = ClassModel.Named("ledger").Class("JournalEntry").Done().Build();
+    ClassModelDefinition classModelDefinition = ClassModel.Named("ledger").Class("JournalEntry").Done().Build();
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
-      () => Interaction.Named("typed").BoundTo(model).Lifeline("journal", "Missing").Build()
+      () => Interaction.Named("typed").BoundTo(classModelDefinition).Lifeline("journal", "Missing").Build()
     );
 
-    exception.Message.ShouldContain("IN009");
-    exception.Message.ShouldContain("Missing");
+    invalidOperationException.Message.ShouldContain("IN009");
+    invalidOperationException.Message.ShouldContain("Missing");
     await Task.CompletedTask;
   }
 
   public static async Task TypedLifelineWithoutAModel_Should_FailIn009()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => Interaction.Named("typed").Lifeline("journal", "JournalEntry").Build()
     );
 
-    exception.Message.ShouldContain("IN009");
-    exception.Message.ShouldContain("no bound class model");
+    invalidOperationException.Message.ShouldContain("IN009");
+    invalidOperationException.Message.ShouldContain("no bound class model");
     await Task.CompletedTask;
   }
 }

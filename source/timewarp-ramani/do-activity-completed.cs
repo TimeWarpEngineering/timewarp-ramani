@@ -21,10 +21,4 @@
 
 namespace TimeWarp.Ramani;
 
-/// <summary>
-/// The completion of one activation of a state's doActivity, handled by the machine's event pump.
-/// </summary>
-/// <param name="State">The name of the state whose doActivity completed.</param>
-/// <param name="Activation">The activation id allocated when the state was entered.</param>
-/// <param name="Result">The activity's result; null when it returns no value.</param>
 public sealed record DoActivityCompleted(string State, long Activation, object? Result) : ISignal;

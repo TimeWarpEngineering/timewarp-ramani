@@ -8,17 +8,21 @@
 // (from GITHUB_TOKEN) wins. Nested dotnet processes inherit it. The token is never printed.
 // A missing or failing gh is not an error here: packages already in the NuGet cache restore
 // without a credential, and a real 401 shows up in the restore output.
+//
+// CredentialsVariable:
+// NuGet environment variable for the github-timewarp source in nuget.config.
+//
+// PrepareAsync:
+// Sets CredentialsVariable from `gh auth token` when it is unset.
+// Gh is missing or failed. Restore reports a 401 if the package is not cached.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Exports the GitHub Packages NuGet credential from the gh login.</summary>
 internal static class GitHubPackagesRestore
 {
-  /// <summary>NuGet environment variable for the github-timewarp source in nuget.config.</summary>
   internal const string CredentialsVariable = "NuGetPackageSourceCredentials_github-timewarp";
 
-  /// <summary>Sets <see cref="CredentialsVariable"/> from <c>gh auth token</c> when it is unset.</summary>
   internal static async Task PrepareAsync()
   {
     if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(CredentialsVariable)))
@@ -26,17 +30,16 @@ internal static class GitHubPackagesRestore
 
     try
     {
-      CommandOutput token = await Gh.Auth().Token()
+      CommandOutput tokenCommandOutput = await Gh.Auth().Token()
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      string value = FirstLine(token.Stdout);
-      if (token.Success && value.Length > 0)
+      string value = FirstLine(tokenCommandOutput.Stdout);
+      if (tokenCommandOutput.Success && value.Length > 0)
         Environment.SetEnvironmentVariable(CredentialsVariable, "Username=gh;Password=" + value);
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
-      // gh is missing or failed. Restore reports a 401 if the package is not cached.
     }
   }
 

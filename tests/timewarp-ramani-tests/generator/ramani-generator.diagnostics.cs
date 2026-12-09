@@ -5,6 +5,14 @@
 #region Design
 // Each input is a minimal machine with exactly one defect, wrapped by Machine(...) in a
 // `public sealed partial class M` so placement is valid. Errors suppress emission; warnings do not.
+//
+// IncomparableTriggersInOneState_Should_ReportSM003AndNotEmit:
+// UML 2.5.1 14.2.3.9.3/14.2.3.9.4: `Both` enables both transitions of A, and they have no
+// priority difference. Ramani fails fast instead of picking by arm order (review 060-002 M1).
+//
+// ComparableOrSeparateTriggers_Should_NotReportSM003:
+// A listed subtype and its listed supertype in one state are ordered: the most specific wins, so
+// no SM003. Two interfaces in different states never conflict.
 #endregion
 
 namespace RamaniGeneratorTests;
@@ -45,36 +53,36 @@ public class Diagnostics_Given_
 
   public static async Task CleanMachine_Should_ReportNothingAndEmit()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    run.GeneratedSources.Length.ShouldBe(1);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.Length.ShouldBe(1);
     await Task.CompletedTask;
   }
 
   public static async Task UnreachableState_Should_ReportSM001AndStillEmit()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Build()", ".State(S.C).On<Go>().GoTo(S.A).Done().Done().Build()", StringComparison.Ordinal)));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Build()", ".State(S.C).On<Go>().GoTo(S.A).Done().Done().Build()", StringComparison.Ordinal)));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM001");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM001");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'C'");
     diagnostic.Location.SourceTree.ShouldNotBeNull().ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).ShouldBe("State(S.C)");
-    run.GeneratedSources.Length.ShouldBe(1);
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.Length.ShouldBe(1);
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task DuplicateTransition_Should_ReportSM002AndNotEmit()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".On<Go>().GoTo(S.B).Done()", ".On<Go>().GoTo(S.B).Done().On<Go>().GoTo(S.A).Done()", StringComparison.Ordinal)));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".On<Go>().GoTo(S.B).Done()", ".On<Go>().GoTo(S.B).Done().On<Go>().GoTo(S.A).Done()", StringComparison.Ordinal)));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM002");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM002");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Machine 'm': state 'A' already has a transition on Go (to 'B'); this one targets 'A'");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -84,34 +92,30 @@ public class Diagnostics_Given_
     public sealed record Both : IFirst, ISecond;
     """;
 
-  // UML 2.5.1 14.2.3.9.3/14.2.3.9.4: `Both` enables both transitions of A, and they have no
-  // priority difference. Ramani fails fast instead of picking by arm order (review 060-002 M1).
   public static async Task IncomparableTriggersInOneState_Should_ReportSM003AndNotEmit()
   {
     string chain = Chain.Replace(".On<Go>().GoTo(S.B).Done()", ".On<IFirst>().GoTo(S.B).Done().On<ISecond>().GoTo(S.A).Done()", StringComparison.Ordinal);
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain, extra: SignalInterfaces));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain, extra: SignalInterfaces));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM003");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM003");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldStartWith("Machine 'm': state 'A' has transitions on Demo.IFirst and on Demo.ISecond");
     diagnostic.Location.SourceTree.ShouldNotBeNull().ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).ShouldBe("On<ISecond>()");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // A listed subtype and its listed supertype in one state are ordered: the most specific wins, so
-  // no SM003. Two interfaces in different states never conflict.
   public static async Task ComparableOrSeparateTriggers_Should_NotReportSM003()
   {
     string chain = Chain
       .Replace(".On<Go>().GoTo(S.B).Done()", ".On<IFirst>().GoTo(S.B).Done().On<Both>().GoTo(S.A).Done()", StringComparison.Ordinal)
       .Replace(".On<Back>().GoTo(S.A).Done()", ".On<ISecond>().GoTo(S.A).Done()", StringComparison.Ordinal);
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain, extra: SignalInterfaces));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain, extra: SignalInterfaces));
 
-    run.Exception.ShouldBeNull();
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
-    string text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("IFirstSignalId when signal is global::Demo.ISecond => ISecondSignalId,");
     text.ShouldContain("BothSignalId when signal is global::Demo.IFirst => IFirstSignalId,");
     await Task.CompletedTask;
@@ -119,30 +123,30 @@ public class Diagnostics_Given_
 
   public static async Task NoInitial_Should_ReportSM004AndNotEmit()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Initial(S.A)", string.Empty, StringComparison.Ordinal)));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Initial(S.A)", string.Empty, StringComparison.Ordinal)));
 
-    run.SingleDiagnostic("SM004").Severity.ShouldBe(DiagnosticSeverity.Error);
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.SingleDiagnostic("SM004").Severity.ShouldBe(DiagnosticSeverity.Error);
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task DeadEndState_Should_ReportSM010()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".State(S.B).On<Back>().GoTo(S.A).Done().Done()", ".State(S.B).Done()", StringComparison.Ordinal)));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".State(S.B).On<Back>().GoTo(S.A).Done().Done()", ".State(S.B).Done()", StringComparison.Ordinal)));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM010");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM010");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'B'");
-    run.GeneratedSources.Length.ShouldBe(1);
+    ramaniGeneratorRun.GeneratedSources.Length.ShouldBe(1);
     await Task.CompletedTask;
   }
 
   public static async Task FinalStateWithoutTransitions_Should_NotReportSM010()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".State(S.B).On<Back>().GoTo(S.A).Done().Done()", ".Final(S.B)", StringComparison.Ordinal)));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".State(S.B).On<Back>().GoTo(S.A).Done().Done()", ".Final(S.B)", StringComparison.Ordinal)));
 
-    run.GeneratorDiagnostics.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -154,12 +158,12 @@ public class Diagnostics_Given_
         public static StateMachineBuilder<S, Ctx> WithStandardStates(this StateMachineBuilder<S, Ctx> builder) => builder;
       }
       """;
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Initial(S.A)", ".Initial(S.A).WithStandardStates()", StringComparison.Ordinal), extra: Extension));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Initial(S.A)", ".Initial(S.A).WithStandardStates()", StringComparison.Ordinal), extra: Extension));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM012");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM012");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'WithStandardStates' is not a Ramani builder call");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -178,14 +182,14 @@ public class Diagnostics_Given_
       .Replace(".Initial(S.A)", ".Initial(Values.Start)", StringComparison.Ordinal)
       .Replace(".State(S.B)", ".State(S.B).Entry(Values.Behavior)", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(chain, extra: Fields));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain, extra: Fields));
 
-    run.GeneratorDiagnosticIds.ShouldBe(["SM012", "SM012", "SM012"]);
-    string[] messages = run.GeneratorDiagnostics.Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["SM012", "SM012", "SM012"]);
+    string[] messages = ramaniGeneratorRun.GeneratorDiagnostics.Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     messages[0].ShouldContain("compile-time constant");
     messages[1].ShouldContain("'Values.Start' is not a member of S");
     messages[2].ShouldContain("'Values.Behavior' must be a static method or a non-capturing lambda");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -194,10 +198,10 @@ public class Diagnostics_Given_
     string chain = Chain.Replace(".State(S.B)", ".State(S.B).Entry(ctx => ctx.Count = InstanceCount)", StringComparison.Ordinal);
     string source = Machine(chain).Replace("public static StateMachineDefinition", "public StateMachineDefinition", StringComparison.Ordinal);
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    run.SingleDiagnostic("SM012").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("uses 'InstanceCount' from outside the lambda");
-    run.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.SingleDiagnostic("SM012").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("uses 'InstanceCount' from outside the lambda");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -226,33 +230,33 @@ public class Diagnostics_Given_
       }
       """;
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source);
 
-    run.SingleDiagnostic("SM012").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("uses 'step'");
+    ramaniGeneratorRun.SingleDiagnostic("SM012").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("uses 'step'");
     await Task.CompletedTask;
   }
 
   public static async Task NonPartialContainer_Should_ReportSM022WarningAndNotEmit()
   {
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(Machine(Chain, container: "public sealed class M"));
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain, container: "public sealed class M"));
 
-    Diagnostic diagnostic = run.SingleDiagnostic("SM022");
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM022");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'M' is not partial");
-    run.GeneratedSources.ShouldBeEmpty();
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task StaticOrStructContainer_Should_ReportSM022()
   {
-    RamaniGeneratorRun staticRun = RamaniGeneratorDriver.Run(Machine(Chain, container: "public static partial class M"));
-    RamaniGeneratorRun structRun = RamaniGeneratorDriver.Run(Machine(Chain, container: "public partial struct M"));
+    RamaniGeneratorRun staticRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain, container: "public static partial class M"));
+    RamaniGeneratorRun structRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain, container: "public partial struct M"));
 
-    staticRun.SingleDiagnostic("SM022").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'M' is static");
-    structRun.SingleDiagnostic("SM022").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'M' is not a class");
-    staticRun.GeneratedSources.ShouldBeEmpty();
-    structRun.GeneratedSources.ShouldBeEmpty();
+    staticRamaniGeneratorRun.SingleDiagnostic("SM022").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'M' is static");
+    structRamaniGeneratorRun.SingleDiagnostic("SM022").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'M' is not a class");
+    staticRamaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    structRamaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
@@ -265,26 +269,26 @@ public class Diagnostics_Given_
       StringComparison.Ordinal
     );
 
-    RamaniGeneratorRun run = RamaniGeneratorDriver.Run(source);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    run.SingleDiagnostic("SM022").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("already has a machine chain");
-    run.GeneratedSources.Length.ShouldBe(1);
-    run.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.SingleDiagnostic("SM022").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("already has a machine chain");
+    ramaniGeneratorRun.GeneratedSources.Length.ShouldBe(1);
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task DuplicateStateOrUndeclaredTarget_Should_ReportSM023()
   {
-    RamaniGeneratorRun duplicate = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Build()", ".State(S.Alias).Done().Build()", StringComparison.Ordinal)));
-    RamaniGeneratorRun undeclared = RamaniGeneratorDriver.Run(Machine(Chain.Replace("GoTo(S.A)", "GoTo(S.C)", StringComparison.Ordinal)));
-    RamaniGeneratorRun noTarget = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".On<Back>().GoTo(S.A).Done()", ".On<Back>().Done()", StringComparison.Ordinal)));
+    RamaniGeneratorRun duplicateRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".Build()", ".State(S.Alias).Done().Build()", StringComparison.Ordinal)));
+    RamaniGeneratorRun undeclaredRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace("GoTo(S.A)", "GoTo(S.C)", StringComparison.Ordinal)));
+    RamaniGeneratorRun noTargetRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(Chain.Replace(".On<Back>().GoTo(S.A).Done()", ".On<Back>().Done()", StringComparison.Ordinal)));
 
-    duplicate.SingleDiagnostic("SM023").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("members_distinguishable");
-    undeclared.SingleDiagnostic("SM023").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("transition_vertices");
-    noTarget.SingleDiagnostic("SM023").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("has no target");
-    duplicate.GeneratedSources.ShouldBeEmpty();
-    undeclared.GeneratedSources.ShouldBeEmpty();
-    noTarget.GeneratedSources.ShouldBeEmpty();
+    duplicateRamaniGeneratorRun.SingleDiagnostic("SM023").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("members_distinguishable");
+    undeclaredRamaniGeneratorRun.SingleDiagnostic("SM023").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("transition_vertices");
+    noTargetRamaniGeneratorRun.SingleDiagnostic("SM023").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("has no target");
+    duplicateRamaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    undeclaredRamaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    noTargetRamaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 }

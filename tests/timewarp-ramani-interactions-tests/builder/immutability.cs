@@ -14,31 +14,31 @@ public class Immutability_Given_
 
   public static async Task MutationAfterBuild_Should_LeaveTheDefinitionUnchanged()
   {
-    InteractionBuilder builder = Interaction.Named("frozen").Lifeline("a");
-    InteractionDefinition definition = builder.Build();
+    InteractionBuilder interactionBuilder = Interaction.Named("frozen").Lifeline("a");
+    InteractionDefinition interactionDefinition = interactionBuilder.Build();
 
-    builder.Lifeline("b");
+    interactionBuilder.Lifeline("b");
 
-    definition.Lifelines.Count.ShouldBe(1);
-    definition.Lifelines[0].Name.ShouldBe("a");
+    interactionDefinition.Lifelines.Count.ShouldBe(1);
+    interactionDefinition.Lifelines[0].Name.ShouldBe("a");
     await Task.CompletedTask;
   }
 
   public static async Task MessageAfterOperand_Should_LeaveTheDefinitionUnchanged()
   {
-    OperandBuilder? captured = null;
-    InteractionDefinition definition = TwoLifelines.Start()
+    OperandBuilder? capturedOperandBuilder = null;
+    InteractionDefinition interactionDefinition = TwoLifelines.Start()
       .Opt("once", "ready", operand =>
       {
-        captured = operand;
+        capturedOperandBuilder = operand;
         operand.Call("kept", "a", "b");
       })
       .Build();
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() => captured!.Call("late", "a", "b"));
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => capturedOperandBuilder!.Call("late", "a", "b"));
 
-    exception.Message.ShouldContain("already complete");
-    definition.Messages.ShouldHaveSingleItem().Name.ShouldBe("kept");
+    invalidOperationException.Message.ShouldContain("already complete");
+    interactionDefinition.Messages.ShouldHaveSingleItem().Name.ShouldBe("kept");
     await Task.CompletedTask;
   }
 }

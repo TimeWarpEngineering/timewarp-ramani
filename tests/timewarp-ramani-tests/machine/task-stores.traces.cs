@@ -3,7 +3,7 @@
 // (examples/task-stores-machine.cs), one test per trace, plus the other `unknown` sources the example names.
 #endregion
 #region Design
-// "The traces are the tests" (task 060-010). Each step sends one signal and checks the configuration (one
+// "The traces are the tests". Each step sends one signal and checks the configuration (one
 // state per region: Board / Claim / Worktree-PR) and the derived phase after it. Traces that start
 // elsewhere than the initial configuration restore a MachineSnapshot naming every region's state, outermost
 // first, which is also how a journal row stores it.
@@ -11,6 +11,26 @@
 // the worktree is removed, so `collected` comes with the merge-proof inconsistency that ganda's separate
 // PullRequest fact would not raise. example.md predicts it and argues for four regions; the phase name
 // matches either way.
+//
+// Trace1_Should_MoveOneRegionPerSignalAndDeriveEachPhase:
+// Step 2: one region moves and the phase does not change (not read in this arm).
+// Step 7: the worktree still exists, so the phase stays done.
+// The three-region wrinkle (see Design): the merge proof left with the worktree-pr region's PR state.
+//
+// Trace3_Should_DeriveUnknownWhileTwoColumnPathsExist:
+// Step 3: other regions do not matter while the board has two paths.
+//
+// SamePathTwice_Should_CountOnce:
+// Trace 3 "Two details": the same path twice is one root, so the board stays on one column path.
+//
+// NoColumnPath_Should_DeriveUnknown:
+// Trace 3 note: zero paths gives NoPath, reason no-column.
+//
+// UnreadPullRequest_Should_DeriveUnknownInProgressOnly:
+// Trace 3 note: the second unknown source, a pull request that could not be read while in progress.
+//
+// DerivedPhaseTable_Should_MatchTheExample:
+// The derived-phase table rows the traces do not reach.
 #endregion
 
 using RamaniExamples.TaskStores;
@@ -25,129 +45,121 @@ public class TaskStoresTrace_Given_
 
   private static (TaskStoresMachine Machine, TaskFacts Facts) Started()
   {
-    TaskStoresMachine machine = new();
-    TaskFacts facts = new();
-    TraceCoverageScope.Track(machine);
-    machine.Start(facts);
-    Configuration(machine).ShouldBe(["Task", "NoPath", "Unclaimed", "NoWorktree"]);
-    return (machine, facts);
+    TaskStoresMachine taskStoresMachine = new();
+    TaskFacts taskFacts = new();
+    TraceCoverageScope.Track(taskStoresMachine);
+    taskStoresMachine.Start(taskFacts);
+    Configuration(taskStoresMachine).ShouldBe(["Task", "NoPath", "Unclaimed", "NoWorktree"]);
+    return (taskStoresMachine, taskFacts);
   }
 
-  private static (TaskStoresMachine Machine, TaskFacts Facts) Restored(TaskFacts facts, params string[] activeStates)
+  private static (TaskStoresMachine Machine, TaskFacts Facts) Restored(TaskFacts taskFacts, params string[] activeStates)
   {
-    TaskStoresMachine machine = new();
-    machine.Restore(new MachineSnapshot(TaskStoresMachine.DefinitionHash, new MachineConfiguration(activeStates)), facts);
-    TraceCoverageScope.Track(machine);
-    Configuration(machine).ShouldBe(activeStates);
-    return (machine, facts);
+    TaskStoresMachine taskStoresMachine = new();
+    taskStoresMachine.Restore(new MachineSnapshot(TaskStoresMachine.DefinitionHash, new MachineConfiguration(activeStates)), taskFacts);
+    TraceCoverageScope.Track(taskStoresMachine);
+    Configuration(taskStoresMachine).ShouldBe(activeStates);
+    return (taskStoresMachine, taskFacts);
   }
 
-  private static string[] Configuration(TaskStoresMachine machine) => machine.Configuration.ActiveStates.ToArray();
+  private static string[] Configuration(TaskStoresMachine taskStoresMachine) => taskStoresMachine.MachineConfiguration.ActiveStates.ToArray();
 
-  private static void Step(TaskStoresMachine machine, TaskFacts facts, ISignal signal, string[] configuration, string phase)
+  private static void Step(TaskStoresMachine taskStoresMachine, TaskFacts taskFacts, ISignal signal, string[] configuration, string phase)
   {
-    machine.Send(signal);
-    Configuration(machine).ShouldBe(configuration);
-    TaskPhases.Of(machine, facts).Phase.ShouldBe(phase);
+    taskStoresMachine.Send(signal);
+    Configuration(taskStoresMachine).ShouldBe(configuration);
+    TaskPhases.Of(taskStoresMachine, taskFacts).Phase.ShouldBe(phase);
   }
 
   public static async Task Trace1_Should_MoveOneRegionPerSignalAndDeriveEachPhase()
   {
-    (TaskStoresMachine machine, TaskFacts facts) = Started();
-    Step(machine, facts, new KanbanPathAdded(Folders.ToDo), ["Task", "OnePath", "ToDo", "Unclaimed", "NoWorktree"], "to-do");
+    (TaskStoresMachine taskStoresMachine, TaskFacts taskFacts) = Started();
+    Step(taskStoresMachine, taskFacts, new KanbanPathAdded(Folders.ToDo), ["Task", "OnePath", "ToDo", "Unclaimed", "NoWorktree"], "to-do");
 
-    Step(machine, facts, new ClaimTaken(), ["Task", "OnePath", "ToDo", "Claimed", "NoWorktree"], "claimed");
-    // Step 2: one region moves and the phase does not change (not read in this arm).
-    Step(machine, facts, new WorktreeCut(), ["Task", "OnePath", "ToDo", "Claimed", "WorktreeOnly"], "claimed");
-    Step(machine, facts, new KanbanMoved(Folders.InProgress), ["Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly"], "in-progress");
-    Step(machine, facts, new PrOpened(), ["Task", "OnePath", "InProgress", "Claimed", "PrOpen"], "pr-open");
-    Step(machine, facts, new PrMerged("master", Proven: true), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedDefault"], "merged");
-    Step(machine, facts, new KanbanMoved(Folders.Done), ["Task", "OnePath", "Done", "Claimed", "PrMergedDefault"], "done");
-    // Step 7: the worktree still exists, so the phase stays done.
-    Step(machine, facts, new ClaimReleased(), ["Task", "OnePath", "Done", "Unclaimed", "PrMergedDefault"], "done");
-    TaskPhases.Of(machine, facts).IsInconsistent.ShouldBeFalse();
-    Step(machine, facts, new WorktreeRemoved(), ["Task", "OnePath", "Done", "Unclaimed", "NoWorktree"], "collected");
+    Step(taskStoresMachine, taskFacts, new ClaimTaken(), ["Task", "OnePath", "ToDo", "Claimed", "NoWorktree"], "claimed");
+    Step(taskStoresMachine, taskFacts, new WorktreeCut(), ["Task", "OnePath", "ToDo", "Claimed", "WorktreeOnly"], "claimed");
+    Step(taskStoresMachine, taskFacts, new KanbanMoved(Folders.InProgress), ["Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly"], "in-progress");
+    Step(taskStoresMachine, taskFacts, new PrOpened(), ["Task", "OnePath", "InProgress", "Claimed", "PrOpen"], "pr-open");
+    Step(taskStoresMachine, taskFacts, new PrMerged("master", Proven: true), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedDefault"], "merged");
+    Step(taskStoresMachine, taskFacts, new KanbanMoved(Folders.Done), ["Task", "OnePath", "Done", "Claimed", "PrMergedDefault"], "done");
+    Step(taskStoresMachine, taskFacts, new ClaimReleased(), ["Task", "OnePath", "Done", "Unclaimed", "PrMergedDefault"], "done");
+    TaskPhases.Of(taskStoresMachine, taskFacts).IsInconsistent.ShouldBeFalse();
+    Step(taskStoresMachine, taskFacts, new WorktreeRemoved(), ["Task", "OnePath", "Done", "Unclaimed", "NoWorktree"], "collected");
 
-    // The three-region wrinkle (see Design): the merge proof left with the worktree-pr region's PR state.
-    TaskPhases.Of(machine, facts).IsInconsistent.ShouldBeTrue();
-    machine.Discarded.ShouldBeEmpty();
-    facts.ColumnFolders.ShouldBe([Folders.Done]);
+    TaskPhases.Of(taskStoresMachine, taskFacts).IsInconsistent.ShouldBeTrue();
+    taskStoresMachine.Discarded.ShouldBeEmpty();
+    taskFacts.ColumnFolders.ShouldBe([Folders.Done]);
     await Task.CompletedTask;
   }
 
   public static async Task Trace2_Should_StayInProgressUntilTheFeatureChainProvesTheMerge()
   {
-    TaskFacts facts = new();
-    facts.MoveTo(Folders.InProgress);
-    (TaskStoresMachine machine, _) = Restored(facts, "Task", "OnePath", "InProgress", "Claimed", "PrOpen");
-    TaskPhases.Of(machine, facts).Phase.ShouldBe("pr-open");
+    TaskFacts taskFacts = new();
+    taskFacts.MoveTo(Folders.InProgress);
+    (TaskStoresMachine taskStoresMachine, _) = Restored(taskFacts, "Task", "OnePath", "InProgress", "Claimed", "PrOpen");
+    TaskPhases.Of(taskStoresMachine, taskFacts).Phase.ShouldBe("pr-open");
 
-    Step(machine, facts, new PrMerged("feature/x", Proven: false), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedElsewhere"], "in-progress");
-    Step(machine, facts, new FeatureChainProven(), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedElsewhere"], "merged");
+    Step(taskStoresMachine, taskFacts, new PrMerged("feature/x", Proven: false), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedElsewhere"], "in-progress");
+    Step(taskStoresMachine, taskFacts, new FeatureChainProven(), ["Task", "OnePath", "InProgress", "Claimed", "PrMergedElsewhere"], "merged");
 
-    machine.Discarded.ShouldBeEmpty();
+    taskStoresMachine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task Trace3_Should_DeriveUnknownWhileTwoColumnPathsExist()
   {
-    TaskFacts facts = new();
-    facts.MoveTo(Folders.InProgress);
-    (TaskStoresMachine machine, _) = Restored(facts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
-    TaskPhases.Of(machine, facts).Phase.ShouldBe("in-progress");
+    TaskFacts taskFacts = new();
+    taskFacts.MoveTo(Folders.InProgress);
+    (TaskStoresMachine taskStoresMachine, _) = Restored(taskFacts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
+    TaskPhases.Of(taskStoresMachine, taskFacts).Phase.ShouldBe("in-progress");
 
-    Step(machine, facts, new KanbanPathAdded(Folders.ToDo), ["Task", "MultiPath", "Claimed", "WorktreeOnly"], "unknown");
-    TaskPhases.Of(machine, facts).Reason.ShouldBe(TaskPhases.DuplicateColumnReason);
-    // Step 3: other regions do not matter while the board has two paths.
-    Step(machine, facts, new ClaimReleased(), ["Task", "MultiPath", "Unclaimed", "WorktreeOnly"], "unknown");
-    Step(machine, facts, new KanbanPathRemoved(Folders.ToDo), ["Task", "OnePath", "InProgress", "Unclaimed", "WorktreeOnly"], "in-progress");
+    Step(taskStoresMachine, taskFacts, new KanbanPathAdded(Folders.ToDo), ["Task", "MultiPath", "Claimed", "WorktreeOnly"], "unknown");
+    TaskPhases.Of(taskStoresMachine, taskFacts).Reason.ShouldBe(TaskPhases.DuplicateColumnReason);
+    Step(taskStoresMachine, taskFacts, new ClaimReleased(), ["Task", "MultiPath", "Unclaimed", "WorktreeOnly"], "unknown");
+    Step(taskStoresMachine, taskFacts, new KanbanPathRemoved(Folders.ToDo), ["Task", "OnePath", "InProgress", "Unclaimed", "WorktreeOnly"], "in-progress");
 
-    machine.Discarded.ShouldBeEmpty();
+    taskStoresMachine.Discarded.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
-  // Trace 3 "Two details": the same path twice is one root, so the board stays on one column path.
   public static async Task SamePathTwice_Should_CountOnce()
   {
-    TaskFacts facts = new();
-    facts.MoveTo(Folders.InProgress);
-    (TaskStoresMachine machine, _) = Restored(facts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
+    TaskFacts taskFacts = new();
+    taskFacts.MoveTo(Folders.InProgress);
+    (TaskStoresMachine taskStoresMachine, _) = Restored(taskFacts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
 
-    Step(machine, facts, new KanbanPathAdded(Folders.InProgress), ["Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly"], "in-progress");
+    Step(taskStoresMachine, taskFacts, new KanbanPathAdded(Folders.InProgress), ["Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly"], "in-progress");
 
-    machine.Discarded.ShouldBe(["InProgress/Claimed/WorktreeOnly + KanbanPathAdded"]);
+    taskStoresMachine.Discarded.ShouldBe(["InProgress/Claimed/WorktreeOnly + KanbanPathAdded"]);
     await Task.CompletedTask;
   }
 
-  // Trace 3 note: zero paths gives NoPath, reason no-column.
   public static async Task NoColumnPath_Should_DeriveUnknown()
   {
-    TaskFacts facts = new();
-    facts.MoveTo(Folders.InProgress);
-    (TaskStoresMachine machine, _) = Restored(facts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
+    TaskFacts taskFacts = new();
+    taskFacts.MoveTo(Folders.InProgress);
+    (TaskStoresMachine taskStoresMachine, _) = Restored(taskFacts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
 
-    Step(machine, facts, new KanbanPathRemoved(Folders.InProgress), ["Task", "NoPath", "Claimed", "WorktreeOnly"], "unknown");
+    Step(taskStoresMachine, taskFacts, new KanbanPathRemoved(Folders.InProgress), ["Task", "NoPath", "Claimed", "WorktreeOnly"], "unknown");
 
-    TaskPhases.Of(machine, facts).Reason.ShouldBe(TaskPhases.NoColumnReason);
+    TaskPhases.Of(taskStoresMachine, taskFacts).Reason.ShouldBe(TaskPhases.NoColumnReason);
     await Task.CompletedTask;
   }
 
-  // Trace 3 note: the second unknown source, a pull request that could not be read while in progress.
   public static async Task UnreadPullRequest_Should_DeriveUnknownInProgressOnly()
   {
-    TaskFacts facts = new();
-    facts.MoveTo(Folders.InProgress);
-    (TaskStoresMachine machine, _) = Restored(facts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
+    TaskFacts taskFacts = new();
+    taskFacts.MoveTo(Folders.InProgress);
+    (TaskStoresMachine taskStoresMachine, _) = Restored(taskFacts, "Task", "OnePath", "InProgress", "Claimed", "WorktreeOnly");
 
-    Step(machine, facts, new PrReadFailed(), ["Task", "OnePath", "InProgress", "Claimed", "PrUnread"], "unknown");
-    TaskPhases.Of(machine, facts).Reason.ShouldBe(TaskPhases.PullRequestUnreadReason);
-    Step(machine, facts, new KanbanMoved(Folders.ToDo), ["Task", "OnePath", "ToDo", "Claimed", "PrUnread"], "claimed");
-    Step(machine, facts, new PrReadOk(), ["Task", "OnePath", "ToDo", "Claimed", "PrAbsent"], "claimed");
+    Step(taskStoresMachine, taskFacts, new PrReadFailed(), ["Task", "OnePath", "InProgress", "Claimed", "PrUnread"], "unknown");
+    TaskPhases.Of(taskStoresMachine, taskFacts).Reason.ShouldBe(TaskPhases.PullRequestUnreadReason);
+    Step(taskStoresMachine, taskFacts, new KanbanMoved(Folders.ToDo), ["Task", "OnePath", "ToDo", "Claimed", "PrUnread"], "claimed");
+    Step(taskStoresMachine, taskFacts, new PrReadOk(), ["Task", "OnePath", "ToDo", "Claimed", "PrAbsent"], "claimed");
 
     await Task.CompletedTask;
   }
 
-  // The derived-phase table rows the traces do not reach.
   public static async Task DerivedPhaseTable_Should_MatchTheExample()
   {
     Phase(Folders.Backlog, "Unclaimed", "NoWorktree").ShouldBe("backlog");
@@ -161,8 +173,8 @@ public class TaskStoresTrace_Given_
 
     static string Phase(string folder, string claim, string worktree)
     {
-      TaskFacts facts = new();
-      facts.MoveTo(folder);
+      TaskFacts taskFacts = new();
+      taskFacts.MoveTo(folder);
       string board = folder switch
       {
         Folders.Backlog => "Backlog",
@@ -171,8 +183,8 @@ public class TaskStoresTrace_Given_
         Folders.Done => "Done",
         _ => "Archived",
       };
-      (TaskStoresMachine machine, _) = Restored(facts, "Task", "OnePath", board, claim, worktree);
-      return TaskPhases.Of(machine, facts).Phase;
+      (TaskStoresMachine taskStoresMachine, _) = Restored(taskFacts, "Task", "OnePath", board, claim, worktree);
+      return TaskPhases.Of(taskStoresMachine, taskFacts).Phase;
     }
   }
 }

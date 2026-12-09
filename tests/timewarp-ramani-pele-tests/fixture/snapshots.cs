@@ -1,5 +1,5 @@
 #region Purpose
-// Committed snapshots for the adapter tests (064-009): the SVG Pele draws for a machine, and the statements it
+// Committed snapshots for the adapter tests: the SVG Pele draws for a machine, and the statements it
 // was given, written as text so a reviewer can read the mapping.
 #endregion
 #region Design
@@ -42,20 +42,20 @@ internal static class Snapshots
 
   public static string Dump(IEnumerable<Stmt> statements)
   {
-    StringBuilder text = new();
-    Write(text, statements, 0);
-    return text.ToString();
+    StringBuilder stringBuilder = new();
+    Write(stringBuilder, statements, 0);
+    return stringBuilder.ToString();
   }
 
   public static string FindRepoRoot()
   {
     foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
     {
-      for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+      for (DirectoryInfo? directoryInfo = new(start); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-ramani.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-ramani.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
       }
     }
@@ -63,49 +63,49 @@ internal static class Snapshots
     throw new InvalidOperationException("Could not find timewarp-ramani.slnx above the test output or the working directory.");
   }
 
-  private static void Write(StringBuilder text, IEnumerable<Stmt> statements, int depth)
+  private static void Write(StringBuilder stringBuilder, IEnumerable<Stmt> statements, int depth)
   {
     string indent = new(' ', depth * 2);
-    foreach (Stmt statement in statements)
+    foreach (Stmt statementStmt in statements)
     {
-      switch (statement)
+      switch (statementStmt)
       {
-        case RelationStmt relation:
-          text.Append(indent).Append(relation.State1.Id).Append(" --> ").Append(relation.State2.Id);
-          if (relation.Description is not null) text.Append(" : ").Append(relation.Description);
-          text.Append('\n');
+        case RelationStmt relationStmt:
+          stringBuilder.Append(indent).Append(relationStmt.State1.Id).Append(" --> ").Append(relationStmt.State2.Id);
+          if (relationStmt.Description is not null) stringBuilder.Append(" : ").Append(relationStmt.Description);
+          stringBuilder.Append('\n');
           break;
-        case StateStmt { Note: { } note } state:
-          text.Append(indent).Append("note ").Append(note.Position).Append(' ').Append(state.Id).Append(" : ")
-            .Append(note.Text.Replace("\n", " | ", StringComparison.Ordinal)).Append('\n');
+        case StateStmt { Note: { } stateNote } stateStmt:
+          stringBuilder.Append(indent).Append("note ").Append(stateNote.Position).Append(' ').Append(stateStmt.Id).Append(" : ")
+            .Append(stateNote.Text.Replace("\n", " | ", StringComparison.Ordinal)).Append('\n');
           break;
-        case StateStmt state:
-          text.Append(indent).Append("state ").Append(state.Id).Append(" <").Append(state.Type).Append('>');
-          if (state.Description is { } description)
+        case StateStmt stateStmt:
+          stringBuilder.Append(indent).Append("state ").Append(stateStmt.Id).Append(" <").Append(stateStmt.Type).Append('>');
+          if (stateStmt.Description is { } stateDescription)
           {
-            text.Append(" \"").Append(description.Text ?? string.Join("\", \"", description.Lines!)).Append('"');
+            stringBuilder.Append(" \"").Append(stateDescription.Text ?? string.Join("\", \"", stateDescription.Lines!)).Append('"');
           }
 
-          if (state.Doc is { } doc)
+          if (stateStmt.Doc is { } doc)
           {
-            text.Append(" {\n");
-            Write(text, doc, depth + 1);
-            text.Append(indent).Append('}');
+            stringBuilder.Append(" {\n");
+            Write(stringBuilder, doc, depth + 1);
+            stringBuilder.Append(indent).Append('}');
           }
 
-          text.Append('\n');
+          stringBuilder.Append('\n');
           break;
-        case ClassDefStmt classDef:
-          text.Append(indent).Append("classDef ").Append(classDef.Id).Append(' ').Append(classDef.Classes).Append('\n');
+        case ClassDefStmt classDefStmt:
+          stringBuilder.Append(indent).Append("classDef ").Append(classDefStmt.Id).Append(' ').Append(classDefStmt.Classes).Append('\n');
           break;
-        case ApplyClassStmt apply:
-          text.Append(indent).Append("class ").Append(apply.Id).Append(' ').Append(apply.StyleClass).Append('\n');
+        case ApplyClassStmt applyClassStmt:
+          stringBuilder.Append(indent).Append("class ").Append(applyClassStmt.Id).Append(' ').Append(applyClassStmt.StyleClass).Append('\n');
           break;
-        case DirectionStmt direction:
-          text.Append(indent).Append("direction ").Append(direction.Value).Append('\n');
+        case DirectionStmt directionStmt:
+          stringBuilder.Append(indent).Append("direction ").Append(directionStmt.Value).Append('\n');
           break;
         default:
-          text.Append(indent).Append(statement.GetType().Name).Append('\n');
+          stringBuilder.Append(indent).Append(statementStmt.GetType().Name).Append('\n');
           break;
       }
     }

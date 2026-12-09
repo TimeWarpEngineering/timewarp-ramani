@@ -1,9 +1,9 @@
 #region Purpose
-// Emits deferral (060-007): the deferred queue's release and restore checks, and WouldDefer, the
+// Emits deferral: the deferred queue's release and restore checks, and WouldDefer, the
 // guard-only walk Step asks before a full deferred queue would refuse a signal.
 #endregion
 #region Design
-// Phase 4 pump (060-007), continued from machine-emitter.pump.cs:
+// Phase 4 pump, continued from machine-emitter.pump.cs:
 // - Deferral: EventPool is a deque (LinkedList). Dispatch checks Defers(level, signal) at each level
 //   after that level's rows, innermost first. ReleaseDeferred moves the whole deferred queue to the
 //   front of the pool in order and counts them (ReleasedCount); a released signal deferred again
@@ -12,21 +12,31 @@
 //   (review M9): Defer has queued it, a signal row is about to exit or run its effect, or OnUnhandled is
 //   about to run. A throw before that (start-of-step check, guard or junction conflict, a full deferred
 //   queue) parks it; a throw after it does not, so no behavior runs twice. Restore refuses deferred signals the machine cannot defer (IsDeferrable).
+//
+// EmitRestoreDeferredChecks:
+// A snapshot's deferred queue is checked with the rest, before anything changes.
+//
+// EmitWouldDefer:
+// Whether Dispatch would defer the signal in the current configuration. The same
+// walk as Dispatch (innermost first, each state's rows before its deferral), evaluating guards and
+// junction selections only, which run no behavior. Step asks it only when the deferred queue is full,
+// so a refused deferral fails the step before any behavior runs.
+// Dispatch tries a level's explicit refusals before its deferral; a refused
+// signal is not deferred, so a full deferred queue does not throw for it.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
-  // 060-007: a snapshot's deferred queue is checked with the rest, before anything changes.
-  private static void EmitRestoreDeferredChecks(Writer writer, MachineModel model, string nameText)
+  private static void EmitRestoreDeferredChecks(Writer writer, MachineModel machineModel, string nameText)
   {
     const string NotValid = "global::TimeWarp.Ramani.MachineConfigurationNotValidException";
-    if (!model.HasDeferrals)
+    if (!machineModel.HasDeferrals)
     {
       writer.Line("if (snapshot.Deferred.Count != 0)");
       writer.Open();
-      writer.Line($"throw new {NotValid}(MachineName, snapshot.Configuration, \"the machine defers no signal, but the snapshot holds deferred signals\");");
+      writer.Line($"throw new {NotValid}(MachineName, snapshot.MachineConfiguration, \"the machine defers no signal, but the snapshot holds deferred signals\");");
       writer.Close();
       writer.Blank();
       return;
@@ -34,22 +44,22 @@ internal static partial class MachineEmitter
 
     writer.Line("if (snapshot.Deferred.Count > global::TimeWarp.Ramani.MachineLimits.DeferredQueueCapacity)");
     writer.Open();
-    writer.Line($"throw new {NotValid}(MachineName, snapshot.Configuration, \"the snapshot holds more deferred signals than the deferred queue capacity\");");
+    writer.Line($"throw new {NotValid}(MachineName, snapshot.MachineConfiguration, \"the snapshot holds more deferred signals than the deferred queue capacity\");");
     writer.Close();
     writer.Blank();
     writer.Line($"foreach ({SignalType} deferred in snapshot.Deferred)");
     writer.Open();
     writer.Line("if (deferred is null || !IsDeferrable(deferred))");
     writer.Open();
-    writer.Line($"throw new {NotValid}(MachineName, snapshot.Configuration, \"a deferred signal of type '\" + deferred?.GetType().Name + \"' is not deferred by any state of machine '{nameText}'\");");
+    writer.Line($"throw new {NotValid}(MachineName, snapshot.MachineConfiguration, \"a deferred signal of type '\" + deferred?.GetType().Name + \"' is not deferred by any state of machine '{nameText}'\");");
     writer.Close();
     writer.Close();
     writer.Blank();
   }
 
-  private static void EmitRestoreDeferred(Writer writer, MachineModel model)
+  private static void EmitRestoreDeferred(Writer writer, MachineModel machineModel)
   {
-    if (!model.HasDeferrals)
+    if (!machineModel.HasDeferrals)
     {
       return;
     }
@@ -65,29 +75,29 @@ internal static partial class MachineEmitter
   private static void EmitDeferralPump
   (
     Writer writer,
-    MachineModel model,
+    MachineModel machineModel,
     StateModel[] states,
     TransitionModel[] transitions,
     TriggerModel[] triggers,
     string state,
     string nameText,
-    MachineHierarchy? hierarchy
+    MachineHierarchy? machineHierarchy
   )
   {
-    StateModel[] deferring = states.Where(static s => s.Deferred.Length > 0).ToArray();
+    StateModel[] deferring = states.Where(static s => s.DeferredEquatableArray.Length > 0).ToArray();
     writer.Line("// Deferrable triggers per state; a compatible subtype is deferred too (UML 2.5.1 14.2.3.4.4, 14.2.3.9.2).");
     writer.Line($"private static bool Defers({state} state, {SignalType} signal) => state switch");
     writer.Open();
-    foreach (StateModel s in deferring)
+    foreach (StateModel stateModel in deferring)
     {
-      writer.Line($"{state}.{s.Name} => signal is {string.Join(" or ", s.Deferred)},");
+      writer.Line($"{state}.{stateModel.Name} => signal is {string.Join(" or ", stateModel.DeferredEquatableArray)},");
     }
 
     writer.Line("_ => false,");
     writer.Close(";");
     writer.Blank();
 
-    string[] all = deferring.SelectMany(static s => s.Deferred).Distinct().ToArray();
+    string[] all = deferring.SelectMany(static s => s.DeferredEquatableArray).Distinct().ToArray();
     writer.Line($"private static bool IsDeferrable({SignalType} signal) => signal is {string.Join(" or ", all)};");
     writer.Blank();
 
@@ -109,7 +119,7 @@ internal static partial class MachineEmitter
     writer.Outdent();
     writer.Blank();
 
-    EmitWouldDefer(writer, model, transitions, triggers, state, hierarchy);
+    EmitWouldDefer(writer, machineModel, transitions, triggers, state, machineHierarchy);
 
     writer.Line("// Every deferred signal goes back to the front of the pool, oldest first; one still deferred returns.");
     writer.Line("private void ReleaseDeferred()");
@@ -142,16 +152,12 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  // 060-007 review M3: whether Dispatch would defer the signal in the current configuration. The same
-  // walk as Dispatch (innermost first, each state's rows before its deferral), evaluating guards and
-  // junction selections only, which run no behavior. Step asks it only when the deferred queue is full,
-  // so a refused deferral fails the step before any behavior runs.
-  private static void EmitWouldDefer(Writer writer, MachineModel model, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? hierarchy)
+  private static void EmitWouldDefer(Writer writer, MachineModel machineModel, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? machineHierarchy)
   {
     TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
     writer.Line($"private bool WouldDefer({SignalType} signal, out {state} deferring)");
     writer.Open();
-    if (hierarchy is null)
+    if (machineHierarchy is null)
     {
       writer.Line($"{state} source = State;");
     }
@@ -167,21 +173,21 @@ internal static partial class MachineEmitter
       writer.Open();
       writer.Line("switch (source, signalId)");
       writer.Open();
-      foreach (IGrouping<(string Source, int TriggerId), TransitionModel> group in Groups(signalRows))
+      foreach (IGrouping<(string Source, int TriggerId), TransitionModel> groupGrouping in Groups(signalRows))
       {
-        TriggerModel trigger = triggers[group.Key.TriggerId];
-        TransitionModel[] rows = group.ToArray();
-        string typed = $"({trigger.SignalTypeName})signal";
+        TriggerModel triggerModel = triggers[groupGrouping.Key.TriggerId];
+        TransitionModel[] rows = groupGrouping.ToArray();
+        string typed = $"({triggerModel.SignalTypeName})signal";
         List<string> enabled = [];
         for (int i = 0; i < rows.Length; i++)
         {
-          TransitionModel row = rows[i];
-          string guard = row.Guard is ActivityModel activity && !row.IsElse
-            ? $"{CallTarget(activity, MemberName(rows, i, trigger, "Guard"))}(MachineContext, {typed})"
+          TransitionModel rowTransitionModel = rows[i];
+          string guard = rowTransitionModel.GuardActivityModel is ActivityModel activityModel && !rowTransitionModel.IsElse
+            ? $"{CallTarget(activityModel, MemberName(rows, i, triggerModel, "Guard"))}(MachineContext, {typed})"
             : "true";
-          if (row.TargetKind == TransitionTargetKind.Junction)
+          if (rowTransitionModel.TransitionTargetKind == TransitionTargetKind.Junction)
           {
-            string select = $"Select{JunctionIdentifier(model, row.Target)}(signal, out _)";
+            string select = $"Select{JunctionIdentifier(machineModel, rowTransitionModel.Target)}(signal, out _)";
             enabled.Add(guard == "true" ? select : $"({guard} && {select})");
           }
           else
@@ -190,7 +196,7 @@ internal static partial class MachineEmitter
           }
         }
 
-        writer.Line($"case ({state}.{group.Key.Source}, {trigger.ConstName}):");
+        writer.Line($"case ({state}.{groupGrouping.Key.Source}, {triggerModel.ConstName}):");
         writer.Indent();
         writer.Line(enabled.Contains("true") ? "deferring = default;" : $"if ({string.Join(" || ", enabled)})");
         if (enabled.Contains("true"))
@@ -215,10 +221,8 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    if (HasExplicitRefusals(model))
+    if (HasExplicitRefusals(machineModel))
     {
-      // Task 008 review M2: Dispatch tries a level's explicit refusals before its deferral; a refused
-      // signal is not deferred, so a full deferred queue does not throw for it.
       writer.Line("if (ExplicitRefusalOf(source, signal) is not null)");
       writer.Open();
       writer.Line("deferring = default;");
@@ -232,7 +236,7 @@ internal static partial class MachineEmitter
     writer.Line("deferring = source;");
     writer.Line("return true;");
     writer.Close();
-    if (hierarchy is not null)
+    if (machineHierarchy is not null)
     {
       writer.Close();
     }

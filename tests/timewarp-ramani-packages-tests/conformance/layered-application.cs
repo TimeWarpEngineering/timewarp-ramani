@@ -15,29 +15,29 @@ public class LayeredApplication_Given_
 
   public static async Task ConformingEdges_Should_Pass()
   {
-    PackageConformanceResult result = PackageConformance.Check(LayeredApplication.Definition(), LayeredApplication.Conforming());
+    PackageConformanceResult packageConformanceResult = PackageConformance.Check(LayeredApplication.Definition(), LayeredApplication.Conforming());
 
-    result.IsConforming.ShouldBeTrue();
-    result.Violations.ShouldBeEmpty();
-    result.UnclaimedNames.ShouldBeEmpty();
+    packageConformanceResult.IsConforming.ShouldBeTrue();
+    packageConformanceResult.Violations.ShouldBeEmpty();
+    packageConformanceResult.UnclaimedNames.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
   public static async Task ViolatingEdges_Should_ReportTheRefusedEdges()
   {
-    PackageConformanceResult result = PackageConformance.Check(LayeredApplication.Definition(), LayeredApplication.Violating());
+    PackageConformanceResult packageConformanceResult = PackageConformance.Check(LayeredApplication.Definition(), LayeredApplication.Violating());
 
-    result.Violations.Count.ShouldBe(3);
-    result.Violations[0].RuleId.ShouldBe("PK012");
-    result.Violations[0].FromPackage.ShouldBe("Orders");
-    result.Violations[0].ToPackage.ShouldBe("Billing");
-    result.Violations[1].RuleId.ShouldBe("PK010");
-    result.Violations[1].FromPackage.ShouldBe("Domain");
-    result.Violations[1].ToPackage.ShouldBe("Infrastructure");
-    result.Violations[2].RuleId.ShouldBe("PK010");
-    result.Violations[2].FromPackage.ShouldBe("Orders");
-    result.Violations[2].ToPackage.ShouldBe("Infrastructure");
-    result.UnclaimedNames.ShouldBe(["App.Unknown"]);
+    packageConformanceResult.Violations.Count.ShouldBe(3);
+    packageConformanceResult.Violations[0].RuleId.ShouldBe("PK012");
+    packageConformanceResult.Violations[0].FromPackage.ShouldBe("Orders");
+    packageConformanceResult.Violations[0].ToPackage.ShouldBe("Billing");
+    packageConformanceResult.Violations[1].RuleId.ShouldBe("PK010");
+    packageConformanceResult.Violations[1].FromPackage.ShouldBe("Domain");
+    packageConformanceResult.Violations[1].ToPackage.ShouldBe("Infrastructure");
+    packageConformanceResult.Violations[2].RuleId.ShouldBe("PK010");
+    packageConformanceResult.Violations[2].FromPackage.ShouldBe("Orders");
+    packageConformanceResult.Violations[2].ToPackage.ShouldBe("Infrastructure");
+    packageConformanceResult.UnclaimedNames.ShouldBe(["App.Unknown"]);
     await Task.CompletedTask;
   }
 }

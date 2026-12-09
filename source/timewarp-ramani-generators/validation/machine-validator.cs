@@ -9,17 +9,17 @@
 // to be emitted"), after the interpreter's SM005/SM012/SM013/SM023 checks. A pure function of the
 // model, so it is cached with it. Severity choices and rejected options are in ramani-diagnostics.cs.
 //
-// SM002 key (060-004): (source, trigger, guard), where the guard is "unguarded", "else", or the
+// SM002 key: (source, trigger, guard), where the guard is "unguarded", "else", or the
 // guard's method name or lambda text. Two lambdas that differ only in parameter names are not
 // caught; the run-time overlap check is the backstop.
-// SM003 (060-004): within one (source, trigger) group, an unguarded transition (or a literal `true`
+// SM003: within one (source, trigger) group, an unguarded transition (or a literal `true`
 // guard) beside any other transition. Reported once per group, at the second transition. The same
 // rule holds for the branches of a choice or junction: a literal-`true` branch beside any other
 // non-else branch provably overlaps it, and the emitted Select throws when both hold (for a choice,
 // after the exit and the incoming effect have run). Reported once per pseudostate, at the second
 // non-else branch. Else does not overlap: it is taken only when no other guard holds (review
 // 060-004 M1).
-// SM006 (060-004): a choice or junction with no Else and no literal-`true` branch. A pseudostate
+// SM006: a choice or junction with no Else and no literal-`true` branch. A pseudostate
 // already reported as SM003 is not also SM006: it has a literal-`true` branch, so it is exhaustive.
 // SM001 reachability: breadth-first from the initial pseudostate's target over every transition,
 // guarded or not (a guard can hold), and through a choice or junction to all its branch targets.
@@ -29,7 +29,7 @@
 // so only non-final states are checked. An internal transition is an outgoing transition, so a
 // state with only internal transitions is not a dead end.
 //
-// Hierarchy (060-006):
+// Hierarchy:
 // - SM004 also for a composite state's region with no initial pseudostate (reported at the state).
 // - SM001: a reached state also reaches its ancestors (they are active with it), and a reached
 //   composite reaches its initial substate (default entry) and, when its history is a target, the
@@ -42,27 +42,27 @@
 // - SM010: a non-final, non-composite state is a dead end only when neither it nor any ancestor has
 //   an outgoing transition. A composite is not checked: its active substate handles signals first.
 //
-// Phase 4 (060-007):
+// Phase 4:
 // - The completion transitions of one state form one group (TriggerId -1, shown as "completion")
 //   for SM002 and SM003, like the rows of one signal: one unguarded completion transition beside
 //   another overlaps it. Violation transitions group under the InvariantViolated trigger.
 // - SM016: a completion transition from a composite state with no FinalState directly in its region
 //   (14.2.3.6: entering a FinalState completes its region). A simple state always completes (on entry,
-//   or when its doActivity completes, 060-008), so it is not checked.
+//   or when its doActivity completes), so it is not checked.
 // - SM014 needs signal-type conversions, so the interpreter reports it.
 //
-// Phase 4 (060-008): fault transitions of one state on one exception type form one group for SM002
+// Phase 4: fault transitions of one state on one exception type form one group for SM002
 // and SM003. Rows on different exception types do not overlap: the most specific matching type is
 // tried first (StateBuilder Design), so `.OnFault<OracleMaxTurnsException>()` beside an unguarded
 // `.OnFault()` is legal. A simple state with a doActivity completes when the activity completes.
 //
-// Phase 5 (060-009): the `.ViaExit` bindings of one submachine state on one exit point form one group
+// Phase 5: the `.ViaExit` bindings of one submachine state on one exit point form one group
 // for SM002 and SM003 (their TriggerIds differ per exit point). SM001 also starts from every entry
 // point's target: a containing submachine state enters the machine there (14.2.3.7 entryPoint). A
 // transition to an exit point reaches no state of this machine. The cross-machine rules (SM017, SM018,
 // SM021) need the submachine's model and run in RamaniGenerator.Resolve.
 //
-// Phase 5 (060-010), regions:
+// Phase 5, regions:
 // - SM004, SM001 and SM016 apply per region: a region with no initial is SM004 (at the `.Region(...)`
 //   call); a reached composite reaches the initial of every region (default entry enters them all,
 //   14.2.3.4.5); a completion transition from a composite with any region that has no FinalState never
@@ -73,75 +73,84 @@
 // - SM026: in a machine with an orthogonal state, the features the orthogonal emitter does not generate
 //   (history, choice and junction, doActivity and fault rows, submachine states, entry and exit points),
 //   one diagnostic per feature at its first use. Use as a submachine is checked in Resolve.
+//
+// ValidateRegions:
+// SM011 and SM026 (see Design).
+//
+// ChainOf:
+// The state and its ancestors, outermost first.
+//
+// GuardKey:
+// A fault row's exception type is part of its key, so rows on two types are not duplicates.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
 
 internal static class MachineValidator
 {
-  public static ImmutableArray<DiagnosticInfo> Validate(MachineModel model)
+  public static ImmutableArray<DiagnosticInfo> Validate(MachineModel machineModel)
   {
-    ImmutableArray<DiagnosticInfo>.Builder diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
+    ImmutableArray<DiagnosticInfo>.Builder diagnosticsBuilder = ImmutableArray.CreateBuilder<DiagnosticInfo>();
 
-    if (model.InitialState is null)
+    if (machineModel.InitialState is null)
     {
-      diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialState, model.Location, model.MachineName, "the region"));
+      diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialStateDiagnosticDescriptor, machineModel.LocationInfo, machineModel.MachineName, "the region"));
     }
 
-    Dictionary<string, StateModel> byName = model.States.ToDictionary(static state => state.Name, StringComparer.Ordinal);
-    foreach (StateModel state in model.States)
+    Dictionary<string, StateModel> byName = machineModel.StatesEquatableArray.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray)
     {
-      if (state.Regions.Length > 0)
+      if (stateModel.RegionsEquatableArray.Length > 0)
       {
-        foreach (RegionModel region in state.Regions.Where(static region => region.Initial is null))
+        foreach (RegionModel regionModel in stateModel.RegionsEquatableArray.Where(static region => region.Initial is null))
         {
-          diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialState, region.Location, model.MachineName, $"region '{region.Name}' of state '{state.Name}'"));
+          diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialStateDiagnosticDescriptor, regionModel.LocationInfo, machineModel.MachineName, $"region '{regionModel.Name}' of state '{stateModel.Name}'"));
         }
       }
-      else if (state.IsComposite && state.InitialSubstate is null)
+      else if (stateModel.IsComposite && stateModel.InitialSubstate is null)
       {
-        diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialState, state.Location, model.MachineName, $"the region of composite state '{state.Name}'"));
+        diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialStateDiagnosticDescriptor, stateModel.LocationInfo, machineModel.MachineName, $"the region of composite state '{stateModel.Name}'"));
       }
 
-      if (state.History is { Default: null } history && state.InitialSubstate is string initialSubstate)
+      if (stateModel.HistoryModel is { Default: null } historyModel && stateModel.InitialSubstate is string initialSubstate)
       {
-        diagnostics.Add
+        diagnosticsBuilder.Add
         (
           DiagnosticInfo.Create
           (
-            RamaniDiagnostics.HistoryWithoutDefault,
-            history.Location,
-            model.MachineName,
-            history.IsDeep ? "deep" : "shallow",
-            state.Name,
+            RamaniDiagnostics.HistoryWithoutDefaultDiagnosticDescriptor,
+            historyModel.LocationInfo,
+            machineModel.MachineName,
+            historyModel.IsDeep ? "deep" : "shallow",
+            stateModel.Name,
             initialSubstate
           )
         );
       }
     }
 
-    foreach (StateModel state in model.States.Where(static state => state.IsComposite))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static state => state.IsComposite))
     {
-      if (model.Transitions.FirstOrDefault(transition => transition.IsCompletion && transition.Source == state.Name) is TransitionModel completion
-        && Enumerable.Range(0, state.RegionCount).Any(index => !model.States.Any(substate => substate.IsFinal && substate.Parent == state.Name && substate.RegionIndex == index)))
+      if (machineModel.TransitionsEquatableArray.FirstOrDefault(transition => transition.IsCompletion && transition.Source == stateModel.Name) is TransitionModel completionTransitionModel
+        && Enumerable.Range(0, stateModel.RegionCount).Any(index => !machineModel.StatesEquatableArray.Any(substate => substate.IsFinal && substate.Parent == stateModel.Name && substate.RegionIndex == index)))
       {
-        diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionNeverFires, completion.Location, model.MachineName, state.Name));
+        diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionNeverFiresDiagnosticDescriptor, completionTransitionModel.LocationInfo, machineModel.MachineName, stateModel.Name));
       }
     }
 
-    TriggerModel[] triggers = model.Triggers.ToArray();
-    ValidateGroups(model, triggers, diagnostics);
-    ValidatePseudostates(model, diagnostics);
-    ValidateRegions(model, byName, triggers, diagnostics);
+    TriggerModel[] triggers = machineModel.TriggersEquatableArray.ToArray();
+    ValidateGroups(machineModel, triggers, diagnosticsBuilder);
+    ValidatePseudostates(machineModel, diagnosticsBuilder);
+    ValidateRegions(machineModel, byName, triggers, diagnosticsBuilder);
 
-    if (model.InitialState is string initial)
+    if (machineModel.InitialState is string initial)
     {
       HashSet<string> reached = new(StringComparer.Ordinal);
       Queue<string> frontier = new();
       Reach(initial);
-      foreach (ConnectionPointModel point in model.ConnectionPoints)
+      foreach (ConnectionPointModel pointConnectionPointModel in machineModel.ConnectionPointsEquatableArray)
       {
-        if (point.Target is string entered && byName.ContainsKey(entered))
+        if (pointConnectionPointModel.Target is string entered && byName.ContainsKey(entered))
         {
           Reach(entered);
         }
@@ -150,14 +159,14 @@ internal static class MachineValidator
       while (frontier.Count > 0)
       {
         string source = frontier.Dequeue();
-        foreach (TransitionModel transition in model.Transitions)
+        foreach (TransitionModel transitionModel in machineModel.TransitionsEquatableArray)
         {
-          if (transition.Source != source)
+          if (transitionModel.Source != source)
           {
             continue;
           }
 
-          foreach (string target in TargetsOf(model, byName, transition))
+          foreach (string target in TargetsOf(machineModel, byName, transitionModel))
           {
             Reach(target);
           }
@@ -172,17 +181,17 @@ internal static class MachineValidator
         }
 
         frontier.Enqueue(name);
-        if (!byName.TryGetValue(name, out StateModel? state))
+        if (!byName.TryGetValue(name, out StateModel? stateModel))
         {
           return;
         }
 
-        if (state.Parent is string parent)
+        if (stateModel.Parent is string parent)
         {
           Reach(parent);
         }
 
-        foreach (string? regionInitial in state.RegionInitials())
+        foreach (string? regionInitial in stateModel.RegionInitials())
         {
           if (regionInitial is string initialSubstate)
           {
@@ -191,91 +200,91 @@ internal static class MachineValidator
         }
       }
 
-      foreach (StateModel state in model.States)
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {
-        if (!reached.Contains(state.Name) && !IsUnderRegionWithoutInitial(byName, state))
+        if (!reached.Contains(stateModel.Name) && !IsUnderRegionWithoutInitial(byName, stateModel))
         {
-          diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.UnreachableState, state.Location, model.MachineName, state.Name));
+          diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.UnreachableStateDiagnosticDescriptor, stateModel.LocationInfo, machineModel.MachineName, stateModel.Name));
         }
       }
     }
 
-    foreach (StateModel state in model.States)
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray)
     {
-      if (state.IsFinal || state.IsComposite)
+      if (stateModel.IsFinal || stateModel.IsComposite)
       {
         continue;
       }
 
       bool hasOutgoing = false;
-      for (StateModel? level = state; level is not null && !hasOutgoing; level = level.Parent is string parent ? byName[parent] : null)
+      for (StateModel? levelStateModel = stateModel; levelStateModel is not null && !hasOutgoing; levelStateModel = levelStateModel.Parent is string parent ? byName[parent] : null)
       {
-        hasOutgoing = model.Transitions.Any(transition => transition.Source == level.Name);
+        hasOutgoing = machineModel.TransitionsEquatableArray.Any(transition => transition.Source == levelStateModel.Name);
       }
 
       if (!hasOutgoing)
       {
-        diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.DeadEndState, state.Location, model.MachineName, state.Name));
+        diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.DeadEndStateDiagnosticDescriptor, stateModel.LocationInfo, machineModel.MachineName, stateModel.Name));
       }
     }
 
-    return diagnostics.ToImmutable();
+    return diagnosticsBuilder.ToImmutable();
   }
 
-  private static void ValidateGroups(MachineModel model, TriggerModel[] triggers, ImmutableArray<DiagnosticInfo>.Builder diagnostics)
+  private static void ValidateGroups(MachineModel machineModel, TriggerModel[] triggers, ImmutableArray<DiagnosticInfo>.Builder diagnosticsBuilder)
   {
     Dictionary<(string Source, int TriggerId, string Guard), TransitionModel> firstByKey = [];
     Dictionary<(string Source, int TriggerId, string Fault), List<TransitionModel>> groups = [];
-    foreach (TransitionModel transition in model.Transitions)
+    foreach (TransitionModel transitionModel in machineModel.TransitionsEquatableArray)
     {
-      string signal = SignalName(triggers, transition);
-      string guard = GuardKey(transition);
-      if (firstByKey.TryGetValue((transition.Source, transition.TriggerId, guard), out TransitionModel? first))
+      string signal = SignalName(triggers, transitionModel);
+      string guard = GuardKey(transitionModel);
+      if (firstByKey.TryGetValue((transitionModel.Source, transitionModel.TriggerId, guard), out TransitionModel? firstTransitionModel))
       {
-        string shown = transition.FaultType is string fault ? guard.Substring(fault.Length + 1) : guard;
+        string shown = transitionModel.FaultType is string fault ? guard.Substring(fault.Length + 1) : guard;
         string signalWithGuard = shown.Length == 0 ? signal : $"{signal} with the same guard ({shown})";
-        diagnostics.Add
+        diagnosticsBuilder.Add
         (
           DiagnosticInfo.Create
           (
-            RamaniDiagnostics.DuplicateTransition,
-            transition.Location,
-            model.MachineName,
-            transition.Source,
+            RamaniDiagnostics.DuplicateTransitionDiagnosticDescriptor,
+            transitionModel.LocationInfo,
+            machineModel.MachineName,
+            transitionModel.Source,
             signalWithGuard,
-            TargetDisplay(first),
-            TargetDisplay(transition)
+            TargetDisplay(firstTransitionModel),
+            TargetDisplay(transitionModel)
           )
         );
         continue;
       }
 
-      firstByKey.Add((transition.Source, transition.TriggerId, guard), transition);
-      if (!groups.TryGetValue((transition.Source, transition.TriggerId, transition.FaultType ?? string.Empty), out List<TransitionModel>? group))
+      firstByKey.Add((transitionModel.Source, transitionModel.TriggerId, guard), transitionModel);
+      if (!groups.TryGetValue((transitionModel.Source, transitionModel.TriggerId, transitionModel.FaultType ?? string.Empty), out List<TransitionModel>? group))
       {
         group = [];
-        groups.Add((transition.Source, transition.TriggerId, transition.FaultType ?? string.Empty), group);
+        groups.Add((transitionModel.Source, transitionModel.TriggerId, transitionModel.FaultType ?? string.Empty), group);
       }
 
-      group.Add(transition);
+      group.Add(transitionModel);
     }
 
     foreach (List<TransitionModel> group in groups.Values)
     {
-      if (group.Count < 2 || group.FirstOrDefault(static transition => transition.IsUnguarded) is not TransitionModel unguarded)
+      if (group.Count < 2 || group.FirstOrDefault(static transition => transition.IsUnguarded) is not TransitionModel unguardedTransitionModel)
       {
         continue;
       }
 
-      string signal = SignalName(triggers, unguarded);
-      diagnostics.Add
+      string signal = SignalName(triggers, unguardedTransitionModel);
+      diagnosticsBuilder.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.NondeterministicTransition,
-          group[1].Location,
-          model.MachineName,
-          $"state '{unguarded.Source}'",
+          RamaniDiagnostics.NondeterministicTransitionDiagnosticDescriptor,
+          group[1].LocationInfo,
+          machineModel.MachineName,
+          $"state '{unguardedTransitionModel.Source}'",
           $"has an unguarded transition on {signal} beside {group.Count - 1} other transition(s) on {signal}, so they overlap",
           "Give each one a mutually exclusive .When(...) guard, and mark the fallback .Else()"
         )
@@ -283,57 +292,57 @@ internal static class MachineValidator
     }
   }
 
-  private static void ValidatePseudostates(MachineModel model, ImmutableArray<DiagnosticInfo>.Builder diagnostics)
+  private static void ValidatePseudostates(MachineModel machineModel, ImmutableArray<DiagnosticInfo>.Builder diagnosticsBuilder)
   {
-    foreach (PseudostateModel pseudostate in model.Pseudostates)
+    foreach (PseudostateModel pseudostateModel in machineModel.PseudostatesEquatableArray)
     {
-      BranchModel[] guarded = pseudostate.Branches.Where(static branch => !branch.IsElse).ToArray();
-      if (guarded.Length > 1 && guarded.FirstOrDefault(static branch => branch.Guard is { IsConstantTrue: true }) is BranchModel always)
+      BranchModel[] guarded = pseudostateModel.BranchesEquatableArray.Where(static branch => !branch.IsElse).ToArray();
+      if (guarded.Length > 1 && guarded.FirstOrDefault(static branch => branch.GuardActivityModel is { IsConstantTrue: true }) is BranchModel alwaysBranchModel)
       {
-        diagnostics.Add
+        diagnosticsBuilder.Add
         (
           DiagnosticInfo.Create
           (
-            RamaniDiagnostics.NondeterministicTransition,
-            guarded[1].Location,
-            model.MachineName,
-            $"{pseudostate.KindName.ToLowerInvariant()} '{pseudostate.Name}'",
-            $"has a branch to '{always.Target}' whose guard is always true beside {guarded.Length - 1} other guarded branch(es), so they overlap",
+            RamaniDiagnostics.NondeterministicTransitionDiagnosticDescriptor,
+            guarded[1].LocationInfo,
+            machineModel.MachineName,
+            $"{pseudostateModel.KindName.ToLowerInvariant()} '{pseudostateModel.Name}'",
+            $"has a branch to '{alwaysBranchModel.Target}' whose guard is always true beside {guarded.Length - 1} other guarded branch(es), so they overlap",
             "Make the always-true branch .Else(state), or give each branch a mutually exclusive guard"
           )
         );
         continue;
       }
 
-      if (pseudostate.Branches.Any(static branch => branch.IsElse || branch.Guard is { IsConstantTrue: true }))
+      if (pseudostateModel.BranchesEquatableArray.Any(static branch => branch.IsElse || branch.GuardActivityModel is { IsConstantTrue: true }))
       {
         continue;
       }
 
-      string consequence = pseudostate.IsChoice
+      string consequence = pseudostateModel.IsChoice
         ? "when no guard holds after the exit and effect have run, the choice is ill formed and the step throws"
         : "when no guard holds, the compound transition is not enabled and the signal is discarded";
-      diagnostics.Add
+      diagnosticsBuilder.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.NonExhaustiveBranch,
-          pseudostate.Location,
-          model.MachineName,
-          pseudostate.KindName.ToLowerInvariant(),
-          pseudostate.Name,
+          RamaniDiagnostics.NonExhaustiveBranchDiagnosticDescriptor,
+          pseudostateModel.LocationInfo,
+          machineModel.MachineName,
+          pseudostateModel.KindName.ToLowerInvariant(),
+          pseudostateModel.Name,
           consequence
         )
       );
     }
   }
 
-  private static bool IsUnderRegionWithoutInitial(Dictionary<string, StateModel> byName, StateModel state)
+  private static bool IsUnderRegionWithoutInitial(Dictionary<string, StateModel> byName, StateModel stateModel)
   {
-    for (StateModel level = state; level.Parent is string parent; level = byName[parent])
+    for (StateModel levelStateModel = stateModel; levelStateModel.Parent is string parent; levelStateModel = byName[parent])
     {
       string?[] initials = byName[parent].RegionInitials();
-      if (level.RegionIndex >= initials.Length || initials[level.RegionIndex] is null)
+      if (levelStateModel.RegionIndex >= initials.Length || initials[levelStateModel.RegionIndex] is null)
       {
         return true;
       }
@@ -342,19 +351,18 @@ internal static class MachineValidator
     return false;
   }
 
-  // 060-010: SM011 and SM026 (see Design).
-  private static void ValidateRegions(MachineModel model, Dictionary<string, StateModel> byName, TriggerModel[] triggers, ImmutableArray<DiagnosticInfo>.Builder diagnostics)
+  private static void ValidateRegions(MachineModel machineModel, Dictionary<string, StateModel> byName, TriggerModel[] triggers, ImmutableArray<DiagnosticInfo>.Builder diagnosticsBuilder)
   {
-    foreach (TransitionModel transition in model.Transitions)
+    foreach (TransitionModel transitionModel in machineModel.TransitionsEquatableArray)
     {
-      if (transition.IsInternal || transition.TargetKind is not (TransitionTargetKind.State or TransitionTargetKind.History)
-        || !byName.ContainsKey(transition.Source) || !byName.ContainsKey(transition.Target))
+      if (transitionModel.IsInternal || transitionModel.TransitionTargetKind is not (TransitionTargetKind.State or TransitionTargetKind.History)
+        || !byName.ContainsKey(transitionModel.Source) || !byName.ContainsKey(transitionModel.Target))
       {
         continue;
       }
 
-      List<StateModel> source = ChainOf(byName, transition.Source);
-      List<StateModel> target = ChainOf(byName, transition.Target);
+      List<StateModel> source = ChainOf(byName, transitionModel.Source);
+      List<StateModel> target = ChainOf(byName, transitionModel.Target);
       int depth = 0;
       while (depth < source.Count && depth < target.Count && source[depth].Name == target[depth].Name)
       {
@@ -366,118 +374,116 @@ internal static class MachineValidator
         continue;
       }
 
-      StateModel orthogonal = source[depth - 1];
-      diagnostics.Add
+      StateModel pathOrthogonalStateModel = source[depth - 1];
+      diagnosticsBuilder.Add
       (
         DiagnosticInfo.Create
         (
-          RamaniDiagnostics.CrossRegionTransition,
-          transition.Location,
-          model.MachineName,
-          transition.Source,
-          SignalName(triggers, transition),
-          transition.Target,
-          orthogonal.RegionName(target[depth].RegionIndex),
-          orthogonal.Name,
-          orthogonal.RegionName(source[depth].RegionIndex)
+          RamaniDiagnostics.CrossRegionTransitionDiagnosticDescriptor,
+          transitionModel.LocationInfo,
+          machineModel.MachineName,
+          transitionModel.Source,
+          SignalName(triggers, transitionModel),
+          transitionModel.Target,
+          pathOrthogonalStateModel.RegionName(target[depth].RegionIndex),
+          pathOrthogonalStateModel.Name,
+          pathOrthogonalStateModel.RegionName(source[depth].RegionIndex)
         )
       );
     }
 
-    if (!model.HasOrthogonalStates)
+    if (!machineModel.HasOrthogonalStates)
     {
       return;
     }
 
-    StateModel orthogonalState = model.States.First(static state => state.IsOrthogonal);
-    string beside = $"the machine has orthogonal state '{orthogonalState.Name}'";
-    if (model.States.FirstOrDefault(static state => state.History is not null) is StateModel historyState)
+    StateModel orthogonalStateModel = machineModel.StatesEquatableArray.First(static state => state.IsOrthogonal);
+    string beside = $"the machine has orthogonal state '{orthogonalStateModel.Name}'";
+    if (machineModel.StatesEquatableArray.FirstOrDefault(static state => state.HistoryModel is not null) is StateModel historyStateModel)
     {
-      Scope(historyState.History!.Location, $"{beside} and a history pseudostate in '{historyState.Name}'; history is not supported beside orthogonal regions yet");
+      Scope(historyStateModel.HistoryModel!.LocationInfo, $"{beside} and a history pseudostate in '{historyStateModel.Name}'; history is not supported beside orthogonal regions yet");
     }
 
-    if (model.Pseudostates.Length > 0)
+    if (machineModel.PseudostatesEquatableArray.Length > 0)
     {
-      PseudostateModel pseudostate = model.Pseudostates[0];
-      Scope(pseudostate.Location, $"{beside} and {pseudostate.KindName.ToLowerInvariant()} '{pseudostate.Name}'; choice and junction are not supported beside orthogonal regions yet");
+      PseudostateModel pseudostateModel = machineModel.PseudostatesEquatableArray[0];
+      Scope(pseudostateModel.LocationInfo, $"{beside} and {pseudostateModel.KindName.ToLowerInvariant()} '{pseudostateModel.Name}'; choice and junction are not supported beside orthogonal regions yet");
     }
 
-    if (model.States.FirstOrDefault(static state => state.DoActivity is not null) is StateModel activityState)
+    if (machineModel.StatesEquatableArray.FirstOrDefault(static state => state.DoActivityModel is not null) is StateModel activityStateModel)
     {
-      Scope(activityState.Location, $"{beside} and a doActivity in '{activityState.Name}'; a doActivity is not supported beside orthogonal regions yet");
+      Scope(activityStateModel.LocationInfo, $"{beside} and a doActivity in '{activityStateModel.Name}'; a doActivity is not supported beside orthogonal regions yet");
     }
-    else if (model.Transitions.FirstOrDefault(static transition => transition.IsFault) is TransitionModel fault)
+    else if (machineModel.TransitionsEquatableArray.FirstOrDefault(static transition => transition.IsFault) is TransitionModel faultTransitionModel)
     {
-      Scope(fault.Location, $"{beside} and a fault transition from '{fault.Source}'; fault transitions are not supported beside orthogonal regions yet");
-    }
-
-    if (model.States.FirstOrDefault(static state => state.IsSubmachineState) is StateModel submachineState)
-    {
-      Scope(submachineState.Location, $"{beside} and submachine state '{submachineState.Name}'; submachine states are not supported beside orthogonal regions yet");
+      Scope(faultTransitionModel.LocationInfo, $"{beside} and a fault transition from '{faultTransitionModel.Source}'; fault transitions are not supported beside orthogonal regions yet");
     }
 
-    if (model.ConnectionPoints.Length > 0)
+    if (machineModel.StatesEquatableArray.FirstOrDefault(static state => state.IsSubmachineState) is StateModel submachineStateModel)
     {
-      Scope(model.ConnectionPoints[0].Location, $"{beside} and entry or exit points; a machine with orthogonal regions cannot be a submachine yet");
+      Scope(submachineStateModel.LocationInfo, $"{beside} and submachine state '{submachineStateModel.Name}'; submachine states are not supported beside orthogonal regions yet");
+    }
+
+    if (machineModel.ConnectionPointsEquatableArray.Length > 0)
+    {
+      Scope(machineModel.ConnectionPointsEquatableArray[0].LocationInfo, $"{beside} and entry or exit points; a machine with orthogonal regions cannot be a submachine yet");
     }
 
     void Scope(LocationInfo location, string message) =>
-      diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.OrthogonalScope, location, model.MachineName, message));
+      diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.OrthogonalScopeDiagnosticDescriptor, location, machineModel.MachineName, message));
   }
 
-  // The state and its ancestors, outermost first.
   private static List<StateModel> ChainOf(Dictionary<string, StateModel> byName, string state)
   {
     List<StateModel> chain = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
-    for (string? level = state; level is not null && seen.Add(level) && byName.TryGetValue(level, out StateModel? model); level = model.Parent)
+    for (string? level = state; level is not null && seen.Add(level) && byName.TryGetValue(level, out StateModel? stateModel); level = stateModel.Parent)
     {
-      chain.Add(model);
+      chain.Add(stateModel);
     }
 
     chain.Reverse();
     return chain;
   }
 
-  private static IEnumerable<string> TargetsOf(MachineModel model, Dictionary<string, StateModel> byName, TransitionModel transition)
+  private static IEnumerable<string> TargetsOf(MachineModel machineModel, Dictionary<string, StateModel> byName, TransitionModel transitionModel)
   {
-    if (transition.TargetKind == TransitionTargetKind.State)
+    if (transitionModel.TransitionTargetKind == TransitionTargetKind.State)
     {
-      return [transition.Target];
+      return [transitionModel.Target];
     }
 
-    if (transition.TargetKind == TransitionTargetKind.ExitPoint)
+    if (transitionModel.TransitionTargetKind == TransitionTargetKind.ExitPoint)
     {
       return [];
     }
 
-    if (transition.TargetKind == TransitionTargetKind.History)
+    if (transitionModel.TransitionTargetKind == TransitionTargetKind.History)
     {
-      return byName[transition.Target].History is { Default: string @default } ? [transition.Target, @default] : [transition.Target];
+      return byName[transitionModel.Target].HistoryModel is { Default: string @default } ? [transitionModel.Target, @default] : [transitionModel.Target];
     }
 
-    return model.Pseudostates
-      .Where(pseudostate => pseudostate.Name == transition.Target)
-      .SelectMany(static pseudostate => pseudostate.Branches.Select(static branch => branch.Target));
+    return machineModel.PseudostatesEquatableArray
+      .Where(pseudostate => pseudostate.Name == transitionModel.Target)
+      .SelectMany(static pseudostate => pseudostate.BranchesEquatableArray.Select(static branch => branch.Target));
   }
 
-  private static string SignalName(TriggerModel[] triggers, TransitionModel transition) =>
-    transition.ViaExitPoint is string exitPoint ? $"exit point '{exitPoint}'" :
-    transition.IsCompletion ? "completion" : transition.FaultType is string fault ? $"fault {fault}" : triggers[transition.TriggerId].SimpleName;
+  private static string SignalName(TriggerModel[] triggers, TransitionModel transitionModel) =>
+    transitionModel.ViaExitPoint is string exitPoint ? $"exit point '{exitPoint}'" :
+    transitionModel.IsCompletion ? "completion" : transitionModel.FaultType is string fault ? $"fault {fault}" : triggers[transitionModel.TriggerId].SimpleName;
 
-  // 060-008: a fault row's exception type is part of its key, so rows on two types are not duplicates.
-  private static string GuardKey(TransitionModel transition) =>
-    (transition.FaultType is string fault ? fault + "|" : string.Empty)
-    + (transition.IsElse ? "else" : transition.Guard is ActivityModel guard ? guard.Display : string.Empty);
+  private static string GuardKey(TransitionModel transitionModel) =>
+    (transitionModel.FaultType is string fault ? fault + "|" : string.Empty)
+    + (transitionModel.IsElse ? "else" : transitionModel.GuardActivityModel is ActivityModel guardActivityModel ? guardActivityModel.Display : string.Empty);
 
-  private static string TargetDisplay(TransitionModel transition) => transition switch
+  private static string TargetDisplay(TransitionModel transitionModel) => transitionModel switch
   {
-    { IsInternal: true } => $"{transition.Target}, internal",
-    { TargetKind: TransitionTargetKind.Choice } => $"choice {transition.Target}",
-    { TargetKind: TransitionTargetKind.Junction } => $"junction {transition.Target}",
-    { TargetKind: TransitionTargetKind.History } => $"history of {transition.Target}",
-    { TargetKind: TransitionTargetKind.ExitPoint } => $"exit point {transition.Target}",
-    { IsLocal: true } => $"{transition.Target}, local",
-    _ => transition.Target,
+    { IsInternal: true } => $"{transitionModel.Target}, internal",
+    { TransitionTargetKind: TransitionTargetKind.Choice } => $"choice {transitionModel.Target}",
+    { TransitionTargetKind: TransitionTargetKind.Junction } => $"junction {transitionModel.Target}",
+    { TransitionTargetKind: TransitionTargetKind.History } => $"history of {transitionModel.Target}",
+    { TransitionTargetKind: TransitionTargetKind.ExitPoint } => $"exit point {transitionModel.Target}",
+    { IsLocal: true } => $"{transitionModel.Target}, local",
+    _ => transitionModel.Target,
   };
 }
