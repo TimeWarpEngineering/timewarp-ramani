@@ -48,6 +48,8 @@ consumers and beta.27 is already released. Done when the build and covering test
 - Created: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), filed from the groom session for Steven
 - Implement: 2026-12-09, ganda task work implement oracle (Claude Opus 5.5)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fe596bdb-ebec-44f2-89c5-d2d5d9bdcd9a, max-turns 500, Done — 2026-12-09T11:13:54Z
+- Review round 1: general (grok, session `01a25a82-9948-7e83-86cc-b8e47dc32156`), effort 1, turn cap 80 — 2026-12-09. M1 open. Disposition not written.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a82-9948-7e83-86cc-b8e47dc32156, max-turns 80, artifacts general.md, merged.md — 2026-12-09T11:18:11Z
 
 ## Results
 
@@ -55,8 +57,9 @@ TimeWarp.Builder moves from 2.1.0-beta.1 to 2.1.0-beta.2, TimeWarp.Pele from 1.0
 1.0.0-beta.6, and TimeWarp.Taratibu from 1.0.0-beta.19 to 1.0.0-beta.20 in
 `Directory.Packages.props`. The package version in `source/Directory.Build.props` moves from
 1.0.0-beta.27 to 1.0.0-beta.28. `ganda nuget outdated` before the edit showed only these three,
-with no newer versions than the task table. No code change was needed: the build is clean and
-the snapshot tests for Pele, Taratibu and the class model pass unchanged. The stale comment above
+with no newer versions than the task table. No code change was needed: the build is clean and all
+seven test projects pass with no snapshot changes, including the use-case and sequence SVG
+snapshots that `TimeWarp.Pele` renders and the four suites that compile against `TimeWarp.Builder`. The stale comment above
 the Taratibu pin ("1.0.0-beta.18 is the newest published") now states only that beta.18 is the
 first version with the journal surface. No release is cut.
 
@@ -71,9 +74,32 @@ Gates run:
   - `tests/timewarp-ramani-pele-tests` (TimeWarp.Pele) — 36 passed, 0 failed.
   - `tests/timewarp-ramani-taratibu-tests` (TimeWarp.Taratibu) — 32 passed, 0 failed.
   - `tests/timewarp-ramani-classes-tests` (TimeWarp.Builder) — 204 passed, 0 failed.
+  - Fix pass (review round 1 M1), after a fresh `./bin/dev build`, same way, one after another:
+    - `tests/timewarp-ramani-tests` (TimeWarp.Builder) — 575 passed, 0 failed.
+    - `tests/timewarp-ramani-usecases-tests` (TimeWarp.Builder; Pele use-case SVG snapshots) — 45 passed, 0 failed.
+    - `tests/timewarp-ramani-interactions-tests` (TimeWarp.Builder; Pele sequence SVG snapshots) — 35 passed, 0 failed.
+    - `tests/timewarp-ramani-packages-tests` (TimeWarp.Builder) — 39 passed, 0 failed.
+  - `git status` after the runs shows no new or changed snapshot files.
 - `./bin/dev deps check` — not available in this repo's dev CLI.
 - `ganda nuget outdated` after the edit — "All packages are up to date!"
 
 Smoke: run `ganda nuget outdated` and `./bin/dev build` in the worktree.
 Expect: no outdated packages; the build succeeds; `grep Version source/Directory.Build.props` shows
 `1.0.0-beta.28`; CI's `./bin/dev test` passes with no snapshot changes.
+
+### Review
+
+- Round 1, effort 1, roster general (grok session `01a25a82-9948-7e83-86cc-b8e47dc32156`). Raised M1 (bug, open): the recorded suites are pele, taratibu, and classes. The use-case and interaction Pele snapshot projects, and the Ramani, use-case, interaction, and packages suites that consume `TimeWarp.Builder`, have no pass/fail counts.
+- Counts (round 1): bug 1 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 1.
+- Disposition: not written. Open M1 blocks a clean or accepted-exceptions close.
+- Fix pass for round 1 (implement-fix-2, 2026-12-09): M1 fixed. Ran the four omitted suites (575, 45, 35, 39 passed, 0 failed) and corrected the summary sentence; counts are under `### How to validate`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- The restatement misread is under `## Learnings`. The pins and `<Version>` follow the original task. Gates in this section were not re-run.
+
+## Learnings
+
+- Misread: `## Goal (implementer restatement)` says done when the build and covering tests pass and the audit passes. The original checklist requires the tests to pass and leaves `ganda repo audit` as a host step, still unchecked. "Covering tests" was taken as the three projects named next to each package. That skips the use-case and interaction Pele snapshot suites and the Ramani, packages, use-case, and interaction suites that compile against `TimeWarp.Builder`. The restatement also omits "if a newer version has appeared, take it." `## Results` still records that `ganda nuget outdated` showed no newer versions, so the pins match the task table. The audit clause did not produce a recorded audit pass. why: review round 1, 2026-12-09
+
+## Review
+
+- Round 1: Blocked — open M1
