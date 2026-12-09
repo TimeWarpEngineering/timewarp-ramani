@@ -197,6 +197,16 @@ Fix pass gates:
 - `tests/timewarp-ramani-classes-tests` runner (edited `generator/class-model-generator.profiles.cs`,
   `profiles/profile-application.cs`; project-based Jaribu, not standalone runfiles): 164 passed, 0 failed.
 
+Audit fix pass (analyzer-suppressions): the failing chains in `conformance/profiles.cs` now start from a
+builder variable, the pattern `profiles/profile-application.cs` already uses, so the generator does not
+read them and the `[conformance/profiles.cs]` CM013, CM014 and CM016 severity overrides are removed from
+`tests/timewarp-ramani-classes-tests/.editorconfig`. The run-time throws stay the test; the generator side
+of those ids stays covered by `generator/class-model-generator.profiles.cs`.
+
+- `./bin/dev build`: passed, no CM013, CM014 or CM016 reported.
+- `tests/timewarp-ramani-classes-tests` runner (edited `conformance/profiles.cs`; project-based Jaribu,
+  not a standalone runfile): 164 passed, 0 failed.
+
 ### How to validate
 
 Smoke:
@@ -207,8 +217,9 @@ Smoke:
 
 Expect:
 
-- The build succeeds with no CM013 to CM016 from `roles-model.cs`. The conformance fixtures in
-  `conformance/profiles.cs` are silenced only on that file through `.editorconfig`.
+- The build succeeds with no CM013 to CM016 from `roles-model.cs` or `conformance/profiles.cs`. The
+  conformance fixtures build each failing chain from a builder variable, so the generator does not read
+  them and no `.editorconfig` override is needed.
 - 164 class-model tests pass, including `Profiles_Given_` (CM013, CM014, CM016 throws; a
   specialization meets a required extension), `ProfileApplication_Given_` (tags given and defaulted,
   enum tags, nullable tags, a required Operation extension, `Has<Entity>()` through generalization, CM017
