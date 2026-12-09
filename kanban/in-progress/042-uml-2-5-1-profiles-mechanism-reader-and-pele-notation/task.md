@@ -75,14 +75,107 @@ Acceptance:
 
 ## Checklist
 
-- [ ] Profile, stereotype, extension and application types with the first-cut rules
-- [ ] Generator reads applications into the equatable model
-- [ ] Diagnostics with tests
-- [ ] `TimeWarp.Pele` 1.0.0-beta.5; Pele notation (annotations, tagged-value compartment, property stereotypes)
-- [ ] Every other outdated NuGet package updated, each bump listed in `## Results`
-- [ ] Docs
+- [x] Profile, stereotype, extension and application types with the first-cut rules
+- [x] Generator reads applications into the equatable model
+- [x] Diagnostics with tests
+- [x] `TimeWarp.Pele` 1.0.0-beta.5; Pele notation (annotations, tagged-value compartment, property stereotypes)
+- [x] Every other outdated NuGet package updated, each bump listed in `## Results`
+- [x] Docs
 
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), filed from a timewarp-architecture session (task 580 fold-in)
 - Groomed: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), Pele notation uses the fields timewarp-pele 053 shipped in 1.0.0-beta.5 (Steven); all other outdated NuGet packages roll into this task (Steven 2026-12-09)
+- Implemented: ganda task work walk (implement oracle), 2026-12-09
+
+## Results
+
+Ramani class models now support UML 2.5.1 profiles (clause 12.3) in the 1A shape from architecture task
+580. A profile is an abstract class that derives `Profile`. It may be named with `[Profile("Name")]`, and it
+owns its stereotypes as nested records that derive `Stereotype`. A stereotype's tags are its
+primary-constructor parameters, so their defaults are in metadata. `[Extends(Metaclass.X, IsRequired = …)]`
+declares the extensions, and `[StereotypeConstraint("Name")]` marks static predicates over the UML model
+types. `ApplyProfile<T>()` records the ProfileApplication. `.Apply(new X(...))` works on classes and
+enumerations (in the lambda or the nested form), and on associations, aggregations, compositions and
+generalizations through a new configure-lambda overload. `Build()` reports CM013 (wrong metaclass), CM014
+(missing `isRequired` application, met by a specialization), and CM016 (profile not applied, or the record
+is not nested in a profile). It then runs the constraints and records failures as CM017 warnings. The
+generator reads every `Apply` through the bound `IObjectCreationOperation`: named and positional
+arguments, omitted ones from `IParameterSymbol.ExplicitDefaultValue`, and enum tags mapped back to the
+member name. It stores them as equatable `ClassModelStereotype` / `ClassModelTag` records (a driver test
+shows an unrelated edit leaves the extraction cached). It reports CM013, CM014, CM016 and CM015 (a tag that
+is missing, not constant, or mistyped, an `Apply` argument that is not `new X(...)`, an object
+initializer, an abstract stereotype, or an array tag). The class diagram draws `«Stereotype»` through
+`ClassNode.Annotations`, non-default tags as `{name = value}` lines in Pele 1.0.0-beta.5's
+`ClassNode.TaggedValues` (prefixed with `«Name» ` when two stereotypes on one element both have tags),
+attribute stereotypes in `ClassMember.Stereotypes`, and association and generalization stereotypes as the
+relation label.
+
+Design choices worth a reviewer's eye:
+
+- Stereotypes are nested in their profile class. That is how the profile owns them, so `ApplyProfile` and
+  the generator can list the `isRequired` extensions without scanning assemblies.
+- Run-time reflection is limited to the `Apply<T>` / `ApplyProfile<T>` type arguments, which carry
+  `DynamicallyAccessedMembers`. The trim and AOT analyzers report nothing.
+- `ModelAttribute` carries `Stereotypes` (empty) and is a `Metaclass.Property` element now. Applying to
+  attributes and association ends waits for their configure lambdas (task 043). The Pele path for
+  property stereotypes is wired but has no test input yet.
+- The generator got `InternalsVisibleTo` for the class-model test assembly and a tracking name on the
+  extraction step, so the tests read the extracted model.
+- `class-model-interpreter.cs` passed the 500-line limit, so the association, generalization and `Apply`
+  readers moved to `class-model-interpreter.relationships.cs` (a partial).
+
+Package bumps (`Directory.Packages.props`):
+
+- `TimeWarp.Pele` 1.0.0-beta.4 → 1.0.0-beta.5. beta.5 also carries timewarp-pele task 052's type-stem
+  renames (`ClassDb.Classes` → `ClassesOrderedDictionary`, `RenderOptions.Measurer/Icons/Math/Config` →
+  `TextMeasurer/IconResolver/MathResolver/PeleConfig`, `StateStmt.Description/Note` →
+  `StateDescription/StateNote`, `RelationStmt.State1/2` → `State1StateStmt/State2StateStmt`, the
+  `UseCaseModel`/`SequenceDb` dictionaries, `RelationEnd.None` → `NoneRelationEnd`, and others). The
+  four Pele adapters and their tests were updated to match. Rendered output is unchanged: the snapshot
+  suites pass.
+- `Microsoft.AspNetCore.Components.Web` 11.0.0 → 11.0.1.
+- `Microsoft.AspNetCore.Components.WebAssembly` 11.0.0 → 11.0.1.
+- `Microsoft.AspNetCore.Components.Gateway` 11.0.0 → 11.0.1.
+- Already latest, no change: Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0,
+  Microsoft.CodeAnalysis.Analyzers / CSharp 5.12.0 (also the deliberate floor pin), TimeWarp.Amuru /
+  Amuru.Tools 3.0.0-beta.12, TimeWarp.Build.Tasks 2.0.1-beta.2, TimeWarp.Builder 2.1.0-beta.1,
+  TimeWarp.Jaribu / Jaribu.TestingPlatform 1.0.0-beta.20, Microsoft.Testing.Extensions.CodeCoverage
+  18.12.0, TimeWarp.Taratibu 1.0.0-beta.19 (org feed), TimeWarp.Nuru / Nuru.DevCli 4.0.0-beta.21,
+  TimeWarp.SourceGenerators 1.0.0-beta.21, TimeWarp.Terminal 2.0.0-beta.7.
+- Stays: `Shouldly` 4.3.0. That is the latest stable release; the only newer builds are
+  5.0.0-preview.1/2, a prerelease of the next major, and this repo pins Shouldly to stable.
+
+Gates:
+
+- `./bin/dev build`: passed (Release, whole solution including the Blazor demo and samples).
+- The changed test files are project-based Jaribu tests (`JARIBU_MULTI` is defined by the test csproj),
+  not standalone runfiles, and this repo's `dev test` takes no file arguments. So each affected test
+  project's built runner was run once, and CI runs the full `dev test`:
+  - `tests/timewarp-ramani-classes-tests` (new `profiles/profile-application.cs`, `conformance/profiles.cs`,
+    `generator/class-model-generator.profiles.cs`, `pele/stereotype-notation.cs`, `examples/domain-profile.cs`,
+    `examples/roles-model.cs`; edited `generator/class-model-generator-driver.cs`, `fixture/class-snapshots.cs`,
+    `pele/*.cs`): 158 passed, 0 failed.
+  - `tests/timewarp-ramani-pele-tests` (edited `adapter/statement-writer.cs`, `fixture/snapshots.cs`): 36 passed.
+  - `tests/timewarp-ramani-usecases-tests` (edited `pele/use-case-snapshots.cs`): 45 passed.
+  - `tests/timewarp-ramani-interactions-tests` (edited `pele/sequence-snapshots.cs`): 35 passed.
+- `deps check`: this dev CLI has no such command. Restore and build on the bumped versions passed.
+
+### How to validate
+
+Smoke:
+
+1. `./bin/dev build`
+2. `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests`
+3. Read `documentation/class-model-profiles.md` and `tests/timewarp-ramani-classes-tests/examples/roles-model.cs`.
+
+Expect:
+
+- The build succeeds with no CM013 to CM016 from `roles-model.cs`. The conformance fixtures in
+  `conformance/profiles.cs` are silenced only on that file through `.editorconfig`.
+- 158 class-model tests pass, including `Profiles_Given_` (CM013, CM014, CM016 throws; a
+  specialization meets a required extension), `ProfileApplication_Given_` (tags given and defaulted,
+  enum tags, `Has<Entity>()` through generalization, CM017 warning), `ClassModelGeneratorProfiles_Given_`
+  (reader values, CM013 to CM016, cached extraction on an unrelated edit) and `StereotypeNotation_Given_`
+  (`«AggregateRoot»`, `{Table = "roles"}`, default tags left out, `«Owned»` on the relation).
+- The Pele, use-case and interaction suites pass on TimeWarp.Pele 1.0.0-beta.5 with unchanged snapshots.

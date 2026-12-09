@@ -8,6 +8,8 @@
 // diagnostic rather than follow-on compiler errors. CM004 (abstract leaf) does not suppress them.
 // The conformance fixtures set those error ids to severity none so the runtime throw can be the
 // test. A compilation without that override, including the in-process driver, still sees the errors.
+// The extraction step is tracked by name (ExtractionTrackingName) so a driver test can show that an
+// unrelated edit leaves an extracted model, applied stereotypes included, cached.
 //
 // ClassModelGenerator:
 // Generates records and enumerations for each `ClassModel.Named(...).Build()` chain.
@@ -21,6 +23,8 @@ namespace TimeWarp.Ramani.Classes.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ClassModelGenerator : IIncrementalGenerator
 {
+  internal const string ExtractionTrackingName = "ClassModelExtraction";
+
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValuesProvider<ClassModelExtraction> modelsIncrementalValuesProvider = context.SyntaxProvider
@@ -30,7 +34,8 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
         transform: static (syntaxContext, cancellationToken) => ClassModelChainLocator.Extract(syntaxContext, cancellationToken)
       )
       .Where(static extraction => extraction is not null)
-      .Select(static (extraction, _) => extraction!);
+      .Select(static (extraction, _) => extraction!)
+      .WithTrackingName(ExtractionTrackingName);
 
     IncrementalValueProvider<ImmutableArray<ClassModelResult>> resultsIncrementalValueProvider = modelsIncrementalValuesProvider
       .Collect()

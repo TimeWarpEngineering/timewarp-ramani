@@ -18,6 +18,9 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Execution specification | The activation of a lifeline between a synchronous call and its reply. `SequenceDiagram.Emit` writes it as `activate` and `deactivate`. |
 | Gate | The named end of a found or lost message that is not a lifeline of this interaction. |
 | Use case model | A UML 2.5.1 use case model (chapter 18): actors, subjects, use cases, extension points, include, extend, and generalization, authored with `UseCaseModel.Named` in `TimeWarp.Ramani.UseCases`. `DefinitionValidator` checks it with rules UC001 to UC008. |
+| Profile | A UML 2.5.1 profile (clause 12.3): an abstract class deriving `Profile` that owns stereotypes as nested records. A class model applies it with `ApplyProfile<T>()` (the ProfileApplication). |
+| Stereotype | A record nested in a profile, deriving `Stereotype`, that extends one or more metaclasses (`[Extends]`). Applied to a model element with `.Apply(new X(...))`. |
+| Tagged value | The value of one stereotype tag (stereotype property) on one element. Tags are the stereotype record's primary-constructor parameters, and their values are compile-time constants. |
 | Package model | A UML 2.5.1 package model (clause 12, with Dependency from clause 7): packages, nesting, package import, package merge, and dependency, authored with `PackageModel.Named` in `TimeWarp.Ramani.Packages`. It declares which dependencies are allowed. `DefinitionValidator` checks it with rules PK001 to PK005. `PackageConformance.Check` judges observed edges (PK010 to PK012). |
 | UML package | A named package in a package model. It may name a parent package and one bound name, a C# namespace or an assembly name. Distinct from a NuGet package. |
 | Package import | A package's use of another package (UML PackageImport). The importer may depend on the imported package. A public import does not allow a further package to depend on the imported package. |

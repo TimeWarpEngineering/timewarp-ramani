@@ -1,0 +1,114 @@
+#region Purpose
+// Failing input for the profile rules: CM013, CM014 and CM016. Build throws each id.
+#endregion
+#region Design
+// Each chain is one expression, so the generator reports the same ids. The project's .editorconfig sets
+// them to none on this file so the throw is the test. The in-process driver asserts the generator side.
+// One chain per type, so the generator does not report CM011.
+#endregion
+
+using TimeWarp.Ramani.Classes;
+using TimeWarp.Ramani.Classes.Examples.Profiles;
+using static TimeWarp.Ramani.Classes.Examples.Profiles.DomainProfile;
+
+namespace TimeWarp.Ramani.Classes.Tests;
+
+[TestTag("Conformance")]
+public class Profiles_Given_
+{
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<Profiles_Given_>();
+
+  public static async Task WrongMetaclass_Should_FailCm013()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => WrongMetaclass.Define());
+
+    invalidOperationException.Message.ShouldContain("CM013");
+    invalidOperationException.Message.ShouldContain("«Lookup» extends Enumeration");
+    invalidOperationException.Message.ShouldContain("class 'Role'");
+    await Task.CompletedTask;
+  }
+
+  public static async Task MissingRequiredStereotype_Should_FailCm014()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => MissingRequired.Define());
+
+    invalidOperationException.Message.ShouldContain("CM014");
+    invalidOperationException.Message.ShouldContain("class 'Loose'");
+    invalidOperationException.Message.ShouldContain("«Kind»");
+    await Task.CompletedTask;
+  }
+
+  public static async Task SpecializationOfRequired_Should_Pass()
+  {
+    ClassModelDefinition classModelDefinition = RequiredMet.Define();
+
+    classModelDefinition.Diagnostics.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task ProfileNotApplied_Should_FailCm016()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => NotApplied.Define());
+
+    invalidOperationException.Message.ShouldContain("CM016");
+    invalidOperationException.Message.ShouldContain("ApplyProfile<DomainProfile>()");
+    await Task.CompletedTask;
+  }
+
+  public static async Task StereotypeOutsideAProfile_Should_FailCm016()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(static () => Orphaned.Define());
+
+    invalidOperationException.Message.ShouldContain("CM016");
+    invalidOperationException.Message.ShouldContain("not owned by a profile");
+    await Task.CompletedTask;
+  }
+
+  private static class WrongMetaclass
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("wrong")
+        .ApplyProfile<DomainProfile>()
+        .Class("Role", static role => role.Apply(new Lookup(3)))
+        .Build();
+  }
+
+  private static class MissingRequired
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("missing")
+        .ApplyProfile<StrictProfile>()
+        .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
+        .Class("Loose", static loose => loose.Attribute("Name", "string"))
+        .Build();
+  }
+
+  private static class RequiredMet
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("met")
+        .ApplyProfile<StrictProfile>()
+        .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
+        .Build();
+  }
+
+  private static class NotApplied
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("unapplied")
+        .Class("Role", static role => role.Apply(new ValueObject()))
+        .Build();
+  }
+
+  private static class Orphaned
+  {
+    public static ClassModelDefinition Define() =>
+      ClassModel.Named("orphaned")
+        .Class("Role", static role => role.Apply(new Unowned()))
+        .Build();
+  }
+}
+
+[Extends(Metaclass.Class)]
+public sealed record Unowned : Stereotype;

@@ -4,8 +4,9 @@
 #region Design
 // The generator cannot run the stereotype record, so it reads the expression. The argument of Apply must
 // be an object creation, `new X(...)`, with no initializer. Its arguments come from the bound
-// IObjectCreationOperation, which puts positional and named arguments in parameter order and marks an
-// omitted one ArgumentKind.DefaultValue. That default is IParameterSymbol.ExplicitDefaultValue, which is
+// IObjectCreationOperation, which resolves positional and named arguments to parameters and marks an
+// omitted one ArgumentKind.DefaultValue. It lists the given arguments before the omitted ones, so the tags
+// are sorted back into parameter order. That default is IParameterSymbol.ExplicitDefaultValue, which is
 // metadata, so a stereotype from a referenced assembly reads the same as one in this compilation.
 // An explicit argument must have a constant value after conversion to the parameter type.
 // An enum constant arrives as the underlying integer. It is mapped back to the member whose constant
@@ -133,7 +134,7 @@ internal static class ProfileInterpreter
 
     List<ClassModelTag> tags = [];
     bool readable = true;
-    foreach (IArgumentOperation argumentOperation in objectCreationOperation.Arguments)
+    foreach (IArgumentOperation argumentOperation in objectCreationOperation.Arguments.OrderBy(static argument => argument.Parameter?.Ordinal ?? int.MaxValue))
     {
       if (ReadTag(argumentOperation, stereotypeName, locationInfo, diagnostics) is ClassModelTag classModelTag)
       {
