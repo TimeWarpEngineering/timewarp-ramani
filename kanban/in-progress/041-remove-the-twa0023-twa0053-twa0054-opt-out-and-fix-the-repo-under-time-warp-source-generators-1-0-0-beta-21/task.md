@@ -37,7 +37,7 @@ Acceptance:
 - `./bin/dev build` reports zero TWA0023, TWA0053 and TWA0054 across the solution, and
   `tools/dev-cli` (compiled by CI from the runfile) is clean too.
 - Comment text that carries a rule, a constraint or a reason survives in a Purpose or Design
-  region; dated text (task ids, since/until dates) leaves region text.
+  region; the dated text TWA0054 reports leaves region text.
 - The CS1591 decision is recorded below.
 - Every public name a shipped package changes is listed below, and persisted JSON keeps its wire
   names.
@@ -56,6 +56,16 @@ Acceptance:
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7f7af6ed-7b74-417c-8434-2f301c3bfe5f, max-turns 500, Done — 2026-12-08T23:39:51Z
+- Review oracle round 1: claude (vendor anthropic, model claude-opus-5-5), effort 3, roster general, max-turns 200 — 2026-12-09; 3 open findings (M1, M2 suggestion; M3 nit), fix pass requested
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f71f9b2a-1f64-4148-bc56-febc85a30443, max-turns 200, artifacts general.md, merged.md — 2026-12-09T01:24:57Z
+
+## Learnings
+
+- Restatement mismatch: the original task asks to fix what TWA0054 reports. The Goal restatement
+  broadened that to "dated text (task ids, since/until dates) leaves region text", and Results then
+  claimed parenthesized task ids were removed. TWA0054 does not flag bare or `(task NNN)` ids, so
+  about 126 comment lines still carry them (review round 1 M2). Restate a rule-driven goal as "what
+  the rule reports" unless the task asks for more.
 
 ## Results
 
@@ -65,14 +75,19 @@ and the solution and `tools/dev-cli` build with zero diagnostics from those rule
 4,400 comments outside a context region were moved into the file's `#region Design` under the
 name of the member they described (UML citations, rules and reasons kept), or deleted when they
 were XML `param`/`returns` tags, short restatements, banners or commented-out code. TWA0054:
-parenthesized task ids and since/until dates left region text. TWA0023: about 4,100 identifiers
+the dated text the rule reports (since/until dates) left region text, and so did every parenthetical
+that held only a task id (`(task 008)`, `(060-003)`). Task ids that carry a reference inside a longer
+parenthetical or sentence (`(060-004 decision)`, `060-007 review M9`, `Task 012:`) were moved
+verbatim from the old comments and stay; TWA0054 does not report them. TWA0023: about 4,100 identifiers
 were renamed to end with their type stem by a Roslyn rename over the whole solution (locals,
 parameters, fields, properties, record positional parameters, and the interface implementations
 and overrides that follow them). The generator emits the renamed `IRestorableMachine` members
 (`MachineConfiguration`, `MachineStepObserver`) and declares `OnUnhandled` with the state
 parameter named after the state type, so a hand-written `OnUnhandled` that satisfies TWA0023
 matches the partial declaration. Journal JSON keeps its wire names (`signal`,
-`activeConfiguration`, `outcome`, `configuration`) through `JsonPropertyName`. Generator
+`activeConfiguration`, `outcome`, `configuration`) through `JsonPropertyName`. Every Design-region member label names the
+member as it is after the rename, and in-text member references in comments follow the new names.
+Generator
 snapshots and the example machines' definition hashes changed with the renamed behavior text and
 were re-verified. This is a breaking rename of public API in the beta packages; the full list is
 below.
@@ -109,6 +124,15 @@ Expect:
   - `tests/timewarp-ramani-pele-tests`: 36 total, 0 failed
   - `tests/timewarp-ramani-usecases-tests`: 45 total, 0 failed
 - `./bin/dev deps check`: not run, no package reference changed.
+- Fix pass for review round 1 (comment text only):
+  - `./bin/dev build`: Build completed successfully, 0 errors, 0 TWA0023/TWA0053/TWA0054.
+  - `tests/timewarp-ramani-tests` (built runner, covers the core, generator and the edited example
+    and trace files): 575 total, 0 failed
+  - `tests/timewarp-ramani-classes-tests` (edited `class-model-generator-driver.cs`): 126 total,
+    0 failed
+  - Label check: a loop over the Design regions of every changed `.cs` file that lists each
+    `// Name:` label naming no declaration in the file prints only `machine-validator.cs: Hierarchy`
+    and `dev.cs: Usage`, both section headings.
 
 ### CS1591
 
@@ -290,3 +314,17 @@ A parameter rename breaks only a caller that passes that argument by name.
 
 - `source/timewarp-ramani-usecases-pele/ramani-use-case-diagram.cs`: `definition` -> `useCaseModelDefinition`
 - `source/timewarp-ramani-usecases-pele/ramani-use-case-diagram.cs`: `options` -> `useCaseDiagramOptions`
+
+### Review
+
+- Round 1 (general, effort 3): 0 bug, 2 suggestion, 1 nit. See `review/review-framework.md` and
+  `review/round-1/merged.md`. Fix pass: M1 fixed (37 Design labels relabeled to the renamed
+  members, plus the in-text references such as `State.RefuseOthersDelegate`,
+  `MachineConfiguration.EmptyMachineConfiguration`, `MachineRefuseOthersActivityModel`); M2 fixed
+  (every id-only parenthetical removed, including those in converted member text; this Results
+  now says which task ids stay); M3 fixed (`History` table row realigned, `NodeId` and `Read`
+  text rewritten, the two "Initializes a new instance of the X class" restatements dropped).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

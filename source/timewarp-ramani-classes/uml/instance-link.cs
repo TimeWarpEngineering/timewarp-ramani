@@ -19,7 +19,7 @@
 // Gets the association the link instantiates. Not null on a built object model.
 //
 // SourceIsEnd1:
-// Gets whether Source sits at Uml.Association.End1, so Role is that end's role.
+// Gets whether Source sits at Uml.Association.End1AssociationEnd, so Role is that end's role.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Uml;

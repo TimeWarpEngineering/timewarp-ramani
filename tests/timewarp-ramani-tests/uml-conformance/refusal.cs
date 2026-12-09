@@ -70,7 +70,7 @@
 //
 // Definition_Should_RecordRefusalsAndRejectConflictingOnes:
 // The run-time definition keeps refusals beside the UML model (State.Refusals and
-// State.RefuseOthers), and Build enforces what the generator reports as SM023.
+// State.RefuseOthersDelegate), and Build enforces what the generator reports as SM023.
 #endregion
 
 using RamaniExamples;

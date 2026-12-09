@@ -9,7 +9,7 @@
 // TimeProvider:
 // Gets the clock for row timestamps. Defaults to TimeProvider.System.
 //
-// SignalPayloadOptions:
+// SignalPayloadJsonSerializerOptions:
 // Gets the options whose type-info resolver knows the host's signal types (a source-generated
 // context). When null, or when it has no contract for a signal type, only the type name is
 // recorded.

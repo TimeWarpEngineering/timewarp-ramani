@@ -1,5 +1,5 @@
 #region Purpose
-// Committed snapshots for the class-diagram tests (task 023): the SVG PeleRenderer.RenderClass draws for a
+// Committed snapshots for the class-diagram tests: the SVG PeleRenderer.RenderClass draws for a
 // class model, and the ClassDb it was given, written as text so a reviewer can read the mapping.
 #endregion
 #region Design

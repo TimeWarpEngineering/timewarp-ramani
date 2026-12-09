@@ -157,13 +157,13 @@
 // A machine with any Error is not emitted, so the author sees the diagnostic, not follow-on
 // compiler errors in generated code.
 //
-// UnknownConnectionPoint:
+// UnknownConnectionPointDiagnosticDescriptor:
 // Submachines. SM017 and SM021 are errors (the generated code would call members the
 // submachine does not have, or nest without end); SM018 is a warning, as the draft planned: an unbound
 // exit point is legal until the submachine reaches it, and then the step throws. SM025 marks what
 // does not support inside a submachine or around a submachine state yet.
 //
-// CrossRegionTransition:
+// CrossRegionTransitionDiagnosticDescriptor:
 // Orthogonal regions (see Design).
 #endregion
 

@@ -13,7 +13,7 @@
 // for the UML model the occurrence is consumed exactly as a discard is.
 //
 // `.Refuse<TSignal>(reason)` is an explicit row. The reason is a compile-time constant string, emitted
-// as a literal, or a factory `Func<TContext, string>` (task 034) that the generated machine calls with
+// as a literal, or a factory `Func<TContext, string>` that the generated machine calls with
 // the context when the signal is refused. A constant reason is hashed as text. A factory is hashed like
 // RefuseOthers, and only when present, so a machine that declares none keeps its definition hash. A
 // factory that also takes the signal is not a second overload: the emitted call would need a typed

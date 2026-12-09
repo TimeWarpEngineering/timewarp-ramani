@@ -10,7 +10,7 @@
 // ImportingPackage:
 // Gets the package that imports the other.
 //
-// Visibility:
+// PackageImportVisibility:
 // Gets whether the import is public or private.
 #endregion
 

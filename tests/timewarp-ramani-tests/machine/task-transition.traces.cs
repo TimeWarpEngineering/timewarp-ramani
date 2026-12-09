@@ -4,7 +4,7 @@
 // trace, plus the remaining guard outcomes so every guard is exercised both true and false.
 #endregion
 #region Design
-// "The traces are the tests" (task 060-004). Each step sends one signal and checks the state after.
+// "The traces are the tests". Each step sends one signal and checks the state after.
 // A refusal is an internal refusal row: the state is unchanged, no exit or entry behavior runs (the
 // context log does not grow) and the context records the reason and the legal command. A guard that
 // is false with no Else row is a discard: the state is unchanged and OnUnhandled records it.

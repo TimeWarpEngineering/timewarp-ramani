@@ -1,7 +1,7 @@
 #region Purpose
 // Diagnostics the class-model generator reports. CM001 to CM009 match DefinitionValidator.
 // CM006 is a class with more than one general. CM003 is only a cycle. CM008 and CM009 are the
-// operation rules, and CM012 (a condition reads an undeclared member) is generator only (task 004).
+// operation rules, and CM012 (a condition reads an undeclared member) is generator only.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;

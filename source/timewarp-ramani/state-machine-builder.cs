@@ -12,18 +12,19 @@
 // added by the child that owns it. 060-007 adds Defer, Invariant, OnViolation and OnCompletion on the
 // state builder (decisions in StateBuilder Design); Build lowers them into State.DeferrableTriggers,
 // State.Invariants and trigger-less completion Transitions. 060-008 adds Do and OnFault (StateBuilder
-// Design); Build lowers them into State.DoActivity and Transitions on DoActivityFaulted with a FaultType.
-// 060-009 adds EntryPoint, ExitPoint and Submachine<TMachine> here, ExitVia on the transition builders,
-// and ViaEntry and ViaExit on the state builder (decisions in StateBuilder Design). Build lowers them into
-// StateMachineDefinition.ConnectionPoints (entry point pseudostates with their one outgoing transition,
-// exit point pseudostates as transition targets), State.Submachine and State.Connections
-// (ConnectionPointReferences), and ViaExit transitions whose source is the exit reference.
+// Design); Build lowers them into State.DoActivityDelegate and Transitions on DoActivityFaulted with a
+// FaultType. 060-009 adds EntryPoint, ExitPoint and Submachine<TMachine> here, ExitVia on the transition
+// builders, and ViaEntry and ViaExit on the state builder (decisions in StateBuilder Design). Build
+// lowers them into StateMachineDefinition.ConnectionPoints (entry point pseudostates with their one
+// outgoing transition, exit point pseudostates as transition targets), State.SubmachineType and
+// State.Connections (ConnectionPointReferences), and ViaExit transitions whose source is the exit
+// reference.
 //
 // Task 008 adds Exhaustive and Signals here (state-machine-builder.exhaustive.cs) and Refuse and
 // RefuseOthers on the state builder (state-builder.refusals.cs); Build lowers them into
-// StateMachineDefinition.IsExhaustive and DeclaredSignals, and State.Refusals and State.RefuseOthers.
-// Task 012 adds the machine-wide RefuseOthers here (state-machine-builder.refusals.cs); Build lowers it
-// into StateMachineDefinition.RefuseOthers.
+// StateMachineDefinition.IsExhaustive and DeclaredSignals, and State.Refusals and
+// State.RefuseOthersDelegate. Task 012 adds the machine-wide RefuseOthers here
+// (state-machine-builder.refusals.cs); Build lowers it into StateMachineDefinition.RefuseOthersDelegate.
 //
 // Build and the UML 2.5.1 rules it enforces are in state-machine-builder.build.cs; the checks and
 // target resolution it calls are in state-machine-builder.resolve.cs.

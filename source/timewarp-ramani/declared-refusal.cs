@@ -1,12 +1,13 @@
 #region Purpose
-// One refusal a machine declares, as a coverage item of a TraceCoverage report (task 027).
+// One refusal a machine declares, as a coverage item of a TraceCoverage report.
 #endregion
 #region Design
 // A refusal is a `.Refuse<T>(reason)` row of a state, a state's `.RefuseOthers(...)`, or the
 // machine-wide `.RefuseOthers(...)` (documentation/refusals-and-exhaustiveness.md). The definition keeps
-// them beside the UML model (State.Refusals, State.RefuseOthers, StateMachineDefinition.RefuseOthers),
-// so this record names one of them by its state and refused type. State is null for the machine-wide
-// refusal; SignalType is null for a RefuseOthers. Equality is by value, and State compares by
+// them beside the UML model (State.Refusals, State.RefuseOthersDelegate,
+// StateMachineDefinition.RefuseOthersDelegate), so this record names one of them by its state and
+// refused type. State is null for the machine-wide refusal; SignalType is null for a RefuseOthers.
+// Equality is by value, and State compares by
 // reference, so two items of one definition are equal only when they name the same row.
 //
 // IsRefuseOthers:

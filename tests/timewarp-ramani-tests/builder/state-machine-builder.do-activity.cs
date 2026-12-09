@@ -1,7 +1,7 @@
 #region Purpose
 // Run-time builder tests for 060-008 (doActivity and fault transitions): the rules Build/Done enforce
 // with InvalidOperationException, and how Build lowers `.Do(...)` and `.OnFault<T>()` into the UML
-// object model (State.DoActivity, Transitions on DoActivityFaulted with FaultType).
+// object model (State.DoActivityDelegate, Transitions on DoActivityFaulted with FaultType).
 #endregion
 #region Design
 // Same shape as state-machine-builder.phase4.cs: chains in a non-partial class, assigned to variables

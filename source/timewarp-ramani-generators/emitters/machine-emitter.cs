@@ -22,13 +22,13 @@
 //                         machine, completes with the step after the current one.
 //   SignalsHandledIn(s)   the trigger types with a transition from s, so an OnUnhandled hook can
 //                         build a "legal here" refusal like ganda's (example.md, discard vs refuse).
-//   SignalsEffectiveIn(s) those types plus the transitions of every composite that contains s
-//                         (task 034), innermost first. A flat machine delegates to SignalsHandledIn.
+//   SignalsEffectiveIn(s) those types plus the transitions of every composite that contains s,
+//                         innermost first. A flat machine delegates to SignalsHandledIn.
 //   OnUnhandled           partial void hook, called when a dispatched signal enables no transition.
 //                         The signal is discarded (14.2.3.9.1); the hook may log or throw to refuse.
-//   SignalIgnored         event (task 008), raised after OnUnhandled with signal, configuration and
+//   SignalIgnored         event, raised after OnUnhandled with signal, configuration and
 //                         context, once per ignored signal.
-//   SignalRefused         event (task 008), raised when a `.Refuse<T>()` or `.RefuseOthers()` row refuses
+//   SignalRefused         event, raised when a `.Refuse<T>()` or `.RefuseOthers()` row refuses
 //                         a signal, with the reason (also MachineStep.Reason, outcome Refused).
 //   SignalsRefusedIn(s)   the `.Refuse<T>()` types of s; RefusesOthers(s) whether s has `.RefuseOthers()`.
 //                         SignalsHandledIn stays transitions only, so the three answers stay apart.
@@ -65,10 +65,10 @@
 // point name is kept as written so it reads like the DSL. Every name is fully qualified with global::,
 // except lambda bodies, which bind through the copied using directives.
 //
-// Partial files (task 005): each concern is emitted by its own machine-emitter.<concern>.cs, which
+// Partial files: each concern is emitted by its own machine-emitter.<concern>.cs, which
 // holds that concern's Design: lifecycle (Start, Restore, Send), enter-exit, behaviors, dispatch, fire,
 // pseudostates, hierarchy, pump, settle, deferral, invariants, activity, submachine-protocol,
-// submachine-states, refusals (task 008) and writer. "The code above" in this Design means the non-orthogonal path.
+// submachine-states, refusals and writer. "The code above" in this Design means the non-orthogonal path.
 //
 // Emit:
 // The machine type (the innermost header) implements IRestorableMachine.

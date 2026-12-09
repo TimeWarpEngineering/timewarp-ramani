@@ -5,13 +5,13 @@
 // End1 is the whole when Kind is Shared or Composite. End2 is the part. A plain association has no whole.
 // Binary only: n-ary associations are outside the spike.
 //
-// Kind:
+// AggregationKind:
 // Gets whether the association is plain, shared or composite.
 //
-// End1:
+// End1AssociationEnd:
 // Gets the first end. For aggregation and composition this is the whole.
 //
-// End2:
+// End2AssociationEnd:
 // Gets the second end. For composition this is the part.
 #endregion
 

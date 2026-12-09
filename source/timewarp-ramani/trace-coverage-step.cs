@@ -1,6 +1,6 @@
 #region Purpose
 // One observed step a TraceCoverage report lists: a step no declaration explains, or one that several
-// declarations explain equally well (task 027).
+// declarations explain equally well.
 #endregion
 #region Design
 // Steps are grouped by Description, so a pattern every trace repeats (a discard the traces check on

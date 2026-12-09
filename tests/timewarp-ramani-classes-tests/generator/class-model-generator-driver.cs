@@ -4,7 +4,7 @@
 
 #region Design
 // ExamplePartialRelativePath:
-// The hand-written PostCore body of the ledger's Post() operation (task 004).
+// The hand-written PostCore body of the ledger's Post() operation.
 //
 // LoadedAssemblies:
 // The default context refuses a second LoadFromStream of the same assembly name.

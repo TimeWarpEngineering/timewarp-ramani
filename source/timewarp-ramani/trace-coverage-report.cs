@@ -1,6 +1,6 @@
 #region Purpose
 // The result of a TraceCoverage: what the observed traces left unexercised in a machine's declaration,
-// and which observed steps the declaration does not explain (task 027).
+// and which observed steps the declaration does not explain.
 #endregion
 #region Design
 // Five lists, each in declaration (or first-seen) order, and Lines, one line per entry, so a test can

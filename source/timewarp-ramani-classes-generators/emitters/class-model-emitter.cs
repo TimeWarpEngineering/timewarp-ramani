@@ -13,12 +13,12 @@
 // A concrete class with no subclass is sealed. An abstract class stays abstract. A class with a general
 // extends that record.
 // Every record implements IModelRecord of itself, explicitly, so an object model can build and check it
-// without reflection (task 003). Materialize sets every member, inherited ones included, from an
+// without reflection. Materialize sets every member, inherited ones included, from an
 // InstanceReader. CM007 keeps attribute and role names unique across a lineage, so each name is set
 // once. On an abstract record it throws. Violations forwards to the instance Violations()
 // when the class or a general has an invariant, and is empty otherwise. The runtime names are written
 // with global:: so a model class named InstanceReader cannot capture them.
-// Operations are emitted by OperationEmitter after Violations (task 004).
+// Operations are emitted by OperationEmitter after Violations.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;

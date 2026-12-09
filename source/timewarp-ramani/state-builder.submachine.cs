@@ -87,7 +87,7 @@
 // submachine is entered by its default entry (its initial pseudostate).
 // Enters the submachine through its entry point entryPoint when when holds as the submachine state
 // is entered. The guards of a state's entry references must be mutually exclusive; an unguarded
-// entry reference is the fallback (060-009, StateBuilder Design).
+// entry reference is the fallback (see StateBuilder Design).
 //
 // ViaExit:
 // Binds the transition taken when the submachine leaves through its exit point exitPoint (UML

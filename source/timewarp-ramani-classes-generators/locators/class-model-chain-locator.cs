@@ -6,7 +6,7 @@
 // ClassModelBuilder.Build and the chain starts at ClassModel.Named. Unrelated Build() calls produce
 // nothing. Build may also bind to nothing: an operation condition lambda names the record this chain
 // generates, which the generator's input compilation does not have yet, so Class(...) fails overload
-// resolution there and every later call in the chain is unbound (task 004). Named still binds, because
+// resolution there and every later call in the chain is unbound. Named still binds, because
 // it is the receiver of everything else, so that check alone identifies the chain. A chain that is not one expression from Named to Build is a run-time definition; the
 // generator ignores it.
 #endregion

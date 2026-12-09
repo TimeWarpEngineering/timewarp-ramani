@@ -24,16 +24,16 @@
 // no refusal, see state-refusal.cs); both are empty for a FinalState.
 // The type is not sealed because FinalState is a State (14.5.2.3).
 //
-// Id:
+// IdEnum:
 // Gets the enum member that identifies this state.
 //
-// Entry:
+// EntryDelegate:
 // Gets the entry behavior, or null when none is declared.
 //
-// Exit:
+// ExitDelegate:
 // Gets the exit behavior, or null when none is declared.
 //
-// DoActivity:
+// DoActivityDelegate:
 // Gets the doActivity behavior (UML 2.5.1 14.2.3.4.3), or null when the state has none.
 //
 // Regions:
@@ -52,7 +52,7 @@
 // IsSubmachineState:
 // Gets a value indicating whether the state refers to a submachine (14.2.3.4.1).
 //
-// Submachine:
+// SubmachineType:
 // Gets the type of the generated machine this submachine state refers to, or null when it is not a
 // submachine state (UML 2.5.1 14.2.3.4.7).
 //
@@ -64,11 +64,10 @@
 // Gets the triggers this state defers (UML 2.5.1 14.5.9 deferrableTrigger).
 //
 // Refusals:
-// Gets the explicit refusals of this state, in declaration order (task 008; not a UML metaclass).
+// Gets the explicit refusals of this state, in declaration order (not a UML metaclass).
 //
-// RefuseOthers:
-// Gets the reason factory of this state's `RefuseOthers` default refusal, or null when it has none
-// (task 008).
+// RefuseOthersDelegate:
+// Gets the reason factory of this state's `RefuseOthers` default refusal, or null when it has none.
 //
 // Invariants:
 // Gets the state invariants, in declaration order (UML 2.5.1 14.5.9 stateInvariant).

@@ -7,7 +7,7 @@
 // An attribute or invariant that never reaches the class is not in the model.
 // Complete copies the lists. Attribute and Invariant throw once the class is complete, so a later
 // call cannot change the class that was handed to the model.
-// Operation<T> takes the generated record of this class so its conditions are typed lambdas (task 004).
+// Operation<T> takes the generated record of this class so its conditions are typed lambdas.
 // T names the record by IModelRecord.ClassName, so a different class throws here. Operation names are
 // not checked for duplicates here: DefinitionValidator reports CM008 against every member and general.
 //

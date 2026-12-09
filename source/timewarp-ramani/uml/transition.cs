@@ -24,11 +24,11 @@
 // Triggers:
 // Gets the triggers. Any one of them enables the transition.
 //
-// Effect:
+// EffectDelegate:
 // Gets the effect behavior, run between the exit of the source and the entry of the target, or
 // null when none is declared (UML 2.5.1 14.2.3.9.6).
 //
-// Guard:
+// GuardConstraint:
 // Gets the guard, or null when the transition is unguarded (UML 2.5.1 14.2.3.8).
 //
 // IsCompletion:

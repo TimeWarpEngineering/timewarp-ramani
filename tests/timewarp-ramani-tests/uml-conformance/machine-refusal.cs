@@ -37,7 +37,7 @@
 // a machine-wide row; MachineRefusesOthers answers for the machine, and the diagram draws one note.
 //
 // Builder_Should_KeepTheFactoryAndRejectASecondCall:
-// Build lowers the machine-wide factory into StateMachineDefinition.RefuseOthers, and a second
+// Build lowers the machine-wide factory into StateMachineDefinition.RefuseOthersDelegate, and a second
 // call throws, as a second state-level RefuseOthers does.
 #endregion
 

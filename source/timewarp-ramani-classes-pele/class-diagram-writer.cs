@@ -14,7 +14,7 @@
 // - Attributes compartment: attributes, then the roles the class navigates (`role : Type [m]`).
 //   Operations compartment: operations, invariant names, then operation condition names. An operation with
 //   a precondition or postcondition carries a {pre, post} marker, plus guarded when the generated method
-//   checks them (task 004).
+//   checks them.
 // - An enumeration is a class annotated «enumeration» whose attributes are its literals. An abstract class
 //   is annotated «abstract».
 // - An association is one relation from End1's type to End2's type. Each end is labeled with the role and

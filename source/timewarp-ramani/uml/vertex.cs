@@ -15,7 +15,7 @@
 // Name:
 // Gets the vertex name, or null for an unnamed pseudostate.
 //
-// Container:
+// ContainerRegion:
 // Gets the region that owns this vertex (UML 2.5.1 Figure 14.1 container).
 #endregion
 

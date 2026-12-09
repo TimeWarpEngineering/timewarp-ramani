@@ -32,7 +32,7 @@
 // - Refusals (task 008, machine-emitter.refusals.cs). A walk that reaches a state refusing the signal
 //   explicitly stops there and blocks the containers' transitions, like a holding state. With nothing
 //   left to fire and no deferral, the first explicit refusal answers, then the innermost RefuseOthers of
-//   each active leaf in configuration order, then (task 012) the machine-wide RefuseOthers with the first
+//   each active leaf in configuration order, then the machine-wide RefuseOthers with the first
 //   active leaf as its state; only then is the signal ignored (OnUnhandled, SignalIgnored).
 // - Release. The step compares the whole configuration (every region slot) before and after; any change
 //   in any region releases the deferred queue, as 060-007 does for a single region.

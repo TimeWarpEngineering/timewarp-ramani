@@ -10,7 +10,7 @@
 // Name:
 // Gets the interaction name given to Interaction.Named.
 //
-// ClassModel:
+// ClassModelDefinition:
 // Gets the class model bound with InteractionBuilder.BoundTo, or null.
 //
 // Lifelines:

@@ -1,13 +1,14 @@
 #region Purpose
 // Emits the machine's lifecycle surface: Start, Restore(state, context), Restore(snapshot) with the
-// state name tables, the restorable surface (DefinitionHash, Configuration, StepObserver) and the
-// Send of a machine without the phase-4 pump.
+// state name tables, the restorable surface (DefinitionHash, MachineConfiguration, MachineStepObserver)
+// and the Send of a machine without the phase-4 pump.
 #endregion
 #region Design
 // Restorable surface: the machine type implements IRestorableMachine<TContext>.
 //   DefinitionHash        const, MachineDefinitionHash over the model (see machine-definition-hash.cs).
-//   Configuration         the active configuration by state name (14.2.3.1); Empty before Start.
-//   StepObserver          told after every completed step: Start reports Started after the initial
+//   MachineConfiguration  the active configuration by state name (14.2.3.1); EmptyMachineConfiguration
+//                         before Start.
+//   MachineStepObserver   told after every completed step: Start reports Started after the initial
 //                         entry; each dispatched signal reports Taken or Ignored (task 008: or Refused,
 //                         with its reason). Dispatch returns whether a transition fired, or the outcome
 //                         when the machine has refusals. A step that throws reports nothing.

@@ -6,7 +6,7 @@
 // materialized. Diagnostics holds any OM009 invariant violation. Materialize builds the generated
 // records afresh on each call, so a test that changes nothing still gets its own graph.
 //
-// ClassModel:
+// ClassModelDefinition:
 // Gets the class model the instances conform to.
 //
 // Instances:

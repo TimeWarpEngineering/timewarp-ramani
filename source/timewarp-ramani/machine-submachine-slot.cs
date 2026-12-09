@@ -15,9 +15,6 @@
 // MachineHistorySlot. Rejected: path-qualified names in ActiveStates ("Walking/Implementing"), which
 // put a second grammar inside a state name and leave the submachine's history slots nowhere.
 //
-// MachineSubmachineSlot constructor:
-// Initializes a new instance of the MachineSubmachineSlot class.
-//
 // State:
 // Gets the submachine state's enum member name in the containing machine.
 //

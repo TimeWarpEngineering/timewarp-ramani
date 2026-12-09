@@ -1,5 +1,5 @@
 #region Purpose
-// Trace coverage (task 027): which declared transitions and refusals of a machine the observed traces
+// Trace coverage: which declared transitions and refusals of a machine the observed traces
 // exercised, and which observed steps no declaration explains. Complements `.Exhaustive()`, which proves
 // every (state, signal) pair is decided but says nothing about which decisions a test ever ran.
 #endregion
@@ -32,13 +32,13 @@
 //
 // TraceCoverage:
 // Collects observed steps of one machine and reports which declared transitions and refusals they
-// exercised (task 027).
+// exercised.
 //
 // TraceCoverage constructor:
 // Creates a collector for a built machine definition.
 // One level: a submachine's own submachine states keep every exit as a possible explanation.
 //
-// Definition:
+// StateMachineDefinition:
 // Gets the definition this collector reports on.
 //
 // DeclaredTransitions:

@@ -5,14 +5,14 @@
 // Unlike ClassInvariant, the predicate is a compiled C# lambda over the generated record. The lambda is
 // in the chain that generates the record, which compiles because the generator adds the record to the
 // same compilation. The generator pastes the lambda text into the guarded wrapper, and the definition
-// keeps the compiled delegate so a test can evaluate a condition against any record (task 004).
+// keeps the compiled delegate so a test can evaluate a condition against any record.
 // A precondition reads the pre-state. A postcondition reads the pre-state and the post-state, the way
 // OCL @pre reads the value before the call. The delegate is stored untyped and checks the record type.
 //
 // Name:
 // Gets the condition name. A ContractViolationException reports it.
 //
-// Kind:
+// ConditionKind:
 // Gets whether the condition is a precondition or a postcondition.
 //
 // Holds:

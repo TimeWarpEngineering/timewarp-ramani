@@ -3,7 +3,7 @@
 // or `.State(id, s => s.Initial(..).State(..).History(..))` for a composite state, and
 // `.Defer<T>()`, `.Invariant(ctx => .., name)`, `.OnViolation()` and `.OnCompletion()`,
 // and `.Do(...)` and `.OnFault<TException>()`, and `.Submachine<T>(id, s => ...)`,
-// `.ViaEntry(...)` and `.ViaExit(...)` for submachine states, and (task 008) `.Refuse<T>(reason)` and
+// `.ViaEntry(...)` and `.ViaExit(...)` for submachine states, and `.Refuse<T>(reason)` and
 // `.RefuseOthers(reason)` (decisions in state-builder.refusals.cs).
 #endregion
 #region Design

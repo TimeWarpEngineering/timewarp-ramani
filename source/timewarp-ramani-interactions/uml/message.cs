@@ -15,7 +15,7 @@
 // Receiver:
 // Gets the receiver lifeline, or null for a lost message.
 //
-// Kind:
+// MessageKind:
 // Gets whether the message is complete, lost, or found.
 //
 // ReplyTo:

@@ -1,5 +1,5 @@
 #region Purpose
-// Reads the refusals of a state and the machine's exhaustiveness opt-in (task 008), and runs the
+// Reads the refusals of a state and the machine's exhaustiveness opt-in, and runs the
 // end-of-chain checks: dead refusals (SM030) and undecided (state, signal) pairs (SM027, SM028, SM029).
 #endregion
 #region Design
@@ -43,7 +43,7 @@
 // refused type or a supertype makes the refusal dead (the SM014 rule).
 //
 // ReportUndecidedPairs:
-// SM027 / SM028 / SM029 (task 008).
+// SM027 / SM028 / SM029.
 //
 // SignalUniverse:
 // The inferred universe (signal rows, deferrals, refusals) plus the declared one, without the
@@ -52,7 +52,7 @@
 // IsDecided:
 // A pair is decided when the state or a container has an always-enabled group, a deferral, an
 // explicit refusal on the signal's type or a supertype, or a RefuseOthers; or when the machine has a
-// machine-wide RefuseOthers (task 012), which decides every pair.
+// machine-wide RefuseOthers, which decides every pair.
 //
 // IsAlwaysEnabledFor:
 // An unguarded or Else signal row on the type or a supertype of it (a junction target included: a

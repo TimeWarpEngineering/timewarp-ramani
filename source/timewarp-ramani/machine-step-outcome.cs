@@ -29,7 +29,7 @@
 //
 // Deferred:
 // The dispatched signal enabled no transition and an active state defers it, so it is held in the
-// deferred queue (UML 2.5.1 14.2.3.4.4 Deferred Events; 060-007).
+// deferred queue (UML 2.5.1 14.2.3.4.4 Deferred Events).
 //
 // Refused:
 // The dispatched signal was refused by an explicit `Refuse<TSignal>` or `RefuseOthers` row;

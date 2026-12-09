@@ -13,10 +13,10 @@
 // checks are the caller's (MachineJournal checks every row, example.md case 3).
 //
 // NodeId:
-// Formats the node id of step step of machine machineName.
+// Formats the node id of one step of a machine: machine:<machineName>:step:<step>.
 //
 // Read:
-// Reads the step rows of machineName at nestPath, ordered by step.
+// Reads the step rows of the named machine at a nest path, ordered by step number.
 #endregion
 
 namespace TimeWarp.Ramani.Taratibu;

@@ -1,5 +1,5 @@
 #region Purpose
-// The public entry point: a built Ramani machine in, a Pele StateDb or a rendered SVG out (task 064-009).
+// The public entry point: a built Ramani machine in, a Pele StateDb or a rendered SVG out.
 #endregion
 #region Design
 // Seam (task 064 Results): Ramani maps a machine to Pele statements, the shape the Mermaid parser emits, and

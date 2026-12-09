@@ -39,7 +39,7 @@
 //
 // Signals:
 // Adds signal types to the machine's signal universe, so a type that no state mentions is still
-// checked (task 008). Call it again to add more.
+// checked. Call it again to add more.
 #endregion
 
 namespace TimeWarp.Ramani;

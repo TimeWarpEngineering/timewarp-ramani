@@ -18,7 +18,7 @@
 // ConditionName:
 // Gets the name of the condition that did not hold, as passed to `Pre` or `Post`.
 //
-// Kind:
+// ConditionKind:
 // Gets whether the failed condition is a precondition or a postcondition.
 #endregion
 

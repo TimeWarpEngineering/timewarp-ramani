@@ -23,12 +23,13 @@
 // left: a deferral wins (the signal is kept), then the first explicit refusal, then DefaultRefusalOf
 // for each active leaf in configuration order, then Ignored.
 //
-// Task 012: after DefaultRefusalOf, the machine-wide RefuseOthers (MachineModel.MachineRefuseOthers)
-// answers whatever is left, with MachineRefusalReason(context, state, signal), where state is the
-// innermost active state (State), or in an orthogonal machine the first active leaf. Dispatch then never
-// reaches the Ignored path, so it is not emitted (OnUnhandled is still declared, for a host's build; the
-// generator reports SM031 when the host implements it). MachineRefusesOthers, emitted on every machine
-// beside RefusesOthers(state), answers for the machine; the per-state queries never synthesize a row.
+// Task 012: after DefaultRefusalOf, the machine-wide RefuseOthers
+// (MachineModel.MachineRefuseOthersActivityModel) answers whatever is left, with
+// MachineRefusalReason(context, state, signal), where state is the innermost active state (State), or in
+// an orthogonal machine the first active leaf. Dispatch then never reaches the Ignored path, so it is
+// not emitted (OnUnhandled is still declared, for a host's build; the generator reports SM031 when the
+// host implements it). MachineRefusesOthers, emitted on every machine beside RefusesOthers(state),
+// answers for the machine; the per-state queries never synthesize a row.
 //
 // Refuse(signal, reason) commits the signal (ReleasedInFlight, 060-007 review M9), records the reason
 // for the step report (StepRefusal, read by NotifyStep into MachineStep.Reason), raises SignalRefused

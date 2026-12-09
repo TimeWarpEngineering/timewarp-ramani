@@ -1,6 +1,6 @@
 #region Purpose
 // Runs a trace class's tests with a TraceCoverage attached to every machine they create, so the
-// coverage report covers exactly the existing trace files (task 027).
+// coverage report covers exactly the existing trace files.
 #endregion
 #region Design
 // The trace files call Track(machine) where they create a machine (before Start) or restore one (after

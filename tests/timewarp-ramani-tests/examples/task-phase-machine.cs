@@ -20,7 +20,7 @@
 //
 // The emitted code for this file is pinned by generator/snapshots/task-phase-machine.verified.txt.
 //
-// Restore-only states (see Design); discards are the 060-002 example (task 008).
+// Restore-only states (see Design); discards are the 060-002 example.
 #endregion
 
 namespace RamaniExamples;

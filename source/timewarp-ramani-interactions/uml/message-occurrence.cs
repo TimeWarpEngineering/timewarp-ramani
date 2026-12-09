@@ -11,7 +11,7 @@
 // LifelineName:
 // Gets the lifeline the event sits on.
 //
-// Kind:
+// OccurrenceKind:
 // Gets whether this is the send or the receive.
 //
 // Order:

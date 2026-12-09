@@ -17,7 +17,7 @@
 // Ignored for a signal outside the declared universe (SignalIgnored).
 // A mismatch prints FAIL with the trace and the step, and Main returns 1.
 //
-// No new UML semantics (task 060-003). The rules the traces touch are 14.2.3.9.1 (run-to-completion
+// No new UML semantics. The rules the traces touch are 14.2.3.9.1 (run-to-completion
 // and discard of an event no transition handles) and 14.2.3.6 (a final state completes the region).
 //
 // The project sets TreatWarningsAsErrors, so a trim (IL2xxx) or AOT (IL3xxx) warning fails publish.

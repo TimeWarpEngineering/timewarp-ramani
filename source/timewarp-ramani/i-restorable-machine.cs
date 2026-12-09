@@ -35,10 +35,10 @@
 // IsStarted:
 // Gets a value indicating whether Start or Restore has run.
 //
-// Configuration:
-// Gets the active configuration; MachineConfiguration.Empty before Start or Restore.
+// MachineConfiguration:
+// Gets the active configuration; MachineConfiguration.EmptyMachineConfiguration before Start or Restore.
 //
-// StepObserver:
+// MachineStepObserver:
 // Gets or sets the observer told about each completed step.
 //
 // Start:
@@ -49,7 +49,7 @@
 // do-activity) or from SendAsync (a do-activity). This member stays void.
 //
 // Restore:
-// Binds the context and restores snapshot without running any behavior.
+// Binds the context and restores the snapshot without running any behavior.
 #endregion
 
 namespace TimeWarp.Ramani;

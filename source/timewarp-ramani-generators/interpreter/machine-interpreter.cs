@@ -24,7 +24,7 @@
 // a call that does not bind at all is on an unknown receiver, so the interpreter stops there (one
 // root-cause diagnostic, not one per later call).
 //
-// Partial files (task 005): dispatch, states, regions, pseudostates, transitions, triggers, arguments,
+// Partial files: dispatch, states, regions, pseudostates, transitions, triggers, arguments,
 // deferral-invariants, activities, submachines and pending are in machine-interpreter.<concern>.cs,
 // each holding its part of this Design. Task 008 adds refusals (Refuse, RefuseOthers, Exhaustive,
 // Signals and the pair-exhaustiveness check).
@@ -49,7 +49,7 @@
 // From the method name to the end of the argument list: `.State(TaskPhase.Done)` points at
 // `State(TaskPhase.Done)`, not the whole receiver chain before it.
 //
-// MachineRefuseOthers:
+// MachineRefuseOthersActivityModel:
 // The machine-wide RefuseOthers reason factory and where it is declared, or null.
 #endregion
 

@@ -20,7 +20,7 @@
 // One chain per type (decision (b)). Chains are ordered by file path and position; the first chain
 // in a type generates and every later chain in the same type gets SM022.
 //
-// Partial files (task 005): submachine resolution, with its Design, is in ramani-generator.submachines.cs.
+// Partial files: submachine resolution, with its Design, is in ramani-generator.submachines.cs.
 //
 // RamaniGenerator:
 // Generates the partial machine type for each `Machine.Named<TState, TContext>(...)...Build()`

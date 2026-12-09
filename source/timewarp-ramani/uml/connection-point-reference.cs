@@ -14,13 +14,13 @@
 // its Guard (Ramani's `.ViaEntry(name, when)`) holds; see StateBuilder Design for why Ramani
 // selects the entry reference with a guard instead of a transition targeting it.
 //
-// Kind:
+// PseudostateKind:
 // Gets the kind of the referenced point: PseudostateKind.EntryPoint or PseudostateKind.ExitPoint.
 //
-// Owner:
+// OwnerState:
 // Gets the submachine state that owns this reference.
 //
-// Guard:
+// GuardDelegate:
 // Gets the guard that selects an entry reference when the submachine state is entered, or null for
 // an unguarded entry reference and for every exit reference.
 #endregion

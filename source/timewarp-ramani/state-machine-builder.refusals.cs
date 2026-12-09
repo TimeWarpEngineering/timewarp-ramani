@@ -30,7 +30,7 @@
 // Queries and diagrams. The per-state queries do not change (SignalsHandledIn, SignalsRefusedIn and
 // RefusesOthers(state) never synthesize a row per state); the generated MachineRefusesOthers property
 // answers for the machine, and Mermaid and Pele draw it once, as a machine-level note. The definition
-// keeps it on StateMachineDefinition.RefuseOthers.
+// keeps it on StateMachineDefinition.RefuseOthersDelegate.
 //
 // A second call throws InvalidOperationException and the generator reports SM023, as for a second
 // state-level RefuseOthers.

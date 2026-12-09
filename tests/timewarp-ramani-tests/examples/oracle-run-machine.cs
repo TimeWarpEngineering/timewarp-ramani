@@ -5,14 +5,14 @@
 #endregion
 #region Design
 // One state, Implementing, runs the oracle launch as its `.Do`. The launch is ScriptedLauncher: each
-// RunAsync is one launch whose result, failure and cancellation the test controls, so every trace
-// is deterministic. Like ganda's launcher, the activity only reads the context (the request and the
-// log id) and returns an OracleOutcome; the result behavior stores it in RunCtx.Outcome on the pump.
+// RunAsync is one launch whose result, failure and cancellation the test controls, so every trace is
+// deterministic. Like ganda's launcher, the activity only reads the context (the request and the log id)
+// and returns an OracleOutcome; the result behavior stores it in RunCtx.OracleOutcome on the pump.
 //
 // Differences from the sketch, each because Ramani or UML 2.5.1 decides it (060-008 Results):
-// - Completion guards read ctx.Outcome, `(ctx) => ctx.Outcome is OracleDone`, not `(c, o) => o is
-//   Done`: the result behavior puts the result in the context before the completion event is
-//   dispatched, and a completion transition has no trigger (14.2.3.8.3, SM015).
+// - Completion guards read ctx.OracleOutcome, `(ctx) => ctx.OracleOutcome is OracleDone`, not
+//   `(c, o) => o is Done`: the result behavior puts the result in the context before the completion
+//   event is dispatched, and a completion transition has no trigger (14.2.3.8.3, SM015).
 // - The last completion row is `.Else()` (SM003), not unguarded.
 // - The exit behavior cannot see which transition leaves the state (14.2.3.9.6 runs exit before the
 //   effect), so WriteEndLine writes "end" and the outcome word ("ok", "stopped", "max turns",

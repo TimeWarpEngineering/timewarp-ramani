@@ -13,8 +13,9 @@
 // connectionPoint, constraint connection_points: kinds entryPoint and exitPoint only), in declaration
 // order. An entry point's one outgoing transition and every transition into an exit point are in the
 // top region's transitions.
-// Task 012: RefuseOthers keeps the machine-wide default refusal beside the UML model, as State.RefuseOthers
-// does for one state (UML has no refusal); it is the RefuseOthers of the implicit top state.
+// RefuseOthersDelegate keeps the machine-wide default refusal beside the UML model, as
+// State.RefuseOthersDelegate does for one state (UML has no refusal); it is the RefuseOthers of the
+// implicit top state.
 //
 // Name:
 // Gets the machine name given to Machine.Named{TState, TContext}(string).
@@ -34,14 +35,14 @@
 //
 // IsExhaustive:
 // Gets a value indicating whether the chain called `.Exhaustive()`: the generator then proves that
-// every state decides every signal of the machine's signal universe (task 008).
+// every state decides every signal of the machine's signal universe.
 //
 // DeclaredSignals:
-// Gets the signal types declared with `.Signals<...>()`, in declaration order (task 008). The
+// Gets the signal types declared with `.Signals<...>()`, in declaration order. The
 // generator adds them to the signal types the chain mentions to form the signal universe.
 //
-// RefuseOthers:
-// Gets the reason factory of the machine-wide `RefuseOthers` (task 012), a `Func<TContext, TState,
+// RefuseOthersDelegate:
+// Gets the reason factory of the machine-wide `RefuseOthers`, a `Func<TContext, TState,
 // ISignal, string>`, or null when the machine has none. It refuses every signal that no active
 // state decides, after every state-level `RefuseOthers`.
 #endregion

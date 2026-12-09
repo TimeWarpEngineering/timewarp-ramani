@@ -18,7 +18,7 @@
 // ElseName:
 // The name UML gives the predefined else guard (14.2.3.7).
 //
-// Specification:
+// SpecificationDelegate:
 // Gets the guard delegate, or null for the else guard.
 //
 // IsElse:

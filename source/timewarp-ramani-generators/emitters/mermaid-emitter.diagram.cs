@@ -51,7 +51,7 @@
 //   completion transition (14.2.3.8.3)       an edge without a trigger: `[guard] / effect` or no label
 //   OnViolation / OnFault<T>                 trigger `InvariantViolated` / `DoActivityFaulted(T)`
 //   doActivity result behavior               omitted (not a UML element)
-//   machine-wide RefuseOthers (task 012)     one `note left of <initial state>` with `«machine» others /
+//   machine-wide RefuseOthers                one `note left of <initial state>` with `«machine» others /
 //                                            refuse`, after the top-level states; no per-state line
 //
 // Diagram constructor:

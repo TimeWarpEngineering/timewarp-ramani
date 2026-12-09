@@ -21,12 +21,12 @@
 // Not generated here (SM026 stops the machine first): history, choice and junction, doActivity and fault
 // rows, submachine states, entry and exit points, and use as a submachine.
 // Public surface: MachineName, DefinitionHash, IsStarted, IsCompleted (a FinalState of the top region),
-// ActiveStates, IsActive(state), Configuration, StepObserver, Deferred (when the machine defers), Start,
-// Send, Restore(snapshot), SignalsHandledIn and the OnUnhandled hook, which receives the active leaves.
-// There is no `State` property (no single active state) and no Restore(state): a configuration needs a
-// state per region, so it is restored from a MachineSnapshot.
+// ActiveStates, IsActive(state), MachineConfiguration, MachineStepObserver, Deferred (when the machine
+// defers), Start, Send, Restore(snapshot), SignalsHandledIn and the OnUnhandled hook, which receives the
+// active leaves. There is no `State` property (no single active state) and no Restore(state): a
+// configuration needs a state per region, so it is restored from a MachineSnapshot.
 //
-// Partial files (task 005): tables, pump, invariants, dispatch, fire and enter-exit are emitted by
+// Partial files: tables, pump, invariants, dispatch, fire and enter-exit are emitted by
 // machine-emitter.orthogonal-<concern>.cs, each holding its part of this Design.
 //
 // EmitOrthogonalRestore:

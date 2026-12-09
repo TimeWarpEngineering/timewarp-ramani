@@ -3,7 +3,7 @@
 // TaskPhaseMachine (examples/task-phase-machine.cs), one test per trace.
 #endregion
 #region Design
-// "The traces are the tests" (task 060-002). Each step sends one signal and checks the state after.
+// "The traces are the tests". Each step sends one signal and checks the state after.
 // A "(no row ..., discarded)" step must leave the state unchanged and reach the OnUnhandled hook,
 // which records the state and the signals legal there. Traces that start elsewhere than Backlog
 // ("Done", "Archived", "PrOpen (restored)") use Restore, as the example says.

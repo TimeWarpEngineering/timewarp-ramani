@@ -3,7 +3,7 @@
 // (examples/task-stores-machine.cs), one test per trace, plus the other `unknown` sources the example names.
 #endregion
 #region Design
-// "The traces are the tests" (task 060-010). Each step sends one signal and checks the configuration (one
+// "The traces are the tests". Each step sends one signal and checks the configuration (one
 // state per region: Board / Claim / Worktree-PR) and the derived phase after it. Traces that start
 // elsewhere than the initial configuration restore a MachineSnapshot naming every region's state, outermost
 // first, which is also how a journal row stores it.

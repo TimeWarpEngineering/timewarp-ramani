@@ -16,7 +16,7 @@
 // lambda body with whitespace collapsed, cut to MaxBehaviorLength characters with an ellipsis. Signal
 // and type names drop namespaces (a trigger keeps its namespace only when two trigger types share a
 // simple name).
-// Refusals (task 008) are state description lines, `T / refuse` for each `.Refuse<T>()` and
+// Refusals are state description lines, `T / refuse` for each `.Refuse<T>()` and
 // `others / refuse` for `.RefuseOthers()`, beside `T / defer`: never an arrow (that is a transition),
 // and an ignored pair has no line at all.
 // Task 012: a machine-wide `.RefuseOthers()` is drawn once, as a machine-level note `«machine» others /
@@ -43,7 +43,7 @@
 // test-only parse check (tests/timewarp-ramani-tests/mermaid-parse) runs every emitted diagram through
 // mermaid.parse.
 //
-// Partial files (task 005): the Diagram writer, with the layout and the UML mapping, is in
+// Partial files: the Diagram writer, with the layout and the UML mapping, is in
 // mermaid-emitter.diagram.cs; the labels and escaping helpers are here.
 //
 // Literal:

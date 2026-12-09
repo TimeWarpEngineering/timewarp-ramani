@@ -12,10 +12,7 @@
 //   deep     the path from that direct substate down to the innermost active state.
 // A list rather than a single leaf name keeps one shape for orthogonal regions, where a
 // deep history remembers several leaves. Value equality is element by element, as in
-// MachineConfiguration. 060-006.
-//
-// MachineHistorySlot constructor:
-// Initializes a new instance of the MachineHistorySlot class.
+// MachineConfiguration.
 //
 // State:
 // Gets the composite state's enum member name.

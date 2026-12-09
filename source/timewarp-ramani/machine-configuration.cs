@@ -11,7 +11,7 @@
 //                  region declaration order. Names, not numeric enum values, so reordering enum
 //                  members does not move a stored configuration to another state; renaming one is a
 //                  definition change, which the definition hash covers.
-//   History one MachineHistorySlot per composite state whose history pseudostate
+//   History        one MachineHistorySlot per composite state whose history pseudostate
 //                  has a remembered value, in the order the states are declared. Empty for a flat
 //                  machine and before any composite with history was exited. A history slot is part
 //                  of the execution's state: without it, a restored machine would take the default
@@ -35,7 +35,7 @@
 // when the machine has no active submachine, so a configuration without one serializes (and its
 // journal row hashes) exactly as before.
 //
-// Empty:
+// EmptyMachineConfiguration:
 // Gets the configuration of a machine that is not started: no active state.
 //
 // MachineConfiguration constructor:

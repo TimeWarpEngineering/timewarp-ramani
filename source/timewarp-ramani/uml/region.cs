@@ -19,10 +19,10 @@
 // State:
 // Gets the composite state that owns this region, or null for a top region of the machine.
 //
-// History:
+// HistoryPseudostate:
 // Gets the region's shallow or deep history pseudostate, or null when it has none.
 //
-// Initial:
+// InitialPseudostate:
 // Gets the initial pseudostate, the region's default entry point.
 //
 // Subvertices:
