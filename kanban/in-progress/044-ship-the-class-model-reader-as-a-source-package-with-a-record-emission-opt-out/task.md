@@ -64,6 +64,7 @@ Acceptance criteria:
 - Review round 1: grok session 01a258de-aff3-7b13-a803-e78c8535cba3 (2026-12-09), effort 3, roster general. Open findings M1 and M2. Disposition waits on the fix pass.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a258de-aff3-7b13-a803-e78c8535cba3, max-turns 200, artifacts general.md, merged.md — 2026-12-09T03:46:32Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7464717d-a8e5-43cb-80d1-1812d820d8de, max-turns 500, Done — 2026-12-09T03:49:00Z
+- Review round 2: grok session 01a258eb-44ed-7793-843c-44db850a202f (2026-12-09), effort 1, roster general. M1 and M2 fixed. No new findings. Disposition clean.
 
 ## Depends on
 
@@ -107,6 +108,8 @@ Fix pass (review round 1):
 - `tests/timewarp-ramani-classes-tests/builder/record-emission.cs` and `tests/timewarp-ramani-classes-tests/generator/class-model-reader-sources.cs` (covers the shipped diagnostics file): not standalone runfiles, ran with `dotnet test --project tests/timewarp-ramani-classes-tests/timewarp-ramani-classes-tests.csproj`: 204 passed, 0 failed.
 - Consumer check (manual, `/tmp`, removed after): a net11.0 project with `ImplicitUsings` on, `TreatWarningsAsErrors`, `Microsoft.CodeAnalysis.CSharp` 5.12.0 and the shipped reader files built with 0 warnings and 0 errors. The same project with the pragma line removed failed with 16 RS2008 errors (CM001 to CM016).
 
+Review disposition: clean after 2 rounds. Roster general (round 1 effort 3, round 2 effort 1). Final counts: bug 1 fixed (M1), suggestion 1 fixed (M2), 0 open, 0 wontfix. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke:
@@ -132,3 +135,4 @@ Expect:
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done

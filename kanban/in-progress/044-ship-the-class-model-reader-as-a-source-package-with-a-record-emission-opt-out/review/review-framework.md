@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 982
-- Effort: 3
+- Lines changed: 129
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-09
+**Diff scope:** delta since round 1, `74ff912..HEAD` (fix `bf5d838`, land `b825275`). Product files: `class-model-diagnostics.cs` (`#pragma warning disable RS2008`), `timewarp-ramani-classes-generators.csproj` (RS2008 left `NoWarn`), `.timewarp/suppression-baseline.json`, and the design comment in `tests/timewarp-ramani-classes-tests/builder/record-emission.cs`. The Budget section above is this round's by-diff budget (129 lines, effort 1, general, turn cap 80). The header above it is round 1's scope.
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session ID:** reviewer grok `01a258eb-44ed-7793-843c-44db850a202f`
