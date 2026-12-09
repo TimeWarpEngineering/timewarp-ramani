@@ -25,8 +25,7 @@
 // Gets the invariant violations the step handled, in order.
 //
 // Reason:
-// Gets the refusal reason of a MachineStepOutcome.Refused step; null for every other outcome (task
-// ).
+// Gets the refusal reason of a MachineStepOutcome.Refused step; null for every other outcome.
 #endregion
 
 namespace TimeWarp.Ramani;

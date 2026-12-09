@@ -59,6 +59,7 @@ Acceptance:
 - Review oracle round 1: claude (vendor anthropic, model claude-opus-5-5), effort 3, roster general, max-turns 200 — 2026-12-09; 3 open findings (M1, M2 suggestion; M3 nit), fix pass requested
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f71f9b2a-1f64-4148-bc56-febc85a30443, max-turns 200, artifacts general.md, merged.md — 2026-12-09T01:24:57Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ef1f92b5-8f46-490c-8685-8c6a46de8dd7, max-turns 500, Done — 2026-12-09T01:30:56Z
+- Review oracle round 2: claude (vendor anthropic, model claude-opus-5-5), effort 2, roster general, max-turns 120 — 2026-12-09; M1–M3 fixed, 1 new open nit (M4), fix pass requested
 
 ## Learnings
 
@@ -134,6 +135,14 @@ Expect:
   - Label check: a loop over the Design regions of every changed `.cs` file that lists each
     `// Name:` label naming no declaration in the file prints only `machine-validator.cs: Hierarchy`
     and `dev.cs: Usage`, both section headings.
+- Fix pass for review round 2 (comment text only, M4 and six lines with the same defect):
+  - `./bin/dev build`: Build completed successfully, 0 errors, 0 TWA0023/TWA0053/TWA0054.
+  - `tests/timewarp-ramani-tests/generator/ramani-generator.exhaustive-diagnostics.cs` and
+    `tests/timewarp-ramani-tests/uml-conformance/machine-refusal.cs`: not standalone runfiles (no
+    `#if !JARIBU_MULTI` guard) and `./bin/dev test` takes no file argument, so the built
+    `tests/timewarp-ramani-tests` runner (covers both files and the edited core and generator
+    files) was run: 575 total, 0 failed.
+  - Punctuation check: `grep -rnE "^\s*//\s*[.,;:)]" source tests --include=*.cs` prints nothing.
 
 ### CS1591
 
@@ -325,7 +334,17 @@ A parameter rename breaks only a caller that passes that argument by name.
   (every id-only parenthetical removed, including those in converted member text; this Results
   now says which task ids stay); M3 fixed (`History` table row realigned, `NodeId` and `Read`
   text rewritten, the two "Initializes a new instance of the X class" restatements dropped).
+- Round 2 (general, effort 2, fix delta 5615e6d): M1, M2, M3 re-verified fixed. One new open nit,
+  M4: `source/timewarp-ramani-generators/models/refusal-model.cs:10-11` has a line that begins
+  `//.` (left by the M2 removal) and still names `ReasonFactory` (now
+  `ReasonFactoryActivityModel`). See `review/round-2/merged.md`.
+- Fix pass for round 2: M4 fixed. `refusal-model.cs` lines 10-12 are one sentence naming
+  `ReasonFactoryActivityModel`. The same id removal had left six more comment lines starting
+  with `// ,` or `// ).` (`machine-chain-locator.cs`, `machine-step.cs`,
+  `state-machine-builder.resolve.cs`, `ramani-generator.exhaustive-diagnostics.cs` twice,
+  `machine-refusal.cs`); each now starts with its own text.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4

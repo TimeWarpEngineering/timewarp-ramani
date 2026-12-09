@@ -6,7 +6,7 @@
 
 #region Design
 // ThrowIfCrossRegion:
-// , SM011: a transition whose source and target lie in two regions of one orthogonal state
+// SM011: a transition whose source and target lie in two regions of one orthogonal state
 // needs a fork (14.2.3.7), which Ramani does not support yet.
 //
 // ChainOf:

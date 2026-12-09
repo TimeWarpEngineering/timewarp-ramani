@@ -29,7 +29,7 @@
 // machine-wide RefuseOthers decides every other pair (SM027 satisfied); a method group is a valid factory.
 //
 // Orthogonal_machine_Should_PassTheFirstActiveLeafToTheMachineWideFactory:
-// , orthogonal Plan: explicit refusals of the regions answer first; with none, the machine-wide
+// Orthogonal Plan: explicit refusals of the regions answer first; with none, the machine-wide
 // RefuseOthers answers with the first active leaf in configuration order as its state.
 //
 // Machine_level_surface_Should_ShowTheMachineWideRefusalOnce:

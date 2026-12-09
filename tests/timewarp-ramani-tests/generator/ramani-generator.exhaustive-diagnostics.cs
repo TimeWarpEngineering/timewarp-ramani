@@ -19,7 +19,7 @@
 // for Inner), so the exhaustive machine generates and compiles. The only diagnostic is the SM029 note.
 //
 // ExhaustiveMachine_WhenAPairIsUndecided_Should_ReportSM027:
-// , `.Exhaustive()`: a state with no row, deferral or refusal for a universe type (on itself or
+// `.Exhaustive()`: a state with no row, deferral or refusal for a universe type (on itself or
 // a container) is SM027, an Error, so the machine is not emitted. One diagnostic per state, naming the type.
 //
 // NonExhaustiveMachine_WhenAPairIsUndecided_Should_WarnSM028AndGenerate:
@@ -27,7 +27,7 @@
 // is SM028, a Warning, and the machine is still generated.
 //
 // ExplicitSignalUniverse_Should_CatchASignalNoStateMentions:
-// , signal universe: by default it is inferred from On, Defer and Refuse, so Knock (named by no
+// Signal universe: by default it is inferred from On, Defer and Refuse, so Knock (named by no
 // state) is not checked. `.Signals<...>()` declares it, and every state that does not decide it is
 // reported; Busy's RefuseOthers decides it there.
 //

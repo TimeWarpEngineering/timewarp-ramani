@@ -36,7 +36,7 @@
 // Extract:
 // A Build that does not bind sits on a chain broken by an earlier call (SM005 or SM012); the
 // type arguments then come from Named, which still binds.
-// , SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
+// SM031: with a machine-wide RefuseOthers no signal is ignored, so an OnUnhandled the author
 // implemented can never run. The generator's own defining declaration is not in this compilation, so
 // every OnUnhandled member found here is the author's.
 //

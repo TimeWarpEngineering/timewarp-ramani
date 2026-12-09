@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 31667
-- Effort: 3
+- Lines changed: 511
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Round 1 scope
 
@@ -17,6 +17,15 @@
 **Effort:** 3, roster axis general (one general reviewer, run by the review oracle)
 **Reviewer roster:** general
 **Session IDs:** review oracle (claude, claude-opus-5-5), this ganda task-work review node
+
+## Round 2 scope
+
+**Date:** 2026-12-09
+**Diff scope:** the round-1 fix delta, commits 5615e6d (comment text, 70 files) and 72c212d
+(kanban land), plus the updated `## Results` / `### Gates`
+**Effort:** 2 (by-diff budget above), roster axis general (one general reviewer, run by the review
+oracle)
+**Session IDs:** review oracle round 2 (claude, claude-opus-5-5), this ganda task-work review node
 
 ## Ground rules
 
