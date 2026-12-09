@@ -1,34 +1,23 @@
 #region Purpose
-// Decides which Ramani packages may be pushed to nuget.org and checks the public nupkg layout.
+// Names the Ramani packages pushed to nuget.org and checks each packed nupkg before it can ship.
 #endregion
 #region Design
-// Three package ids are public: TimeWarp.Ramani, TimeWarp.Ramani.Classes, and
-// TimeWarp.Ramani.UseCases. Their only allowed package dependency is TimeWarp.Builder,
-// which is on nuget.org. UseCases has no source generator, so the nupkg check does not
-// look for an analyzer DLL in that package.
-// TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes, so it stays off
-// nuget.org until this check allows a dependency other than TimeWarp.Builder. It does
-// not depend on TimeWarp.Pele or TimeWarp.Taratibu. The Pele and Taratibu packages do,
-// and those dependencies are private, so they are refused on the nuget.org push for
-// that reason. TimeWarp.Ramani.UseCases.Pele and TimeWarp.Ramani.Interactions.Pele are two of
-// those. The GitHub Packages push
-// still takes the full set and refuses a nuget.org source, so a non-public package
-// cannot ride the public key.
-// The nuget.org push runs first. A version on either declared feed counts as published,
-// so a GitHub-first push that then failed would look fully published and would not resume.
+// Every packable package goes to nuget.org and nowhere else (task 046). NuGetOrgPackageIds is the
+// whole release set. PublicPackages requires the derived IsPackable set to equal that list, so a new
+// packable project fails pack until it is added here with its nupkg rules.
 //
-// AssertGitHubPackagesArgument:
-// Refuses a nuget.org URL on the GitHub Packages push. Public packages use AssertNuGetOrgPush
-// instead.
+// A public package may depend only on packages that are themselves on nuget.org:
+// TimeWarp.Builder, TimeWarp.Pele, TimeWarp.Taratibu, Microsoft.AspNetCore.Components.Web, and
+// the other TimeWarp.Ramani packages in this list. TimeWarp.Ramani.Classes.Generators.Sources is
+// a source-only package with no dependency at all.
 //
 // AssertNuGetOrgPush:
-// Refuses a nuget.org push of any package outside NuGetOrgPackageIds and any source other than
-// NuGetOrgSource.
+// Refuses a push of any package outside NuGetOrgPackageIds and any source other than NuGetOrgSource.
 //
 // AssertPublicNupkg:
-// Checks a packed public nupkg: generator under analyzers/dotnet/cs when the package ships one,
-// readme, Unlicense, repository URL, release-notes link, and package dependencies limited to
-// TimeWarp.Builder.
+// Checks a packed nupkg: generator under analyzers/dotnet/cs when the package ships one, source files
+// under contentFiles for the source-only package, readme, Unlicense, repository URL, release-notes
+// link, no GitHub Packages feed in the nuspec, and package dependencies limited to the public set.
 //
 // AnalyzerEntryName:
 // The generator DLL packed for packageId, or null when that package has no generator.
@@ -40,23 +29,61 @@ internal static class PublicPackagePublish
 {
   internal const string NuGetOrgSource = "https://api.nuget.org/v3/index.json";
 
+  internal const string SourceOnlyPackageId = "TimeWarp.Ramani.Classes.Generators.Sources";
+
   internal static readonly string[] NuGetOrgPackageIds =
   [
     "TimeWarp.Ramani",
     "TimeWarp.Ramani.Classes",
-    "TimeWarp.Ramani.UseCases"
+    "TimeWarp.Ramani.UseCases",
+    "TimeWarp.Ramani.Packages",
+    SourceOnlyPackageId,
+    "TimeWarp.Ramani.Interactions",
+    "TimeWarp.Ramani.Pele",
+    "TimeWarp.Ramani.Classes.Pele",
+    "TimeWarp.Ramani.UseCases.Pele",
+    "TimeWarp.Ramani.Interactions.Pele",
+    "TimeWarp.Ramani.Blazor",
+    "TimeWarp.Ramani.Taratibu"
   ];
 
-  private const string AllowedDependencyId = "TimeWarp.Builder";
+  private static readonly string[] ExternalDependencyIds =
+  [
+    "TimeWarp.Builder",
+    "TimeWarp.Pele",
+    "TimeWarp.Taratibu",
+    "Microsoft.AspNetCore.Components.Web"
+  ];
 
   private const string RepositoryUrlPrefix = "https://github.com/TimeWarpEngineering/timewarp-ramani";
+
+  private const string SourceOnlyContentPrefix = "contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/";
 
   internal static bool IsPublicPackage(string packageId) =>
     NuGetOrgPackageIds.Contains(packageId, StringComparer.Ordinal);
 
+  internal static bool IsAllowedDependency(string dependencyId) =>
+    ExternalDependencyIds.Contains(dependencyId, StringComparer.Ordinal) || IsPublicPackage(dependencyId);
+
   internal static IReadOnlyList<PackableProject> PublicPackages(IReadOnlyList<PackableProject> projects)
   {
     ArgumentNullException.ThrowIfNull(projects);
+
+    List<string> unlisted = [];
+    foreach (PackableProject packableProject in projects)
+    {
+      if (!IsPublicPackage(packableProject.PackageId))
+      {
+        unlisted.Add(packableProject.PackageId);
+      }
+    }
+
+    if (unlisted.Count > 0)
+    {
+      throw new InvalidOperationException(
+        $"Packable package(s) {string.Join(", ", unlisted)} are not in PublicPackagePublish.NuGetOrgPackageIds. " +
+        "Add each one with its nupkg rules before it can ship.");
+    }
 
     List<PackableProject> selected = [];
     foreach (string packageId in NuGetOrgPackageIds)
@@ -83,18 +110,6 @@ internal static class PublicPackagePublish
     return selected;
   }
 
-  internal static void AssertGitHubPackagesArgument(string sourceOrArg)
-  {
-    ArgumentNullException.ThrowIfNull(sourceOrArg);
-
-    if (sourceOrArg.Contains("nuget.org", StringComparison.OrdinalIgnoreCase))
-    {
-      throw new InvalidOperationException(
-        "Refusing NuGet.org on the GitHub Packages push. Public packages use the separate NuGet.org push; " +
-        $"the full set goes to {WorkflowCommand.GitHubPackagesSource}.");
-    }
-  }
-
   internal static void AssertNuGetOrgPush(string packageId, string source)
   {
     ArgumentNullException.ThrowIfNull(packageId);
@@ -103,9 +118,7 @@ internal static class PublicPackagePublish
     if (!IsPublicPackage(packageId))
     {
       throw new InvalidOperationException(
-        $"Refusing to push {packageId} to NuGet.org. Only {string.Join(", ", NuGetOrgPackageIds)} are public. " +
-        "TimeWarp.Ramani.Interactions depends on TimeWarp.Ramani.Classes. " +
-        "The Pele and Taratibu packages, including TimeWarp.Ramani.UseCases.Pele and TimeWarp.Ramani.Interactions.Pele, depend on private TimeWarp.Pele or TimeWarp.Taratibu.");
+        $"Refusing to push {packageId} to NuGet.org. It is not in PublicPackagePublish.NuGetOrgPackageIds ({string.Join(", ", NuGetOrgPackageIds)}).");
     }
 
     if (!string.Equals(source, NuGetOrgSource, StringComparison.OrdinalIgnoreCase))
@@ -125,6 +138,12 @@ internal static class PublicPackagePublish
     if (analyzerEntryName is not null && !ContainsEntry(zipArchive, analyzerEntryName))
     {
       throw new InvalidOperationException($"{packageId} is missing {analyzerEntryName}.");
+    }
+
+    bool isSourceOnly = string.Equals(packageId, SourceOnlyPackageId, StringComparison.Ordinal);
+    if (isSourceOnly && !ContainsEntryWithPrefix(zipArchive, SourceOnlyContentPrefix))
+    {
+      throw new InvalidOperationException($"{packageId} has no source files under {SourceOnlyContentPrefix}.");
     }
 
     if (!ContainsEntry(zipArchive, "readme.md"))
@@ -151,6 +170,12 @@ internal static class PublicPackagePublish
     XDocument xDocument = XDocument.Load(stream);
     XNamespace nsXNamespace = xDocument.Root?.Name.Namespace ?? XNamespace.None;
 
+    string readme = xDocument.Descendants(nsXNamespace + "readme").FirstOrDefault()?.Value.Trim() ?? "";
+    if (!string.Equals(readme, "readme.md", StringComparison.Ordinal))
+    {
+      throw new InvalidOperationException($"{packageId} nuspec readme is '{readme}'. Expected readme.md (PackageReadmeFile).");
+    }
+
     string license = xDocument.Descendants(nsXNamespace + "license").FirstOrDefault()?.Value.Trim() ?? "";
     if (!string.Equals(license, "Unlicense", StringComparison.Ordinal))
     {
@@ -175,23 +200,28 @@ internal static class PublicPackagePublish
       throw new InvalidOperationException($"{packageId} nuspec names the GitHub Packages feed.");
     }
 
-    bool hasBuilder = false;
+    int dependencyCount = 0;
     foreach (XElement dependencyXElement in xDocument.Descendants(nsXNamespace + "dependency"))
     {
+      dependencyCount++;
       string dependencyId = dependencyXElement.Attribute("id")?.Value ?? "";
-      if (string.Equals(dependencyId, AllowedDependencyId, StringComparison.Ordinal))
+      if (isSourceOnly)
       {
-        hasBuilder = true;
-        continue;
+        throw new InvalidOperationException(
+          $"{packageId} depends on '{dependencyId}'. The source-only package must have no dependency.");
       }
 
-      throw new InvalidOperationException(
-        $"{packageId} depends on '{dependencyId}'. A public package may depend only on {AllowedDependencyId}.");
+      if (!IsAllowedDependency(dependencyId))
+      {
+        throw new InvalidOperationException(
+          $"{packageId} depends on '{dependencyId}'. A public package may depend only on " +
+          $"{string.Join(", ", ExternalDependencyIds)}, or another TimeWarp.Ramani package in the release set.");
+      }
     }
 
-    if (!hasBuilder)
+    if (!isSourceOnly && dependencyCount == 0)
     {
-      throw new InvalidOperationException($"{packageId} does not depend on {AllowedDependencyId}.");
+      throw new InvalidOperationException($"{packageId} has no package dependency. Expected at least TimeWarp.Builder or a TimeWarp.Ramani package.");
     }
   }
 
@@ -199,8 +229,7 @@ internal static class PublicPackagePublish
   {
     "TimeWarp.Ramani" => "analyzers/dotnet/cs/TimeWarp.Ramani.Generators.dll",
     "TimeWarp.Ramani.Classes" => "analyzers/dotnet/cs/TimeWarp.Ramani.Classes.Generators.dll",
-    "TimeWarp.Ramani.UseCases" => null,
-    _ => throw new InvalidOperationException($"No analyzer is packed for {packageId}.")
+    _ => null
   };
 
   private static bool ContainsEntry(ZipArchive zipArchive, string entryName)
@@ -209,6 +238,21 @@ internal static class PublicPackagePublish
     {
       string fullName = zipArchiveEntry.FullName.Replace('\\', '/');
       if (string.Equals(fullName, entryName, StringComparison.OrdinalIgnoreCase))
+      {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  private static bool ContainsEntryWithPrefix(ZipArchive zipArchive, string prefix)
+  {
+    foreach (ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
+    {
+      string fullName = zipArchiveEntry.FullName.Replace('\\', '/');
+      if (fullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+          fullName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }

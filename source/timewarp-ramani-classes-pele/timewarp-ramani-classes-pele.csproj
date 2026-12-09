@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
     <Description>Draws a Ramani class model as a UML class diagram (SVG) with TimeWarp.Pele.</Description>
     <PackageTags>timewarp;ramani;pele;uml;class-diagram;svg;aot</PackageTags>
     <IsAotCompatible>true</IsAotCompatible>
@@ -17,6 +18,10 @@
   <ItemGroup>
     <ProjectReference Include="../timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
 </Project>

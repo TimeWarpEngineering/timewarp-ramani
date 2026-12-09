@@ -5,7 +5,9 @@
 // Discovers packable projects via IPackableProjectService (MSBuild IsPackable).
 // Clears artifacts/packages first so leftovers cannot ship. Reads <Version> from
 // source/Directory.Build.props (shared PropsVersionReader) and verifies the nupkg set with CiRunPromotion.
-// The public nupkgs are checked for a nuget.org-safe layout before the command succeeds.
+// Every packable package ships to nuget.org, so every nupkg is checked for a nuget.org-safe layout
+// (PublicPackagePublish.AssertPublicNupkg) before the command succeeds. A packable project missing from
+// PublicPackagePublish.NuGetOrgPackageIds fails pack.
 // Merge CI uploads that directory; release mode downloads it and does not rebuild.
 #endregion
 
@@ -103,24 +105,19 @@ public sealed class PackCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      foreach (PackableProject packableProject in packableProjects)
+      try
       {
-        if (!PublicPackagePublish.IsPublicPackage(packableProject.PackageId))
+        foreach (PackableProject packableProject in PublicPackagePublish.PublicPackages(packableProjects))
         {
-          continue;
-        }
-
-        string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
-        try
-        {
+          string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
           PublicPackagePublish.AssertPublicNupkg(nupkgPath, packableProject.PackageId);
         }
-        catch (InvalidOperationException invalidOperationException)
-        {
-          Terminal.WriteErrorLine($"Pack failed: {invalidOperationException.Message}");
-          Environment.ExitCode = 1;
-          return Unit.Value;
-        }
+      }
+      catch (InvalidOperationException invalidOperationException)
+      {
+        Terminal.WriteErrorLine($"Pack failed: {invalidOperationException.Message}");
+        Environment.ExitCode = 1;
+        return Unit.Value;
       }
 
       Terminal.WriteLine("\nPacked set verified.".Green());

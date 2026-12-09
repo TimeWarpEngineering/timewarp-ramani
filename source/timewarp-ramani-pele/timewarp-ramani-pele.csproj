@@ -2,7 +2,7 @@
 
   <!-- Ramani machine → Pele state diagram (task 064-009): maps a StateMachineDefinition to Pele statements and
        renders the SVG with the C# Pele port. No Blazor dependency, so a CLI can write SVG files too.
-       TimeWarp.Pele is a package from the timewarp-pele repo (067), restored from the github-timewarp source. -->
+       TimeWarp.Pele is a package from the timewarp-pele repo (067), restored from nuget.org. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>TimeWarp.Ramani.Pele</AssemblyName>
@@ -10,6 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
     <Description>Draws a Ramani state machine as a UML state diagram (SVG) with TimeWarp.Pele; no reflection, AOT-compatible</Description>
     <PackageTags>timewarp;ramani;pele;state-machine;uml;svg;diagram;aot</PackageTags>
 
@@ -29,6 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
     <None Include="$(RepositoryRoot)third-party-notices.md" Pack="true" PackagePath="" />
   </ItemGroup>
 

@@ -23,10 +23,10 @@
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.20" />
-    <!-- TimeWarp.Pele and TimeWarp.Taratibu are private, restored from the github-timewarp source (nuget.config). -->
-    <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.6" />
+    <!-- TimeWarp.Pele 1.0.0-beta.7 and TimeWarp.Taratibu 1.0.0-beta.21 are the first versions on nuget.org (task 046). -->
+    <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.7" />
     <!-- TimeWarp.Taratibu 1.0.0-beta.18 is the first with the journal surface. -->
-    <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.22" />

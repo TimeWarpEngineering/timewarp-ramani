@@ -1,10 +1,10 @@
 #region Purpose
-// Locates the successful CI run, downloads its Packages artifact, and pushes that set to GitHub Packages.
+// Locates the successful CI run, downloads its Packages artifact, and pushes that set to nuget.org.
 #endregion
 #region Design
-// Two pushes. nuget.org receives only the public package ids, with the nuget/login key.
-// GitHub Packages receives the full set, with the GitHub token. A nuget.org URL on the
-// GitHub push is refused, and a private package id on the nuget.org push is refused.
+// One push (task 046). nuget.org receives every package in PublicPackagePublish.NuGetOrgPackageIds,
+// with the nuget/login key and --skip-duplicate. Before any push, a nupkg in artifacts/packages
+// that is not in that set is refused, and each nupkg passes PublicPackagePublish.AssertPublicNupkg.
 #endregion
 
 namespace DevCli.Commands;
@@ -115,28 +115,53 @@ public sealed partial class WorkflowCommand
       return new DownloadArtifactOutcome(DownloadArtifactStatus.Exhausted, null, null, expiredEncounters);
     }
 
-    private async Task PushPublicPackagesToNuGetOrgAsync
+    private async Task PushPackagesToNuGetOrgAsync
     (
       string repoRoot,
-      IReadOnlyList<PackableProject> publicPackages,
+      IReadOnlyList<PackableProject> packages,
       string version,
       string nugetApiKey
     )
     {
       string source = PublicPackagePublish.NuGetOrgSource;
+      string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
 
-      foreach (PackableProject packableProject in publicPackages)
+      HashSet<string> expectedNupkgFileNames = [.. packages.Select(project => $"{project.PackageId}.{version}.nupkg")];
+      string[] actualNupkgFiles = Directory.Exists(artifactsDir)
+        ? Directory.GetFiles(artifactsDir, "*.nupkg")
+        : [];
+
+      List<string> unexpectedNupkgFileNames = [];
+      foreach (string filePath in actualNupkgFiles)
       {
-        PublicPackagePublish.AssertNuGetOrgPush(packableProject.PackageId, source);
+        string fileName = Path.GetFileName(filePath);
+        if (!expectedNupkgFileNames.Contains(fileName))
+        {
+          unexpectedNupkgFileNames.Add(fileName);
+        }
+      }
 
-        string nupkgPath = Path.Combine(repoRoot, "artifacts", "packages", $"{packableProject.PackageId}.{version}.nupkg");
+      if (unexpectedNupkgFileNames.Count > 0)
+      {
+        throw new InvalidOperationException($"Unexpected package(s) in {artifactsDir} not in the release set: {string.Join(", ", unexpectedNupkgFileNames)}");
+      }
+
+      foreach (PackableProject packableProject in packages)
+      {
+        string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
         if (!File.Exists(nupkgPath))
         {
           throw new FileNotFoundException($"Package not found: {nupkgPath}");
         }
 
         PublicPackagePublish.AssertPublicNupkg(nupkgPath, packableProject.PackageId);
+      }
 
+      foreach (PackableProject packableProject in packages)
+      {
+        PublicPackagePublish.AssertNuGetOrgPush(packableProject.PackageId, source);
+
+        string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
         Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to NuGet.org...");
 
         int exitCode = await DotNet.NuGet()
@@ -153,86 +178,7 @@ public sealed partial class WorkflowCommand
         }
       }
 
-      Terminal.WriteLine("\nPublic packages pushed to NuGet.org.");
-    }
-
-    private async Task PushPackagesAsync(string repoRoot, IReadOnlyList<PackableProject> projects, string? apiKey)
-    {
-      string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
-      string? version = PropsVersionReader.Read(repoRoot);
-
-      if (string.IsNullOrEmpty(version))
-      {
-        throw new InvalidOperationException("Could not determine version for push");
-      }
-
-      HashSet<string> expectedNupkgFileNames = [.. projects.Select(project => $"{project.PackageId}.{version}.nupkg")];
-
-      string[] actualNupkgFiles = Directory.Exists(artifactsDir)
-        ? Directory.GetFiles(artifactsDir, $"*.{version}.nupkg")
-        : [];
-
-      List<string> unexpectedNupkgFileNames = [];
-      foreach (string filePath in actualNupkgFiles)
-      {
-        string fileName = Path.GetFileName(filePath);
-        if (!expectedNupkgFileNames.Contains(fileName))
-        {
-          unexpectedNupkgFileNames.Add(fileName);
-        }
-      }
-
-      if (unexpectedNupkgFileNames.Count > 0)
-      {
-        throw new InvalidOperationException($"Unexpected package(s) in {artifactsDir} not in the derived packable set: {string.Join(", ", unexpectedNupkgFileNames)}");
-      }
-
-      string source = GitHubPackagesSource;
-      PublicPackagePublish.AssertGitHubPackagesArgument(source);
-
-      foreach (PackableProject packableProject in projects)
-      {
-        string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
-
-        if (!File.Exists(nupkgPath))
-        {
-          throw new FileNotFoundException($"Package not found: {nupkgPath}");
-        }
-
-        Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to GitHub Packages...");
-
-        List<string> args = ["nuget", "push", nupkgPath, "--source", source, "--skip-duplicate"];
-
-        if (!string.IsNullOrEmpty(apiKey))
-        {
-          args.AddRange(["--api-key", apiKey]);
-        }
-
-        foreach (string arg in args)
-        {
-          PublicPackagePublish.AssertGitHubPackagesArgument(arg);
-        }
-
-        DotNetNuGetPushBuilder pushDotNetNuGetPushBuilder = DotNet.NuGet()
-          .Push(nupkgPath)
-          .WithSource(source)
-          .WithSkipDuplicate()
-          .WithNoValidation();
-
-        if (!string.IsNullOrEmpty(apiKey))
-        {
-          pushDotNetNuGetPushBuilder = pushDotNetNuGetPushBuilder.WithApiKey(apiKey);
-        }
-
-        int exitCode = await pushDotNetNuGetPushBuilder.RunAsync(CancellationToken);
-
-        if (exitCode != 0)
-        {
-          throw new InvalidOperationException($"Failed to push {packableProject.PackageId} to GitHub Packages.");
-        }
-      }
-
-      Terminal.WriteLine("\nFull package set pushed to GitHub Packages.");
+      Terminal.WriteLine("\nAll packages pushed to NuGet.org.");
     }
 
     private enum LocateRunStatus

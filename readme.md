@@ -9,29 +9,27 @@ Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral st
 
 ## Packages
 
-| Package | Where it publishes |
+Every package publishes to nuget.org. Restore needs no credential.
+
+| Package | What it is |
 | --- | --- |
-| `TimeWarp.Ramani` | nuget.org and the org GitHub Packages feed |
-| `TimeWarp.Ramani.Classes` | nuget.org and the org GitHub Packages feed |
-| `TimeWarp.Ramani.UseCases` | nuget.org and the org GitHub Packages feed |
-| `TimeWarp.Ramani.Packages` | GitHub Packages only |
-| `TimeWarp.Ramani.Interactions` | GitHub Packages only |
-| `TimeWarp.Ramani.Pele` | GitHub Packages only |
-| `TimeWarp.Ramani.Classes.Pele` | GitHub Packages only |
-| `TimeWarp.Ramani.Classes.Generators.Sources` | GitHub Packages only |
-| `TimeWarp.Ramani.UseCases.Pele` | GitHub Packages only |
-| `TimeWarp.Ramani.Interactions.Pele` | GitHub Packages only |
-| `TimeWarp.Ramani.Blazor` | GitHub Packages only |
-| `TimeWarp.Ramani.Taratibu` | GitHub Packages only |
-
-`TimeWarp.Ramani`, `TimeWarp.Ramani.Classes`, and `TimeWarp.Ramani.UseCases` depend only on `TimeWarp.Builder` and publish to nuget.org. `TimeWarp.Ramani.Packages` also depends only on `TimeWarp.Builder`. It stays on the org GitHub Packages feed until it is added to the public package list. `TimeWarp.Ramani.Classes.Generators.Sources` is a source-only package with no dependency. It is on the org GitHub Packages feed for the same reason. `TimeWarp.Ramani.Interactions` depends on `TimeWarp.Ramani.Classes`, so it stays on that feed until the public-package check allows a dependency other than `TimeWarp.Builder`. `TimeWarp.Ramani.Pele`, `TimeWarp.Ramani.Classes.Pele`, `TimeWarp.Ramani.UseCases.Pele`, `TimeWarp.Ramani.Interactions.Pele`, `TimeWarp.Ramani.Blazor`, and `TimeWarp.Ramani.Taratibu` depend on private `TimeWarp.Pele` or `TimeWarp.Taratibu`, so they stay on that feed until those dependencies are public.
-
-Install the public packages from nuget.org:
+| `TimeWarp.Ramani` | State machine DSL, with its source generator |
+| `TimeWarp.Ramani.Classes` | Class model DSL, with its source generator |
+| `TimeWarp.Ramani.Classes.Generators.Sources` | Source-only package: the class model reader for a consumer source generator |
+| `TimeWarp.Ramani.UseCases` | Use case model DSL |
+| `TimeWarp.Ramani.Interactions` | Interaction (sequence) model DSL |
+| `TimeWarp.Ramani.Packages` | Package model DSL |
+| `TimeWarp.Ramani.Pele` | State machine diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.Classes.Pele` | Class diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.UseCases.Pele` | Use case diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.Interactions.Pele` | Sequence diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.Blazor` | Blazor components that draw those diagrams |
+| `TimeWarp.Ramani.Taratibu` | Journals state machine steps through a `TimeWarp.Taratibu` `IJournal` |
 
 ```bash
 dotnet add package TimeWarp.Ramani
 dotnet add package TimeWarp.Ramani.Classes
-dotnet add package TimeWarp.Ramani.UseCases
+dotnet add package TimeWarp.Ramani.Blazor
 ```
 
 ## Demo

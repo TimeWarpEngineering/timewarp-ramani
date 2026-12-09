@@ -29,12 +29,8 @@
 //   dev --help
 // ═══════════════════════════════════════════════════════════════════════════════
 //
-// TimeWarp.Pele and TimeWarp.Taratibu restore from the private github-timewarp source (nuget.config).
-// When NuGetPackageSourceCredentials_github-timewarp is unset, fill it from `gh auth token`.
-// Nested dotnet processes inherit it. The token is never printed.
+// Every package restores from nuget.org (nuget.config), so no feed credential is set here (task 046).
 #endregion
-
-await GitHubPackagesRestore.PrepareAsync();
 
 NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")

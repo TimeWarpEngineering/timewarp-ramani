@@ -9,6 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
     <Description>Blazor components that draw a Ramani state machine, a Ramani class model, a Ramani use case model, and a Ramani interaction as UML diagrams with TimeWarp.Pele; no JS interop, AOT-compatible</Description>
     <PackageTags>timewarp;ramani;pele;blazor;state-machine;class-diagram;use-case-diagram;sequence-diagram;uml;svg;diagram;aot</PackageTags>
 
@@ -34,6 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
     <None Include="$(RepositoryRoot)third-party-notices.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
