@@ -30,22 +30,20 @@ model and `.Apply(new X(...))` on an element. Constraints are static C# predicat
   application for an `isRequired` extension; tag argument missing, non-constant or mistyped;
   stereotype applied without its ProfileApplication; failed profile constraint (run time
   `Build()` only, recorded like CM004 warnings).
-- Pele, with the `TimeWarp.Pele` package this repo already references: `«Stereotype»` through
-  the existing `ClassNode.Annotations`; non-default tags as `{name = value}` lines in
-  `ClassNode.Members`; a property stereotype as `«Stereotype»` text in that property's member
-  line. `ClassNode` and `ClassMember` are Pele types, so a tag compartment and a stereotype field
-  on `ClassMember` are timewarp-pele task 053. This task does not wait for it. Switching to those
-  fields after the Pele release is a follow-up.
+- Pele: bump `TimeWarp.Pele` to 1.0.0-beta.5, which adds `ClassNode.TaggedValues` and
+  `ClassMember.Stereotypes` (timewarp-pele task 053). `«Stereotype»` on a class through the
+  existing `ClassNode.Annotations`; non-default tags as `{name = value}` lines in
+  `ClassNode.TaggedValues`; a property's stereotypes in `ClassMember.Stereotypes`.
 
 ## Checklist
 
 - [ ] Profile, stereotype, extension and application types with the first-cut rules
 - [ ] Generator reads applications into the equatable model
 - [ ] Diagnostics with tests
-- [ ] Pele notation (annotations, tag lines and property stereotype as member text)
+- [ ] `TimeWarp.Pele` 1.0.0-beta.5; Pele notation (annotations, tagged-value compartment, property stereotypes)
 - [ ] Docs
 
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), filed from a timewarp-architecture session (task 580 fold-in)
-- Groomed: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), Pele notation scoped to the current package; the rest is timewarp-pele 053 (Steven)
+- Groomed: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), Pele notation uses the fields timewarp-pele 053 shipped in 1.0.0-beta.5 (Steven)
