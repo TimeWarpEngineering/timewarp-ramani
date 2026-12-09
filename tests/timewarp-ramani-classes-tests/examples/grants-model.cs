@@ -6,7 +6,8 @@
 // The generator reads this chain, so the test assembly compiles what it emits. Role.IsProductRole is
 // derived: the generator declares it partial and the partial record below implements it. The part end of
 // the composition is non-navigable, so PermissionGrant has no Role property and needs no back-reference
-// shell. Auditor.Watches is a one-way plain association: Role has no Auditors property.
+// shell. Auditor.Watches is a one-way plain association: Role has no Auditors property. Reviewer.Reviews
+// is the reverse one-way case: its End1 (Role.Reviewers) is non-navigable, so only End2 navigates.
 // GrantsProfile extends Property only, so every Apply here is on an attribute or an association end.
 #endregion
 
@@ -38,6 +39,8 @@ public static class GrantsModel
         .Attribute("PermissionId", "string", static id => id.Apply(new Column(MaxLength: 128))))
       .Class("Auditor", static auditor => auditor
         .Attribute("Name", "string"))
+      .Class("Reviewer", static reviewer => reviewer
+        .Attribute("Name", "string"))
       .Composition
       (
         "Role", "Permissions", "0..*",
@@ -46,6 +49,7 @@ public static class GrantsModel
         partEnd: static end => end.NonNavigable()
       )
       .Association("Auditor", "Watches", "0..*", "Role", "Auditors", "0..*", end2: static end => end.NonNavigable())
+      .Association("Role", "Reviewers", "0..*", "Reviewer", "Reviews", "0..*", end1: static end => end.NonNavigable())
       .Build();
 }
 

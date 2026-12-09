@@ -60,6 +60,8 @@ Acceptance:
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), filed from a timewarp-architecture session (task 580 fold-in)
 - Implemented: ganda task work walk (implement oracle, implementer-claude, claude-opus-5-5), 2026-12-09
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7cf6b6c2-c00e-493d-a070-3219766398aa, max-turns 500, Done — 2026-12-09T03:07:13Z
+- Review round 1: review oracle (claude, claude-opus-5-5), effort 3, roster general, 2026-12-09 — 1 open bug (M1), fix pass requested
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 96c92d3f-003a-4d5b-b26f-82715a3b8109, max-turns 200, artifacts general.md, merged.md — 2026-12-09T03:09:41Z
 
 ## Depends on
 
@@ -120,6 +122,25 @@ Gates:
 
 No UI page changed (no .razor, .css or web project file), so no screenshot evidence.
 
+Review round 1, effort 3, roster general. Counts: bug 1 fixed, suggestion 0, nit 0. M1 (fixed in the
+fix pass): `ObjectMaterializer` shelled the End2 navigation even when End1 was non-navigable, so a one-way
+association navigable only from End2 materialized shells. It now records a navigation only for a
+navigable end, and marks End2's navigation as the back-reference only when End1 is navigable too; the
+Design region says so. `GrantsModel` gains `Reviewer` and
+`.Association("Role", "Reviewers", "0..*", "Reviewer", "Reviews", "0..*", end1: NonNavigable)`, and
+`GrantsObjects_Given_.NonNavigableEnd1_Should_GiveTheEnd2NavigationFullRecords` asserts
+`Reviews[0].Permissions` holds both grants. That test failed (1 failed, 191 passed) with the fix reverted
+and passes with it. Paths: `review/review-framework.md`, `review/round-1/general.md`,
+`review/round-1/merged.md`.
+
+Fix pass gates (round 1, M1):
+
+- `./bin/dev build`: passed. No new warning beyond the TW0007 already noted on the edited test files.
+- `./tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests` (covers
+  `object-materializer.cs`, edited `examples/grants-model.cs` and `objects/grants-objects.cs`): 192
+  passed, 0 failed.
+- `./tests/timewarp-ramani-pele-tests/bin/Release/net11.0/timewarp-ramani-pele-tests`: 36 passed, 0 failed.
+
 ### How to validate
 
 Smoke:
@@ -133,6 +154,12 @@ Expect:
 - The build succeeds. The classes test project compiles the records the generator emits from
   `examples/grants-model.cs`: `Role` with a hand-implemented `partial bool IsProductRole`, and
   `PermissionGrant` with no `Role` property.
-- The classes runner reports 191 passed, including `PropertyConfigure_Given_`, `GrantsObjects_Given_`,
+- The classes runner reports 192 passed, including `PropertyConfigure_Given_`, `GrantsObjects_Given_`
+  (with `NonNavigableEnd1_Should_GiveTheEnd2NavigationFullRecords`),
   `ClassModelGeneratorNavigability_Given_` and `NavigabilityNotation_Given_`. The Pele runner reports 36
   passed.
+
+## Review
+
+- Round 1: Blocked — open M1
+- Round 1 fix pass: M1 fixed (implement-fix-2, 2026-12-09)

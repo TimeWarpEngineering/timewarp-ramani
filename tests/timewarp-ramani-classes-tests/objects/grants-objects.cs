@@ -1,6 +1,6 @@
 #region Purpose
-// Object models over GrantsModel: a non-navigable part end needs no back-reference shell, and a derived
-// attribute takes no slot.
+// Object models over GrantsModel: a non-navigable part end needs no back-reference shell, a non-navigable
+// End1 makes End2's navigation the full direction, and a derived attribute takes no slot.
 #endregion
 #region Design
 // The link is declared from the whole (Permissions). The part end is still an association end: OM008 still
@@ -34,6 +34,26 @@ public class GrantsObjects_Given_
     role.IsProductRole.ShouldBeTrue();
     role.Aliases.ShouldBeEmpty();
     objectModelDefinition.Materialize<PermissionGrant>("read").PermissionId.ShouldBe("roles.read");
+    await Task.CompletedTask;
+  }
+
+  public static async Task NonNavigableEnd1_Should_GiveTheEnd2NavigationFullRecords()
+  {
+    ObjectModelDefinition objectModelDefinition = ObjectModel.Of(GrantsModel.Definition())
+      .Instance<Role>("admin", static role => role
+        .Slot("Name", "product.admin")
+        .Link("Permissions", "read", "write"))
+      .Instance<PermissionGrant>("read", static grant => grant.Slot("PermissionId", "roles.read"))
+      .Instance<PermissionGrant>("write", static grant => grant.Slot("PermissionId", "roles.write"))
+      .Instance<Reviewer>("ana", static reviewer => reviewer
+        .Slot("Name", "Ana")
+        .Link("Reviews", "admin"))
+      .Build();
+
+    objectModelDefinition.Diagnostics.ShouldBeEmpty();
+    Reviewer reviewer = objectModelDefinition.Materialize<Reviewer>("ana");
+    reviewer.Reviews.Single().Permissions.Select(static grant => grant.PermissionId).ShouldBe(["roles.read", "roles.write"]);
+    objectModelDefinition.Materialize<Role>("admin").Permissions.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
 
