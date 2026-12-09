@@ -35,15 +35,21 @@ model and `.Apply(new X(...))` on an element. Constraints are static C# predicat
   existing `ClassNode.Annotations`; non-default tags as `{name = value}` lines in
   `ClassNode.TaggedValues`; a property's stereotypes in `ClassMember.Stereotypes`.
 
+- Packages: in the same change, update every other outdated NuGet package in
+  `Directory.Packages.props` to its latest version (TimeWarp packages come from the org GitHub
+  Packages feed). List each bump in `## Results`. Fix what a bump breaks. A bump that cannot be
+  fixed here stays at its old version, with the reason in `## Results`.
+
 ## Checklist
 
 - [ ] Profile, stereotype, extension and application types with the first-cut rules
 - [ ] Generator reads applications into the equatable model
 - [ ] Diagnostics with tests
 - [ ] `TimeWarp.Pele` 1.0.0-beta.5; Pele notation (annotations, tagged-value compartment, property stereotypes)
+- [ ] Every other outdated NuGet package updated, each bump listed in `## Results`
 - [ ] Docs
 
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), filed from a timewarp-architecture session (task 580 fold-in)
-- Groomed: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), Pele notation uses the fields timewarp-pele 053 shipped in 1.0.0-beta.5 (Steven)
+- Groomed: 377453f4-3c61-4feb-990d-156f507795bc (2026-12-09), Pele notation uses the fields timewarp-pele 053 shipped in 1.0.0-beta.5 (Steven); all other outdated NuGet packages roll into this task (Steven 2026-12-09)
