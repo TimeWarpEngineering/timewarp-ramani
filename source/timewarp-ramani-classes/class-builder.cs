@@ -21,6 +21,9 @@
 // Operation:
 // Starts an operation. Call OperationBuilder{T}.Done to return here.
 // Declares an operation configured by configure.
+// Declares an untyped operation configured by configure: a signature with no record type argument, so no
+// conditions. Use it on a model whose records are off (CM018 otherwise). It cannot be called as
+// Operation(name) without a lambda, because that form would need Done and a second builder type.
 //
 // Done:
 // Finishes the class and returns to the model builder.
@@ -94,6 +97,18 @@ public sealed class ClassBuilder
     OperationBuilder<T> operationBuilder = new(this, name, configuredByLambda: true);
     configure(operationBuilder);
     AddOperation(operationBuilder.Complete());
+    return this;
+  }
+
+  public ClassBuilder Operation(string name, Action<OperationSignatureBuilder> configure)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(name);
+    ArgumentNullException.ThrowIfNull(configure);
+    RequireOpen();
+    RequireIdentifier(name, "operation");
+    OperationSignatureBuilder operationSignatureBuilder = new($"{Name}.{name}");
+    configure(operationSignatureBuilder);
+    AddOperation(operationSignatureBuilder.Complete(name));
     return this;
   }
 

@@ -6,6 +6,7 @@
 // The ledger's Post() is constrained and guarded. The valve model is built from a variable rather than
 // one chain, so the generator does not emit it and the hand-written Valve record stands in. Its Turn()
 // shows the parameter and return text, and Close() has no conditions, so it has no marker.
+// An untyped operation (records off, task 047) prints the same signature from the TypeName as written.
 #endregion
 
 using TimeWarp.Pele;
@@ -47,6 +48,20 @@ public class OperationsCompartment_Given_
         "Turn(by : int [1], tags : string [0..*]) : bool [1] {pre}",
         "Close()",
         "pre Turn.Shut",
+      ]
+    );
+    await Task.CompletedTask;
+  }
+
+  public static async Task UntypedOperations_Should_PrintTheirSignatures()
+  {
+    ClassDb classDb = RamaniClassDiagram.ToClassDb(UntypedRolesModel.Definition(), new ClassDiagramOptions { ShowTitle = false });
+
+    Lines(classDb.ClassesOrderedDictionary["Role"].Methods).ShouldBe
+    (
+      [
+        "Rename(name : string [1], reason : string? [0..1])",
+        "Grants() : RoleKind [0..*]",
       ]
     );
     await Task.CompletedTask;

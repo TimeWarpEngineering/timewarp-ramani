@@ -1,10 +1,14 @@
 #region Purpose
-// Reads Operation<T>(...) and its Parameter, Returns, Pre, Post and Guarded calls into the class model.
+// Reads Operation<T>(...) and Operation(name, lambda), and their Parameter, Returns, Pre, Post and Guarded calls.
 #endregion
 #region Design
 // Operation<T>("Name") leaves the operation open on the class until Done(). Operation<T>("Name", lambda)
 // reads the lambda and closes the operation. The type argument must name the declaring class, the same
 // check ClassBuilder makes at run time through IModelRecord.ClassName (CM010 otherwise).
+// Operation("Name", lambda) with no type argument is an untyped operation (ClassBuilder.Operation over
+// OperationSignatureBuilder). Its lambda may call only Parameter and Returns; anything else is CM010,
+// though the run-time builder has no other method, so such a chain does not compile either. It has no
+// form without the lambda. Whether the model allows it (CM018) is GeneratorOperationValidator's rule.
 // A Pre or Post predicate must be an inline static lambda with one parameter (Pre) or two (Post). Its
 // text is pasted into the guarded wrapper, where a captured local would not exist. Every param.A.B
 // member chain the body reads is kept with its location so GeneratorOperationValidator can check it
@@ -36,12 +40,24 @@ internal static class OperationInterpreter
 
     openClass.CloseOperation();
     string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    if (name is null || !CheckTypeArgument(callInvocationExpressionSyntax, openClass.Name, diagnostics))
+    if (name is null)
     {
       return;
     }
 
-    OpenOperation openOperation = new(name);
+    bool isUntyped = IsUntypedCall(callInvocationExpressionSyntax);
+    if (isUntyped && callInvocationExpressionSyntax.ArgumentList.Arguments.Count < 2)
+    {
+      diagnostics.Add(Unreadable(callInvocationExpressionSyntax, "Operation '" + name + "' on class '" + openClass.Name + "' needs a configure lambda, or the class's record as its type argument, Operation<" + openClass.Name + ">"));
+      return;
+    }
+
+    if (!isUntyped && !CheckTypeArgument(callInvocationExpressionSyntax, openClass.Name, diagnostics))
+    {
+      return;
+    }
+
+    OpenOperation openOperation = new(name, isUntyped);
     if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count < 2)
     {
       openClass.OpenOperation = openOperation;
@@ -56,7 +72,11 @@ internal static class OperationInterpreter
     foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
     {
       string? method = ClassModelSyntax.MethodName(invocationExpressionSyntax);
-      if (IsOperationCall(method))
+      if (isUntyped && method is "Pre" or "Post" or "Guarded")
+      {
+        diagnostics.Add(Unreadable(invocationExpressionSyntax, method + " needs the record: untyped operation '" + openClass.Name + "." + name + "' takes only Parameter and Returns"));
+      }
+      else if (IsOperationCall(method))
       {
         Apply(semanticModel, invocationExpressionSyntax, method!, locationInfo, diagnostics, openOperation, cancellationToken);
       }
@@ -209,6 +229,9 @@ internal static class OperationInterpreter
 
     return false;
   }
+
+  private static bool IsUntypedCall(InvocationExpressionSyntax callInvocationExpressionSyntax) =>
+    callInvocationExpressionSyntax.Expression is MemberAccessExpressionSyntax { Name: IdentifierNameSyntax };
 
   private static bool CheckTypeArgument(InvocationExpressionSyntax callInvocationExpressionSyntax, string className, List<DiagnosticInfo> diagnostics)
   {

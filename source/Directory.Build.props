@@ -5,7 +5,7 @@
   <!-- Package metadata for NuGet publishing -->
   <PropertyGroup Label="Package Metadata">
     <!-- 1.0.0-beta.29 is the first version that publishes every packable package to nuget.org (task 046). -->
-    <Version>1.0.0-beta.29</Version>
+    <Version>1.0.0-beta.30</Version>
     <Authors>TimeWarpEngineering</Authors>
     <PackageProjectUrl>https://timewarp.software/projects/timewarp-ramani/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-ramani</RepositoryUrl>

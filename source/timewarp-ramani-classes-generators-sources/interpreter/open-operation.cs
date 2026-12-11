@@ -6,12 +6,15 @@ namespace TimeWarp.Ramani.Classes.Generators;
 
 internal sealed class OpenOperation
 {
-  public OpenOperation(string name)
+  public OpenOperation(string name, bool isUntyped)
   {
     Name = name;
+    IsUntyped = isUntyped;
   }
 
   public string Name { get; }
+
+  public bool IsUntyped { get; }
 
   public List<ClassModelParameter> Parameters { get; } = [];
 
@@ -31,6 +34,7 @@ internal sealed class OpenOperation
       ReturnType,
       ReturnMultiplicity,
       new EquatableArray<ClassModelCondition>(Conditions.ToImmutableArray()),
-      IsGuarded
+      IsGuarded,
+      IsUntyped
     );
 }

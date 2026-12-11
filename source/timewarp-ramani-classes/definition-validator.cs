@@ -15,7 +15,8 @@
 // inherited attributes and roles count as members too, so a specific class may not reuse a name a
 // general declares. Ramani has no {redefines}, and a generated record that hid an inherited property
 // would initialize the name twice in Materialize and bind links by the wrong end (task 003 review M1).
-// CM008 and CM009 are the operation rules. They live in OperationRules.
+// CM008, CM009 and CM018 (an untyped operation on a records-on model) are the operation rules. They live
+// in OperationRules.
 // CM013, CM014 and CM016 are the profile rules, and CM017 runs the stereotype constraints when nothing
 // else failed. They live in ProfileRules.
 //
