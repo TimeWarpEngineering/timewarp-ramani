@@ -105,8 +105,31 @@ The setting is read from the chain syntax, and Ramani checks it before it emits 
 model, so no second type with the same name is emitted. The argument must be the constant
 `RecordEmission.On` or `RecordEmission.Off` (a computed value is CM010). The model is still
 validated, the definition still builds at run time, and `ClassModelDefinition.RecordEmission`
-reports the setting. A model with records off has no generated record for `Operation<T>`,
-`Pre` or `Post` to name. Keep operations out of such a model until untyped operations exist.
+reports the setting.
 
 In your generator, emit only for models whose `ClassModelRecordEmission` is `Off`, as the
 example above does, so the two generators never emit the same model.
+
+## Operations on a model with records off
+
+A model with records off has no generated record for `Operation<T>`, `Pre` or `Post` to name.
+Declare its operations untyped instead: `Operation(name, configure)` with no type argument.
+The lambda can call only `Parameter(name, typeName, multiplicity)` and `Returns(typeName,
+multiplicity)`. There is no `Pre`, `Post` or `Guarded`, so a condition does not compile.
+
+```csharp
+.Records(RecordEmission.Off)
+.Class("Role", static role => role
+  .Attribute("Name", "string")
+  .Operation("Rename", static rename => rename
+    .Parameter("name", "string")
+    .Returns("Role")))
+```
+
+- At run time the operation is a `ModelOperation` with `IsUntyped` true. Its parameter and
+  return types are stored as written, and the operation rules (CM001, CM008, CM009) apply.
+- The reader gives a `ClassModelOperation` with `IsUntyped` true and no conditions. Emit its
+  method from your generator. Ramani emits nothing for it.
+- The class diagram prints it like any operation: `Rename(name : string [1]) : Role [1]`.
+- An untyped operation on a model whose records are on is CM018, at run time and in the
+  generator. Use `Operation<T>` there.

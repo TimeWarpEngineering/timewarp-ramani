@@ -19,7 +19,9 @@
 // A Pre or Post call. `Lambda` is the lambda text the guard pastes.
 //
 // ClassModelOperation:
-// An operation. A null `ReturnType` is void.
+// An operation. A null `ReturnType` is void. IsUntyped is an `Operation("Name", lambda)` call with no
+// record type argument: it has no conditions, and on a records-on model it is CM018. A parameter or return
+// TypeName is kept as written.
 //
 // ClassModelTag:
 // One tag of an applied stereotype: the primary-constructor parameter and its constant. An enum tag holds
@@ -78,7 +80,8 @@ internal sealed record ClassModelOperation
   string? ReturnType,
   string ReturnMultiplicity,
   EquatableArray<ClassModelCondition> ConditionsEquatableArray,
-  bool IsGuarded
+  bool IsGuarded,
+  bool IsUntyped
 ) : IEquatable<ClassModelOperation>;
 
 internal sealed record ClassModelTag(string Name, string TypeName, bool IsEnum, object? Value, bool IsDefault) : IEquatable<ClassModelTag>;

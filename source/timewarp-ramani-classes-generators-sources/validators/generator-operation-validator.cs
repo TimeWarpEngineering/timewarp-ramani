@@ -1,5 +1,5 @@
 #region Purpose
-// The generator's operation rules: OperationRules' CM001, CM007, CM008 and CM009, plus CM012.
+// The generator's operation rules: OperationRules' CM001, CM007, CM008, CM009 and CM018, plus CM012.
 #endregion
 #region Design
 // CM001, CM008 and CM009 match OperationRules in TimeWarp.Ramani.Classes, with ModelTypes linked in so
@@ -9,6 +9,8 @@
 // member whose type is a model class with an upper bound of 1 (1, 1..1 or 0..1), so e.Period.IsOpen checks IsOpen on the
 // period's class. It stops at a collection, an operation, an enumeration or a C# type, where the member
 // belongs to C# (e.Lines.Count) and the compiler checks it.
+//
+// CM018 matches OperationRules: an untyped operation is legal only when the model's records are off.
 //
 // CheckInheritedName:
 // An operation named NameCore clashes too: the emitter writes NameCore beside it.
@@ -52,6 +54,11 @@ internal static class GeneratorOperationValidator
         }
 
         CheckSignature(diagnostics, classModelModel, classModelOperation, where, classes, enumerations);
+        if (classModelOperation.IsUntyped && classModelModel.ClassModelRecordEmission == ClassModelRecordEmission.On)
+        {
+          diagnostics.Add(Detail(ClassModelDiagnostics.UntypedOperationDiagnosticDescriptor, classModelModel, "operation '" + where + "' is untyped, and the model emits records. Use Operation<" + classModelClass.Name + "> or call .Records(RecordEmission.Off)"));
+        }
+
         HashSet<string> conditionNames = new(StringComparer.Ordinal);
         foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
         {

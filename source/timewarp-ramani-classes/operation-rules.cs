@@ -10,6 +10,9 @@
 // CM009: a parameter type and a return type name a model class or enumeration, or a C# type in
 // ModelTypes. Attribute types stay unchecked, as task 001 decided.
 // CM001: parameter and return multiplicities are well-formed.
+// CM018: an untyped operation (ClassBuilder.Operation(name, configure)) is legal only when the model's
+// records are off. A records-on model keeps Operation<T>, so the record emitter never has to choose
+// between a signature written as strings and the record it generates.
 // The rule that pre and post read only declared members needs the lambda syntax, which a compiled
 // delegate does not keep, so the generator owns it (CM012 in GeneratorOperationValidator).
 #endregion
@@ -30,6 +33,7 @@ internal static class OperationRules
         CheckName(modelClass, modelOperation, own, classHierarchy, members, diagnostics);
         CheckSignature(modelClass, modelOperation, classHierarchy, diagnostics);
         CheckConditions(modelClass, modelOperation, diagnostics);
+        CheckUntyped(classModelDefinition, modelClass, modelOperation, diagnostics);
       }
     }
   }
@@ -113,6 +117,30 @@ internal static class OperationRules
         diagnostics.Add(Error($"operation '{modelClass.Name}.{modelOperation.Name}' has more than one condition named '{operationCondition.Name}'."));
       }
     }
+  }
+
+  private static void CheckUntyped
+  (
+    ClassModelDefinition classModelDefinition,
+    ModelClass modelClass,
+    ModelOperation modelOperation,
+    List<ConformanceDiagnostic> diagnostics
+  )
+  {
+    if (!modelOperation.IsUntyped || classModelDefinition.RecordEmission == RecordEmission.Off)
+    {
+      return;
+    }
+
+    diagnostics.Add
+    (
+      new ConformanceDiagnostic
+      (
+        "CM018",
+        ConformanceSeverity.Error,
+        $"CM018: operation '{modelClass.Name}.{modelOperation.Name}' is untyped, and model '{classModelDefinition.Name}' emits records. Use Operation<{modelClass.Name}> or call .Records(RecordEmission.Off)."
+      )
+    );
   }
 
   private static void RequireType(List<ConformanceDiagnostic> diagnostics, ClassHierarchy classHierarchy, string typeName, string owner)

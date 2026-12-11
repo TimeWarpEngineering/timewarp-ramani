@@ -131,7 +131,8 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
       ReturnMultiplicity,
       Preconditions.ToArray(),
       Postconditions.ToArray(),
-      IsGuarded
+      IsGuarded,
+      isUntyped: false
     );
   }
 

@@ -27,6 +27,11 @@
 // IsGuarded:
 // Gets whether the generated method evaluates the conditions and throws on a violation.
 //
+// IsUntyped:
+// Gets whether the operation was declared with ClassBuilder.Operation(name, configure), which names no
+// record. Such an operation has no conditions and is not guarded. It is legal only on a model whose records
+// are off (CM018), because Ramani's emitter writes operations only on the records it generates.
+//
 // IsConstrained:
 // Gets whether the operation has at least one precondition or postcondition.
 //
@@ -50,7 +55,8 @@ public sealed class ModelOperation : IStereotypedElement
     string returnMultiplicity,
     IReadOnlyList<OperationCondition> preconditions,
     IReadOnlyList<OperationCondition> postconditions,
-    bool isGuarded
+    bool isGuarded,
+    bool isUntyped
   )
   {
     Name = name;
@@ -60,6 +66,7 @@ public sealed class ModelOperation : IStereotypedElement
     Preconditions = preconditions;
     Postconditions = postconditions;
     IsGuarded = isGuarded;
+    IsUntyped = isUntyped;
   }
 
   public string Name { get; }
@@ -75,6 +82,8 @@ public sealed class ModelOperation : IStereotypedElement
   public IReadOnlyList<OperationCondition> Postconditions { get; }
 
   public bool IsGuarded { get; }
+
+  public bool IsUntyped { get; }
 
   public bool IsConstrained => Preconditions.Count > 0 || Postconditions.Count > 0;
 
