@@ -104,3 +104,7 @@ and `Grants` operations. `OperationSignatureBuilder` exposes only `Parameter` an
 records-on model with an untyped operation throws `CM018: operation 'Gizmo.Rename' is untyped, ...`
 at `Build()`, and the generator reports CM018 and emits no source. The class diagram shows
 `Rename(name : string [1], reason : string? [0..1])` and `Grants() : RoleKind [0..*]`.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8f03fb51-8574-40a1-9592-96543b32ef54, max-turns 500, Done — 2026-12-11T03:32:12Z
