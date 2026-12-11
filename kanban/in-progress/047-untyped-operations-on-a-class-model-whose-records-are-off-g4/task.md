@@ -93,6 +93,14 @@ with architecture.
     `ClassModelReaderSources_Given_` 2/2, `ClassModelGeneratorDiagnostics` 17/17: all passed.
 - `./bin/dev deps check`: not run, no package reference changed.
 
+- Audit fix pass (analyzer-suppressions): the CM018 suppression in
+  `tests/timewarp-ramani-classes-tests/.editorconfig` is removed. The records-on fixture in
+  `conformance/untyped-operations.cs` is now split into statements, so it is a run-time definition
+  the generator ignores and `Build()`'s throw is the test. The generator's CM018 report stays covered by
+  `generator/class-model-generator.untyped-operations.cs`.
+  - `./bin/dev build`: succeeded, 0 errors (no CM018 raised on the test project).
+  - `tests/timewarp-ramani-classes-tests/conformance/untyped-operations.cs` (`--filter-class UntypedOperations_Given_`): 7/7 passed
+
 ### How to validate
 
 Smoke: `./bin/dev build`, then

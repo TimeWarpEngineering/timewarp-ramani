@@ -2,9 +2,9 @@
 // Failing input for CM018: an untyped operation on a model that emits records.
 #endregion
 #region Design
-// The chain is one expression, so the generator reads it, reports CM018 and emits nothing. CM018 is
-// silenced on this file in the test .editorconfig so Build's throw is the test. The generator's own report
-// is in generator/class-model-generator.untyped-operations.cs.
+// The definition is split into statements, so it is a run-time definition and the generator ignores it.
+// Build's throw is the test, with no diagnostic to silence. The generator's own CM018 report on a
+// one-expression chain is in generator/class-model-generator.untyped-operations.cs.
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -37,11 +37,13 @@ public class UntypedOperations_Given_
 
   private static class UntypedOnRecordsOn
   {
-    public static ClassModelDefinition Define() =>
-      ClassModel.Named("untyped on")
-        .Class("Gizmo", static gizmo => gizmo
-          .Attribute("Name", "string")
-          .Operation("Rename", static rename => rename.Parameter("name", "string")))
-        .Build();
+    public static ClassModelDefinition Define()
+    {
+      ClassModelBuilder classModelBuilder = ClassModel.Named("untyped on");
+      classModelBuilder.Class("Gizmo", static gizmo => gizmo
+        .Attribute("Name", "string")
+        .Operation("Rename", static rename => rename.Parameter("name", "string")));
+      return classModelBuilder.Build();
+    }
   }
 }
