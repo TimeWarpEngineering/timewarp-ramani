@@ -105,6 +105,24 @@ records-on model with an untyped operation throws `CM018: operation 'Gizmo.Renam
 at `Build()`, and the generator reports CM018 and emits no source. The class diagram shows
 `Rename(name : string [1], reason : string? [0..1])` and `Grants() : RoleKind [0..*]`.
 
+### Review
+
+Round 1, effort 2, roster general (one reviewer). The restatement matches the original task. No findings. Disposition: clean.
+
+| Severity | open | fixed | wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 0 | 0 |
+| suggestion | 0 | 0 | 0 |
+| nit | 0 | 0 | 0 |
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8f03fb51-8574-40a1-9592-96543b32ef54, max-turns 500, Done — 2026-12-11T03:32:12Z
+- Review oracle: general (grok), session 01a26328-9bb2-78d1-a5c9-d3c55baab792, effort 2, round 1, disposition clean — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26328-9bb2-78d1-a5c9-d3c55baab792, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T03:38:48Z
+
+## Review
+
+- Round 1: Done
