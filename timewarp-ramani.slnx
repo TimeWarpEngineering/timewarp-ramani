@@ -15,6 +15,7 @@
     <Project Path="source/timewarp-ramani-packages/timewarp-ramani-packages.csproj" />
     <Project Path="source/timewarp-ramani-packages-pele/timewarp-ramani-packages-pele.csproj" />
     <Project Path="source/timewarp-ramani-pele/timewarp-ramani-pele.csproj" />
+    <Project Path="source/timewarp-ramani-roslyn/timewarp-ramani-roslyn.csproj" />
     <Project Path="source/timewarp-ramani-taratibu/timewarp-ramani-taratibu.csproj" />
     <Project Path="source/timewarp-ramani-usecases-pele/timewarp-ramani-usecases-pele.csproj" />
     <Project Path="source/timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
@@ -25,6 +26,7 @@
     <Project Path="tests/timewarp-ramani-interactions-tests/timewarp-ramani-interactions-tests.csproj" />
     <Project Path="tests/timewarp-ramani-packages-tests/timewarp-ramani-packages-tests.csproj" />
     <Project Path="tests/timewarp-ramani-pele-tests/timewarp-ramani-pele-tests.csproj" />
+    <Project Path="tests/timewarp-ramani-roslyn-tests/timewarp-ramani-roslyn-tests.csproj" />
     <Project Path="tests/timewarp-ramani-taratibu-tests/timewarp-ramani-taratibu-tests.csproj" />
     <Project Path="tests/timewarp-ramani-tests/timewarp-ramani-tests.csproj" />
     <Project Path="tests/timewarp-ramani-usecases-tests/timewarp-ramani-usecases-tests.csproj" />

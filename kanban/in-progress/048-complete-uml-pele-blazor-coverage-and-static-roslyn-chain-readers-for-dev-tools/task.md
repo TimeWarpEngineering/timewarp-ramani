@@ -68,26 +68,80 @@ next beta and no release is cut.
 
 ## Acceptance criteria
 
-- [ ] `TimeWarp.Ramani.Packages.Pele` builds, packs, and renders `PackageModelDefinition` to SVG via `PeleRenderer.RenderPackage`.
-- [ ] `TimeWarp.Ramani.Blazor` ships all 6 diagram components (`StateMachineDiagram`, `ClassDiagram`, `ObjectDiagram`, `UseCaseDiagram`, `SequenceDiagram`, `PackageDiagram`) with zero JS interop.
-- [ ] Reusable static Roslyn chain readers extract State, Class, Object, Use Case, Interaction, and Package models (with source file/line spans and diagnostics) from Roslyn `Compilation`/`SyntaxTree` without executing target code, and convert them to renderable Pele models.
-- [ ] Chains using non-static runtime helpers (e.g., `.BoundTo(Ledger())`) produce a structured diagnostic rather than throwing.
-- [ ] `./bin/dev build`, affected Jaribu test suites, and `samples/ramani-blazor-demo` are green.
+- [x] `TimeWarp.Ramani.Packages.Pele` builds, packs, and renders `PackageModelDefinition` to SVG via `PeleRenderer.RenderPackage`.
+- [x] `TimeWarp.Ramani.Blazor` ships all 6 diagram components (`StateMachineDiagram`, `ClassDiagram`, `ObjectDiagram`, `UseCaseDiagram`, `SequenceDiagram`, `PackageDiagram`) with zero JS interop.
+- [x] Reusable static Roslyn chain readers extract State, Class, Object, Use Case, Interaction, and Package models (with source file/line spans and diagnostics) from Roslyn `Compilation`/`SyntaxTree` without executing target code, and convert them to renderable Pele models.
+- [x] Chains using non-static runtime helpers (e.g., `.BoundTo(Ledger())`) produce a structured diagnostic rather than throwing.
+- [x] `./bin/dev build`, affected Jaribu test suites, and `samples/ramani-blazor-demo` are green.
 
 ## Checklist
 
-- [ ] Add `TimeWarp.Ramani.Packages.Pele` (`RamaniPackageDiagram`) and wire into solution/pack config
-- [ ] Add `ObjectDiagram.razor` and `PackageDiagram.razor` to `TimeWarp.Ramani.Blazor` and update `samples/ramani-blazor-demo`
-- [ ] Expose reusable static Roslyn chain readers + source spans + Pele conversion for State, Class, Object, Use Case, Interaction, and Package models
-- [ ] Add Jaribu tests for `Packages.Pele`, new Blazor components, and static Roslyn readers
-- [ ] Bump beta version in `source/Directory.Build.props`
+- [x] Add `TimeWarp.Ramani.Packages.Pele` (`RamaniPackageDiagram`) and wire into solution/pack config
+- [x] Add `ObjectDiagram.razor` and `PackageDiagram.razor` to `TimeWarp.Ramani.Blazor` and update `samples/ramani-blazor-demo`
+- [x] Expose reusable static Roslyn chain readers + source spans + Pele conversion for State, Class, Object, Use Case, Interaction, and Package models
+- [x] Add Jaribu tests for `Packages.Pele`, new Blazor components, and static Roslyn readers
+- [x] Bump beta version in `source/Directory.Build.props`
 
 ## Session
 
 - Created: 3619120 (2026-12-13)
+- 2026-12-14 implement oracle (Claude): Packages.Pele (1218e05), Blazor ObjectDiagram/PackageDiagram + demo pages
+  (4e7df8a), then TimeWarp.Ramani.Roslyn, its tests, the beta.31 bump and the docs.
 
 ## Notes
 
 - Origin: Steven 2026-12-14 — companion to `timewarp-dev-tools` task `014` (one-way reactive UML Diagrams viewer plugin in DevTools).
 - Fulfills the `TimeWarp.Ramani.Packages.Pele` follow-up noted in `timewarp-pele` task `048`.
 - Check `readme.md` and `glossary.md` in this repository and update the package list if new packable packages are added.
+
+## Results
+
+Ramani now covers all six UML kinds in Pele, in Blazor, and in a static reader DevTools can use without building or running target code.
+- **`TimeWarp.Ramani.Packages.Pele`** (new, packable, AOT-compatible) maps a `PackageModelDefinition` to Pele's `PackageDiagram`:
+  - nesting, the `«isolated»` parent;
+  - Dependency, Import (public), Access (private import) and Merge edges, with an optional observed-dependency overlay (Allowed / Observed / Violation from `PackageConformance`).
+  - It renders through `PeleRenderer.RenderPackage`.
+- **`TimeWarp.Ramani.Blazor`** gains `ObjectDiagram.razor` and `PackageDiagram.razor` (same contract as `ClassDiagram.razor`: no JS interop, a `PeleException` shown as an alert). The demo app adds `/objects` and `/packages`.
+- **`TimeWarp.Ramani.Roslyn`** (new, packable) gives `RamaniModelReader.Read(Compilation | SemanticModel)`, which returns one reading per `Machine` / `ClassModel` / `ObjectModel` / `UseCaseModel` / `Interaction` / `PackageModel` chain. Each reading has:
+  - its name and `file:line` span, and the key elements with their own spans;
+  - diagnostics;
+  - a Pele conversion (`ToStateDb` / `ToClassDb` / `ToUseCaseModel` / `ToSequenceDb` / `ToPackageDiagram`) and `Render()`.
+- **How each kind is read:**
+  - State machines and class models reuse the generators' own reader source, linked in, so their SM / CM diagnostics are the build's.
+  - Use case, interaction and package chains are replayed call by call into the real run-time builders, with every argument evaluated at compile time and no reflection. Their UC / IA / PK rules report as diagnostics.
+  - Object models are read from syntax (`Instance<T>` names generated records). For that, `TimeWarp.Ramani.Classes.Pele` gains a public parts overload of `RamaniObjectDiagram`.
+- **What source alone cannot say** becomes RMR001–RMR009 with a span. `.BoundTo(Ledger())` with a block-bodied helper is RMR001 (call skipped, warning), and the reader never throws.
+- `MachineChainLocator.Extract` gains a `requirePlacement` overload: the generator passes `true` (unchanged behaviour), and the reader passes `false`.
+- The version moves to `1.0.0-beta.31`; no release is cut.
+- Both new packages are in `PublicPackagePublish.NuGetOrgPackageIds`, with `Microsoft.CodeAnalysis.CSharp` added as an allowed external dependency. The packages list is updated in the readme, the glossary and the releasing guide.
+
+Evidence (UI): [evidence/objects.png](evidence/objects.png) (`/objects`), [evidence/packages.png](evidence/packages.png) (`/packages`); see [evidence/readme.md](evidence/readme.md).
+
+Known warnings: `TimeWarp.Ramani.Roslyn` reports 17 RS2000 warnings ("rule CMxxx is not part of any analyzer release"). The linked SM descriptors are release-tracked through the generator's `AnalyzerReleases.*.md`, which turns tracking on for the whole project. The linked CM descriptors have no release file; their generator carries an in-source `#pragma warning disable RS2008` instead. Silencing RS2000 would mean adding a suppression or a duplicate CM release file, so the warnings are left visible. The linked generator files also bring their existing TW0007 / TWA0053 warnings.
+
+Gates (final tree):
+- `./bin/dev build`: exit 0, 0 errors.
+- `./bin/dev pack`: exit 0. `TimeWarp.Ramani.Packages.Pele.1.0.0-beta.31.nupkg` and `TimeWarp.Ramani.Roslyn.1.0.0-beta.31.nupkg` pass the nupkg checks.
+- The test files are not standalone runfiles (JARIBU_MULTI projects, no `#if !JARIBU_MULTI` guard), and `./bin/dev test` has no `files` parameter. Each affected project's built test executable was run instead, and CI runs the full suite:
+  - `tests/timewarp-ramani-roslyn-tests` (`reader/replayed-models.cs`, `reader/generator-models.cs`, `reader/object-models.cs`, `reader/unreadable-arguments.cs`): 20 total, 0 failed.
+  - `tests/timewarp-ramani-packages-tests` (`pele/package-diagram.cs`): 47 total, 0 failed.
+  - `tests/timewarp-ramani-pele-tests` (`component/object-diagram.cs`, `component/package-diagram.cs`, `component/class-diagram.cs`): 42 total, 0 failed.
+  - `tests/timewarp-ramani-classes-tests` (covers the `RamaniObjectDiagram` / `ObjectDiagramWriter` refactor: `pele/ledger-object-diagram.cs`): 219 total, 0 failed.
+  - `tests/timewarp-ramani-tests` (covers the `MachineChainLocator` change: `generator/*`): 575 total, 0 failed.
+- `./bin/dev deps check`: not run. The dev CLI has no `deps` command.
+
+### How to validate
+
+Smoke:
+1. `./bin/dev build`, then `./bin/dev pack`. Check that `artifacts/packages` has `TimeWarp.Ramani.Packages.Pele.1.0.0-beta.31.nupkg` and `TimeWarp.Ramani.Roslyn.1.0.0-beta.31.nupkg`.
+2. Run `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests`.
+3. Run the demo (`samples/ramani-blazor-demo`) and open `/objects` and `/packages`.
+
+Expect:
+- Build and pack exit 0.
+- The Roslyn tests report 20/20. Among them:
+  - the use case, interaction and package examples read from source render the same SVG as the run-time definitions;
+  - `.BoundTo(Ledger())` with a block-bodied `Ledger()` gives one RMR001 warning on that line and still renders;
+  - a broken use case / package / class chain reports UC001 / PK001 / CM and does not render.
+- `/objects` draws the ledger object diagrams and `/packages` draws the layered application and plugin host package diagrams (as in the evidence screenshots).
+

@@ -40,6 +40,11 @@
 // implemented can never run. The generator's own defining declaration is not in this compilation, so
 // every OnUnhandled member found here is the author's.
 //
+// requirePlacement:
+// The generator passes true: a chain that cannot generate (no containing type, or a type that is not a non-static
+// partial class) is SM022 and has no model. TimeWarp.Ramani.Roslyn passes false, because a chain it only draws
+// needs no generated partial: the model is read from whatever type holds the chain, or from none.
+//
 // ReceiverOf:
 // The receiver of a member call (`x` in `x.M(...)`), with parentheses and null-forgiving `!`
 // removed; null when the call is not a member access.
@@ -63,11 +68,17 @@ internal static class MachineChainLocator
     };
   }
 
-  public static MachineExtraction? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
-  {
-    InvocationExpressionSyntax buildInvocationExpressionSyntax = (InvocationExpressionSyntax)generatorSyntaxContext.Node;
-    SemanticModel semanticModel = generatorSyntaxContext.SemanticModel;
+  public static MachineExtraction? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken) =>
+    Extract((InvocationExpressionSyntax)generatorSyntaxContext.Node, generatorSyntaxContext.SemanticModel, requirePlacement: true, cancellationToken);
 
+  public static MachineExtraction? Extract
+  (
+    InvocationExpressionSyntax buildInvocationExpressionSyntax,
+    SemanticModel semanticModel,
+    bool requirePlacement,
+    CancellationToken cancellationToken
+  )
+  {
     SymbolInfo buildSymbolInfo = semanticModel.GetSymbolInfo(buildInvocationExpressionSyntax, cancellationToken);
     if (buildSymbolInfo.Symbol is IMethodSymbol buildMethodSymbol
       && (buildMethodSymbol.Name != BuildMethodName || !IsRamaniType(buildMethodSymbol.ContainingType, "StateMachineBuilder", arity: 2)))
@@ -90,13 +101,16 @@ internal static class MachineChainLocator
     LocationInfo chainLocationInfo = LocationInfo.From(namedInvocationExpressionSyntax);
 
     TypeDeclarationSyntax? machineTypeDeclarationSyntax = buildInvocationExpressionSyntax.FirstAncestorOrSelf<TypeDeclarationSyntax>();
-    if (machineTypeDeclarationSyntax is null || semanticModel.GetDeclaredSymbol(machineTypeDeclarationSyntax, cancellationToken) is not INamedTypeSymbol machineNamedTypeSymbol)
+    INamedTypeSymbol? machineNamedTypeSymbol = machineTypeDeclarationSyntax is null
+      ? null
+      : semanticModel.GetDeclaredSymbol(machineTypeDeclarationSyntax, cancellationToken) as INamedTypeSymbol;
+    if (requirePlacement && (machineTypeDeclarationSyntax is null || machineNamedTypeSymbol is null))
     {
       return NotGenerated(filePath, position, chainLocationInfo, "the chain is not inside a type; put it in a non-static partial class");
     }
 
-    string typeKey = machineNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    if (PlacementProblem(machineTypeDeclarationSyntax) is string problem)
+    string? typeKey = machineNamedTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    if (requirePlacement && PlacementProblem(machineTypeDeclarationSyntax!) is string problem)
     {
       return NotGenerated(filePath, position, chainLocationInfo, problem, typeKey);
     }
@@ -152,7 +166,7 @@ internal static class MachineChainLocator
     diagnostics.AddRange(interpretedMachine.Diagnostics);
 
     (ImmutableArray<string> compilationUnitUsings, ImmutableArray<string> namespaceUsings) = Usings(buildInvocationExpressionSyntax);
-    string? ns = machineNamedTypeSymbol.ContainingNamespace.IsGlobalNamespace ? null : machineNamedTypeSymbol.ContainingNamespace.ToDisplayString();
+    string? ns = machineNamedTypeSymbol is null || machineNamedTypeSymbol.ContainingNamespace.IsGlobalNamespace ? null : machineNamedTypeSymbol.ContainingNamespace.ToDisplayString();
     MachineModel machineModel = new
     (
       ns,
@@ -175,7 +189,7 @@ internal static class MachineChainLocator
       MachineRefuseOthersActivityModel = interpretedMachine.MachineRefuseOthersActivityModel,
     };
 
-    if (interpretedMachine.MachineRefuseOthersLocationInfo is not null)
+    if (interpretedMachine.MachineRefuseOthersLocationInfo is not null && machineNamedTypeSymbol is not null)
     {
       foreach (IMethodSymbol hookMethodSymbol in machineNamedTypeSymbol.GetMembers("OnUnhandled").OfType<IMethodSymbol>())
       {

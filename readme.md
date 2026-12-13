@@ -6,6 +6,7 @@ Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral st
 - [Class model profiles](documentation/class-model-profiles.md): UML 2.5.1 profiles on class models: `[Profile]` classes, stereotype records with constant tags, `ApplyProfile<T>()`, `.Apply(new X(...))`, constraints, the diagram notation, and CM013 to CM017.
 - [Class model properties](documentation/class-model-properties.md): attribute and association-end configure lambdas, derived attributes (`Derived()`, drawn `/Name`) and non-navigable ends (`NonNavigable()`), so a composition part has no back-reference to its whole.
 - [Class model reader source package](source/timewarp-ramani-classes-generators-sources/readme.md): `TimeWarp.Ramani.Classes.Generators.Sources` for a consumer source generator (the locator, interpreter, equatable model and applied stereotypes Ramani's own generator compiles), `.Records(RecordEmission.Off)`, which hands a model's code to that generator, and untyped operations (`Operation(name, configure)`, CM018) on such a model.
+- [Static Roslyn readers](source/timewarp-ramani-roslyn/readme.md): `TimeWarp.Ramani.Roslyn` reads every Ramani model chain in a `Compilation` without running it, with diagnostics (RMR001 to RMR009), source spans and Pele diagrams.
 
 ## Packages
 
@@ -23,8 +24,10 @@ Every package publishes to nuget.org. Restore needs no credential.
 | `TimeWarp.Ramani.Classes.Pele` | Class diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.UseCases.Pele` | Use case diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Interactions.Pele` | Sequence diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.Packages.Pele` | Package diagrams (SVG) with `TimeWarp.Pele`, with an observed-dependency overlay |
 | `TimeWarp.Ramani.Blazor` | Blazor components that draw those diagrams |
 | `TimeWarp.Ramani.Taratibu` | Journals state machine steps through a `TimeWarp.Taratibu` `IJournal` |
+| `TimeWarp.Ramani.Roslyn` | Static Roslyn readers: every Ramani model chain in a `Compilation`, read without running it, with diagnostics, source spans and Pele diagrams |
 
 ```bash
 dotnet add package TimeWarp.Ramani

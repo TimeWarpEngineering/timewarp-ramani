@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Static Roslyn readers for every Ramani model kind (task 048). A host that holds a Compilation (an IDE
+       extension, DevTools with MSBuildWorkspace) finds the Ramani chains in source, reads them without running
+       the target code, and draws them with the *.Pele adapters. The state-machine and class-model readers are
+       the generators' own source files, linked below and compiled here as internal types, so a chain reads the
+       same in the generator and in this package. Roslyn is not AOT-compatible, so this package does not claim
+       IsAotCompatible; its own code uses no reflection. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.Roslyn</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Roslyn</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <Description>Static Roslyn readers for Ramani models: finds state machine, class, object, use case, interaction and package chains in a Compilation, reads them without running the target code, reports diagnostics with source spans, and converts them to Pele diagram models.</Description>
+    <PackageTags>timewarp;ramani;roslyn;uml;state-machine;class-diagram;object-diagram;use-case-diagram;sequence-diagram;package-diagram;pele</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-ramani-roslyn-tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
+    <ProjectReference Include="../timewarp-ramani-usecases-pele/timewarp-ramani-usecases-pele.csproj" />
+    <ProjectReference Include="../timewarp-ramani-interactions-pele/timewarp-ramani-interactions-pele.csproj" />
+    <ProjectReference Include="../timewarp-ramani-packages-pele/timewarp-ramani-packages-pele.csproj" />
+  </ItemGroup>
+
+  <!-- The class-model reader: the same list the TimeWarp.Ramani.Classes.Generators.Sources package ships. -->
+  <Import Project="..\timewarp-ramani-classes-generators-sources\shared-reader.props" />
+
+  <ItemGroup>
+    <Compile Include="@(RamaniClassModelReaderSource)">
+      <Link>linked/classes/%(PackageRelativePath)</Link>
+    </Compile>
+  </ItemGroup>
+
+  <!-- The state-machine reader: the generator's locator, interpreter, model, validator and diagnostics, plus the
+       Mermaid emitter, whose label helpers the Pele writer here shares. The code emitters are not linked. -->
+  <ItemGroup>
+    <Compile Include="../timewarp-ramani-generators/global-usings.cs;../timewarp-ramani-generators/locators/**/*.cs;../timewarp-ramani-generators/interpreter/**/*.cs;../timewarp-ramani-generators/models/**/*.cs;../timewarp-ramani-generators/validation/**/*.cs;../timewarp-ramani-generators/diagnostics/**/*.cs;../timewarp-ramani-generators/emitters/mermaid-emitter*.cs">
+      <Link>linked/machines/%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Compile>
+  </ItemGroup>
+
+  <!-- The linked SM descriptors are tracked in the generator's release files (RS2008). -->
+  <ItemGroup>
+    <AdditionalFiles Include="../timewarp-ramani-generators/AnalyzerReleases.Shipped.md;../timewarp-ramani-generators/AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

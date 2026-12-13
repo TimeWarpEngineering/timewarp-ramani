@@ -39,7 +39,8 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Link | One instance of an association between two instances, written once as a role on the source instance. The opposite end is implied. |
 | Materialize | Build the generated records from an object model. One direction of each link holds the full record; the back-reference holds a shell. |
 | Shell | A record built for a back-reference during materialization: the same attribute values, empty collection navigations, and shells for its single navigations. |
-| Pele | The SVG diagram renderer. A class model is drawn by filling a Pele `ClassDb` and calling `PeleRenderer.RenderClass`. An object model is still drawn as state statements with `PeleRenderer.RenderState`. |
+| Pele | The SVG diagram renderer. A class model is drawn by filling a Pele `ClassDb` and calling `PeleRenderer.RenderClass`. An object model is still drawn as state statements with `PeleRenderer.RenderState`. A package model is drawn by filling a Pele `PackageDiagram` and calling `PeleRenderer.RenderPackage` (`RamaniPackageDiagram`). |
+| Static reader | `RamaniModelReader` in `TimeWarp.Ramani.Roslyn`: finds each Ramani model chain in a Roslyn `Compilation` and reads it without running the target code. Each reading carries source spans, diagnostics (the model's own rules, plus RMR001 to RMR009 for what source alone cannot say) and a Pele diagram. |
 
 ## Acronyms
 
