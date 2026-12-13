@@ -87,6 +87,7 @@ next beta and no release is cut.
 - Created: 3619120 (2026-12-13)
 - 2026-12-14 implement oracle (Claude): Packages.Pele (1218e05), Blazor ObjectDiagram/PackageDiagram + demo pages
   (4e7df8a), then TimeWarp.Ramani.Roslyn, its tests, the beta.31 bump and the docs.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9b3afd95-c360-4775-bcb0-b5f2f3a5ab05, max-turns 500, Done — 2026-12-13T23:54:28Z
 
 ## Notes
 
@@ -115,7 +116,13 @@ Ramani now covers all six UML kinds in Pele, in Blazor, and in a static reader D
 - The version moves to `1.0.0-beta.31`; no release is cut.
 - Both new packages are in `PublicPackagePublish.NuGetOrgPackageIds`, with `Microsoft.CodeAnalysis.CSharp` added as an allowed external dependency. The packages list is updated in the readme, the glossary and the releasing guide.
 
-Evidence (UI): [evidence/objects.png](evidence/objects.png) (`/objects`), [evidence/packages.png](evidence/packages.png) (`/packages`); see [evidence/readme.md](evidence/readme.md).
+Evidence (UI), captured from `./bin/dev run` with playwright-cli:
+- [evidence/objects.png](evidence/objects.png) (`/objects`), [evidence/packages.png](evidence/packages.png) (`/packages`);
+- [evidence/demo-shell.png](evidence/demo-shell.png) (`/`, `DemoShell.razor` nav with all six kinds);
+- [evidence/imports.png](evidence/imports.png) (`/objects`, `_Imports.razor`);
+- [evidence/object-diagram.png](evidence/object-diagram.png) (`/objects`, `ObjectDiagram.razor`);
+- [evidence/package-diagram.png](evidence/package-diagram.png) (`/packages`, `PackageDiagram.razor`);
+- see [evidence/readme.md](evidence/readme.md).
 
 Known warnings: `TimeWarp.Ramani.Roslyn` reports 17 RS2000 warnings ("rule CMxxx is not part of any analyzer release"). The linked SM descriptors are release-tracked through the generator's `AnalyzerReleases.*.md`, which turns tracking on for the whole project. The linked CM descriptors have no release file; their generator carries an in-source `#pragma warning disable RS2008` instead. Silencing RS2000 would mean adding a suppression or a duplicate CM release file, so the warnings are left visible. The linked generator files also bring their existing TW0007 / TWA0053 warnings.
 

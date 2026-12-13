@@ -1,2 +1,6 @@
 - evidence/objects.png route /objects principal anonymous look at the object diagram drawn for the selected object model (instances with slots and links)
 - evidence/packages.png route /packages principal anonymous look at the package diagram with nested packages, the «isolated» stereotype and dependency arrows
+- evidence/demo-shell.png route / principal anonymous look at the DemoShell header nav listing all six kinds (State, Class, Object, Packages, Use cases, Sequences) around the state page
+- evidence/imports.png route /objects principal anonymous look at the Object page compiling and rendering with the new _Imports.razor usings (ObjectDiagram resolves without a full namespace)
+- evidence/object-diagram.png route /objects principal anonymous look at the ObjectDiagram component drawing the Balanced ledger instances with slots and links
+- evidence/package-diagram.png route /packages principal anonymous look at the PackageDiagram component drawing nested packages, the «isolated» Features group and dashed dependency arrows
