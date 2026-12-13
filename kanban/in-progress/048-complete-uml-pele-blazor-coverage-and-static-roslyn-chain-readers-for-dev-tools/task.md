@@ -7,6 +7,31 @@
 1. **Missing Pele/Blazor adapters:** `ObjectDiagram.razor` is missing from `TimeWarp.Ramani.Blazor` (even though `RamaniObjectDiagram` already exists in `TimeWarp.Ramani.Classes.Pele`), and `TimeWarp.Ramani.Packages` has neither a `TimeWarp.Ramani.Packages.Pele` adapter nor a `PackageDiagram.razor` component (even though `TimeWarp.Pele` already ships `PeleRenderer.RenderPackage`, as noted in `timewarp-pele` task `048`).
 2. **Incomplete static Roslyn reader coverage:** State Machines (`machine-chain-locator.cs` / `machine-interpreter*.cs`) and Class Models (`TimeWarp.Ramani.Classes.Generators.Sources`) already have static Roslyn chain readers, while Use Cases, Interactions, Object Models, and Packages do not, and the State Machine static reader is currently internal to the generator.
 
+## Goal (implementer restatement)
+
+DevTools (task 014 there) needs to find and draw all six Ramani UML kinds from source alone, so
+this task closes three gaps:
+
+1. **Package diagrams draw.** A new packable `TimeWarp.Ramani.Packages.Pele` maps a
+   `PackageModelDefinition` to Pele's `PackageDiagram` and renders it (`ToPackageDiagram`, `Render`),
+   the same shape as the other `*.Pele` adapters. It is in the solution, the public package list and
+   the readme/glossary.
+2. **Blazor has all six.** `ObjectDiagram.razor` and `PackageDiagram.razor` join the four existing
+   components with the same contract: no JS interop, AOT-compatible, a `PeleException` is shown as an alert.
+   The demo app gets an Object page and a Package page.
+3. **Static readers.** A public library reads the six chain kinds from a Roslyn `Compilation` or
+   `SemanticModel` without running the target code. Each discovered model carries its file and line span,
+   its key elements with spans, and diagnostics, and converts to a renderable Pele model.
+   - State machines and class models reuse the generator readers that already exist.
+   - Use cases, interactions and packages are new.
+   - An argument that cannot be evaluated statically, such as `.BoundTo(Ledger())`, gives a structured
+     warning and never throws.
+
+Acceptance: Packages.Pele builds, packs and renders SVG. Blazor ships six components. The readers
+return models with spans, diagnostics and Pele conversions for all six kinds, and a runtime helper
+argument gives a diagnostic. Build and the affected Jaribu suites are green. The version moves to the
+next beta and no release is cut.
+
 ## Requirements
 
 ### 1. Package Diagram Pele Adapter (`TimeWarp.Ramani.Packages.Pele`)

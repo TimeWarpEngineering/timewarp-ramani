@@ -42,6 +42,7 @@ internal static class PublicPackagePublish
     "TimeWarp.Ramani.Pele",
     "TimeWarp.Ramani.Classes.Pele",
     "TimeWarp.Ramani.UseCases.Pele",
+    "TimeWarp.Ramani.Packages.Pele",
     "TimeWarp.Ramani.Interactions.Pele",
     "TimeWarp.Ramani.Blazor",
     "TimeWarp.Ramani.Taratibu"

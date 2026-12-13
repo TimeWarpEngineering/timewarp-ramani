@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.Packages.Pele</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Packages.Pele</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <Description>Draws a Ramani package model as a UML package diagram (SVG) with TimeWarp.Pele.</Description>
+    <PackageTags>timewarp;ramani;pele;uml;package;package-diagram;svg;aot</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-packages/timewarp-ramani-packages.csproj" />
+    <PackageReference Include="TimeWarp.Pele" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-ramani-packages-tests" />
+  </ItemGroup>
+
+</Project>
