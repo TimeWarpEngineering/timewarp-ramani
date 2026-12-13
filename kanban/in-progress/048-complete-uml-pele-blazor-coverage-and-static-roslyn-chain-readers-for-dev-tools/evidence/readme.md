@@ -1,0 +1,2 @@
+- evidence/objects.png route /objects principal anonymous look at the object diagram drawn for the selected object model (instances with slots and links)
+- evidence/packages.png route /packages principal anonymous look at the package diagram with nested packages, the «isolated» stereotype and dependency arrows
