@@ -89,6 +89,12 @@ next beta and no release is cut.
   (4e7df8a), then TimeWarp.Ramani.Roslyn, its tests, the beta.31 bump and the docs.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9b3afd95-c360-4775-bcb0-b5f2f3a5ab05, max-turns 500, Done — 2026-12-13T23:54:28Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d79643e6-fc83-4801-b485-6ab076cdcd85, max-turns 500, Done — 2026-12-13T23:56:36Z
+- Review oracle: general reviewer (Grok, session 01a271d6-4b53-79e2-869d-4cff5b6b02ff), effort 3, round 1, 2026-12-14
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a271d6-4b53-79e2-869d-4cff5b6b02ff, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-14T00:06:54Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -152,4 +158,8 @@ Expect:
   - `.BoundTo(Ledger())` with a block-bodied `Ledger()` gives one RMR001 warning on that line and still renders;
   - a broken use case / package / class chain reports UC001 / PK001 / CM and does not render.
 - `/objects` draws the ledger object diagrams and `/packages` draws the layered application and plugin host package diagrams (as in the evidence screenshots).
+
+### Review
+
+Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all open 0). Disposition: clean. No misread between the implementer restatement and the original task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
