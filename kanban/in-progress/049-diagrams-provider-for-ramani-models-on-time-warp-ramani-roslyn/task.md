@@ -74,3 +74,19 @@ Acceptance:
 
 - Decision record: timewarp-dev-tools `kanban/*/017-rfc-where-dev-tools-viewers-and-cross-repo-adapters-live/rfc/rfc.md`.
 - The ganda DevTools host composes this provider with Diagrams (timewarp-ganda task 837).
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dc1dffbd-f0c7-4363-a62c-008de48db3b5, max-turns 500, Blocked — 2026-12-14T10:38:38Z
+
+## Blocked
+
+2026-12-14: Release TimeWarp.DevTools.Diagrams (1.0.0-beta.6 or later, with the IDiagramModelReader provider contract from timewarp-dev-tools task 017) to nuget.org. It is unpublished: the last dev-tools release, v1.0.0-beta.5, predates the Diagrams project. https://github.com/TimeWarpEngineering/timewarp-dev-tools/releases
+
+- https://github.com/TimeWarpEngineering/timewarp-dev-tools/releases
+
+## Parked
+
+2026-12-14 at implement: Release TimeWarp.DevTools.Diagrams (1.0.0-beta.6 or later, with the IDiagramModelReader provider contract from timewarp-dev-tools task 017) to nuget.org. It is unpublished: the last dev-tools release, v1.0.0-beta.5, predates the Diagrams project. https://github.com/TimeWarpEngineering/timewarp-dev-tools/releases
+
+No failing command output.
