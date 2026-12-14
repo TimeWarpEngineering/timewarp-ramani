@@ -26,6 +26,27 @@ The provider contract (timewarp-dev-tools `source/timewarp-dev-tools-diagrams`, 
   an SVG `data-id` (a state, a class) to `DiagramReferences.Format(relativePath, line, name)`.
 - Register with `services.AddDiagramModelReader<TReader>()`. Expose one extension the host calls.
 
+## Goal (implementer restatement)
+
+Ship a packable `TimeWarp.Ramani.DevTools` project in this repository that implements the
+`TimeWarp.DevTools.Diagrams` provider contract (`IDiagramModelReader`, `DiagramKind`, `ModelReading`)
+on top of `TimeWarp.Ramani.Roslyn`, so a DevTools host that calls `devtools.AddDiagrams()` plus this
+provider's one extension draws Ramani models again.
+
+Acceptance:
+
+- The new project references the `TimeWarp.DevTools.Diagrams` package and `TimeWarp.Ramani.Roslyn`;
+  core `TimeWarp.Ramani` gains no DevTools reference.
+- Readers exist for state machines (SVG via Pele plus Mermaid) and class models, and for use cases,
+  interactions, object models, and declared packages. Each declares its own `DiagramKind` with the old
+  slugs and titles (`state-machine` "State Machines", `class-model` "Class Models", ...) at orders 10 and up.
+- Each reader builds a syntax-only `Compilation` from `SourceFile.SyntaxTree`. A non-constant argument
+  or an unreadable chain becomes a diagnostic (no Svg), never an exception.
+- `ModelReading.Elements` map SVG `data-id`s to `DiagramReferences.Format(relativePath, line, name)`.
+- Tests port the deleted timewarp-dev-tools reader tests: state-machine interpreter, class-model replay,
+  `Ramani: ` validation diagnostics, element references.
+- The readme names the host call.
+
 ## Checklist
 
 - [ ] New packable project here (for example `TimeWarp.Ramani.DevTools`) referencing
