@@ -25,7 +25,7 @@ foreach (RamaniModelReading reading in readings)
 
 | Chain root | Reading | Pele model |
 | --- | --- | --- |
-| `Machine.Named<TState, TContext>(...)` | `StateMachineReading` | `ToStateDb()` |
+| `Machine.Named<TState, TContext>(...)` | `StateMachineReading` | `ToStateDb()`, `ToMermaid()` |
 | `ClassModel.Named(...)` | `ClassModelReading` | `ToClassDb()` |
 | `ObjectModel.Of(...)` | `ObjectModelReading` | `ToStateDb()` |
 | `UseCaseModel.Named(...)` | `UseCaseModelReading` | `ToUseCaseModel()` |

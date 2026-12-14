@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Task 049: tests for the TimeWarp.Ramani.DevTools Diagrams provider. They port the reader tests timewarp-dev-tools
+       deleted in its task 017 (tests/timewarp-dev-tools-tests/diagram-readers.read.cs). fixtures/ holds a small
+       repository the readers read from disk; it is data, not code of this project. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-devtools/timewarp-ramani-devtools.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="fixtures/**" />
+    <None Remove="fixtures/**" />
+  </ItemGroup>
+</Project>

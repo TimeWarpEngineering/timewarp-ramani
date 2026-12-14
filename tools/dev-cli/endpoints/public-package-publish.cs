@@ -8,8 +8,8 @@
 //
 // A public package may depend only on packages that are themselves on nuget.org:
 // TimeWarp.Builder, TimeWarp.Pele, TimeWarp.Taratibu, Microsoft.AspNetCore.Components.Web,
-// Microsoft.CodeAnalysis.CSharp (TimeWarp.Ramani.Roslyn, task 048), and the other TimeWarp.Ramani
-// packages in this list. TimeWarp.Ramani.Classes.Generators.Sources is
+// Microsoft.CodeAnalysis.CSharp (TimeWarp.Ramani.Roslyn, task 048), TimeWarp.DevTools.Diagrams
+// (TimeWarp.Ramani.DevTools, task 049), and the other TimeWarp.Ramani packages in this list. TimeWarp.Ramani.Classes.Generators.Sources is
 // a source-only package with no dependency at all.
 //
 // AssertNuGetOrgPush:
@@ -47,7 +47,8 @@ internal static class PublicPackagePublish
     "TimeWarp.Ramani.Interactions.Pele",
     "TimeWarp.Ramani.Blazor",
     "TimeWarp.Ramani.Taratibu",
-    "TimeWarp.Ramani.Roslyn"
+    "TimeWarp.Ramani.Roslyn",
+    "TimeWarp.Ramani.DevTools"
   ];
 
   private static readonly string[] ExternalDependencyIds =
@@ -56,7 +57,8 @@ internal static class PublicPackagePublish
     "TimeWarp.Pele",
     "TimeWarp.Taratibu",
     "Microsoft.AspNetCore.Components.Web",
-    "Microsoft.CodeAnalysis.CSharp"
+    "Microsoft.CodeAnalysis.CSharp",
+    "TimeWarp.DevTools.Diagrams"
   ];
 
   private const string RepositoryUrlPrefix = "https://github.com/TimeWarpEngineering/timewarp-ramani";

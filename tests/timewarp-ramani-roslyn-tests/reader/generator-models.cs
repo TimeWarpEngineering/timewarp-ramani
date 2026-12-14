@@ -58,6 +58,7 @@ public class GeneratorModels_Given_
       .ShouldBe(SourceCompilation.LineOfSource(DoorSource, ".State(DoorState.Opened)"));
     string svg = stateMachineReading.Render().Svg;
     svg.ShouldContain("<svg");
+    stateMachineReading.ToMermaid().ShouldContain("stateDiagram-v2");
     svg.ShouldContain("Opened");
     svg.ShouldContain("Closed");
     await Task.CompletedTask;
