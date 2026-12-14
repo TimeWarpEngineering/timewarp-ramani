@@ -1,6 +1,6 @@
 # Releasing TimeWarp.Ramani
 
-One `<Version>` ships once, to nuget.org. Every packable package goes there and nowhere else. The packages depend only on packages that are on nuget.org (`TimeWarp.Builder`, `TimeWarp.Pele`, `TimeWarp.Taratibu`, `Microsoft.AspNetCore.Components.Web`, `Microsoft.CodeAnalysis.CSharp`, and each other), so a consumer needs no feed credential.
+One `<Version>` ships once, to nuget.org. Every packable package goes there and nowhere else. The packages depend only on packages that are on nuget.org (`TimeWarp.Builder`, `TimeWarp.Pele`, `TimeWarp.Taratibu`, `Microsoft.AspNetCore.Components.Web`, `Microsoft.CodeAnalysis.CSharp`, `TimeWarp.DevTools.Diagrams`, and each other), so a consumer needs no feed credential.
 
 `1.0.0-beta.22` and earlier are on the org GitHub Packages feed only. `1.0.0-beta.23` to `1.0.0-beta.28` published three packages to nuget.org and the full set to GitHub Packages. `1.0.0-beta.29` is the first version that publishes every package to nuget.org, and nothing goes to GitHub Packages after it. The version scheme stays `1.0.0-beta.N`.
 
@@ -22,6 +22,7 @@ The release set is every project under `source/` with `IsPackable=true`. `Public
 - `TimeWarp.Ramani.Blazor`
 - `TimeWarp.Ramani.Taratibu`
 - `TimeWarp.Ramani.Roslyn`
+- `TimeWarp.Ramani.DevTools`
 
 The source generators (`timewarp-ramani-generators`, `timewarp-ramani-classes-generators`) are not packages of their own. They ship as analyzers under `analyzers/dotnet/cs` inside `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes`. `third-party-notices.md` is packed only into `TimeWarp.Ramani.Pele` and `TimeWarp.Ramani.Blazor`: the generators do not bundle third-party code.
 

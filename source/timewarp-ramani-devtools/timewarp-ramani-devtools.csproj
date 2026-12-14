@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Task 049: the Ramani provider for the TimeWarp.DevTools.Diagrams plugin. timewarp-dev-tools RFC 017 (rule 1A,
+       Diagrams option 2E) keeps the DevTools platform free of domain packages, so each domain ships its own provider.
+       This one reads every Ramani model kind with TimeWarp.Ramani.Roslyn and draws it with the *.Pele adapters.
+       Core TimeWarp.Ramani does not reference DevTools; only this package does. TimeWarp.Ramani is referenced so the
+       in-memory compilation a reader builds can bind Machine.Named (TimeWarp.Ramani.Roslyn does not depend on it).
+       Roslyn and ASP.NET Core are not AOT-compatible here, so this package does not claim IsAotCompatible. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.DevTools</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.DevTools</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <Description>Ramani provider for TimeWarp.DevTools.Diagrams: draws a repository's state machines, class models, object models, use cases, interactions and declared packages in the DevTools Diagrams page, read statically with TimeWarp.Ramani.Roslyn. Dev-only.</Description>
+    <PackageTags>timewarp;ramani;devtools;diagrams;roslyn;uml;state-machine;class-diagram;pele</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-ramani-devtools-tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.DevTools.Diagrams" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani/timewarp-ramani.csproj" />
+    <ProjectReference Include="../timewarp-ramani-roslyn/timewarp-ramani-roslyn.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,45 @@
+# TimeWarp.Ramani.DevTools
+
+The Ramani provider for the [TimeWarp DevTools](https://timewarp.software/projects/timewarp-dev-tools/) Diagrams plugin (`TimeWarp.DevTools.Diagrams`). A DevTools host that adds the Diagrams plugin and this provider lists and draws every Ramani model in the repository it opens, and redraws a model when its file changes.
+
+Dev-only. It reads source; it never compiles, restores or runs the repository's code.
+
+## Add it to a host
+
+```csharp
+using TimeWarp.DevTools.Diagrams;
+using TimeWarp.Ramani.DevTools;
+
+webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams().AddRamaniDiagrams());
+```
+
+`AddRamaniDiagrams()` registers six readers with `AddDiagramModelReader<T>()`. Calling it twice registers each reader once.
+
+## What it draws
+
+| Sidebar group (slug, order) | Chain | Reader | Drawing |
+| --- | --- | --- | --- |
+| State Machines (`state-machine`, 10) | `Machine.Named<TState, TContext>(...)` | `RamaniStateMachineReader` | state diagram, and its Mermaid text for Copy Mermaid |
+| Class Models (`class-model`, 20) | `ClassModel.Named(...)` | `RamaniClassModelReader` | class diagram |
+| Use Cases (`use-case`, 30) | `UseCaseModel.Named(...)` | `RamaniUseCaseModelReader` | use case diagram |
+| Interactions (`interaction`, 40) | `Interaction.Named(...)` | `RamaniInteractionReader` | sequence diagram |
+| Object Models (`object-model`, 50) | `ObjectModel.Of(...)` | `RamaniObjectModelReader` | object diagram |
+| Declared Packages (`declared-package`, 60) | `PackageModel.Named(...)` | `RamaniPackageModelReader` | package diagram |
+
+The slugs and titles are the ones the Diagrams plugin used before its Ramani readers moved here (timewarp-dev-tools task 017), so entry ids stay the same. The orders start at 10, after Muundo's observed package diagram at 0.
+
+Clicking a drawn state, class, actor, lifeline, package or instance copies a reference to the call that declares it, such as `source/door-model/door-machine.cs:16 — Closed`.
+
+## How it reads one file
+
+The Diagrams catalog hands a reader one `.cs` file at a time. The reader builds a Roslyn `Compilation` from that file alone, with the framework and the Ramani assemblies as references and the Ramani namespaces as global usings, and reads it with `TimeWarp.Ramani.Roslyn`. So a model reads the way the build reads it, with the same SM, CM, UC, IA and PK rules.
+
+A state machine's state enum and signal types often live in another file. When a name inside a `Machine.Named` chain does not bind, the reader stubs it from the file's own syntax: the `TState` name becomes an enum of every `TState.Member` the file writes, and any other missing type becomes an empty signal class.
+
+## Diagnostics
+
+A model that does not read or does not validate is a reading with error diagnostics and no drawing. The page keeps the last good drawing, dimmed, under the diagnostics. Nothing throws.
+
+- Compiler syntax errors inside the chain keep the compiler's text: `CS1525: Invalid expression term ')'`.
+- Ramani's rules and the static reader's own findings are prefixed `Ramani: `: `Ramani: SM003: ...`, `Ramani: CM004: ...`, `Ramani: RMR002: ...`.
+- A `...Build()` chain whose root call does not bind is still listed, with the compiler's errors and `Ramani: this Machine.Named chain does not read, so it has no drawing.`

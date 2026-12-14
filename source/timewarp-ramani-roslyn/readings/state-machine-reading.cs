@@ -9,6 +9,10 @@
 //
 // ToStateDb:
 // The machine as a Pele StateDb. direction is a Mermaid direction (TB, LR, ...) or null for Pele's default.
+//
+// ToMermaid:
+// The machine as the generator's Mermaid stateDiagram-v2 text, the same text a built machine's Mermaid holds
+// (task 049: the DevTools Diagrams provider offers it as Copy Mermaid).
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
@@ -42,6 +46,12 @@ public sealed class StateMachineReading : RamaniModelReading
     }
 
     return stateDb;
+  }
+
+  public string ToMermaid()
+  {
+    RequireModel();
+    return TimeWarp.Ramani.Generators.MermaidEmitter.Emit(MachineModel!);
   }
 
   public RenderResult Render(bool showTitle, string? direction = null, RenderOptions? renderOptions = null) =>

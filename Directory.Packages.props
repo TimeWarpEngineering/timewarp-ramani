@@ -31,6 +31,9 @@
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.22" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.22" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
+    <!-- TimeWarp.DevTools.Diagrams 1.0.0-beta.6 is the first with the provider contract (IDiagramModelReader) that
+         TimeWarp.Ramani.DevTools implements (task 049, timewarp-dev-tools RFC 017). -->
+    <PackageVersion Include="TimeWarp.DevTools.Diagrams" Version="1.0.0-beta.6" />
   </ItemGroup>
   <!-- Blazor component (timewarp-ramani-blazor) and the WebAssembly demo target net11.0 only (task 029). -->
   <ItemGroup>

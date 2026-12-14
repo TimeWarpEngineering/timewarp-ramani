@@ -41,6 +41,7 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Shell | A record built for a back-reference during materialization: the same attribute values, empty collection navigations, and shells for its single navigations. |
 | Pele | The SVG diagram renderer. A class model is drawn by filling a Pele `ClassDb` and calling `PeleRenderer.RenderClass`. An object model is still drawn as state statements with `PeleRenderer.RenderState`. A package model is drawn by filling a Pele `PackageDiagram` and calling `PeleRenderer.RenderPackage` (`RamaniPackageDiagram`). |
 | Static reader | `RamaniModelReader` in `TimeWarp.Ramani.Roslyn`: finds each Ramani model chain in a Roslyn `Compilation` and reads it without running the target code. Each reading carries source spans, diagnostics (the model's own rules, plus RMR001 to RMR009 for what source alone cannot say) and a Pele diagram. |
+| Diagrams provider | `TimeWarp.Ramani.DevTools`: the `IDiagramModelReader`s a TimeWarp DevTools host adds with `AddRamaniDiagrams()`, so its Diagrams page draws each Ramani model kind. Each reader builds a one-file `Compilation` and reads it with the static reader. |
 
 ## Acronyms
 

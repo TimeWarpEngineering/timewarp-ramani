@@ -7,6 +7,7 @@ Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral st
 - [Class model properties](documentation/class-model-properties.md): attribute and association-end configure lambdas, derived attributes (`Derived()`, drawn `/Name`) and non-navigable ends (`NonNavigable()`), so a composition part has no back-reference to its whole.
 - [Class model reader source package](source/timewarp-ramani-classes-generators-sources/readme.md): `TimeWarp.Ramani.Classes.Generators.Sources` for a consumer source generator (the locator, interpreter, equatable model and applied stereotypes Ramani's own generator compiles), `.Records(RecordEmission.Off)`, which hands a model's code to that generator, and untyped operations (`Operation(name, configure)`, CM018) on such a model.
 - [Static Roslyn readers](source/timewarp-ramani-roslyn/readme.md): `TimeWarp.Ramani.Roslyn` reads every Ramani model chain in a `Compilation` without running it, with diagnostics (RMR001 to RMR009), source spans and Pele diagrams.
+- [DevTools Diagrams provider](source/timewarp-ramani-devtools/readme.md): `TimeWarp.Ramani.DevTools` draws a repository's Ramani models in the TimeWarp DevTools Diagrams page: `devtools.AddDiagrams().AddRamaniDiagrams()`.
 
 ## Packages
 
@@ -28,6 +29,7 @@ Every package publishes to nuget.org. Restore needs no credential.
 | `TimeWarp.Ramani.Blazor` | Blazor components that draw those diagrams |
 | `TimeWarp.Ramani.Taratibu` | Journals state machine steps through a `TimeWarp.Taratibu` `IJournal` |
 | `TimeWarp.Ramani.Roslyn` | Static Roslyn readers: every Ramani model chain in a `Compilation`, read without running it, with diagnostics, source spans and Pele diagrams |
+| `TimeWarp.Ramani.DevTools` | Diagrams provider for TimeWarp DevTools: draws every Ramani model kind in the DevTools Diagrams page (dev-only) |
 
 ```bash
 dotnet add package TimeWarp.Ramani
