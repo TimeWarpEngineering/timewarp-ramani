@@ -143,9 +143,3 @@ Round 1, effort 3, roster general only. Counts: bug 0, suggestion 0, nit 0 (open
 2026-12-14: Release TimeWarp.DevTools.Diagrams (1.0.0-beta.6 or later, with the IDiagramModelReader provider contract from timewarp-dev-tools task 017) to nuget.org. It is unpublished: the last dev-tools release, v1.0.0-beta.5, predates the Diagrams project. https://github.com/TimeWarpEngineering/timewarp-dev-tools/releases
 
 - https://github.com/TimeWarpEngineering/timewarp-dev-tools/releases
-
-## Parked
-
-2026-12-14 at implement: Release TimeWarp.DevTools.Diagrams (1.0.0-beta.6 or later, with the IDiagramModelReader provider contract from timewarp-dev-tools task 017) to nuget.org. It is unpublished: the last dev-tools release, v1.0.0-beta.5, predates the Diagrams project. https://github.com/TimeWarpEngineering/timewarp-dev-tools/releases
-
-No failing command output.
