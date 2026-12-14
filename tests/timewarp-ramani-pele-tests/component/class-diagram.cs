@@ -6,13 +6,6 @@
 // RamaniClassDiagram.Render's SVG because the drawing happens in C# with the Arial table.
 #endregion
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Ramani.Blazor;
-using TimeWarp.Ramani.Classes;
-using TimeWarp.Ramani.Classes.Pele;
 
 namespace RamaniPeleTests.Component;
 
@@ -70,6 +63,7 @@ public class ClassDiagram_Given_
 
   private static ClassModelDefinition Pair() =>
     ClassModel.Named("pair")
+      .Records(RecordEmission.Off)
       .Class("Task", static task => task.Attribute("Title", "string"))
       .Class("Claim", static claim => claim.Attribute("Holder", "string"))
       .Association("Task", "Claim", "0..1", "Claim", "Task", "1")

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+  </ItemGroup>
+  <!-- The runtime projects are referenced so their assemblies are on the trusted platform list the in-memory
+       compilations take their references from, and so the round-trip tests can build the same examples. -->
+  <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani/timewarp-ramani.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-roslyn/timewarp-ramani-roslyn.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs" Link="examples/ledger-use-cases.cs" />
+    <Compile Include="../timewarp-ramani-interactions-tests/examples/posting-flow.cs" Link="examples/posting-flow.cs" />
+    <Compile Include="../timewarp-ramani-packages-tests/examples/layered-application.cs" Link="examples/layered-application.cs" />
+  </ItemGroup>
+</Project>

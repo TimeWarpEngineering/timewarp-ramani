@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram, ClassDiagram, UseCaseDiagram,
-       and SequenceDiagram (tasks 015, 021, 022, 035, and 020). The components draw the SVG in C#
+  <!-- Standalone Blazor WebAssembly demo for StateMachineDiagram, ClassDiagram, ObjectDiagram, PackageDiagram,
+       UseCaseDiagram, and SequenceDiagram (tasks 015, 021, 022, 035, 020, and 048). The components draw the SVG in C#
        during render, so the site has no server and no circuit. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -28,6 +28,8 @@
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-blazor/timewarp-ramani-blazor.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-packages/timewarp-ramani-packages.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-packages-pele/timewarp-ramani-packages-pele.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
     <!-- The generators run as analyzers only; nothing at run time loads them. -->
@@ -53,6 +55,12 @@
              Link="examples/journal-entry.cs" />
     <Compile Include="$(TestsDirectory)timewarp-ramani-classes-tests/examples/roster-model.cs"
              Link="examples/roster-model.cs" />
+    <!-- Ledger objects, compiled from their one source so the object page cannot drift from the tests. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-classes-tests/examples/ledger-objects.cs"
+             Link="examples/ledger-objects.cs" />
+    <!-- Layered application, compiled from its one source so the package page cannot drift from the tests. -->
+    <Compile Include="$(TestsDirectory)timewarp-ramani-packages-tests/examples/layered-application.cs"
+             Link="examples/layered-application.cs" />
     <!-- Ledger use cases, compiled from their one source so the use case page cannot drift from the tests. -->
     <Compile Include="$(TestsDirectory)timewarp-ramani-usecases-tests/examples/ledger-use-cases.cs"
              Link="examples/ledger-use-cases.cs" />

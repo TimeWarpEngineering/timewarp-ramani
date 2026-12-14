@@ -1,0 +1,16 @@
+#region Purpose
+// Namespaces every reader test uses: Roslyn, Pele, the reader, and the run-time examples and adapters they compare.
+#endregion
+
+global using Microsoft.CodeAnalysis;
+global using Microsoft.CodeAnalysis.CSharp;
+global using TimeWarp.Pele;
+global using TimeWarp.Ramani.Classes.Pele;
+global using TimeWarp.Ramani.Interactions.Examples;
+global using TimeWarp.Ramani.Interactions.Pele;
+global using TimeWarp.Ramani.Packages;
+global using TimeWarp.Ramani.Packages.Examples;
+global using TimeWarp.Ramani.Packages.Pele;
+global using TimeWarp.Ramani.Roslyn;
+global using TimeWarp.Ramani.UseCases.Examples;
+global using TimeWarp.Ramani.UseCases.Pele;

@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-ramani-packages/timewarp-ramani-packages.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-packages-pele/timewarp-ramani-packages-pele.csproj" />
   </ItemGroup>
 </Project>

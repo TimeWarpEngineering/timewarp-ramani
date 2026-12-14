@@ -1,14 +1,18 @@
 #region Purpose
-// Maps a built object model to Pele state-diagram statements that read as a UML object diagram.
+// Maps object diagram parts (instances and links) to Pele state-diagram statements that read as a UML object
+// diagram, and maps a built object model to those parts.
 #endregion
 #region Design
 // Pele has no object-diagram model, so the state renderer draws it (task 023 keeps it there). An instance
 // is a state headed `name : Class` (UML underlines it; Pele cannot), with one compartment line per slot,
-// `Attribute = value`. A string value is quoted, a date is ISO 8601, a number is invariant culture, and an
-// InstanceValue is the referenced instance name.
-// A link is an edge from the End1 instance to the End2 instance labeled with both roles, and with
-// «composition» or «aggregation» when the association is one, so the whole sits at the tail.
+// `Attribute = value` (ObjectDiagramSlot.Format writes the value). A link is an edge from the End1 instance to
+// the End2 instance labeled with both roles, and with «composition» or «aggregation» when the association is
+// one, so the whole sits at the tail (ObjectDiagramLink.For). A link whose association did not resolve, or that
+// names an instance the diagram does not have, is not drawn.
 // Instance names such as je-1 are not Pele ids. PeleIds gives them a suffixed id.
+//
+// Parts:
+// The parts of a built object model, so RamaniObjectDiagram draws a definition and a part list the same way.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Pele;
@@ -17,15 +21,17 @@ using static TimeWarp.Ramani.Classes.Pele.PeleStatements;
 
 internal sealed class ObjectDiagramWriter
 {
-  private readonly ObjectModelDefinition ObjectModelDefinition;
+  private readonly IReadOnlyList<ObjectDiagramInstance> Instances;
+  private readonly IReadOnlyList<ObjectDiagramLink> Links;
   private readonly PeleIds PeleIds = new();
 
-  public ObjectDiagramWriter(ObjectModelDefinition objectModelDefinition)
+  public ObjectDiagramWriter(IReadOnlyList<ObjectDiagramInstance> instances, IReadOnlyList<ObjectDiagramLink> links)
   {
-    ObjectModelDefinition = objectModelDefinition;
-    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
+    Instances = instances;
+    Links = links;
+    foreach (ObjectDiagramInstance objectDiagramInstance in instances)
     {
-      PeleIds.Assign(instanceSpecification.Name);
+      PeleIds.Assign(objectDiagramInstance.Name);
     }
   }
 
@@ -37,66 +43,62 @@ internal sealed class ObjectDiagramWriter
       doc.Add(new DirectionStmt(objectDiagramOptions.Direction));
     }
 
-    foreach (InstanceSpecification instanceSpecification in ObjectModelDefinition.Instances)
+    foreach (ObjectDiagramInstance objectDiagramInstance in Instances)
     {
-      string id = PeleIds[instanceSpecification.Name];
-      doc.Add(Declared(id, instanceSpecification.Name + " : " + instanceSpecification.ClassName));
-      foreach (Slot slot in instanceSpecification.Slots)
+      string id = PeleIds[objectDiagramInstance.Name];
+      doc.Add(Declared(id, objectDiagramInstance.Name + " : " + objectDiagramInstance.ClassName));
+      foreach (ObjectDiagramSlot objectDiagramSlot in objectDiagramInstance.Slots)
       {
-        doc.Add(Line(id, Text(slot.AttributeName + " = " + Format(slot.Values))));
+        doc.Add(Line(id, Text(objectDiagramSlot.AttributeName + " = " + objectDiagramSlot.ValueText)));
       }
     }
 
-    foreach (InstanceLink instanceLink in ObjectModelDefinition.Links)
+    foreach (ObjectDiagramLink objectDiagramLink in Links)
     {
-      if (instanceLink.Association is not Association association || !PeleIds.Contains(instanceLink.End1Instance) || !PeleIds.Contains(instanceLink.End2Instance))
+      if (!PeleIds.Contains(objectDiagramLink.End1Instance) || !PeleIds.Contains(objectDiagramLink.End2Instance))
       {
         continue;
       }
 
-      string kind = association.AggregationKind switch
-      {
-        AggregationKind.Composite => "«composition» ",
-        AggregationKind.Shared => "«aggregation» ",
-        _ => "",
-      };
-      string label = kind + association.End1AssociationEnd.Role + " — " + association.End2AssociationEnd.Role;
-      doc.Add(Relation(PeleIds[instanceLink.End1Instance], PeleIds[instanceLink.End2Instance], Text(label)));
+      doc.Add(Relation(PeleIds[objectDiagramLink.End1Instance], PeleIds[objectDiagramLink.End2Instance], Text(objectDiagramLink.Label)));
     }
 
     return doc;
   }
 
-  internal static string Format(IReadOnlyList<object?> values)
+  internal static (List<ObjectDiagramInstance> Instances, List<ObjectDiagramLink> Links) Parts(ObjectModelDefinition objectModelDefinition)
   {
-    if (values.Count == 1)
+    List<ObjectDiagramInstance> instances = [];
+    foreach (InstanceSpecification instanceSpecification in objectModelDefinition.Instances)
     {
-      return Format(values[0]);
-    }
-
-    StringBuilder stringBuilder = new("[");
-    for (int index = 0; index < values.Count; index++)
-    {
-      if (index > 0)
+      List<ObjectDiagramSlot> slots = [];
+      foreach (Slot slot in instanceSpecification.Slots)
       {
-        stringBuilder.Append(", ");
+        slots.Add(new ObjectDiagramSlot(slot.AttributeName, ObjectDiagramSlot.Format(slot.Values)));
       }
 
-      stringBuilder.Append(Format(values[index]));
+      instances.Add(new ObjectDiagramInstance(instanceSpecification.Name, instanceSpecification.ClassName, slots));
     }
 
-    return stringBuilder.Append(']').ToString();
-  }
+    List<ObjectDiagramLink> links = [];
+    foreach (InstanceLink instanceLink in objectModelDefinition.Links)
+    {
+      if (instanceLink.Association is Association association)
+      {
+        links.Add
+        (
+          ObjectDiagramLink.For
+          (
+            instanceLink.End1Instance,
+            instanceLink.End2Instance,
+            association.End1AssociationEnd.Role,
+            association.End2AssociationEnd.Role,
+            association.AggregationKind
+          )
+        );
+      }
+    }
 
-  private static string Format(object? value) => value switch
-  {
-    null => "null",
-    string text => "\"" + text + "\"",
-    bool flag => flag ? "true" : "false",
-    DateOnly date => date.ToString("O", CultureInfo.InvariantCulture),
-    DateTime moment => moment.ToString("O", CultureInfo.InvariantCulture),
-    DateTimeOffset moment => moment.ToString("O", CultureInfo.InvariantCulture),
-    IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-    _ => value.ToString() ?? "",
-  };
+    return (instances, links);
+  }
 }

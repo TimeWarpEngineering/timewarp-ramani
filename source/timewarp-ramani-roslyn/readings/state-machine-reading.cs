@@ -1,0 +1,52 @@
+#region Purpose
+// A Machine.Named<TState, TContext>(...)...Build() chain read from source, and its state diagram.
+#endregion
+#region Design
+// The model is the generator's MachineModel, read by the generator's own MachineChainLocator and interpreter and
+// checked by its MachineValidator, so the diagnostics are the SM ones the build reports. The reader passes
+// requirePlacement false: a chain outside a partial class still draws (the generator reports SM022 for it).
+// The diagram is the generator's Mermaid mapping written as Pele statements (MermaidEmitter.PeleWriter).
+//
+// ToStateDb:
+// The machine as a Pele StateDb. direction is a Mermaid direction (TB, LR, ...) or null for Pele's default.
+#endregion
+
+namespace TimeWarp.Ramani.Roslyn;
+
+public sealed class StateMachineReading : RamaniModelReading
+{
+  internal StateMachineReading
+  (
+    string name,
+    RamaniSourceSpan ramaniSourceSpan,
+    IReadOnlyList<RamaniModelElement> elements,
+    IReadOnlyList<RamaniReadDiagnostic> diagnostics,
+    TimeWarp.Ramani.Generators.MachineModel? machineModel
+  ) : base(RamaniModelKind.StateMachine, name, ramaniSourceSpan, elements, diagnostics)
+  {
+    MachineModel = machineModel;
+  }
+
+  public override bool CanRender => MachineModel is not null;
+
+  internal TimeWarp.Ramani.Generators.MachineModel? MachineModel { get; }
+
+  public StateDb ToStateDb(bool showTitle = true, string? direction = null)
+  {
+    RequireModel();
+    StateDb stateDb = new();
+    stateDb.SetRootDoc(new TimeWarp.Ramani.Generators.MermaidEmitter.PeleWriter(MachineModel!, stateDb).Write(direction));
+    if (showTitle)
+    {
+      stateDb.Title = PeleText.Text(MachineModel!.MachineName);
+    }
+
+    return stateDb;
+  }
+
+  public RenderResult Render(bool showTitle, string? direction = null, RenderOptions? renderOptions = null) =>
+    PeleRenderer.RenderState(ToStateDb(showTitle, direction), PeleText.PinFont(renderOptions));
+
+  private protected override RenderResult RenderModel(RenderOptions? renderOptions) =>
+    PeleRenderer.RenderState(ToStateDb(), PeleText.PinFont(renderOptions));
+}

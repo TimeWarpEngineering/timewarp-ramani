@@ -1,0 +1,74 @@
+# TimeWarp.Ramani.Roslyn
+
+Static Roslyn readers for Ramani models. A host that holds a Roslyn `Compilation` can use them: an IDE extension, a dev tool built on `MSBuildWorkspace`, or a test. The reader finds every Ramani model chain in source and reads it without running the target code. Each reading reports diagnostics with source spans and converts to a Pele diagram model, or renders SVG directly.
+
+```csharp
+using TimeWarp.Ramani.Roslyn;
+
+IReadOnlyList<RamaniModelReading> readings = RamaniModelReader.Read(compilation);
+foreach (RamaniModelReading reading in readings)
+{
+  Console.WriteLine($"{reading.RamaniModelKind} {reading.Name} at {reading.RamaniSourceSpan}");
+  foreach (RamaniReadDiagnostic diagnostic in reading.Diagnostics)
+  {
+    Console.WriteLine("  " + diagnostic);
+  }
+
+  if (reading.CanRender)
+  {
+    string svg = reading.Render().Svg;
+  }
+}
+```
+
+## What it reads
+
+| Chain root | Reading | Pele model |
+| --- | --- | --- |
+| `Machine.Named<TState, TContext>(...)` | `StateMachineReading` | `ToStateDb()` |
+| `ClassModel.Named(...)` | `ClassModelReading` | `ToClassDb()` |
+| `ObjectModel.Of(...)` | `ObjectModelReading` | `ToStateDb()` |
+| `UseCaseModel.Named(...)` | `UseCaseModelReading` | `ToUseCaseModel()` |
+| `Interaction.Named(...)` | `InteractionReading` | `ToSequenceDb()` |
+| `PackageModel.Named(...)` | `PackageModelReading` | `ToPackageDiagram()`, `Check(observed)` |
+
+Each reading has:
+- `Name`;
+- `RamaniSourceSpan` (file, 1-based start and end line and column);
+- `Elements`: every state, class, actor, lifeline, package or instance call, with its own span;
+- `Diagnostics`.
+
+`HasErrors` is true when a diagnostic is an error. `CanRender` is true when the reader has a model it can draw.
+
+## How it reads without running code
+
+- **State machines and class models** are read by the generators' own locator, interpreter and validator, compiled into this package. A chain therefore reads exactly as the build reads it, and its diagnostics are the build's SM and CM ones.
+- **Use case, interaction and package chains** are replayed call by call into the run-time builders:
+  - every argument is evaluated at compile time (constants, `nameof`, enum members, arrays and collection expressions);
+  - configure lambdas are replayed as chains on their parameter;
+  - the builders' own rules (UC, IA, PK) report as diagnostics.
+- **Object models** are read from syntax, because `Instance<T>` names a record the class-model generator emits. Links are matched to the association ends of the class model that `Of(...)` is followed to.
+
+## When source alone is not enough
+
+A call the reader cannot evaluate becomes a diagnostic with a span. It never throws.
+
+| Id | Severity | Meaning |
+| --- | --- | --- |
+| RMR001 | Warning | An argument is not a compile-time value. The call returns its own builder, so the reader skips it and reads on. `.BoundTo(Ledger())` where `Ledger()` computes its model in a block is this case. |
+| RMR002 | Error | An argument is not a compile-time value, and the chain cannot go on without it (the model name, or a nested builder). |
+| RMR003 | Error | A call does not bind. The compiler reports the real error. |
+| RMR004 | Error | A call the static reader does not know for that builder. |
+| RMR005 | Error | A configure lambda is not a chain of calls on its parameter. |
+| RMR006 | Warning | An object model value or instance name is not a constant, so it is drawn as written. |
+| RMR007 | Warning | An object model's class model cannot be followed, so links are drawn by role. |
+| RMR008 | Warning | An object link names a role no association end has, or a target no instance has. |
+| RMR009 | Error | A builder refused a call, and its message carries no rule id. |
+
+`BoundTo(x)` and `ObjectModel.Of(x)` follow `x` to a `ClassModel` chain through up to four parameterless methods, properties or fields whose body is one expression. These can be in another file of the same compilation.
+
+## Limits
+
+- Submachine references are not resolved across machines.
+- Object model rules (OM001 to OM009) need the generated records, so they are not run.
+- Roslyn is not AOT-compatible, so neither is this package.

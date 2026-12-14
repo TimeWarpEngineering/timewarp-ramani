@@ -1,0 +1,38 @@
+@namespace RamaniBlazorDemo.Components.Pages
+@page "/packages"
+
+@*
+  Purpose: lists the package models and draws the selected one.
+  Design: the list, the output-limit toggle, and the error boundary live in
+  DiagramStage. This page supplies the models and the package-diagram fragment.
+  Choosing a model stays page-local UI state inside that stage. Definitions are
+  cached by name in the stage, so a re-render passes the same instance.
+  LayeredApplication is compiled from the package tests.
+*@
+
+@code {
+  private static readonly IReadOnlyList<string> Names =
+  [
+    .. DemoPackageModels.All.Select(static model => model.Name),
+  ];
+
+  private static PackageModelDefinition BuildModel(string name)
+  {
+    return DemoPackageModels.All.First(model => model.Name == name).Build();
+  }
+}
+
+<DemoShell>
+  <DiagramStage TDefinition="PackageModelDefinition"
+                Names="Names"
+                Build="BuildModel"
+                InitialName="layered-application"
+                ListLabel="Package models"
+                ItemAttribute="data-model"
+                StoryName="layered-application"
+                Story="Domain depends on nothing. Application depends on Domain. Infrastructure and the Features group depend on Application and Domain. Orders, Billing, and Shipping are isolated, so no edge may join them.">
+    <Diagram Context="stage">
+      <PackageDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+    </Diagram>
+  </DiagramStage>
+</DemoShell>
