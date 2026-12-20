@@ -26,7 +26,7 @@
     <!-- TimeWarp.Pele 1.0.0-beta.7 and TimeWarp.Taratibu 1.0.0-beta.21 are the first versions on nuget.org (task 046). -->
     <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.7" />
     <!-- TimeWarp.Taratibu 1.0.0-beta.18 is the first with the journal surface. -->
-    <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.Taratibu" Version="1.0.0-beta.26" />
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.26" />
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.26" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.22" />
