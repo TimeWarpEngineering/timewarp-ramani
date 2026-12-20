@@ -12,7 +12,11 @@
 
 ## Results
 
-Bumps the dev-only TimeWarp.Nuru and TimeWarp.Nuru.DevCli pins in `Directory.Packages.props` from 4.0.0-beta.23 to 4.0.0-beta.26. The dev CLI (`tools/dev-cli`, the only Nuru consumer) compiles against beta.26 with no new diagnostics, so no `ganda repo fix` pass was needed. `ganda repo audit --fix` also bumped TimeWarp.Taratibu 1.0.0-beta.22 -> 1.0.0-beta.26 (`package-pin-currency`, Error: the pin feeds the packable `timewarp-ramani-taratibu` library) and `<Version>` in `source/Directory.Build.props` 1.0.0-beta.32 -> 1.0.0-beta.33 (`released-version`, Error: tag v1.0.0-beta.32 is already released). Both checks fail on this tree without those edits, so they are committed as the audit baseline. The version bump does not cut a release. See `## Spec corrections`.
+Bumps the dev-only TimeWarp.Nuru and TimeWarp.Nuru.DevCli pins in `Directory.Packages.props` from 4.0.0-beta.23 to 4.0.0-beta.26. The dev CLI (`tools/dev-cli`, the only Nuru consumer) compiles against beta.26 with no new diagnostics, so no `ganda repo fix` pass was needed. `ganda repo audit --fix` also bumped TimeWarp.Taratibu 1.0.0-beta.22 -> 1.0.0-beta.26 (`package-pin-currency`, Error: the pin feeds the packable `timewarp-ramani-taratibu` library) and `<Version>` in `source/Directory.Build.props` 1.0.0-beta.32 -> 1.0.0-beta.33 (`released-version`, Error: tag v1.0.0-beta.32 is already released). Both checks fail on this tree without those edits, so they are committed as the audit baseline. The version bump does not cut a release. See `### Review disposition
+
+Round 1 was clean (general, effort 1). There were 0 bugs, 0 suggestions and 0 nits, with 0 open, fixed or waived. Both Nuru pins match the task. The recorded build and CLI checks cover the refresh. The solution includes the Taratibu tests for CI, with no local test result claimed. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
+## Spec corrections`.
 
 ### How to validate
 
@@ -31,6 +35,10 @@ Smoke:
 
 Expect: the self-install succeeds and `--capabilities` prints the endpoint JSON. The build succeeds with no new warning ids. The audit reports 0 failed. `grep Nuru Directory.Packages.props` shows 4.0.0-beta.26 for both pins.
 
+### Review disposition
+
+Round 1 was clean (general, effort 1). There were 0 bugs, 0 suggestions and 0 nits, with 0 open, fixed or waived. Both Nuru pins match the task. The recorded build and CLI checks cover the refresh. The solution includes the Taratibu tests for CI, with no local test result claimed. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Spec corrections
 
 - Original: "Do not change <Version> in source/Directory.Build.props: the wave merges this task and does not release this repo."
@@ -41,3 +49,10 @@ Expect: the self-install succeeds and `--capabilities` prints the endpoint JSON.
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session db91908a-eec3-4006-ba67-62ef54838331, max-turns 500, Done — 2026-12-20T16:49:02Z
+
+- Review oracle round 1, general, effort 1, Codex session 01a2945b-b2f3-70d3-87e0-5ba88dc0954f, uncapped. Read-only helper `inspect` checked scope and validation. Reviewed ec60f58c698e32a8cee1c84ba417a22ff0a74519.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-20T16:50:10Z
+
+## Review
+
+- Round 1: Done
