@@ -49,7 +49,7 @@ Checks:
 - Q8 ran: `ttp triggers` exit 0; workflow.yml pull_request runs for every canonical path; push decisions for the legacy paths equal P8 (skips)
 - Q9 n/a: ganda.jsonc declares no `worktree.onCreate`
 - Q10 host: see the walk's audit and attest step and the pull request checks
-- Q11 after merge: Flow 273. Note: workflow.yml `on.push` has a paths filter without `.timewarp/` or `.tools/`, so the merge commit's push run starts only because the commit also changes `tools/**` (workflow-command.cs) and the merged task folder does not.
+- Q11 after merge: Flow 273. Note: workflow.yml `on.push` has a paths filter without `.timewarp/` or `.tools/`, so the merge commit's push run starts because the merge also changes `tools/**` (workflow-command.cs), not because of the moved files.
 
 ### How to validate
 
@@ -57,7 +57,7 @@ Gates on this tree:
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install` (tools/dev-cli/ changed): pass
 - `./bin/dev build`: pass, 0 errors (294 pre-existing TW0007 warnings in samples/ramani-blazor-demo)
 - Test files: none added or edited. The production edit is a comment in tools/dev-cli/endpoints/workflow-command.cs; no test file references WorkflowCommand, so no test file covers it.
-- `ganda repo audit --fix`: see the line below.
+- `ganda repo audit --fix`: pass (45 passed, 0 failed, 1 advisory warning: glossary-stale); it changed no tracked file
 
 Smoke:
 - `git ls-files .timewarp .tools` lists only `.tools/timewarp/dev-cli/dev.jsonc`, `.tools/timewarp/ganda/ganda.jsonc`, `.tools/timewarp/ganda/audit/suppression-baseline.json` and `.tools/timewarp/ganda/audit/line-cap-baseline.json`.
