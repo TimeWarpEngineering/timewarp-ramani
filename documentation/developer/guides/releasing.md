@@ -29,7 +29,7 @@ The source generators (`timewarp-ramani-generators`, `timewarp-ramani-classes-ge
 ## Overview
 
 - **Version SSOT:** `<Version>` in `source/Directory.Build.props`.
-- **Feed declaration:** `.timewarp/dev.jsonc` sets `checkVersionConfig.feeds` to `nuget.org`. `dev check-version` and `dev release` read that feed.
+- **Feed declaration:** `.tools/timewarp/dev-cli/dev.jsonc` sets `checkVersionConfig.feeds` to `nuget.org`. `dev check-version` and `dev release` read that feed.
 - **Restore:** `nuget.config` lists nuget.org only. `./bin/dev` sets no feed credential.
 - **CI (push/PR):** `dev workflow` runs `self-install → clean → build → test → pack`. `dev pack` writes the packable set to `artifacts/packages` and checks every nupkg: `readme.md` packed and named as the package readme, the Unlicense expression, the repository URL, the release-notes link, no `nuget.pkg.github.com` in the nuspec, dependencies limited to the public set above (none for the source-only package), the generator DLL in `TimeWarp.Ramani` and `TimeWarp.Ramani.Classes`, and the reader source files in `TimeWarp.Ramani.Classes.Generators.Sources`. The workflow uploads that directory as `Packages-{run_number}`.
 - **Release:** promote that artifact; nothing is rebuilt. Every package is checked again and pushed to nuget.org with the short-lived key from `nuget/login@v1` (`--nuget-api-key`) and `--skip-duplicate`, so a partial push can resume. Release mode refuses to start the push when `--nuget-api-key` is missing.
