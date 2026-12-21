@@ -67,8 +67,8 @@ Gates (final tree):
   - tests/timewarp-ramani-roslyn-tests — 20 passed, 0 failed
   - tests/timewarp-ramani-taratibu-tests — 32 passed, 0 failed
   - tests/timewarp-ramani-usecases-tests — 45 passed, 0 failed
-- `ganda repo audit --fix` — 45 passed, 0 failed, 1 warning (glossary-stale: "Tagged value", a Warning that does not fail the audit).
-  Its fix (the Nuru and Terminal pins) is committed.
+- `ganda repo audit --fix` — first run 45 passed, 0 failed, 1 warning (glossary-stale: "Tagged value"). Its fix (the
+  Nuru and Terminal pins) is committed. Rerun on the committed tree: 46 passed, 0 failed, 0 warnings.
 
 ## Refactor proposal
 
