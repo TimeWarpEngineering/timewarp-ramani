@@ -169,7 +169,7 @@ internal static partial class MachineEmitter
     EmitConstants(writer, machineModel, states, triggers, transitions);
 
     MachineHierarchy? machineHierarchy = machineModel.IsHierarchical ? new MachineHierarchy(machineModel) : null;
-    StateModel[] histories = states.Where(static s => s.HistoryModel is not null).ToArray();
+    StateModel[] histories = states.Where(static stateModel => stateModel.HistoryModel is not null).ToArray();
     writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter, bool ReturnsStep);");
     writer.Line(machineModel.HasDeferrals
       ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
@@ -196,7 +196,7 @@ internal static partial class MachineEmitter
     writer.Line("/// <summary>Gets a value indicating whether Start or Restore has run.</summary>");
     writer.Line("public bool IsStarted { get; private set; }");
     writer.Blank();
-    string[] finals = states.Where(static s => s.IsFinal && s.Parent is null).Select(s => $"{state}.{s.Name}").ToArray();
+    string[] finals = states.Where(static stateModel => stateModel.IsFinal && stateModel.Parent is null).Select(stateModel => $"{state}.{stateModel.Name}").ToArray();
     writer.Line("/// <summary>Gets a value indicating whether a final state of the top region is active, so the machine has completed (UML 2.5.1 14.2.3.6).</summary>");
     writer.Line(finals.Length == 0
       ? "public bool IsCompleted => false;"
@@ -296,18 +296,18 @@ internal static partial class MachineEmitter
     foreach (StateModel handledStateModel in states)
     {
       TriggerModel[] handledTriggers = transitions
-        .Where(transition => transition.Source == handledStateModel.Name && transition.IsSignalRow)
-        .Select(transition => triggers[transition.TriggerId])
+        .Where(transitionModel => transitionModel.Source == handledStateModel.Name && transitionModel.IsSignalRow)
+        .Select(transitionModel => triggers[transitionModel.TriggerId])
         .Distinct()
         .ToArray();
       if (handledTriggers.Length > 0)
       {
-        string types = string.Join(", ", handledTriggers.Select(static trigger => $"typeof({trigger.SignalTypeName})"));
+        string types = string.Join(", ", handledTriggers.Select(static triggerModel => $"typeof({triggerModel.SignalTypeName})"));
         writer.Line($"private static readonly global::System.Type[] {handledStateModel.Name}HandledSignals = new global::System.Type[] {{ {types} }};");
       }
     }
 
-    if (states.Any(s => transitions.Any(transition => transition.Source == s.Name && transition.IsSignalRow)))
+    if (states.Any(stateModel => transitions.Any(transitionModel => transitionModel.Source == stateModel.Name && transitionModel.IsSignalRow)))
     {
       writer.Blank();
     }
@@ -336,7 +336,7 @@ internal static partial class MachineEmitter
 
     writer.Line($"private static int SignalIdOf({SignalType} signal) => signal switch");
     writer.Open();
-    foreach (TriggerModel triggerModel in triggers.OrderByDescending(static t => t.Rank).ThenBy(static t => t.Id))
+    foreach (TriggerModel triggerModel in triggers.OrderByDescending(static triggerModel => triggerModel.Rank).ThenBy(static triggerModel => triggerModel.Id))
     {
       writer.Line($"{triggerModel.SignalTypeName} => {triggerModel.ConstName},");
     }
@@ -345,7 +345,7 @@ internal static partial class MachineEmitter
     writer.Close(";");
     writer.Blank();
 
-    TriggerModel[] related = triggers.Where(static t => t.FallbackIdsEquatableArray.Length > 0).ToArray();
+    TriggerModel[] related = triggers.Where(static triggerModel => triggerModel.FallbackIdsEquatableArray.Length > 0).ToArray();
     if (related.Length == 0)
     {
       writer.Line(NoNextSignalId);

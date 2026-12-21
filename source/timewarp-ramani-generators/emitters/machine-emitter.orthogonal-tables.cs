@@ -18,9 +18,9 @@ internal static partial class MachineEmitter
     writer.Line("// Parent table: the composite state whose region owns each state; null in the top region.");
     writer.Line($"private static {state}? ParentOf({state} state) => state switch");
     writer.Open();
-    foreach (IGrouping<string, StateModel> childrenGrouping in states.Where(static s => s.Parent is not null).GroupBy(static s => s.Parent!))
+    foreach (IGrouping<string, StateModel> childrenGrouping in states.Where(static stateModel => stateModel.Parent is not null).GroupBy(static stateModel => stateModel.Parent!))
     {
-      writer.Line($"{string.Join(" or ", childrenGrouping.Select(s => $"{state}.{s.Name}"))} => {state}.{childrenGrouping.Key},");
+      writer.Line($"{string.Join(" or ", childrenGrouping.Select(stateModel => $"{state}.{stateModel.Name}"))} => {state}.{childrenGrouping.Key},");
     }
 
     writer.Line("_ => null,");
@@ -30,9 +30,9 @@ internal static partial class MachineEmitter
     writer.Line("// Region table: the id of the region that owns each state (0 is the top region).");
     writer.Line($"private static int RegionOf({state} state) => state switch");
     writer.Open();
-    foreach (IGrouping<int, StateModel> regionGrouping in states.GroupBy(orthogonalLayout.RegionIdOf).OrderBy(static region => region.Key))
+    foreach (IGrouping<int, StateModel> regionGrouping in states.GroupBy(orthogonalLayout.RegionIdOf).OrderBy(static regionGrouping => regionGrouping.Key))
     {
-      writer.Line($"{string.Join(" or ", regionGrouping.Select(s => $"{state}.{s.Name}"))} => {regionGrouping.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)},");
+      writer.Line($"{string.Join(" or ", regionGrouping.Select(stateModel => $"{state}.{stateModel.Name}"))} => {regionGrouping.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)},");
     }
 
     writer.Line($"_ => throw new global::System.ArgumentOutOfRangeException(nameof(state), state, \"Not a state of machine '{nameText}'.\"),");
@@ -42,7 +42,7 @@ internal static partial class MachineEmitter
     writer.Line("// The regions a composite state owns, in declaration order.");
     writer.Line($"private static int[] RegionsOf({state} state) => state switch");
     writer.Open();
-    foreach (StateModel compositeStateModel in states.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in states.Where(static stateModel => stateModel.IsComposite))
     {
       writer.Line($"{state}.{compositeStateModel.Name} => {compositeStateModel.Name}Regions,");
     }
@@ -54,7 +54,7 @@ internal static partial class MachineEmitter
     writer.Line("private static string RegionNameOf(int region) => region switch");
     writer.Open();
     writer.Line("0 => \"the top region\",");
-    foreach (StateModel compositeStateModel in states.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in states.Where(static stateModel => stateModel.IsComposite))
     {
       int[] ids = orthogonalLayout.RegionIdsOf(compositeStateModel);
       for (int index = 0; index < ids.Length; index++)

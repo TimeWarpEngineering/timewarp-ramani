@@ -11,7 +11,7 @@ partial class ReviewLoopMachine : global::TimeWarp.Ramani.IRestorableMachine<glo
   public const string MachineName = "task-work-review";
 
   /// <summary>The lowercase hex SHA-256 of this machine's canonical definition (060-005). Restore refuses a snapshot taken under another.</summary>
-  public const string DefinitionHash = "edc83bc72f505b899c98ff64ec927e206a60aefaebca5e61f43ab4ba8ffabee9";
+  public const string DefinitionHash = "7acb8564aa21eba80c3a3b1690d4cde54995a02fcf34c0700528ba75f8b680ce";
 
   /// <summary>This machine as a Mermaid stateDiagram-v2, built from the same model as this code (063-001; mapping in mermaid-emitter.cs).</summary>
   public const string Mermaid = @"---
@@ -26,42 +26,42 @@ stateDiagram-v2
       [*] --> Launch
       state ""Launch"" as Launch
       Launch : entry / ReviewActions.LaunchReview
-      Launch : exit / ctx.Log.Add(""exit Launch"")
+      Launch : exit / reviewCtx.Log.Add(""exit Launch"")
       state ""Classify"" as Classify
-      Classify : entry / ctx.Log.Add(""entry Classify"")
-      Classify : exit / ctx.Log.Add(""exit Classify"")
+      Classify : entry / reviewCtx.Log.Add(""entry Classify"")
+      Classify : exit / reviewCtx.Log.Add(""exit Classify"")
     }
     note right of ReviewRound
-      entry / ctx.Log.Add(""entry ReviewRound"")
+      entry / reviewCtx.Log.Add(""entry ReviewRound"")
       exit / ReviewActions.NoteRoundLeft
     end note
     state ""FixPass"" as FixPass {
       [*] --> FixLaunch
       state ""FixLaunch"" as FixLaunch
       FixLaunch : entry / ReviewActions.LaunchFix
-      FixLaunch : exit / ctx.Log.Add(""exit FixLaunch"")
+      FixLaunch : exit / reviewCtx.Log.Add(""exit FixLaunch"")
       state ""Land"" as Land
-      Land : entry / ctx.Log.Add(""entry Land"")
-      Land : exit / ctx.Log.Add(""exit Land"")
+      Land : entry / reviewCtx.Log.Add(""entry Land"")
+      Land : exit / reviewCtx.Log.Add(""exit Land"")
     }
     note right of FixPass
-      entry / ctx.Log.Add(""entry FixPass"")
-      exit / ctx.Log.Add(""exit FixPass"")
+      entry / reviewCtx.Log.Add(""entry FixPass"")
+      exit / reviewCtx.Log.Add(""exit FixPass"")
     end note
   }
   note right of Reviewing
-    entry / ctx.Log.Add(""entry Reviewing"")
-    exit / ctx.Log.Add(""exit Reviewing"")
+    entry / reviewCtx.Log.Add(""entry Reviewing"")
+    exit / reviewCtx.Log.Add(""exit Reviewing"")
   end note
   state ""ParkedExhausted"" as ParkedExhausted
-  ParkedExhausted : entry / ctx.Log.Add(""entry ParkedExhausted#58; RecordBlocked"")
-  ParkedExhausted : exit / ctx.Log.Add(""exit ParkedExhausted"")
+  ParkedExhausted : entry / reviewCtx.Log.Add(""entry ParkedExhausted#58; RecordBlocked"")
+  ParkedExhausted : exit / reviewCtx.Log.Add(""exit ParkedExhausted"")
   state ""ParkedTerminal"" as ParkedTerminal
-  ParkedTerminal : entry / ctx.Log.Add(""entry ParkedTerminal#58; RecordBlocked"")
-  ParkedTerminal : exit / ctx.Log.Add(""exit ParkedTerminal"")
+  ParkedTerminal : entry / reviewCtx.Log.Add(""entry ParkedTerminal#58; RecordBlocked"")
+  ParkedTerminal : exit / reviewCtx.Log.Add(""exit ParkedTerminal"")
   state ""ParkedFixBlocked"" as ParkedFixBlocked
-  ParkedFixBlocked : entry / ctx.Log.Add(""entry ParkedFixBlocked#58; RecordBlocked"")
-  ParkedFixBlocked : exit / ctx.Log.Add(""exit ParkedFixBlocked"")
+  ParkedFixBlocked : entry / reviewCtx.Log.Add(""entry ParkedFixBlocked#58; RecordBlocked"")
+  ParkedFixBlocked : exit / reviewCtx.Log.Add(""exit ParkedFixBlocked"")
   state ""Continuing"" as Continuing
   Launch --> Classify : ReviewReturned / ReviewActions.RecordReview
   Classify --> Continuing : Evaluate [ReviewGuards.ReviewDone] / ReviewActions.CloseDone
@@ -70,7 +70,7 @@ stateDiagram-v2
   Classify --> ParkedTerminal : Evaluate [else] / ReviewActions.CloseIfMerged
   FixLaunch --> ParkedFixBlocked : FixReturned [ReviewGuards.FixBlocked]
   FixLaunch --> Land : FixReturned [else] / ReviewActions.JournalFixDone
-  Land --> ReviewRound : Landed / ctx.Round++
+  Land --> ReviewRound : Landed / reviewCtx.Round++
   ParkedExhausted --> Reviewing_H : Resume
   ParkedTerminal --> Launch : Resume / ReviewActions.MovePastClosed
   ParkedFixBlocked --> FixLaunch : Resume
@@ -872,39 +872,39 @@ stateDiagram-v2
     Enter_FixLaunch();
   }
 
-  private static void ReviewingEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry Reviewing");
+  private static void ReviewingEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry Reviewing");
 
-  private static void ReviewingExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit Reviewing");
+  private static void ReviewingExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit Reviewing");
 
-  private static void ReviewRoundEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry ReviewRound");
+  private static void ReviewRoundEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry ReviewRound");
 
-  private static void LaunchExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit Launch");
+  private static void LaunchExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit Launch");
 
-  private static void ClassifyEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry Classify");
+  private static void ClassifyEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry Classify");
 
-  private static void ClassifyExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit Classify");
+  private static void ClassifyExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit Classify");
 
-  private static void FixPassEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry FixPass");
+  private static void FixPassEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry FixPass");
 
-  private static void FixPassExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit FixPass");
+  private static void FixPassExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit FixPass");
 
-  private static void FixLaunchExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit FixLaunch");
+  private static void FixLaunchExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit FixLaunch");
 
-  private static void LandEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry Land");
+  private static void LandEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry Land");
 
-  private static void LandExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit Land");
+  private static void LandExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit Land");
 
-  private static void ParkedExhaustedEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry ParkedExhausted: RecordBlocked");
+  private static void ParkedExhaustedEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry ParkedExhausted: RecordBlocked");
 
-  private static void ParkedExhaustedExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit ParkedExhausted");
+  private static void ParkedExhaustedExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit ParkedExhausted");
 
-  private static void ParkedTerminalEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry ParkedTerminal: RecordBlocked");
+  private static void ParkedTerminalEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry ParkedTerminal: RecordBlocked");
 
-  private static void ParkedTerminalExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit ParkedTerminal");
+  private static void ParkedTerminalExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit ParkedTerminal");
 
-  private static void ParkedFixBlockedEntryBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("entry ParkedFixBlocked: RecordBlocked");
+  private static void ParkedFixBlockedEntryBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("entry ParkedFixBlocked: RecordBlocked");
 
-  private static void ParkedFixBlockedExitBehavior(global::RamaniExamples.ReviewCtx ctx) => ctx.Log.Add("exit ParkedFixBlocked");
+  private static void ParkedFixBlockedExitBehavior(global::RamaniExamples.ReviewCtx reviewCtx) => reviewCtx.Log.Add("exit ParkedFixBlocked");
 
-  private static void LandOnLandedEffect(global::RamaniExamples.ReviewCtx ctx, global::RamaniExamples.Landed _) => ctx.Round++;
+  private static void LandOnLandedEffect(global::RamaniExamples.ReviewCtx reviewCtx, global::RamaniExamples.Landed _) => reviewCtx.Round++;
 }

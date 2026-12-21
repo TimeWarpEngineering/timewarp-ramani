@@ -86,8 +86,8 @@ public class DynamicRefusal_Given_
     DynamicRefusalLog dynamicRefusalLog = new();
     Recorder recorder = new();
     dynGateMachine.MachineStepObserver = recorder;
-    dynGateMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    dynGateMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    dynGateMachine.SignalIgnored += ignoredSignal => recorder.Events.Add($"ignored {ignoredSignal.Signal.GetType().Name}");
+    dynGateMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     dynGateMachine.Start(dynamicRefusalLog);
     return (dynGateMachine, dynamicRefusalLog, recorder);
   }
@@ -98,8 +98,8 @@ public class DynamicRefusal_Given_
     DynamicRefusalLog dynamicRefusalLog = new();
     Recorder recorder = new();
     dynNestMachine.MachineStepObserver = recorder;
-    dynNestMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    dynNestMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    dynNestMachine.SignalIgnored += ignoredSignal => recorder.Events.Add($"ignored {ignoredSignal.Signal.GetType().Name}");
+    dynNestMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     dynNestMachine.Start(dynamicRefusalLog);
     return (dynNestMachine, dynamicRefusalLog, recorder);
   }
@@ -173,7 +173,7 @@ public class DynamicRefusal_Given_
 
     dynNestMachine.Send(new DnNext());
 
-    MachineStep releasedMachineStep = recorder.Steps.Last(static step => step.Signal is DnHold);
+    MachineStep releasedMachineStep = recorder.Steps.Last(static machineStep => machineStep.Signal is DnHold);
     releasedMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
     releasedMachineStep.Reason.ShouldBe("task 034: inner refuses hold");
     dynNestMachine.Deferred.ShouldBeEmpty();
@@ -211,7 +211,7 @@ public class DynamicRefusal_Given_
     DynamicRefusalLog dynamicRefusalLog = new() { TaskId = "7" };
     Recorder recorder = new();
     dynHostMachine.MachineStepObserver = recorder;
-    dynHostMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    dynHostMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     dynHostMachine.Start(dynamicRefusalLog);
     dynHostMachine.Send(new DsEnter());
     dynHostMachine.State.ShouldBe(DynHost.Hosting);
@@ -258,10 +258,10 @@ public class DynamicRefusal_Given_
   {
     StateMachineDefinition stateMachineDefinition = DynGateMachine.Definition();
     State idleState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Idle");
-    StateRefusal stopStateRefusal = idleState.Refusals.Single(static refusal => refusal.Trigger.Name == "DgStop");
+    StateRefusal stopStateRefusal = idleState.Refusals.Single(static stateRefusal => stateRefusal.Trigger.Name == "DgStop");
     stopStateRefusal.Reason.ShouldBeNull();
     stopStateRefusal.ReasonFactoryDelegate.ShouldNotBeNull();
-    StateRefusal constantStateRefusal = idleState.Refusals.Single(static refusal => refusal.Trigger.Name == "DgBase");
+    StateRefusal constantStateRefusal = idleState.Refusals.Single(static stateRefusal => stateRefusal.Trigger.Name == "DgBase");
     constantStateRefusal.Reason.ShouldBe("base refused");
     constantStateRefusal.ReasonFactoryDelegate.ShouldBeNull();
 

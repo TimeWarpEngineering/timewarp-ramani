@@ -108,7 +108,7 @@ public class DynamicRefusalDiagnostics_Given_
   public static async Task RemovingADynamicRefusal_Should_LeaveThePairUndecided()
   {
     RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty));
-    Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM027")).ShouldContain("state 'Idle' does not decide Stop");
+    Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM027")).ShouldContain("state 'Idle' does not decide Stop");
 
     RamaniGeneratorRun warnRamaniGeneratorRun = Run(With(".Exhaustive()", string.Empty).Replace(".Refuse<Stop>(static ctx => $\"task {ctx.Id} is not running\")", string.Empty, StringComparison.Ordinal));
     Message(warnRamaniGeneratorRun.GeneratorDiagnostics.ShouldHaveSingleItem()).ShouldContain("state 'Idle' does not decide Stop");
@@ -119,7 +119,7 @@ public class DynamicRefusalDiagnostics_Given_
   {
     RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(static ctx => \"dead\")"));
 
-    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM030");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static candidateDiagnostic => candidateDiagnostic.Id == "SM030");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldContain("state 'Idle' refuses Go but handles Go with an unguarded transition");
     await Task.CompletedTask;

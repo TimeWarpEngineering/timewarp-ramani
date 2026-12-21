@@ -29,7 +29,7 @@ public class ProfileApplication_Given_
     profileApplication.ProfileType.ShouldBe(typeof(DomainProfile));
     profileApplication.Extensions.Select(static extension => extension.StereotypeName + ":" + extension.Metaclass)
       .ShouldBe(["Entity:Class", "ValueObject:Class", "Column:Property", "Owned:Association", "Lookup:Enumeration", "Specializes:Generalization"]);
-    classModelDefinition.Diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CM017");
+    classModelDefinition.Diagnostics.ShouldNotContain(static conformanceDiagnostic => conformanceDiagnostic.Id == "CM017");
     await Task.CompletedTask;
   }
 
@@ -62,12 +62,12 @@ public class ProfileApplication_Given_
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("defaults").ApplyProfile<DomainProfile>();
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Role", static role => role
+      .Class("Role", static roleClassBuilder => roleClassBuilder
         .Attribute("Code", "string")
         .Apply(new AggregateRoot("roles", Persistence: Persistence.Table)))
       .Build();
 
-    TaggedValue taggedValue = classModelDefinition.Classes[0].Stereotypes[0].TaggedValues.Single(static value => value.Name == "Persistence");
+    TaggedValue taggedValue = classModelDefinition.Classes[0].Stereotypes[0].TaggedValues.Single(static valueTaggedValue => valueTaggedValue.Name == "Persistence");
     taggedValue.IsDefault.ShouldBeTrue();
     taggedValue.Value.ShouldBe(Persistence.Table);
     await Task.CompletedTask;
@@ -88,7 +88,7 @@ public class ProfileApplication_Given_
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("empty").ApplyProfile<DomainProfile>();
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Role", static role => role.Apply(new AggregateRoot("roles")))
+      .Class("Role", static roleClassBuilder => roleClassBuilder.Apply(new AggregateRoot("roles")))
       .Build();
 
     ConformanceDiagnostic conformanceDiagnostic = classModelDefinition.Diagnostics.ShouldHaveSingleItem();
@@ -132,7 +132,7 @@ public class ProfileApplication_Given_
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("strict").ApplyProfile<StrictProfile>();
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
+      .Class("Box", static boxClassBuilder => boxClassBuilder.Apply(new StrictProfile.Thing()))
       .Build();
 
     classModelDefinition.ProfileApplications.Single().ProfileName.ShouldBe("StrictProfile");
@@ -144,7 +144,7 @@ public class ProfileApplication_Given_
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("sized").ApplyProfile<SizingProfile>();
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Box", static box => box.Apply(new SizingProfile.Sized(2, Persistence.View, 3)))
+      .Class("Box", static boxClassBuilder => boxClassBuilder.Apply(new SizingProfile.Sized(2, Persistence.View, 3)))
       .Build();
 
     TaggedValue[] taggedValues = [.. classModelDefinition.Classes[0].Stereotypes[0].TaggedValues];
@@ -162,7 +162,7 @@ public class ProfileApplication_Given_
 
     string message = Should.Throw<InvalidOperationException>
     (
-      () => classModelBuilder.Class("Widget", static widget => widget.Operation<Widget>("Spin", static _ => { })).Build()
+      () => classModelBuilder.Class("Widget", static widgetClassBuilder => widgetClassBuilder.Operation<Widget>("Spin", static _ => { })).Build()
     ).Message;
 
     message.ShouldContain("CM014");

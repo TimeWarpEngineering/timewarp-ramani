@@ -53,7 +53,7 @@ public sealed class UseCaseBuilder
   {
     UseCaseModelBuilder.RequireIdentifier(name, "extension point");
     RequireOpen();
-    if (ExtensionPoints.Exists(point => point.Name == name))
+    if (ExtensionPoints.Exists(extensionPoint => extensionPoint.Name == name))
     {
       throw new InvalidOperationException($"Use case '{Name}' already has extension point '{name}'.");
     }

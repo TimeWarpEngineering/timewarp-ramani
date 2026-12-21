@@ -28,7 +28,7 @@ public class UntypedOperations_Given_
   public static async Task RecordsOffAfterTheClass_Should_Build()
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("off later");
-    classModelBuilder.Class("Gizmo", static gizmo => gizmo.Operation("Rename", static rename => rename.Parameter("name", "string")));
+    classModelBuilder.Class("Gizmo", static gizmoClassBuilder => gizmoClassBuilder.Operation("Rename", static renameOperationSignatureBuilder => renameOperationSignatureBuilder.Parameter("name", "string")));
     classModelBuilder.Records(RecordEmission.Off);
 
     classModelBuilder.Build().Classes.Single().Operations.Single().IsUntyped.ShouldBeTrue();
@@ -40,9 +40,9 @@ public class UntypedOperations_Given_
     public static ClassModelDefinition Define()
     {
       ClassModelBuilder classModelBuilder = ClassModel.Named("untyped on");
-      classModelBuilder.Class("Gizmo", static gizmo => gizmo
+      classModelBuilder.Class("Gizmo", static gizmoClassBuilder => gizmoClassBuilder
         .Attribute("Name", "string")
-        .Operation("Rename", static rename => rename.Parameter("name", "string")));
+        .Operation("Rename", static renameOperationSignatureBuilder => renameOperationSignatureBuilder.Parameter("name", "string")));
       return classModelBuilder.Build();
     }
   }

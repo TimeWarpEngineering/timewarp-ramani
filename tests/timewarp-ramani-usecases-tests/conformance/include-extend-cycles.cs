@@ -63,7 +63,7 @@ public class IncludeExtendCycles_Given_
 
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftUseCaseModelDefinition);
 
-    diagnostics.Where(static diagnostic => diagnostic.Id == "UC002").ShouldHaveSingleItem()
+    diagnostics.Where(static conformanceDiagnostic => conformanceDiagnostic.Id == "UC002").ShouldHaveSingleItem()
       .Message.ShouldContain("a -> b -> c -> a");
     await Task.CompletedTask;
   }

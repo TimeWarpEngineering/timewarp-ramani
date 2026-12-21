@@ -31,20 +31,20 @@ public static class OperatorCoverage
       .Reply("r3", "service", "child", "c3")
       .Reply("r2", "child", "service", "c2")
       .Reply("r1", "service", "user", "c1")
-      .Opt("extra", "needsWork", static extra => extra.Signal("go", "service", "child"))
-      .Loop("retry", 0, 2, "failed", static retry => retry.Call("again", "user", "service"))
-      .Par("sides", static sides => sides
-        .Operand("left", "one", static left => left.Signal("left", "service", "user"))
-        .Operand("right", "two", static right => right.Signal("right", "service", "child")))
-      .Alt("route", static route => route
-        .Operand("yes", "ok", static yes => yes.Signal("goYes", "user", "service"))
-        .Else("other", static other => other.Signal("goNo", "user", "child")))
-      .Break("stop", "halted", static stop => stop.Signal("halt", "service", "user"))
-      .Critical("region", static region => region
-        .Operand("hold", "locked", static hold => hold.Call("update", "service", "child"))
-        .Operand("timeout", "expired", static timeout => timeout.Signal("giveUp", "service", "user")))
-      .Fragment(InteractionOperator.Neg, "forbidden", static forbidden => forbidden
-        .Operand("no", "never", static no => no
+      .Opt("extra", "needsWork", static extraOperandBuilder => extraOperandBuilder.Signal("go", "service", "child"))
+      .Loop("retry", 0, 2, "failed", static retryOperandBuilder => retryOperandBuilder.Call("again", "user", "service"))
+      .Par("sides", static sidesFragmentBuilder => sidesFragmentBuilder
+        .Operand("left", "one", static leftOperandBuilder => leftOperandBuilder.Signal("left", "service", "user"))
+        .Operand("right", "two", static rightOperandBuilder => rightOperandBuilder.Signal("right", "service", "child")))
+      .Alt("route", static routeFragmentBuilder => routeFragmentBuilder
+        .Operand("yes", "ok", static yesOperandBuilder => yesOperandBuilder.Signal("goYes", "user", "service"))
+        .Else("other", static otherOperandBuilder => otherOperandBuilder.Signal("goNo", "user", "child")))
+      .Break("stop", "halted", static stopOperandBuilder => stopOperandBuilder.Signal("halt", "service", "user"))
+      .Critical("region", static regionFragmentBuilder => regionFragmentBuilder
+        .Operand("hold", "locked", static holdOperandBuilder => holdOperandBuilder.Call("update", "service", "child"))
+        .Operand("timeout", "expired", static timeoutOperandBuilder => timeoutOperandBuilder.Signal("giveUp", "service", "user")))
+      .Fragment(InteractionOperator.Neg, "forbidden", static forbiddenFragmentBuilder => forbiddenFragmentBuilder
+        .Operand("no", "never", static noOperandBuilder => noOperandBuilder
           .Signal("bad", "user", "service")
           .Signal("worse", "service", "child")))
       .Lost("vanish", "user")
@@ -52,6 +52,6 @@ public static class OperatorCoverage
       .Gate("outside", "vanish")
       .Delete("drop", "service", "child")
       .Use("step", "Check", "child", "user", "service")
-      .Also("Check", static check => check.Lifeline("user").Lifeline("service").Signal("ping", "user", "service"))
+      .Also("Check", static checkInteractionBuilder => checkInteractionBuilder.Lifeline("user").Lifeline("service").Signal("ping", "user", "service"))
       .Build();
 }

@@ -61,7 +61,7 @@ public class RefusalComposition_Given_
     RefusalDeferMachine refusalDeferMachine = new();
     Recorder recorder = new();
     refusalDeferMachine.MachineStepObserver = recorder;
-    refusalDeferMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    refusalDeferMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     refusalDeferMachine.Start(new RefusalLog());
     for (int i = 0; i < MachineLimits.DeferredQueueCapacity; i++)
     {
@@ -124,8 +124,8 @@ public class RefusalComposition_Given_
     RefusalLog refusalLog = new();
     Recorder recorder = new();
     rsHostMachine.MachineStepObserver = recorder;
-    rsHostMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    rsHostMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    rsHostMachine.SignalIgnored += ignoredSignal => recorder.Events.Add($"ignored {ignoredSignal.Signal.GetType().Name}");
+    rsHostMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     rsHostMachine.Start(refusalLog);
     rsHostMachine.Send(new RsEnter());
     rsHostMachine.State.ShouldBe(RsHost.Hosting);

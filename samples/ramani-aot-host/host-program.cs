@@ -164,8 +164,8 @@ public static class HostProgram
     DoorLog doorLog = new();
     StepRecorder stepRecorder = new();
     doorMachine.MachineStepObserver = stepRecorder;
-    doorMachine.SignalRefused += refused => doorLog.Entries.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
-    doorMachine.SignalIgnored += ignored => doorLog.Entries.Add($"ignored {ignored.Signal.GetType().Name} in {string.Join(", ", ignored.MachineConfiguration.ActiveStates)}");
+    doorMachine.SignalRefused += refusedSignal => doorLog.Entries.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
+    doorMachine.SignalIgnored += ignoredSignal => doorLog.Entries.Add($"ignored {ignoredSignal.Signal.GetType().Name} in {string.Join(", ", ignoredSignal.MachineConfiguration.ActiveStates)}");
     doorMachine.Start(doorLog);
     ISignal[] signals = [new CloseDoor(), new OpenDoor(), new LockDoor(), new CloseDoor(), new Doorbell()];
     foreach (ISignal signal in signals)
@@ -173,7 +173,7 @@ public static class HostProgram
       doorMachine.Send(signal);
     }
 
-    string[] outcomes = stepRecorder.Steps.Skip(1).Select(static step => step.Reason is string reason ? $"{step.MachineStepOutcome} ({reason})" : step.MachineStepOutcome.ToString()).ToArray();
+    string[] outcomes = stepRecorder.Steps.Skip(1).Select(static machineStep => machineStep.Reason is string reason ? $"{machineStep.MachineStepOutcome} ({reason})" : machineStep.MachineStepOutcome.ToString()).ToArray();
     string[] expected =
     [
       "Refused (the door is already closed)",

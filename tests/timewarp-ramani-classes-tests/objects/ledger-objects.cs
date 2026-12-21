@@ -25,7 +25,7 @@ public class LedgerObjects_Given_
     balancedObjectModelDefinition.ClassModelDefinition.Name.ShouldBe("ledger");
     balancedObjectModelDefinition.Instances.Count.ShouldBe(9);
     balancedObjectModelDefinition.Links.Count.ShouldBe(7);
-    balancedObjectModelDefinition.Links.ShouldAllBe(static link => link.Association != null);
+    balancedObjectModelDefinition.Links.ShouldAllBe(static instanceLink => instanceLink.Association != null);
     await Task.CompletedTask;
   }
 

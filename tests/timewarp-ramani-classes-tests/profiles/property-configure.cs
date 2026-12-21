@@ -27,13 +27,13 @@ public class PropertyConfigure_Given_
     ModelClass roleModelClass = classModelDefinition.Classes.Single(static modelClass => modelClass.Name == "Role");
 
     classModelDefinition.Diagnostics.ShouldBeEmpty();
-    ModelAttribute nameModelAttribute = roleModelClass.Attributes.Single(static attribute => attribute.Name == "Name");
+    ModelAttribute nameModelAttribute = roleModelClass.Attributes.Single(static modelAttribute => modelAttribute.Name == "Name");
     nameModelAttribute.IsDerived.ShouldBeFalse();
     nameModelAttribute.Stereotype<Column>()!.MaxLength.ShouldBe(64);
-    ModelAttribute derivedModelAttribute = roleModelClass.Attributes.Single(static attribute => attribute.Name == "IsProductRole");
+    ModelAttribute derivedModelAttribute = roleModelClass.Attributes.Single(static modelAttribute => modelAttribute.Name == "IsProductRole");
     derivedModelAttribute.IsDerived.ShouldBeTrue();
     derivedModelAttribute.Stereotypes.ShouldBeEmpty();
-    ModelAttribute aliasesModelAttribute = roleModelClass.Attributes.Single(static attribute => attribute.Name == "Aliases");
+    ModelAttribute aliasesModelAttribute = roleModelClass.Attributes.Single(static modelAttribute => modelAttribute.Name == "Aliases");
     aliasesModelAttribute.Multiplicity.ShouldBe("0..*");
     aliasesModelAttribute.Has<Column>().ShouldBeTrue();
     await Task.CompletedTask;
@@ -85,7 +85,7 @@ public class PropertyConfigure_Given_
 
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
-      () => classModelBuilder.Class("Box", static box => box.Apply(new Column())).Build()
+      () => classModelBuilder.Class("Box", static boxClassBuilder => boxClassBuilder.Apply(new Column())).Build()
     );
 
     invalidOperationException.Message.ShouldContain("CM013");
@@ -100,9 +100,9 @@ public class PropertyConfigure_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       () => classModelBuilder
-        .Class("Box", static box => box.Attribute("Name", "string"))
-        .Class("Item", static item => item.Attribute("Name", "string"))
-        .Composition("Box", "Items", "0..*", "Item", "Box", "1", partEnd: static end => end.Apply(new Examples.Profiles.DomainProfile.ValueObject()))
+        .Class("Box", static boxClassBuilder => boxClassBuilder.Attribute("Name", "string"))
+        .Class("Item", static itemClassBuilder => itemClassBuilder.Attribute("Name", "string"))
+        .Composition("Box", "Items", "0..*", "Item", "Box", "1", partEnd: static associationEndBuilder => associationEndBuilder.Apply(new Examples.Profiles.DomainProfile.ValueObject()))
         .Build()
     );
 
@@ -118,14 +118,14 @@ public class PropertyConfigure_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       () => classModelBuilder
-        .Class("Box", static box => box.Attribute("Name", "string", static name => name.Apply(new KeyedProfile.Keyed())))
-        .Class("Item", static item => item.Attribute("Code", "string", static code => code.Apply(new KeyedProfile.Keyed())))
+        .Class("Box", static boxClassBuilder => boxClassBuilder.Attribute("Name", "string", static nameAttributeBuilder => nameAttributeBuilder.Apply(new KeyedProfile.Keyed())))
+        .Class("Item", static itemClassBuilder => itemClassBuilder.Attribute("Code", "string", static codeAttributeBuilder => codeAttributeBuilder.Apply(new KeyedProfile.Keyed())))
         .Composition
         (
           "Box", "Items", "0..*",
           "Item", "Box", "1",
-          wholeEnd: static end => end.Apply(new KeyedProfile.Keyed()),
-          partEnd: static end => end.NonNavigable()
+          wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new KeyedProfile.Keyed()),
+          partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable()
         )
         .Build()
     );
@@ -140,14 +140,14 @@ public class PropertyConfigure_Given_
     ClassModelBuilder classModelBuilder = ClassModel.Named("strict").ApplyProfile<KeyedProfile>();
 
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Box", static box => box.Attribute("Name", "string", static name => name.Apply(new KeyedProfile.Keyed())))
-      .Class("Item", static item => item.Attribute("Code", "string", static code => code.Apply(new KeyedProfile.Keyed())))
+      .Class("Box", static boxClassBuilder => boxClassBuilder.Attribute("Name", "string", static nameAttributeBuilder => nameAttributeBuilder.Apply(new KeyedProfile.Keyed())))
+      .Class("Item", static itemClassBuilder => itemClassBuilder.Attribute("Code", "string", static codeAttributeBuilder => codeAttributeBuilder.Apply(new KeyedProfile.Keyed())))
       .Composition
       (
         "Box", "Items", "0..*",
         "Item", "Box", "1",
-        wholeEnd: static end => end.Apply(new KeyedProfile.Keyed()),
-        partEnd: static end => end.NonNavigable().Apply(new KeyedProfile.Keyed())
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new KeyedProfile.Keyed()),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable().Apply(new KeyedProfile.Keyed())
       )
       .Build();
 
@@ -160,9 +160,9 @@ public class PropertyConfigure_Given_
     ClassModelBuilder classModelBuilder = ClassModel.Named("constrained").ApplyProfile<EndProfile>();
 
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Box", static box => box.Attribute("Name", "string"))
-      .Class("Item", static item => item.Attribute("Code", "string"))
-      .Association("Box", "Items", "0..*", "Item", "Boxes", "0..*", end1: static end => end.Apply(new EndProfile.Single()))
+      .Class("Box", static boxClassBuilder => boxClassBuilder.Attribute("Name", "string"))
+      .Class("Item", static itemClassBuilder => itemClassBuilder.Attribute("Code", "string"))
+      .Association("Box", "Items", "0..*", "Item", "Boxes", "0..*", end1: static associationEndBuilder => associationEndBuilder.Apply(new EndProfile.Single()))
       .Build();
 
     ConformanceDiagnostic conformanceDiagnostic = classModelDefinition.Diagnostics.ShouldHaveSingleItem();
@@ -177,8 +177,8 @@ public class PropertyConfigure_Given_
     AssociationEndBuilder? capturedAssociationEndBuilder = null;
     ClassModelBuilder classModelBuilder = ClassModel.Named("late");
     classModelBuilder
-      .Class("Box", attributeBox => attributeBox.Attribute("Name", "string", attributeBuilder => capturedAttributeBuilder = attributeBuilder))
-      .Class("Item", static item => item.Attribute("Code", "string"))
+      .Class("Box", attributeBoxClassBuilder => attributeBoxClassBuilder.Attribute("Name", "string", attributeBuilder => capturedAttributeBuilder = attributeBuilder))
+      .Class("Item", static itemClassBuilder => itemClassBuilder.Attribute("Code", "string"))
       .Composition("Box", "Items", "0..*", "Item", "Box", "1", partEnd: associationEndBuilder => capturedAssociationEndBuilder = associationEndBuilder)
       .Build();
 

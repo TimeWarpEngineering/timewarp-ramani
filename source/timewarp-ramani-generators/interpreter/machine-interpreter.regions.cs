@@ -42,7 +42,7 @@ internal sealed partial class MachineInterpreter
     }
 
     string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "the region name");
-    if (name is not null && pendingState.Regions.Any(region => region.Name == name))
+    if (name is not null && pendingState.Regions.Any(regionPendingRegion => regionPendingRegion.Name == name))
     {
       IllFormed
       (
@@ -146,7 +146,7 @@ internal sealed partial class MachineInterpreter
 
   private void CheckRegions(Dictionary<string, StateModel> byName)
   {
-    foreach (StateModel stateModel in byName.Values.Where(static state => state.IsComposite))
+    foreach (StateModel stateModel in byName.Values.Where(static stateModel => stateModel.IsComposite))
     {
       string?[] initials = stateModel.RegionInitials();
       for (int index = 0; index < initials.Length; index++)

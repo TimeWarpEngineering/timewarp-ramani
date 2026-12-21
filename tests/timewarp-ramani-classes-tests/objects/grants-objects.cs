@@ -21,16 +21,16 @@ public class GrantsObjects_Given_
   public static async Task NonNavigablePartEnd_Should_MaterializeWithoutABackReference()
   {
     ObjectModelDefinition objectModelDefinition = ObjectModel.Of(GrantsModel.Definition())
-      .Instance<Role>("admin", static role => role
+      .Instance<Role>("admin", static roleInstanceBuilder => roleInstanceBuilder
         .Slot("Name", "product.admin")
         .Link("Permissions", "read", "write"))
-      .Instance<PermissionGrant>("read", static grant => grant.Slot("PermissionId", "roles.read"))
-      .Instance<PermissionGrant>("write", static grant => grant.Slot("PermissionId", "roles.write"))
+      .Instance<PermissionGrant>("read", static grantInstanceBuilder => grantInstanceBuilder.Slot("PermissionId", "roles.read"))
+      .Instance<PermissionGrant>("write", static grantInstanceBuilder => grantInstanceBuilder.Slot("PermissionId", "roles.write"))
       .Build();
 
     objectModelDefinition.Diagnostics.ShouldBeEmpty();
     Role role = objectModelDefinition.Materialize<Role>("admin");
-    role.Permissions.Select(static grant => grant.PermissionId).ShouldBe(["roles.read", "roles.write"]);
+    role.Permissions.Select(static permissionGrant => permissionGrant.PermissionId).ShouldBe(["roles.read", "roles.write"]);
     role.IsProductRole.ShouldBeTrue();
     role.Aliases.ShouldBeEmpty();
     objectModelDefinition.Materialize<PermissionGrant>("read").PermissionId.ShouldBe("roles.read");
@@ -40,19 +40,19 @@ public class GrantsObjects_Given_
   public static async Task NonNavigableEnd1_Should_GiveTheEnd2NavigationFullRecords()
   {
     ObjectModelDefinition objectModelDefinition = ObjectModel.Of(GrantsModel.Definition())
-      .Instance<Role>("admin", static role => role
+      .Instance<Role>("admin", static roleInstanceBuilder => roleInstanceBuilder
         .Slot("Name", "product.admin")
         .Link("Permissions", "read", "write"))
-      .Instance<PermissionGrant>("read", static grant => grant.Slot("PermissionId", "roles.read"))
-      .Instance<PermissionGrant>("write", static grant => grant.Slot("PermissionId", "roles.write"))
-      .Instance<Reviewer>("ana", static reviewer => reviewer
+      .Instance<PermissionGrant>("read", static grantInstanceBuilder => grantInstanceBuilder.Slot("PermissionId", "roles.read"))
+      .Instance<PermissionGrant>("write", static grantInstanceBuilder => grantInstanceBuilder.Slot("PermissionId", "roles.write"))
+      .Instance<Reviewer>("ana", static reviewerInstanceBuilder => reviewerInstanceBuilder
         .Slot("Name", "Ana")
         .Link("Reviews", "admin"))
       .Build();
 
     objectModelDefinition.Diagnostics.ShouldBeEmpty();
     Reviewer reviewer = objectModelDefinition.Materialize<Reviewer>("ana");
-    reviewer.Reviews.Single().Permissions.Select(static grant => grant.PermissionId).ShouldBe(["roles.read", "roles.write"]);
+    reviewer.Reviews.Single().Permissions.Select(static permissionGrant => permissionGrant.PermissionId).ShouldBe(["roles.read", "roles.write"]);
     objectModelDefinition.Materialize<Role>("admin").Permissions.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
@@ -62,7 +62,7 @@ public class GrantsObjects_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(GrantsModel.Definition())
-        .Instance<PermissionGrant>("loose", static grant => grant.Slot("PermissionId", "roles.read"))
+        .Instance<PermissionGrant>("loose", static grantInstanceBuilder => grantInstanceBuilder.Slot("PermissionId", "roles.read"))
         .Build()
     );
 
@@ -75,7 +75,7 @@ public class GrantsObjects_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(GrantsModel.Definition())
-        .Instance<Role>("admin", static role => role.Slot("Name", "admin").Slot("IsProductRole", true))
+        .Instance<Role>("admin", static roleInstanceBuilder => roleInstanceBuilder.Slot("Name", "admin").Slot("IsProductRole", true))
         .Build()
     );
 

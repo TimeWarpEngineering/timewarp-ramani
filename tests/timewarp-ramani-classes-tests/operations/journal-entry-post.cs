@@ -86,12 +86,12 @@ public class JournalEntryPost_Given_
     postModelOperation.IsConstrained.ShouldBeTrue();
     postModelOperation.ReturnTypeName.ShouldBe("JournalEntry");
     postModelOperation.Parameters.ShouldBeEmpty();
-    postModelOperation.Preconditions.Select(static condition => condition.Name).ShouldBe(["Balanced", "PeriodOpen", "Draft"]);
-    postModelOperation.Postconditions.Select(static condition => condition.Name).ShouldBe(["BalancesMoved", "Immutable"]);
-    postModelOperation.Preconditions.ShouldAllBe(condition => condition.Holds(balancedJournalEntry));
+    postModelOperation.Preconditions.Select(static operationCondition => operationCondition.Name).ShouldBe(["Balanced", "PeriodOpen", "Draft"]);
+    postModelOperation.Postconditions.Select(static operationCondition => operationCondition.Name).ShouldBe(["BalancesMoved", "Immutable"]);
+    postModelOperation.Preconditions.ShouldAllBe(operationCondition => operationCondition.Holds(balancedJournalEntry));
     Unmet(postModelOperation, unbalancedJournalEntry).ShouldBe(["Balanced"]);
     Unmet(postModelOperation, closedJournalEntry).ShouldBe(["PeriodOpen"]);
-    postModelOperation.Postconditions.Single(static condition => condition.Name == "Immutable").Holds(balancedJournalEntry, balancedJournalEntry).ShouldBeFalse();
+    postModelOperation.Postconditions.Single(static operationCondition => operationCondition.Name == "Immutable").Holds(balancedJournalEntry, balancedJournalEntry).ShouldBeFalse();
     await Task.CompletedTask;
   }
 
@@ -108,5 +108,5 @@ public class JournalEntryPost_Given_
     LedgerModel.Definition().Classes.Single(static modelClass => modelClass.Name == "JournalEntry").Operations.ShouldHaveSingleItem();
 
   private static string[] Unmet(ModelOperation modelOperation, JournalEntry journalEntry) =>
-    [.. modelOperation.Preconditions.Where(condition => !condition.Holds(journalEntry)).Select(static condition => condition.Name)];
+    [.. modelOperation.Preconditions.Where(operationCondition => !operationCondition.Holds(journalEntry)).Select(static operationCondition => operationCondition.Name)];
 }

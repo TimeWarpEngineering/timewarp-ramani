@@ -82,7 +82,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
       }
     }
 
-    modelReadings.Sort(static (left, right) => left.Line.CompareTo(right.Line));
+    modelReadings.Sort(static (leftModelReading, rightModelReading) => leftModelReading.Line.CompareTo(rightModelReading.Line));
     return modelReadings;
   }
 
@@ -240,8 +240,8 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
 
     return chosen.ToImmutableDictionary
     (
-      static pair => pair.Key,
-      pair => DiagramReferences.Format(sourceFile.RelativePath, pair.Value.RamaniSourceSpan.StartLine, pair.Key),
+      static keyValuePair => keyValuePair.Key,
+      keyValuePair => DiagramReferences.Format(sourceFile.RelativePath, keyValuePair.Value.RamaniSourceSpan.StartLine, keyValuePair.Key),
       StringComparer.Ordinal
     );
   }

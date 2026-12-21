@@ -120,7 +120,7 @@ internal static partial class MachineEmitter
     MachineHierarchy? machineHierarchy
   )
   {
-    StateModel[] doStates = states.Where(static s => s.DoActivityModel is not null).ToArray();
+    StateModel[] doStates = states.Where(static stateModel => stateModel.DoActivityModel is not null).ToArray();
     string context = machineModel.ContextTypeName;
     const string Completed = "global::TimeWarp.Ramani.DoActivityCompleted";
     const string Faulted = "global::TimeWarp.Ramani.DoActivityFaulted";
@@ -256,7 +256,7 @@ internal static partial class MachineEmitter
     writer.Close(";");
     writer.Blank();
 
-    bool hasCompletion(string name) => transitions.Any(transition => transition.IsCompletion && transition.Source == name);
+    bool hasCompletion(string name) => transitions.Any(transitionModel => transitionModel.IsCompletion && transitionModel.Source == name);
     writer.Line("// A current activity end: its completion runs the result behavior and generates the completion event");
     writer.Line("// (UML 2.5.1 14.2.3.8.3); its fault is dispatched to the fault transitions.");
     writer.Line($"private {OutcomeType} DispatchActivityEnd({SignalType} end)");
@@ -279,7 +279,7 @@ internal static partial class MachineEmitter
       if (stateModel.IsComposite)
       {
         writer.Line($"{stateModel.Name}IsDoDone = true;");
-        string[] finals = states.Where(other => other.IsFinal && other.Parent == stateModel.Name).Select(other => $"{state}.{other.Name}").ToArray();
+        string[] finals = states.Where(otherStateModel => otherStateModel.IsFinal && otherStateModel.Parent == stateModel.Name).Select(otherStateModel => $"{state}.{otherStateModel.Name}").ToArray();
         if (hasCompletion(stateModel.Name) && finals.Length > 0)
         {
           writer.Line($"if (State is {string.Join(" or ", finals)})");
@@ -333,8 +333,8 @@ internal static partial class MachineEmitter
 
     if (machineModel.HasFaults)
     {
-      string[] faultSources = transitions.Where(static t => t.IsFault).Select(static t => t.Source).Distinct().ToArray();
-      TriggerModel faultTriggerModel = machineModel.TriggersEquatableArray.ToArray()[transitions.First(static t => t.IsFault).TriggerId];
+      string[] faultSources = transitions.Where(static transitionModel => transitionModel.IsFault).Select(static transitionModel => transitionModel.Source).Distinct().ToArray();
+      TriggerModel faultTriggerModel = machineModel.TriggersEquatableArray.ToArray()[transitions.First(static transitionModel => transitionModel.IsFault).TriggerId];
       writer.Line("// A doActivity fault: the owning state's fault transitions, then its containers' (14.2.3.9.4 priority).");
       writer.Line($"private bool DispatchFault({state} state, {Faulted} signal)");
       writer.Open();

@@ -184,7 +184,7 @@ internal static class OperationInterpreter
   private static List<string> Parameters(LambdaExpressionSyntax lambdaExpressionSyntax) => lambdaExpressionSyntax switch
   {
     SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => [simpleLambdaExpressionSyntax.Parameter.Identifier.ValueText],
-    ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax => [.. parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Select(static parameter => parameter.Identifier.ValueText)],
+    ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax => [.. parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Select(static parameterSyntax => parameterSyntax.Identifier.ValueText)],
     _ => [],
   };
 

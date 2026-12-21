@@ -63,7 +63,7 @@ public class ClassModelGeneratorNavigability_Given_
 
     classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
     ClassModelClass roleClassModelClass = Model(classModelGeneratorRun).ClassesEquatableArray[0];
-    roleClassModelClass.AttributesEquatableArray.Select(static attribute => attribute.Name + (attribute.IsDerived ? " derived" : "") + " " + string.Join(",", attribute.StereotypesEquatableArray.Select(static stereotype => stereotype.Name)))
+    roleClassModelClass.AttributesEquatableArray.Select(static classModelAttribute => classModelAttribute.Name + (classModelAttribute.IsDerived ? " derived" : "") + " " + string.Join(",", classModelAttribute.StereotypesEquatableArray.Select(static classModelStereotype => classModelStereotype.Name)))
       .ShouldBe(["Name Column", "IsProductRole derived ", "Codes Column"]);
     roleClassModelClass.AttributesEquatableArray[2].Multiplicity.ShouldBe("0..*");
     ClassModelAssociation classModelAssociation = Model(classModelGeneratorRun).AssociationsEquatableArray.Single();

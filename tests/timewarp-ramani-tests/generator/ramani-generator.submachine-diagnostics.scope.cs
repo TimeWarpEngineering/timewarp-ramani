@@ -158,7 +158,7 @@ public partial class SubmachineDiagnostics_Given_
     Message(diagnostic).ShouldContain("the deep history of 'Box' can remember the submachine state 'Hold'");
     diagnostic.Location.SourceTree.ShouldNotBeNull().ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length)
       .ShouldBe("History(HistoryKind.Deep, @default: HS.Hold)");
-    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldNotContain("Demo.H.Ramani.g.cs");
+    ramaniGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ShouldNotContain("Demo.H.Ramani.g.cs");
     ramaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }

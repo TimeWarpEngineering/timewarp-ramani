@@ -57,18 +57,18 @@ public class Regions_Given_
   private static StateMachineBuilder<RegState, RegCtx> Orthogonal(Action<StateBuilder<RegState, RegCtx>>? more = null) =>
     Machine.Named<RegState, RegCtx>("regions")
       .Initial(RegState.Top)
-      .State(RegState.Top, top =>
+      .State(RegState.Top, topStateBuilder =>
       {
-        top
-          .Region("a", a => a
+        topStateBuilder
+          .Region("a", regionBuilder => regionBuilder
             .Initial(RegState.A1)
-            .State(RegState.A1, s => s.On<RegGo>().GoTo(RegState.A2).Done())
+            .State(RegState.A1, stateBuilder => stateBuilder.On<RegGo>().GoTo(RegState.A2).Done())
             .State(RegState.A2, static _ => { }))
-          .Region("b", b => b
+          .Region("b", regionBuilder => regionBuilder
             .Initial(RegState.B1)
-            .State(RegState.B1, s => s.On<RegGo>().GoTo(RegState.B2).Done())
+            .State(RegState.B1, stateBuilder => stateBuilder.On<RegGo>().GoTo(RegState.B2).Done())
             .Final(RegState.B2));
-        more?.Invoke(top);
+        more?.Invoke(topStateBuilder);
       })
       .State(RegState.Out, static _ => { });
 
@@ -76,12 +76,12 @@ public class Regions_Given_
   {
     StateMachineDefinition stateMachineDefinition = Orthogonal().Build();
 
-    State topState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static s => s.Name == "Top");
+    State topState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Top");
     topState.IsOrthogonal.ShouldBeTrue();
     topState.Regions.Select(static region => region.Name).ShouldBe(["a", "b"]);
     Region bRegion = topState.Regions[1];
     bRegion.State.ShouldBe(topState);
-    State b1State = bRegion.Subvertices.OfType<State>().Single(static s => s.Name == "B1");
+    State b1State = bRegion.Subvertices.OfType<State>().Single(static state => state.Name == "B1");
     b1State.ContainerRegion.ShouldBe(bRegion);
     bRegion.Subvertices.OfType<FinalState>().ShouldHaveSingleItem().Name.ShouldBe("B2");
     bRegion.Outgoing(b1State).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("B2");
@@ -93,9 +93,9 @@ public class Regions_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<RegState, RegCtx>("twice").State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.A1).State(RegState.A1, static _ => { }))
-        .Region("a", a => a.Initial(RegState.B1).State(RegState.B1, static _ => { })))
+      () => Machine.Named<RegState, RegCtx>("twice").State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.A1).State(RegState.A1, static _ => { }))
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.B1).State(RegState.B1, static _ => { })))
     ).Message.ShouldContain("region 'a' is declared twice");
     await Task.CompletedTask;
   }
@@ -104,8 +104,8 @@ public class Regions_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<RegState, RegCtx>("initials").State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.A1).Initial(RegState.A2)))
+      () => Machine.Named<RegState, RegCtx>("initials").State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.A1).Initial(RegState.A2)))
     ).Message.ShouldContain("14.5.8.6 initial_vertex");
     await Task.CompletedTask;
   }
@@ -114,9 +114,9 @@ public class Regions_Given_
   {
     StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Machine.Named<RegState, RegCtx>("no-initial")
       .Initial(RegState.Top)
-      .State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.A1).State(RegState.A1, static _ => { }))
-        .Region("b", b => b.State(RegState.B1, static _ => { })));
+      .State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.A1).State(RegState.A1, static _ => { }))
+        .Region("b", regionBuilder => regionBuilder.State(RegState.B1, static _ => { })));
 
     Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("region 'b' of 'Top' has no initial pseudostate");
     await Task.CompletedTask;
@@ -126,9 +126,9 @@ public class Regions_Given_
   {
     StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Machine.Named<RegState, RegCtx>("misplaced")
       .Initial(RegState.Top)
-      .State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.B1).State(RegState.A1, static _ => { }))
-        .Region("b", b => b.Initial(RegState.B1).State(RegState.B1, static _ => { })));
+      .State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.B1).State(RegState.A1, static _ => { }))
+        .Region("b", regionBuilder => regionBuilder.Initial(RegState.B1).State(RegState.B1, static _ => { })));
 
     Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("not a direct substate");
     await Task.CompletedTask;
@@ -136,7 +136,7 @@ public class Regions_Given_
 
   public static async Task NamedRegions_BesideImplicitSubstates_Should_ThrowAtBuild()
   {
-    StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Orthogonal(static top => top.Initial(RegState.Sub).State(RegState.Sub, static _ => { }));
+    StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Orthogonal(static topStateBuilder => topStateBuilder.Initial(RegState.Sub).State(RegState.Sub, static _ => { }));
 
     Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("declares named regions and also substates");
     await Task.CompletedTask;
@@ -144,7 +144,7 @@ public class Regions_Given_
 
   public static async Task NamedRegions_WithHistory_Should_ThrowAtBuild()
   {
-    StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Orthogonal(static top => top.History(HistoryKind.Shallow));
+    StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Orthogonal(static topStateBuilder => topStateBuilder.History(HistoryKind.Shallow));
 
     Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("history Pseudostate belongs to one Region");
     await Task.CompletedTask;
@@ -154,9 +154,9 @@ public class Regions_Given_
   {
     StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Machine.Named<RegState, RegCtx>("cross")
       .Initial(RegState.Top)
-      .State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.A1).State(RegState.A1, s => s.On<RegGo>().GoTo(RegState.B2).Done()))
-        .Region("b", b => b.Initial(RegState.B1).State(RegState.B1, static _ => { }).State(RegState.B2, static _ => { })));
+      .State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.A1).State(RegState.A1, a1StateBuilder => a1StateBuilder.On<RegGo>().GoTo(RegState.B2).Done()))
+        .Region("b", regionBuilder => regionBuilder.Initial(RegState.B1).State(RegState.B1, static _ => { }).State(RegState.B2, static _ => { })));
 
     InvalidOperationException errorInvalidOperationException = Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build());
 
@@ -169,14 +169,14 @@ public class Regions_Given_
   {
     StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Machine.Named<RegState, RegCtx>("out-and-in")
       .Initial(RegState.Top)
-      .State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.A1).State(RegState.A1, s => s.On<RegGo>().GoTo(RegState.Out).Done()))
-        .Region("b", b => b.Initial(RegState.B1).State(RegState.B1, s => s.On<RegGo>().GoTo(RegState.Top).Done())))
-      .State(RegState.Out, s => s.On<RegGo>().GoTo(RegState.B1).Done());
+      .State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.A1).State(RegState.A1, a1StateBuilder => a1StateBuilder.On<RegGo>().GoTo(RegState.Out).Done()))
+        .Region("b", regionBuilder => regionBuilder.Initial(RegState.B1).State(RegState.B1, b1StateBuilder => b1StateBuilder.On<RegGo>().GoTo(RegState.Top).Done())))
+      .State(RegState.Out, stateBuilder => stateBuilder.On<RegGo>().GoTo(RegState.B1).Done());
 
     StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static s => s.Name == "Top").Regions.Count.ShouldBe(2);
+    stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Top").Regions.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
 
@@ -184,9 +184,9 @@ public class Regions_Given_
   {
     StateMachineBuilder<RegState, RegCtx> stateMachineBuilder = Machine.Named<RegState, RegCtx>("dupe")
       .Initial(RegState.Top)
-      .State(RegState.Top, t => t
-        .Region("a", a => a.Initial(RegState.A1).State(RegState.A1, static _ => { }))
-        .Region("b", b => b.Initial(RegState.A1).State(RegState.A1, static _ => { })));
+      .State(RegState.Top, stateBuilder => stateBuilder
+        .Region("a", regionBuilder => regionBuilder.Initial(RegState.A1).State(RegState.A1, static _ => { }))
+        .Region("b", regionBuilder => regionBuilder.Initial(RegState.A1).State(RegState.A1, static _ => { })));
 
     Should.Throw<InvalidOperationException>(() => stateMachineBuilder.Build()).Message.ShouldContain("'A1' is declared twice");
     await Task.CompletedTask;

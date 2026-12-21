@@ -56,7 +56,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalTypeSymbol));
+    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
     if (triggerId < 0)
     {
       triggerId = TriggerTypes.Count;

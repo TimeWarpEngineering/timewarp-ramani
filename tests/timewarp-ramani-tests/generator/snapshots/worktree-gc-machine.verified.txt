@@ -11,7 +11,7 @@ partial class WorktreeGcMachine : global::TimeWarp.Ramani.IRestorableMachine<glo
   public const string MachineName = "task-gc";
 
   /// <summary>The lowercase hex SHA-256 of this machine's canonical definition (060-005). Restore refuses a snapshot taken under another.</summary>
-  public const string DefinitionHash = "bd87ab26bed404f06c764e8994af4c5b1af48117cc054a4c10b73a51fa9befb2";
+  public const string DefinitionHash = "57e41e7976d479c3ad6ebee56e50e3feb571545107a957131b75f3f3e7a77603";
 
   /// <summary>This machine as a Mermaid stateDiagram-v2, built from the same model as this code (063-001; mapping in mermaid-emitter.cs).</summary>
   public const string Mermaid = @"---
@@ -24,7 +24,7 @@ stateDiagram-v2
   state ""PrOpen"" as PrOpen
   PrOpen : GcRequest / defer
   state ""Merged"" as Merged
-  Merged : GcRequest [ctx.Foreign] / ctx.Log.Add(""Skip foreign claim"")
+  Merged : GcRequest [gcCtx.Foreign] / gcCtx.Log.Add(""Skip foreign claim"")
   state ""Collecting"" as Collecting {
     [*] --> Releasing
     state ""Releasing"" as Releasing
@@ -41,12 +41,12 @@ stateDiagram-v2
     inv CleanTree #123;GcInvariants.CleanTree#125;
   end note
   state ""Collected"" as Collected
-  Collected : entry / ctx.Log.Add(""entry Collected"")
-  Collected : GcRequest / ctx.Log.Add(""already gone"")
-  Collected : ProgressWrite / ctx.Log.Add($""dropped write under removed worktree#58; #123;write.Path#125;"")
+  Collected : entry / gcCtx.Log.Add(""entry Collected"")
+  Collected : GcRequest / gcCtx.Log.Add(""already gone"")
+  Collected : ProgressWrite / gcCtx.Log.Add($""dropped write under removed worktree#58; #123;progressWrite.Path#125;"")
   Collected : inv Collected #123;GcInvariants.IsCollected#125;
   state ""GcRefused"" as GcRefused
-  GcRefused : entry / ctx.Log.Add($""refused#58; #123;ctx.Refusal#125;"")
+  GcRefused : entry / gcCtx.Log.Add($""refused#58; #123;gcCtx.Refusal#125;"")
   state ""Abandonable"" as Abandonable
   Abandonable : GcRequest / defer
   state ""Archived"" as Archived
@@ -54,7 +54,7 @@ stateDiagram-v2
   PrOpen --> Merged : PrMerged
   PrOpen --> Abandonable : PrClosedUnmerged
   Merged --> Collecting : GcRequest [else]
-  Releasing --> Removing : [ctx.PathPresent]
+  Releasing --> Removing : [gcCtx.PathPresent]
   Releasing --> DeletingBranch : [else]
   Removing --> DeletingBranch
   DeletingBranch --> Collected
@@ -1253,17 +1253,17 @@ stateDiagram-v2
     Enter_Releasing();
   }
 
-  private static void CollectedEntryBehavior(global::RamaniExamples.GcCtx ctx) => ctx.Log.Add("entry Collected");
+  private static void CollectedEntryBehavior(global::RamaniExamples.GcCtx gcCtx) => gcCtx.Log.Add("entry Collected");
 
-  private static void GcRefusedEntryBehavior(global::RamaniExamples.GcCtx ctx) => ctx.Log.Add($"refused: {ctx.Refusal}");
+  private static void GcRefusedEntryBehavior(global::RamaniExamples.GcCtx gcCtx) => gcCtx.Log.Add($"refused: {gcCtx.Refusal}");
 
-  private static bool MergedOnGcRequestGuard0(global::RamaniExamples.GcCtx ctx, global::RamaniExamples.GcRequest _) => ctx.Foreign;
+  private static bool MergedOnGcRequestGuard0(global::RamaniExamples.GcCtx gcCtx, global::RamaniExamples.GcRequest _) => gcCtx.Foreign;
 
-  private static void MergedOnGcRequestEffect0(global::RamaniExamples.GcCtx ctx, global::RamaniExamples.GcRequest _) => ctx.Log.Add("Skip foreign claim");
+  private static void MergedOnGcRequestEffect0(global::RamaniExamples.GcCtx gcCtx, global::RamaniExamples.GcRequest _) => gcCtx.Log.Add("Skip foreign claim");
 
-  private static bool ReleasingCompletionGuard0(global::RamaniExamples.GcCtx ctx) => ctx.PathPresent;
+  private static bool ReleasingCompletionGuard0(global::RamaniExamples.GcCtx gcCtx) => gcCtx.PathPresent;
 
-  private static void CollectedOnGcRequestEffect(global::RamaniExamples.GcCtx ctx, global::RamaniExamples.GcRequest _) => ctx.Log.Add("already gone");
+  private static void CollectedOnGcRequestEffect(global::RamaniExamples.GcCtx gcCtx, global::RamaniExamples.GcRequest _) => gcCtx.Log.Add("already gone");
 
-  private static void CollectedOnProgressWriteEffect(global::RamaniExamples.GcCtx ctx, global::RamaniExamples.ProgressWrite write) => ctx.Log.Add($"dropped write under removed worktree: {write.Path}");
+  private static void CollectedOnProgressWriteEffect(global::RamaniExamples.GcCtx gcCtx, global::RamaniExamples.ProgressWrite progressWrite) => gcCtx.Log.Add($"dropped write under removed worktree: {progressWrite.Path}");
 }

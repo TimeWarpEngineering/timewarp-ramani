@@ -33,15 +33,15 @@ public sealed partial class RefusalDeferMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<RefusalDefer, RefusalLog>("refusal-defer")
       .Initial(RefusalDefer.Outer)
-      .State(RefusalDefer.Outer, outer => outer
+      .State(RefusalDefer.Outer, outerStateBuilder => outerStateBuilder
         .On<RdGo>().GoTo(RefusalDefer.Away).Done()
         .Defer<RdHold>()
         .Initial(RefusalDefer.Inner)
-        .State(RefusalDefer.Inner, s => s
+        .State(RefusalDefer.Inner, stateBuilder => stateBuilder
           .Refuse<RdHold>("inner refuses hold")
           .Defer<RdBase>()
           .Refuse<RdDerived>("derived refused")))
-      .State(RefusalDefer.Away, s => s
+      .State(RefusalDefer.Away, stateBuilder => stateBuilder
         .On<RdGo>().GoTo(RefusalDefer.Outer).Done())
       .Build();
 }
@@ -65,17 +65,17 @@ public sealed partial class RefusalOrthoDeferMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<RefusalOrthoDefer, RefusalLog>("refusal-ortho-defer")
       .Initial(RefusalOrthoDefer.Both)
-      .State(RefusalOrthoDefer.Both, both => both
-        .Region("a", a => a
+      .State(RefusalOrthoDefer.Both, bothStateBuilder => bothStateBuilder
+        .Region("a", regionBuilder => regionBuilder
           .Initial(RefusalOrthoDefer.A1)
-          .State(RefusalOrthoDefer.A1, s => s
+          .State(RefusalOrthoDefer.A1, stateBuilder => stateBuilder
             .On<OdGo>().GoTo(RefusalOrthoDefer.A2).Done()
             .Defer<OdHold>())
-          .State(RefusalOrthoDefer.A2, s => s
+          .State(RefusalOrthoDefer.A2, stateBuilder => stateBuilder
             .On<OdGo>().GoTo(RefusalOrthoDefer.A1).Done()))
-        .Region("b", b => b
+        .Region("b", regionBuilder => regionBuilder
           .Initial(RefusalOrthoDefer.B1)
-          .State(RefusalOrthoDefer.B1, s => s
+          .State(RefusalOrthoDefer.B1, stateBuilder => stateBuilder
             .On<OdGo>().Internal().Done()
             .Refuse<OdStop>("b says stop is not legal"))))
       .Build();
@@ -123,11 +123,11 @@ public sealed partial class RsHostMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<RsHost, RefusalLog>("rs-host")
       .Initial(RsHost.Idle)
-      .State(RsHost.Idle, s => s
+      .State(RsHost.Idle, stateBuilder => stateBuilder
         .On<RsEnter>().GoTo(RsHost.Hosting).Done())
-      .Submachine<RsInnerMachine>(RsHost.Hosting, sm => sm
-        .On<RsKnock>().GoTo(RsHost.Other).Effect(static (log, _) => log.Entries.Add("host took knock")).Done())
-      .State(RsHost.Other, s => s
+      .Submachine<RsInnerMachine>(RsHost.Hosting, stateBuilder => stateBuilder
+        .On<RsKnock>().GoTo(RsHost.Other).Effect(static (refusalLog, _) => refusalLog.Entries.Add("host took knock")).Done())
+      .State(RsHost.Other, stateBuilder => stateBuilder
         .On<RsEnter>().GoTo(RsHost.Hosting).Done())
       .Build();
 }

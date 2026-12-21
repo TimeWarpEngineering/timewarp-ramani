@@ -159,9 +159,9 @@ internal sealed partial class MachineInterpreter
     {
       chains.Add(bodyExpressionSyntax);
     }
-    else if (lambdaExpressionSyntax?.Block is BlockSyntax blockSyntax && blockSyntax.Statements.All(static statement => statement is ExpressionStatementSyntax))
+    else if (lambdaExpressionSyntax?.Block is BlockSyntax blockSyntax && blockSyntax.Statements.All(static statementSyntax => statementSyntax is ExpressionStatementSyntax))
     {
-      chains.AddRange(blockSyntax.Statements.Cast<ExpressionStatementSyntax>().Select(static statement => statement.Expression));
+      chains.AddRange(blockSyntax.Statements.Cast<ExpressionStatementSyntax>().Select(static expressionStatementSyntax => expressionStatementSyntax.Expression));
     }
 
     if (parameter is null || lambdaExpressionSyntax is null || chains.Count == 0 && lambdaExpressionSyntax.Block is not { Statements.Count: 0 })
@@ -203,20 +203,20 @@ internal sealed partial class MachineInterpreter
 
     return calls;
 
-    static ExpressionSyntax? Unwrap(ExpressionSyntax? expression)
+    static ExpressionSyntax? Unwrap(ExpressionSyntax? expressionSyntax)
     {
       while (true)
       {
-        switch (expression)
+        switch (expressionSyntax)
         {
           case ParenthesizedExpressionSyntax parenthesizedExpressionSyntax:
-            expression = parenthesizedExpressionSyntax.Expression;
+            expressionSyntax = parenthesizedExpressionSyntax.Expression;
             break;
           case PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression):
-            expression = postfixUnaryExpressionSyntax.Operand;
+            expressionSyntax = postfixUnaryExpressionSyntax.Operand;
             break;
           default:
-            return expression;
+            return expressionSyntax;
         }
       }
     }
@@ -317,7 +317,7 @@ internal sealed partial class MachineInterpreter
       InitialSubstate = hasNamedRegions ? (pendingState.Regions.Count == 1 ? pendingState.Regions[0].Initial : null) : isComposite ? pendingState.Initial : null,
       HistoryModel = isComposite && !hasNamedRegions ? pendingState.HistoryModel : null,
       RegionIndex = pendingState.RegionIndex,
-      RegionsEquatableArray = new EquatableArray<RegionModel>(pendingState.Regions.Select(static region => new RegionModel(region.Name ?? string.Empty, region.Initial, region.LocationInfo)).ToImmutableArray()),
+      RegionsEquatableArray = new EquatableArray<RegionModel>(pendingState.Regions.Select(static pendingRegion => new RegionModel(pendingRegion.Name ?? string.Empty, pendingRegion.Initial, pendingRegion.LocationInfo)).ToImmutableArray()),
       DeferredEquatableArray = new EquatableArray<string>(pendingState.Deferred.Select(static deferred => deferred.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).ToImmutableArray()),
       InvariantsEquatableArray = new EquatableArray<InvariantModel>(pendingState.Invariants.ToImmutableArray()),
       RefusalsEquatableArray = RefusalModelsOf(pendingState),

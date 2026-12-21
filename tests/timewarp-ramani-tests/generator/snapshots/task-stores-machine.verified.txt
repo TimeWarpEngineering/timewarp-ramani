@@ -11,7 +11,7 @@ partial class TaskStoresMachine : global::TimeWarp.Ramani.IRestorableMachine<glo
   public const string MachineName = "task-stores";
 
   /// <summary>The lowercase hex SHA-256 of this machine's canonical definition (060-005). Restore refuses a snapshot taken under another.</summary>
-  public const string DefinitionHash = "9e4c8b8d6dd7adb6337a564a334fa323f7f8372519647999f69260405f3d1847";
+  public const string DefinitionHash = "a23cfd75284e78363403c125331393fbbfa6a0e3727d27c0bdd56c32e4c4c8c2";
 
   /// <summary>This machine as a Mermaid stateDiagram-v2, built from the same model as this code (063-001; mapping in mermaid-emitter.cs).</summary>
   public const string Mermaid = @"---
@@ -32,8 +32,8 @@ stateDiagram-v2
       state ""Archived"" as Archived
     }
     state ""MultiPath"" as MultiPath
-    MultiPath : KanbanPathAdded / x.Add(e.Folder)
-    MultiPath : KanbanPathRemoved [x.RemainingAfter(e).Length #gt; 1] / x.Remove(e.Folder)
+    MultiPath : KanbanPathAdded / taskFacts.Add(kanbanPathAdded.Folder)
+    MultiPath : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved).Length #gt; 1] / taskFacts.Remove(kanbanPathRemoved.Folder)
     --
     %% region claim
     [*] --> Unclaimed
@@ -48,27 +48,27 @@ stateDiagram-v2
     state ""PrOpen"" as PrOpen
     state ""PrMergedDefault"" as PrMergedDefault
     state ""PrMergedElsewhere"" as PrMergedElsewhere
-    PrMergedElsewhere : FeatureChainProven / x.MergeProven = true
+    PrMergedElsewhere : FeatureChainProven / taskFacts.MergeProven = true
     state ""PrClosed"" as PrClosed
     state ""PrUnread"" as PrUnread
   }
-  NoPath --> Backlog : KanbanPathAdded [e.Folder == Folders.Backlog] / x.Add(e.Folder)
-  NoPath --> ToDo : KanbanPathAdded [e.Folder == Folders.ToDo] / x.Add(e.Folder)
-  NoPath --> InProgress : KanbanPathAdded [e.Folder == Folders.InProgress] / x.Add(e.Folder)
-  NoPath --> Done : KanbanPathAdded [e.Folder == Folders.Done] / x.Add(e.Folder)
-  NoPath --> Archived : KanbanPathAdded [e.Folder == Folders.Archived] / x.Add(e.Folder)
-  OnePath --> Backlog : KanbanMoved [e.To == Folders.Backlog] / x.MoveTo(e.To)
-  OnePath --> ToDo : KanbanMoved [e.To == Folders.ToDo] / x.MoveTo(e.To)
-  OnePath --> InProgress : KanbanMoved [e.To == Folders.InProgress] / x.MoveTo(e.To)
-  OnePath --> Done : KanbanMoved [e.To == Folders.Done] / x.MoveTo(e.To)
-  OnePath --> Archived : KanbanMoved [e.To == Folders.Archived] / x.MoveTo(e.To)
-  OnePath --> MultiPath : KanbanPathAdded [!x.HasFolder(e.Folder)] / x.Add(e.Folder)
-  OnePath --> NoPath : KanbanPathRemoved [x.RemainingAfter(e).Length == 0] / x.Remove(e.Folder)
-  MultiPath --> Backlog : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.Backlog]] / x.Remove(e.Folder)
-  MultiPath --> ToDo : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.ToDo]] / x.Remove(e.Folder)
-  MultiPath --> InProgress : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.InProgress]] / x.Remove(e.Folder)
-  MultiPath --> Done : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.Done]] / x.Remove(e.Folder)
-  MultiPath --> Archived : KanbanPathRemoved [x.RemainingAfter(e) is [Folders.Archived]] / x.Remove(e.Folder)
+  NoPath --> Backlog : KanbanPathAdded [kanbanPathAdded.Folder == Folders.Backlog] / taskFacts.Add(kanbanPathAdded.Folder)
+  NoPath --> ToDo : KanbanPathAdded [kanbanPathAdded.Folder == Folders.ToDo] / taskFacts.Add(kanbanPathAdded.Folder)
+  NoPath --> InProgress : KanbanPathAdded [kanbanPathAdded.Folder == Folders.InProgress] / taskFacts.Add(kanbanPathAdded.Folder)
+  NoPath --> Done : KanbanPathAdded [kanbanPathAdded.Folder == Folders.Done] / taskFacts.Add(kanbanPathAdded.Folder)
+  NoPath --> Archived : KanbanPathAdded [kanbanPathAdded.Folder == Folders.Archived] / taskFacts.Add(kanbanPathAdded.Folder)
+  OnePath --> Backlog : KanbanMoved [kanbanMoved.To == Folders.Backlog] / taskFacts.MoveTo(kanbanMoved.To)
+  OnePath --> ToDo : KanbanMoved [kanbanMoved.To == Folders.ToDo] / taskFacts.MoveTo(kanbanMoved.To)
+  OnePath --> InProgress : KanbanMoved [kanbanMoved.To == Folders.InProgress] / taskFacts.MoveTo(kanbanMoved.To)
+  OnePath --> Done : KanbanMoved [kanbanMoved.To == Folders.Done] / taskFacts.MoveTo(kanbanMoved.To)
+  OnePath --> Archived : KanbanMoved [kanbanMoved.To == Folders.Archived] / taskFacts.MoveTo(kanbanMoved.To)
+  OnePath --> MultiPath : KanbanPathAdded [!taskFacts.HasFolder(kanbanPathAdded.Folder)] / taskFacts.Add(kanbanPathAdded.Folder)
+  OnePath --> NoPath : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved).Length == 0] / taskFacts.Remove(kanbanPathRemoved.Folder)
+  MultiPath --> Backlog : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Backlog]] / taskFacts.Remove(kanbanPathRemoved.Folder)
+  MultiPath --> ToDo : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.ToDo]] / taskFacts.Remove(kanbanPathRemoved.Folder)
+  MultiPath --> InProgress : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.InProgress]] / taskFacts.Remove(kanbanPathRemoved.Folder)
+  MultiPath --> Done : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Done]] / taskFacts.Remove(kanbanPathRemoved.Folder)
+  MultiPath --> Archived : KanbanPathRemoved [taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Archived]] / taskFacts.Remove(kanbanPathRemoved.Folder)
   Unclaimed --> Claimed : ClaimTaken
   Claimed --> Unclaimed : ClaimReleased
   NoWorktree --> WorktreeOnly : WorktreeCut
@@ -78,8 +78,8 @@ stateDiagram-v2
   WorktreeOnly --> PrUnread : PrReadFailed
   PrAbsent --> PrOpen : PrOpened
   PrAbsent --> NoWorktree : WorktreeRemoved
-  PrOpen --> PrMergedDefault : PrMerged [e.Base == x.DefaultBranch]
-  PrOpen --> PrMergedElsewhere : PrMerged [else] / x.MergeProven = e.Proven
+  PrOpen --> PrMergedDefault : PrMerged [prMerged.Base == taskFacts.DefaultBranch]
+  PrOpen --> PrMergedElsewhere : PrMerged [else] / taskFacts.MergeProven = prMerged.Proven
   PrOpen --> PrClosed : PrClosedUnmerged
   PrOpen --> NoWorktree : WorktreeRemoved
   PrMergedDefault --> NoWorktree : WorktreeRemoved
@@ -1576,83 +1576,83 @@ stateDiagram-v2
     Enter_Backlog();
   }
 
-  private static bool NoPathOnKanbanPathAddedGuard0(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded e) => e.Folder == Folders.Backlog;
+  private static bool NoPathOnKanbanPathAddedGuard0(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => kanbanPathAdded.Folder == Folders.Backlog;
 
-  private static void NoPathOnKanbanPathAddedEffect0(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void NoPathOnKanbanPathAddedEffect0(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool NoPathOnKanbanPathAddedGuard1(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded e) => e.Folder == Folders.ToDo;
+  private static bool NoPathOnKanbanPathAddedGuard1(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => kanbanPathAdded.Folder == Folders.ToDo;
 
-  private static void NoPathOnKanbanPathAddedEffect1(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void NoPathOnKanbanPathAddedEffect1(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool NoPathOnKanbanPathAddedGuard2(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded e) => e.Folder == Folders.InProgress;
+  private static bool NoPathOnKanbanPathAddedGuard2(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => kanbanPathAdded.Folder == Folders.InProgress;
 
-  private static void NoPathOnKanbanPathAddedEffect2(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void NoPathOnKanbanPathAddedEffect2(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool NoPathOnKanbanPathAddedGuard3(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded e) => e.Folder == Folders.Done;
+  private static bool NoPathOnKanbanPathAddedGuard3(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => kanbanPathAdded.Folder == Folders.Done;
 
-  private static void NoPathOnKanbanPathAddedEffect3(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void NoPathOnKanbanPathAddedEffect3(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool NoPathOnKanbanPathAddedGuard4(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded e) => e.Folder == Folders.Archived;
+  private static bool NoPathOnKanbanPathAddedGuard4(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => kanbanPathAdded.Folder == Folders.Archived;
 
-  private static void NoPathOnKanbanPathAddedEffect4(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void NoPathOnKanbanPathAddedEffect4(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool OnePathOnKanbanMovedGuard0(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved e) => e.To == Folders.Backlog;
+  private static bool OnePathOnKanbanMovedGuard0(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => kanbanMoved.To == Folders.Backlog;
 
-  private static void OnePathOnKanbanMovedEffect0(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanMoved e) => x.MoveTo(e.To);
+  private static void OnePathOnKanbanMovedEffect0(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To);
 
-  private static bool OnePathOnKanbanMovedGuard1(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved e) => e.To == Folders.ToDo;
+  private static bool OnePathOnKanbanMovedGuard1(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => kanbanMoved.To == Folders.ToDo;
 
-  private static void OnePathOnKanbanMovedEffect1(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanMoved e) => x.MoveTo(e.To);
+  private static void OnePathOnKanbanMovedEffect1(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To);
 
-  private static bool OnePathOnKanbanMovedGuard2(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved e) => e.To == Folders.InProgress;
+  private static bool OnePathOnKanbanMovedGuard2(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => kanbanMoved.To == Folders.InProgress;
 
-  private static void OnePathOnKanbanMovedEffect2(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanMoved e) => x.MoveTo(e.To);
+  private static void OnePathOnKanbanMovedEffect2(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To);
 
-  private static bool OnePathOnKanbanMovedGuard3(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved e) => e.To == Folders.Done;
+  private static bool OnePathOnKanbanMovedGuard3(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => kanbanMoved.To == Folders.Done;
 
-  private static void OnePathOnKanbanMovedEffect3(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanMoved e) => x.MoveTo(e.To);
+  private static void OnePathOnKanbanMovedEffect3(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To);
 
-  private static bool OnePathOnKanbanMovedGuard4(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved e) => e.To == Folders.Archived;
+  private static bool OnePathOnKanbanMovedGuard4(global::RamaniExamples.TaskStores.TaskFacts _, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => kanbanMoved.To == Folders.Archived;
 
-  private static void OnePathOnKanbanMovedEffect4(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanMoved e) => x.MoveTo(e.To);
+  private static void OnePathOnKanbanMovedEffect4(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanMoved kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To);
 
-  private static bool OnePathOnKanbanPathAddedGuard(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => !x.HasFolder(e.Folder);
+  private static bool OnePathOnKanbanPathAddedGuard(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => !taskFacts.HasFolder(kanbanPathAdded.Folder);
 
-  private static void OnePathOnKanbanPathAddedEffect(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void OnePathOnKanbanPathAddedEffect(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool OnePathOnKanbanPathRemovedGuard(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e).Length == 0;
+  private static bool OnePathOnKanbanPathRemovedGuard(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved).Length == 0;
 
-  private static void OnePathOnKanbanPathRemovedEffect(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void OnePathOnKanbanPathRemovedEffect(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static void MultiPathOnKanbanPathAddedEffect(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathAdded e) => x.Add(e.Folder);
+  private static void MultiPathOnKanbanPathAddedEffect(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathAdded kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder);
 
-  private static bool MultiPathOnKanbanPathRemovedGuard0(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e) is [Folders.Backlog];
+  private static bool MultiPathOnKanbanPathRemovedGuard0(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Backlog];
 
-  private static void MultiPathOnKanbanPathRemovedEffect0(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void MultiPathOnKanbanPathRemovedEffect0(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static bool MultiPathOnKanbanPathRemovedGuard1(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e) is [Folders.ToDo];
+  private static bool MultiPathOnKanbanPathRemovedGuard1(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.ToDo];
 
-  private static void MultiPathOnKanbanPathRemovedEffect1(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void MultiPathOnKanbanPathRemovedEffect1(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static bool MultiPathOnKanbanPathRemovedGuard2(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e) is [Folders.InProgress];
+  private static bool MultiPathOnKanbanPathRemovedGuard2(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.InProgress];
 
-  private static void MultiPathOnKanbanPathRemovedEffect2(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void MultiPathOnKanbanPathRemovedEffect2(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static bool MultiPathOnKanbanPathRemovedGuard3(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e) is [Folders.Done];
+  private static bool MultiPathOnKanbanPathRemovedGuard3(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Done];
 
-  private static void MultiPathOnKanbanPathRemovedEffect3(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void MultiPathOnKanbanPathRemovedEffect3(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static bool MultiPathOnKanbanPathRemovedGuard4(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e) is [Folders.Archived];
+  private static bool MultiPathOnKanbanPathRemovedGuard4(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Archived];
 
-  private static void MultiPathOnKanbanPathRemovedEffect4(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void MultiPathOnKanbanPathRemovedEffect4(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static bool MultiPathOnKanbanPathRemovedGuard5(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.RemainingAfter(e).Length > 1;
+  private static bool MultiPathOnKanbanPathRemovedGuard5(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved).Length > 1;
 
-  private static void MultiPathOnKanbanPathRemovedEffect5(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.KanbanPathRemoved e) => x.Remove(e.Folder);
+  private static void MultiPathOnKanbanPathRemovedEffect5(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.KanbanPathRemoved kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder);
 
-  private static bool PrOpenOnPrMergedGuard0(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.PrMerged e) => e.Base == x.DefaultBranch;
+  private static bool PrOpenOnPrMergedGuard0(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.PrMerged prMerged) => prMerged.Base == taskFacts.DefaultBranch;
 
-  private static void PrOpenOnPrMergedEffect1(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.PrMerged e) => x.MergeProven = e.Proven;
+  private static void PrOpenOnPrMergedEffect1(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.PrMerged prMerged) => taskFacts.MergeProven = prMerged.Proven;
 
-  private static void PrMergedElsewhereOnFeatureChainProvenEffect(global::RamaniExamples.TaskStores.TaskFacts x, global::RamaniExamples.TaskStores.FeatureChainProven _) => x.MergeProven = true;
+  private static void PrMergedElsewhereOnFeatureChainProvenEffect(global::RamaniExamples.TaskStores.TaskFacts taskFacts, global::RamaniExamples.TaskStores.FeatureChainProven _) => taskFacts.MergeProven = true;
 }

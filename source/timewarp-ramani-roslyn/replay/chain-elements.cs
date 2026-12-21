@@ -39,7 +39,7 @@ internal static class ChainElements
       }
     }
 
-    elements.Sort(static (left, right) => left.RamaniSourceSpan.Start.CompareTo(right.RamaniSourceSpan.Start));
+    elements.Sort(static (leftRamaniModelElement, rightRamaniModelElement) => leftRamaniModelElement.RamaniSourceSpan.Start.CompareTo(rightRamaniModelElement.RamaniSourceSpan.Start));
     return elements;
   }
 

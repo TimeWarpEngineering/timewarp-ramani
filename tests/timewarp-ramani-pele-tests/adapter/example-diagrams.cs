@@ -71,7 +71,7 @@ public class ExampleDiagram_Given_
       [(Func<ReviewCtx, Evaluate, bool>)ReviewGuards.Exhausted] = "ReviewGuards.Exhausted",
       [(Func<ReviewCtx, FixReturned, bool>)ReviewGuards.FixBlocked] = "ReviewGuards.FixBlocked",
     };
-    RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = behavior => labels.GetValueOrDefault(behavior) };
+    RamaniDiagramOptions ramaniDiagramOptions = new() { DescribeBehavior = behaviorDelegate => labels.GetValueOrDefault(behaviorDelegate) };
 
     await Match(ReviewLoopMachine.Definition(), "review-loop-machine.labelled", ramaniDiagramOptions);
 

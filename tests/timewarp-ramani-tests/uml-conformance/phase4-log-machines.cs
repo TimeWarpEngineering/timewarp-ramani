@@ -64,29 +64,29 @@ public sealed partial class DeferLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<DeferState, DeferCtx>("defer-log")
       .Initial(DeferState.Idle)
-      .State(DeferState.Idle, s => s
+      .State(DeferState.Idle, stateBuilder => stateBuilder
         .Defer<DeferJob>()
         .On<DeferNext>().GoTo(DeferState.Busy).Done())
-      .State(DeferState.Busy, s => s
+      .State(DeferState.Busy, stateBuilder => stateBuilder
         .Defer<DeferJob>()
-        .On<DeferJob>().When(static (ctx, _) => ctx.AllowTake).Internal().Effect(static (ctx, job) => ctx.Log.Add($"override {job.Number}")).Done()
+        .On<DeferJob>().When(static (deferCtx, _) => deferCtx.AllowTake).Internal().Effect(static (deferCtx, deferJob) => deferCtx.Log.Add($"override {deferJob.Number}")).Done()
         .On<DeferNext>().GoTo(DeferState.Group).Done())
-      .State(DeferState.Group, g => g
+      .State(DeferState.Group, stateBuilder => stateBuilder
         .Defer<DeferJob>()
         .Initial(DeferState.Inner)
-        .State(DeferState.Inner, i => i.On<DeferNext>().GoTo(DeferState.Inner2).Done())
-        .State(DeferState.Inner2, i => i.On<DeferNext>().GoTo(DeferState.Taker).Done())
-        .State(DeferState.Taker, t => t
-          .Entry(static ctx => ctx.Raise?.Invoke(new DeferJob(99)))
-          .On<DeferJob>().Internal().Effect(static (ctx, job) => ctx.Log.Add($"taker {job.Number}")).Done()
+        .State(DeferState.Inner, innerStateBuilder => innerStateBuilder.On<DeferNext>().GoTo(DeferState.Inner2).Done())
+        .State(DeferState.Inner2, inner2StateBuilder => inner2StateBuilder.On<DeferNext>().GoTo(DeferState.Taker).Done())
+        .State(DeferState.Taker, takerStateBuilder => takerStateBuilder
+          .Entry(static deferCtx => deferCtx.Raise?.Invoke(new DeferJob(99)))
+          .On<DeferJob>().Internal().Effect(static (deferCtx, deferJob) => deferCtx.Log.Add($"taker {deferJob.Number}")).Done()
           .On<DeferNext>().GoTo(DeferState.Ready).Done()))
-      .State(DeferState.Ready, s => s
-        .On<DeferJob>().Internal().Effect(static (ctx, job) => ctx.Log.Add($"ready {job.Number}")).Done()
+      .State(DeferState.Ready, stateBuilder => stateBuilder
+        .On<DeferJob>().Internal().Effect(static (deferCtx, deferJob) => deferCtx.Log.Add($"ready {deferJob.Number}")).Done()
         .On<DeferNext>().GoTo(DeferState.Outer).Done())
-      .State(DeferState.Outer, o => o
+      .State(DeferState.Outer, stateBuilder => stateBuilder
         .Initial(DeferState.Waiting)
-        .On<DeferHold>().GoTo(DeferState.Done).Effect(static (ctx, _) => ctx.Log.Add("outer took hold")).Done()
-        .State(DeferState.Waiting, w => w
+        .On<DeferHold>().GoTo(DeferState.Done).Effect(static (deferCtx, _) => deferCtx.Log.Add("outer took hold")).Done()
+        .State(DeferState.Waiting, waitingStateBuilder => waitingStateBuilder
           .Defer<DeferHold>()
           .On<DeferNext>().GoTo(DeferState.Done).Done()))
       .Final(DeferState.Done)
@@ -132,31 +132,31 @@ public sealed partial class CompletionLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<CompletionState, CompletionCtx>("completion-log")
       .Initial(CompletionState.Start)
-      .State(CompletionState.Start, s => s.On<CompletionGo>().GoTo(CompletionState.Auto).Done())
-      .State(CompletionState.Auto, s => s
-        .Entry(static ctx =>
+      .State(CompletionState.Start, stateBuilder => stateBuilder.On<CompletionGo>().GoTo(CompletionState.Auto).Done())
+      .State(CompletionState.Auto, stateBuilder => stateBuilder
+        .Entry(static completionCtx =>
         {
-          ctx.Log.Add("entry Auto");
-          ctx.Raise?.Invoke(new CompletionPing());
+          completionCtx.Log.Add("entry Auto");
+          completionCtx.Raise?.Invoke(new CompletionPing());
         })
-        .Exit(static ctx => ctx.Log.Add("exit Auto"))
-        .OnCompletion().GoTo(CompletionState.Guarded).Effect(static ctx => ctx.Log.Add("completion Auto")).Done())
-      .State(CompletionState.Guarded, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Guarded"))
-        .OnCompletion().When(static ctx => ctx.AllowGuarded).GoTo(CompletionState.Box).Effect(static ctx => ctx.Log.Add("completion Guarded")).Done()
-        .On<CompletionPing>().Internal().Effect(static (ctx, _) => ctx.Log.Add("ping in Guarded")).Done()
+        .Exit(static completionCtx => completionCtx.Log.Add("exit Auto"))
+        .OnCompletion().GoTo(CompletionState.Guarded).Effect(static completionCtx => completionCtx.Log.Add("completion Auto")).Done())
+      .State(CompletionState.Guarded, stateBuilder => stateBuilder
+        .Entry(static completionCtx => completionCtx.Log.Add("entry Guarded"))
+        .OnCompletion().When(static completionCtx => completionCtx.AllowGuarded).GoTo(CompletionState.Box).Effect(static completionCtx => completionCtx.Log.Add("completion Guarded")).Done()
+        .On<CompletionPing>().Internal().Effect(static (completionCtx, _) => completionCtx.Log.Add("ping in Guarded")).Done()
         .On<CompletionGo>().GoTo(CompletionState.Box).Done())
-      .State(CompletionState.Box, b => b
+      .State(CompletionState.Box, stateBuilder => stateBuilder
         .Initial(CompletionState.BoxA)
-        .Entry(static ctx => ctx.Log.Add("entry Box"))
-        .Exit(static ctx => ctx.Log.Add("exit Box"))
-        .OnCompletion().GoTo(CompletionState.After).Effect(static ctx => ctx.Log.Add("completion Box")).Done()
-        .State(CompletionState.BoxA, a => a
-          .Entry(static ctx => ctx.Log.Add("entry BoxA"))
+        .Entry(static completionCtx => completionCtx.Log.Add("entry Box"))
+        .Exit(static completionCtx => completionCtx.Log.Add("exit Box"))
+        .OnCompletion().GoTo(CompletionState.After).Effect(static completionCtx => completionCtx.Log.Add("completion Box")).Done()
+        .State(CompletionState.BoxA, boxAStateBuilder => boxAStateBuilder
+          .Entry(static completionCtx => completionCtx.Log.Add("entry BoxA"))
           .On<CompletionGo>().GoTo(CompletionState.BoxDone).Done())
         .Final(CompletionState.BoxDone))
-      .State(CompletionState.After, s => s
-        .Entry(static ctx => ctx.Log.Add("entry After"))
+      .State(CompletionState.After, stateBuilder => stateBuilder
+        .Entry(static completionCtx => completionCtx.Log.Add("entry After"))
         .On<CompletionGo>().GoTo(CompletionState.Stop).Done())
       .Final(CompletionState.Stop)
       .Build();
@@ -175,8 +175,8 @@ public sealed partial class CompletionLoopMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<LoopState, CompletionCtx>("completion-loop")
       .Initial(LoopState.LoopA)
-      .State(LoopState.LoopA, s => s.OnCompletion().GoTo(LoopState.LoopB).Done())
-      .State(LoopState.LoopB, s => s.OnCompletion().GoTo(LoopState.LoopA).Done())
+      .State(LoopState.LoopA, stateBuilder => stateBuilder.OnCompletion().GoTo(LoopState.LoopB).Done())
+      .State(LoopState.LoopB, stateBuilder => stateBuilder.OnCompletion().GoTo(LoopState.LoopA).Done())
       .Build();
 }
 
@@ -214,37 +214,37 @@ public sealed partial class InvariantLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<InvariantState, InvariantCtx>("invariant-log")
       .Initial(InvariantState.Idle)
-      .State(InvariantState.Idle, s => s
+      .State(InvariantState.Idle, stateBuilder => stateBuilder
         .On<InvariantGo>().GoTo(InvariantState.Guarded).Done()
         .On<InvariantBreak>().GoTo(InvariantState.Bare).Done())
-      .State(InvariantState.Guarded, g => g
-        .Invariant(static ctx => ctx.Allowed, "Allowed")
-        .Invariant(static ctx => ctx.Second, "Second")
-        .Entry(static ctx => ctx.Log.Add("entry Guarded"))
-        .Exit(static ctx => ctx.Log.Add("exit Guarded"))
-        .OnViolation().When(static (_, violation) => violation.Invariant == "Allowed").GoTo(InvariantState.Refused)
-          .Effect(static (ctx, violation) => ctx.Log.Add($"handled {violation.State}.{violation.Invariant}")).Done()
+      .State(InvariantState.Guarded, stateBuilder => stateBuilder
+        .Invariant(static invariantCtx => invariantCtx.Allowed, "Allowed")
+        .Invariant(static invariantCtx => invariantCtx.Second, "Second")
+        .Entry(static invariantCtx => invariantCtx.Log.Add("entry Guarded"))
+        .Exit(static invariantCtx => invariantCtx.Log.Add("exit Guarded"))
+        .OnViolation().When(static (_, invariantViolated) => invariantViolated.Invariant == "Allowed").GoTo(InvariantState.Refused)
+          .Effect(static (invariantCtx, invariantViolated) => invariantCtx.Log.Add($"handled {invariantViolated.State}.{invariantViolated.Invariant}")).Done()
         .OnViolation().Else().GoTo(InvariantState.Hold)
-          .Effect(static (ctx, violation) => ctx.Log.Add($"held {violation.State}.{violation.Invariant}")).Done()
+          .Effect(static (invariantCtx, invariantViolated) => invariantCtx.Log.Add($"held {invariantViolated.State}.{invariantViolated.Invariant}")).Done()
         .Initial(InvariantState.Inner)
-        .State(InvariantState.Inner, i => i
-          .Invariant(static ctx => ctx.Healthy, "Healthy")
-          .Entry(static ctx => ctx.Log.Add("entry Inner"))
-          .Exit(static ctx => ctx.Log.Add("exit Inner"))
-          .On<InvariantPoke>().Internal().Effect(static (ctx, _) =>
+        .State(InvariantState.Inner, innerStateBuilder => innerStateBuilder
+          .Invariant(static invariantCtx => invariantCtx.Healthy, "Healthy")
+          .Entry(static invariantCtx => invariantCtx.Log.Add("entry Inner"))
+          .Exit(static invariantCtx => invariantCtx.Log.Add("exit Inner"))
+          .On<InvariantPoke>().Internal().Effect(static (invariantCtx, _) =>
           {
-            ctx.Pokes++;
-            ctx.Healthy = false;
+            invariantCtx.Pokes++;
+            invariantCtx.Healthy = false;
           }).Done()))
-      .State(InvariantState.Refused, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Refused"))
+      .State(InvariantState.Refused, stateBuilder => stateBuilder
+        .Entry(static invariantCtx => invariantCtx.Log.Add("entry Refused"))
         .On<InvariantGo>().GoTo(InvariantState.Guarded).Done())
-      .State(InvariantState.Hold, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Hold"))
+      .State(InvariantState.Hold, stateBuilder => stateBuilder
+        .Entry(static invariantCtx => invariantCtx.Log.Add("entry Hold"))
         .On<InvariantGo>().GoTo(InvariantState.Guarded).Done())
-      .State(InvariantState.Bare, s => s
-        .Invariant(static ctx => ctx.Allowed, "BareAllowed")
-        .Entry(static ctx => ctx.Log.Add("entry Bare"))
+      .State(InvariantState.Bare, stateBuilder => stateBuilder
+        .Invariant(static invariantCtx => invariantCtx.Allowed, "BareAllowed")
+        .Entry(static invariantCtx => invariantCtx.Log.Add("entry Bare"))
         .On<InvariantGo>().GoTo(InvariantState.Idle).Done())
       .Build();
 
@@ -288,20 +288,20 @@ public sealed partial class GuardedDeferMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<GuardedDeferState, GuardedDeferCtx>("guarded-defer")
       .Initial(GuardedDeferState.Wait)
-      .State(GuardedDeferState.Wait, s => s
-        .Invariant(static ctx => ctx.WaitOk, "WaitOk")
+      .State(GuardedDeferState.Wait, stateBuilder => stateBuilder
+        .Invariant(static guardedDeferCtx => guardedDeferCtx.WaitOk, "WaitOk")
         .Defer<GuardedJob>()
         .On<GuardedNext>().GoTo(GuardedDeferState.Work).Done())
-      .State(GuardedDeferState.Work, s => s
-        .On<GuardedJob>().Internal().Effect(static (ctx, job) => ctx.TakeJob(job)).Done()
+      .State(GuardedDeferState.Work, stateBuilder => stateBuilder
+        .On<GuardedJob>().Internal().Effect(static (guardedDeferCtx, guardedJob) => guardedDeferCtx.TakeJob(guardedJob)).Done()
         .On<GuardedNext>().GoTo(GuardedDeferState.Hold).Done())
-      .State(GuardedDeferState.Hold, s => s
-        .Invariant(static ctx => ctx.HoldOk, "HoldOk")
+      .State(GuardedDeferState.Hold, stateBuilder => stateBuilder
+        .Invariant(static guardedDeferCtx => guardedDeferCtx.HoldOk, "HoldOk")
         .Defer<GuardedJob>()
-        .OnViolation().GoTo(GuardedDeferState.Shut).Effect(static (ctx, violation) => ctx.Log.Add($"handled {violation.State}.{violation.Invariant}")).Done()
+        .OnViolation().GoTo(GuardedDeferState.Shut).Effect(static (guardedDeferCtx, invariantViolated) => guardedDeferCtx.Log.Add($"handled {invariantViolated.State}.{invariantViolated.Invariant}")).Done()
         .On<GuardedNext>().GoTo(GuardedDeferState.Work).Done())
-      .State(GuardedDeferState.Shut, s => s
-        .On<GuardedJob>().Internal().Effect(static (ctx, job) => ctx.Log.Add($"shut job {job.Number}")).Done()
+      .State(GuardedDeferState.Shut, stateBuilder => stateBuilder
+        .On<GuardedJob>().Internal().Effect(static (guardedDeferCtx, guardedJob) => guardedDeferCtx.Log.Add($"shut job {guardedJob.Number}")).Done()
         .On<GuardedNext>().GoTo(GuardedDeferState.Work).Done())
       .Build();
 }
@@ -329,23 +329,23 @@ public sealed partial class EntryBreakMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<EntryBreakState, EntryBreakCtx>("entry-break")
       .Initial(EntryBreakState.Box)
-      .State(EntryBreakState.Box, b => b
-        .Invariant(static ctx => ctx.BoxOk, "BoxOk")
-        .OnViolation().GoTo(EntryBreakState.Out).Effect(static (ctx, violation) => ctx.Log.Add($"handled {violation.State}.{violation.Invariant}")).Done()
+      .State(EntryBreakState.Box, stateBuilder => stateBuilder
+        .Invariant(static entryBreakCtx => entryBreakCtx.BoxOk, "BoxOk")
+        .OnViolation().GoTo(EntryBreakState.Out).Effect(static (entryBreakCtx, invariantViolated) => entryBreakCtx.Log.Add($"handled {invariantViolated.State}.{invariantViolated.Invariant}")).Done()
         .Initial(EntryBreakState.First)
-        .State(EntryBreakState.First, f => f.On<EntryBreakGo>().GoTo(EntryBreakState.Second).Done())
-        .State(EntryBreakState.Second, s => s
-          .Entry(static ctx =>
+        .State(EntryBreakState.First, firstStateBuilder => firstStateBuilder.On<EntryBreakGo>().GoTo(EntryBreakState.Second).Done())
+        .State(EntryBreakState.Second, secondStateBuilder => secondStateBuilder
+          .Entry(static entryBreakCtx =>
           {
-            ctx.Log.Add("entry Second");
-            ctx.BoxOk = false;
+            entryBreakCtx.Log.Add("entry Second");
+            entryBreakCtx.BoxOk = false;
           })
-          .OnCompletion().GoTo(EntryBreakState.Third).Effect(static ctx => ctx.Log.Add("completion Second")).Done())
-        .State(EntryBreakState.Third, t => t
-          .Entry(static ctx => ctx.Log.Add("entry Third"))
+          .OnCompletion().GoTo(EntryBreakState.Third).Effect(static entryBreakCtx => entryBreakCtx.Log.Add("completion Second")).Done())
+        .State(EntryBreakState.Third, thirdStateBuilder => thirdStateBuilder
+          .Entry(static entryBreakCtx => entryBreakCtx.Log.Add("entry Third"))
           .On<EntryBreakGo>().GoTo(EntryBreakState.First).Done()))
-      .State(EntryBreakState.Out, o => o
-        .Entry(static ctx => ctx.Log.Add("entry Out"))
+      .State(EntryBreakState.Out, stateBuilder => stateBuilder
+        .Entry(static entryBreakCtx => entryBreakCtx.Log.Add("entry Out"))
         .On<EntryBreakGo>().GoTo(EntryBreakState.Box).Done())
       .Build();
 }

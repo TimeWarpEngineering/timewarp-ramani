@@ -132,12 +132,12 @@ public class RegionDiagnostics_Given_
   {
     string path = Path.Combine(RamaniGeneratorDriver.FindRepoRoot(), RamaniGeneratorDriver.TaskStoresExampleRelativePath);
     string source = File.ReadAllText(path);
-    const string Claim = ".State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.Claimed).Done())";
+    const string Claim = ".State(TaskStore.Unclaimed, stateBuilder => stateBuilder.On<ClaimTaken>().GoTo(TaskStore.Claimed).Done())";
     source.ShouldContain(Claim);
 
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run
     (
-      source.Replace(Claim, ".State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.InProgress).Done())", StringComparison.Ordinal),
+      source.Replace(Claim, ".State(TaskStore.Unclaimed, stateBuilder => stateBuilder.On<ClaimTaken>().GoTo(TaskStore.InProgress).Done())", StringComparison.Ordinal),
       path,
       "global using System; global using System.Collections.Generic; global using System.Linq; global using TimeWarp.Ramani;"
     );

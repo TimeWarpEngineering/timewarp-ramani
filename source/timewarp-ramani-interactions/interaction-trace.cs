@@ -87,7 +87,7 @@ public static class InteractionTrace
       }
     }
 
-    steps.Sort(static (left, right) => left.Order.CompareTo(right.Order));
+    steps.Sort(static (leftStep, rightStep) => leftStep.Order.CompareTo(rightStep.Order));
     List<string> trace = [];
     foreach (Step step in steps)
     {

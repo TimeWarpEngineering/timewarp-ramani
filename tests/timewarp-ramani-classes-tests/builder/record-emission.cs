@@ -24,7 +24,7 @@ public class RecordEmission_Given_
   public static async Task NoRecordsCall_Should_DefaultToOn()
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("defaults");
-    classModelBuilder.Class("Plain", static plain => plain.Attribute("Name", "string"));
+    classModelBuilder.Class("Plain", static plainClassBuilder => plainClassBuilder.Attribute("Name", "string"));
 
     ClassModelDefinition classModelDefinition = classModelBuilder.Build();
 
@@ -36,7 +36,7 @@ public class RecordEmission_Given_
   {
     ClassModelDefinition classModelDefinition = ClassModel.Named("owned roles")
       .Records(RecordEmission.Off)
-      .Class("Role", static role => role.Attribute("Name", "string"))
+      .Class("Role", static roleClassBuilder => roleClassBuilder.Attribute("Name", "string"))
       .Build();
 
     classModelDefinition.RecordEmission.ShouldBe(RecordEmission.Off);

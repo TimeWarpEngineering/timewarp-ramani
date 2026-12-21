@@ -25,7 +25,7 @@ public class NavigabilityNotation_Given_
   {
     ClassNode roleClassNode = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).ClassesOrderedDictionary["Role"];
 
-    roleClassNode.Members.Select(static member => member.Id).ShouldBe(["Name : string [1]", "/IsProductRole : bool [1]", "Aliases : string [0..*]", "Permissions : PermissionGrant [0..*]"]);
+    roleClassNode.Members.Select(static classMember => classMember.Id).ShouldBe(["Name : string [1]", "/IsProductRole : bool [1]", "Aliases : string [0..*]", "Permissions : PermissionGrant [0..*]"]);
     roleClassNode.Members[0].Stereotypes.ShouldBe(["Column"]);
     roleClassNode.Members[3].Stereotypes.ShouldBe(["OwnedEnd"]);
     await Task.CompletedTask;
@@ -35,14 +35,14 @@ public class NavigabilityNotation_Given_
   {
     ClassDb classDb = RamaniClassDiagram.ToClassDb(GrantsModel.Definition());
 
-    classDb.ClassesOrderedDictionary["PermissionGrant"].Members.Select(static member => member.Id).ShouldBe(["PermissionId : string [1]"]);
-    classDb.ClassesOrderedDictionary["Auditor"].Members.Select(static member => member.Id).ShouldBe(["Name : string [1]", "Watches : Role [0..*]"]);
+    classDb.ClassesOrderedDictionary["PermissionGrant"].Members.Select(static classMember => classMember.Id).ShouldBe(["PermissionId : string [1]"]);
+    classDb.ClassesOrderedDictionary["Auditor"].Members.Select(static classMember => classMember.Id).ShouldBe(["Name : string [1]", "Watches : Role [0..*]"]);
     await Task.CompletedTask;
   }
 
   public static async Task OneWayComposition_Should_KeepTheDiamondAndPointAtThePart()
   {
-    ClassRelation classRelation = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).Relations.Single(static relation => relation.Id2 == "PermissionGrant");
+    ClassRelation classRelation = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).Relations.Single(static relationClassRelation => relationClassRelation.Id2 == "PermissionGrant");
 
     classRelation.ClassRelationEnds.Type1RelationEnd.Type.ShouldBe(ClassDb.RelationComposition);
     classRelation.ClassRelationEnds.Type2RelationEnd.Type.ShouldBe(ClassDb.RelationDependency);
@@ -53,15 +53,15 @@ public class NavigabilityNotation_Given_
 
   public static async Task OneWayAssociation_Should_PointAtTheNavigableType()
   {
-    ClassRelation forwardClassRelation = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).Relations.Single(static relation => relation.Id1 == "Auditor");
+    ClassRelation forwardClassRelation = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).Relations.Single(static classRelation => classRelation.Id1 == "Auditor");
     forwardClassRelation.ClassRelationEnds.Type1RelationEnd.IsNone.ShouldBeTrue();
     forwardClassRelation.ClassRelationEnds.Type2RelationEnd.Type.ShouldBe(ClassDb.RelationDependency);
 
     ClassModelBuilder classModelBuilder = ClassModel.Named("reverse");
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Auditor", static auditor => auditor.Attribute("Name", "string"))
-      .Class("Role", static role => role.Attribute("Name", "string"))
-      .Association("Auditor", "Watches", "0..*", "Role", "Auditors", "0..*", end1: static end => end.NonNavigable())
+      .Class("Auditor", static auditorClassBuilder => auditorClassBuilder.Attribute("Name", "string"))
+      .Class("Role", static roleClassBuilder => roleClassBuilder.Attribute("Name", "string"))
+      .Association("Auditor", "Watches", "0..*", "Role", "Auditors", "0..*", end1: static associationEndBuilder => associationEndBuilder.NonNavigable())
       .Build();
     ClassRelation reverseClassRelation = RamaniClassDiagram.ToClassDb(classModelDefinition).Relations.Single();
 

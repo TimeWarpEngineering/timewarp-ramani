@@ -92,7 +92,7 @@ internal static class ClassModelArgument
 
   private static ExpressionSyntax? Getter(PropertyDeclarationSyntax propertyDeclarationSyntax)
   {
-    AccessorDeclarationSyntax? getAccessorDeclarationSyntax = propertyDeclarationSyntax.AccessorList?.Accessors.FirstOrDefault(static accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
+    AccessorDeclarationSyntax? getAccessorDeclarationSyntax = propertyDeclarationSyntax.AccessorList?.Accessors.FirstOrDefault(static accessorDeclarationSyntax => accessorDeclarationSyntax.IsKind(SyntaxKind.GetAccessorDeclaration));
     return getAccessorDeclarationSyntax?.ExpressionBody?.Expression ?? Returned(getAccessorDeclarationSyntax?.Body);
   }
 }

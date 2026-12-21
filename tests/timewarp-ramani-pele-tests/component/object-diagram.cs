@@ -13,7 +13,7 @@ public static partial class PairObjectsModel
 {
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("pair-objects")
-      .Class("Ticket", static ticket => ticket.Attribute("Title", "string"))
+      .Class("Ticket", static ticketClassBuilder => ticketClassBuilder.Attribute("Title", "string"))
       .Build();
 }
 
@@ -68,7 +68,7 @@ public class ObjectDiagram_Given_
 
   private static ObjectModelDefinition Pair() =>
     ObjectModel.Of(PairObjectsModel.Definition())
-      .Instance<Ticket>("t1", static ticket => ticket.Slot("Title", "write"))
+      .Instance<Ticket>("t1", static ticketInstanceBuilder => ticketInstanceBuilder.Slot("Title", "write"))
       .Build();
 
   private static async Task<string> Render(Dictionary<string, object?> parameters)

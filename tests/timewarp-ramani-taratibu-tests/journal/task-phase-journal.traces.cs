@@ -115,7 +115,7 @@ public class TaskPhaseJournal_Given_
     journalTaskContext.Log.ShouldBe(["exit InProgress", "entry Done", "exit Done", "entry Collected", "ReleaseClaimAndRemoveWorktree"]);
 
     IReadOnlyList<JournalEntry> rows = inMemoryJournal.Entries;
-    rows.Select(static e => $"{e.EventId} {e.NodeId} {ResultOf(e).MachineStepOutcome} {ResultOf(e).ActiveMachineConfiguration}").ShouldBe
+    rows.Select(static journalEntry => $"{journalEntry.EventId} {journalEntry.NodeId} {ResultOf(journalEntry).MachineStepOutcome} {ResultOf(journalEntry).ActiveMachineConfiguration}").ShouldBe
     ([
       "1 machine:task-phase:step:0 Started [Backlog]",
       "2 machine:task-phase:step:1 Taken [ToDo]",
@@ -168,7 +168,7 @@ public class TaskPhaseJournal_Given_
     await journaledMachineJournal.SendAsync(new MoveDone(MergedToDefault: true));
 
     journalTaskContext.Log.ShouldBe(["exit InProgress", "entry Done"]);
-    inMemoryJournal.Entries.Skip(4).Select(static e => $"{e.EventId} {e.NodeId} {ResultOf(e).MachineStepOutcome} {ResultOf(e).ActiveMachineConfiguration}").ShouldBe
+    inMemoryJournal.Entries.Skip(4).Select(static journalEntry => $"{journalEntry.EventId} {journalEntry.NodeId} {ResultOf(journalEntry).MachineStepOutcome} {ResultOf(journalEntry).ActiveMachineConfiguration}").ShouldBe
     ([
       "5 machine:task-phase:step:4 Ignored [InProgress]",
       "6 machine:task-phase:step:5 Taken [Done]",
@@ -193,7 +193,7 @@ public class TaskPhaseJournal_Given_
       journalTaskPhaseMachine.MachineConfiguration.ActiveStates.ShouldBe(["InProgress"]);
       journalTaskContext.Log.ShouldBeEmpty();
       await journaledMachineJournal.SendAsync(new MoveDone(MergedToDefault: true));
-      new MachineFileJournal(path).Entries.Select(static e => e.NodeId).Last().ShouldBe("machine:task-phase:step:4");
+      new MachineFileJournal(path).Entries.Select(static journalEntry => journalEntry.NodeId).Last().ShouldBe("machine:task-phase:step:4");
       MachineJournalRow.Read(new MachineFileJournal(path), "task-phase")[^1].MachineStepResult.ActiveMachineConfiguration.ActiveStates.ShouldBe(["Done"]);
     }
     finally
@@ -207,7 +207,7 @@ public class TaskPhaseJournal_Given_
     InMemoryJournal inMemoryJournal = new();
     await RunThroughStep3(inMemoryJournal);
 
-    inMemoryJournal.Entries.Select(static e => e.NodeId).Distinct().Count().ShouldBe(4);
+    inMemoryJournal.Entries.Select(static journalEntry => journalEntry.NodeId).Distinct().Count().ShouldBe(4);
     Should.Throw<InvalidOperationException>(() => inMemoryJournal.AppendAsync(new JournalEntry
     {
       NodeId = MachineJournalRow.NodeId("task-phase", 3),
@@ -287,7 +287,7 @@ public class TaskPhaseJournal_Given_
     InMemoryJournal inMemoryJournal = new();
     await RunThroughStep3(inMemoryJournal);
     InMemoryJournal gappedInMemoryJournal = new();
-    foreach (JournalEntry journalEntry in inMemoryJournal.Entries.Where(static e => !e.NodeId.EndsWith(":2", StringComparison.Ordinal)))
+    foreach (JournalEntry journalEntry in inMemoryJournal.Entries.Where(static journalEntry => !journalEntry.NodeId.EndsWith(":2", StringComparison.Ordinal)))
     {
       await gappedInMemoryJournal.AppendAsync(journalEntry);
     }
@@ -403,7 +403,7 @@ public class TaskPhaseJournal_Given_
 
     await journaledMachineJournal.SendAsync(new Claim());
 
-    failingJournal.Entries.Select(entry => entry.NodeId).ShouldBe(
+    failingJournal.Entries.Select(journalEntry => journalEntry.NodeId).ShouldBe(
       ["machine:task-phase:step:0", "machine:task-phase:step:1", "machine:task-phase:step:2"]);
     ResultOf(failingJournal.Entries[1]).SignalRecord!.TypeName.ShouldBe("RamaniJournalExamples.MoveToDo");
     ResultOf(failingJournal.Entries[2]).SignalRecord!.TypeName.ShouldBe("RamaniJournalExamples.Claim");
@@ -448,7 +448,7 @@ public class TaskPhaseJournal_Given_
 
     await journaledMachineJournal.SendAsync(new MoveToDo());
 
-    failingJournal.Entries.Select(entry => entry.NodeId).ShouldBe(["machine:task-phase:step:0", "machine:task-phase:step:1"]);
+    failingJournal.Entries.Select(journalEntry => journalEntry.NodeId).ShouldBe(["machine:task-phase:step:0", "machine:task-phase:step:1"]);
     ResultOf(failingJournal.Entries[0]).SignalRecord.ShouldBeNull();
     failingJournal.Attempts.ShouldBe(3);
   }

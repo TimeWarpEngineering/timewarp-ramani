@@ -16,26 +16,26 @@ public static class RosterModel
 {
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("roster")
-      .Enumeration("Position", static position => position
+      .Enumeration("Position", static positionEnumerationBuilder => positionEnumerationBuilder
         .Literal("Keeper")
         .Literal("Striker"))
-      .Class("Colour", static colour => colour
+      .Class("Colour", static colourClassBuilder => colourClassBuilder
         .Attribute("Hex", "string"))
-      .Class("Team", static team => team
+      .Class("Team", static teamClassBuilder => teamClassBuilder
         .Attribute("Name", "string")
         .Attribute("Tags", "string", "0..*")
         .Attribute("Motto", "string", "0..1")
         .Attribute("Colours", "Colour", "0..*"))
-      .Class("Member", static member => member
+      .Class("Member", static memberClassBuilder => memberClassBuilder
         .Attribute("Name", "string")
         .Attribute("Position", "Position", "0..1"))
-      .Class("Kit", static kit => kit
+      .Class("Kit", static kitClassBuilder => kitClassBuilder
         .Attribute("Number", "int"))
-      .Class("Captain", static captain => captain
+      .Class("Captain", static captainClassBuilder => captainClassBuilder
         .Attribute("Name", "string"))
-      .Class("Badge", static badge => badge
+      .Class("Badge", static badgeClassBuilder => badgeClassBuilder
         .Attribute("Code", "string"))
-      .Class("Folder", static folder => folder
+      .Class("Folder", static folderClassBuilder => folderClassBuilder
         .Attribute("Title", "string"))
       .Composition("Team", "Members", "0..*", "Member", "Team", "0..1")
       .Composition("Team", "Kit", "0..1", "Kit", "Team", "1")

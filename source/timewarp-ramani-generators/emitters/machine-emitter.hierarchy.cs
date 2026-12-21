@@ -158,17 +158,17 @@ internal static partial class MachineEmitter
     writer.Line("// Parent table: the composite state whose region owns each state; null in the top region.");
     writer.Line($"private static {state}? ParentOf({state} state) => state switch");
     writer.Open();
-    foreach (IGrouping<string?, StateModel> groupGrouping in machineHierarchy.States.Where(static s => s.Parent is not null).GroupBy(static s => s.Parent))
+    foreach (IGrouping<string?, StateModel> groupGrouping in machineHierarchy.States.Where(static stateModel => stateModel.Parent is not null).GroupBy(static stateModel => stateModel.Parent))
     {
-      writer.Line($"{string.Join(" or ", groupGrouping.Select(s => $"{state}.{s.Name}"))} => {state}.{groupGrouping.Key},");
+      writer.Line($"{string.Join(" or ", groupGrouping.Select(stateModel => $"{state}.{stateModel.Name}"))} => {state}.{groupGrouping.Key},");
     }
 
     writer.Line("_ => null,");
     writer.Close(";");
     writer.Blank();
 
-    StateModel[] composites = machineHierarchy.States.Where(static s => s.IsComposite).ToArray();
-    writer.Line($"private static bool IsComposite({state} state) => state is {string.Join(" or ", composites.Select(s => $"{state}.{s.Name}"))};");
+    StateModel[] composites = machineHierarchy.States.Where(static stateModel => stateModel.IsComposite).ToArray();
+    writer.Line($"private static bool IsComposite({state} state) => state is {string.Join(" or ", composites.Select(stateModel => $"{state}.{stateModel.Name}"))};");
     writer.Blank();
 
     writer.Line("// The active configuration, outermost first (UML 2.5.1 14.2.3.4.4).");
@@ -224,8 +224,8 @@ internal static partial class MachineEmitter
 
   private static void EmitHierarchyEntries(Writer writer, MachineHierarchy machineHierarchy, TransitionModel[] transitions, string state, string nameText)
   {
-    StateModel[] nested = machineHierarchy.States.Where(static s => s.Parent is not null).ToArray();
-    bool hasCompositeSource = transitions.Any(row => !row.IsInternal && machineHierarchy[row.Source].IsComposite);
+    StateModel[] nested = machineHierarchy.States.Where(static stateModel => stateModel.Parent is not null).ToArray();
+    bool hasCompositeSource = transitions.Any(rowTransitionModel => !rowTransitionModel.IsInternal && machineHierarchy[rowTransitionModel.Source].IsComposite);
     if (hasCompositeSource)
     {
       writer.Line("// Exits the active states below source, innermost first (UML 2.5.1 14.2.3.4.6).");
@@ -259,7 +259,7 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    foreach (StateModel compositeStateModel in machineHierarchy.States.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in machineHierarchy.States.Where(static stateModel => stateModel.IsComposite))
     {
       string initial = compositeStateModel.InitialSubstate!;
       writer.Line($"// Default entry of {compositeStateModel.Name}: its region's initial transition (UML 2.5.1 14.2.3.4.5).");
@@ -282,7 +282,7 @@ internal static partial class MachineEmitter
       writer.Line($"switch ({compositeStateModel.Name}History)");
       writer.Open();
       IEnumerable<StateModel> remembered = historyModel.IsDeep
-        ? machineHierarchy.DescendantsOf(compositeStateModel.Name).Where(static s => !s.IsComposite)
+        ? machineHierarchy.DescendantsOf(compositeStateModel.Name).Where(static stateModel => !stateModel.IsComposite)
         : machineHierarchy.ChildrenOf(compositeStateModel.Name);
       foreach (StateModel stateModel in remembered)
       {

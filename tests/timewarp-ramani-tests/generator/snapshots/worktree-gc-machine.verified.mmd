@@ -8,7 +8,7 @@ stateDiagram-v2
   state "PrOpen" as PrOpen
   PrOpen : GcRequest / defer
   state "Merged" as Merged
-  Merged : GcRequest [ctx.Foreign] / ctx.Log.Add("Skip foreign claim")
+  Merged : GcRequest [gcCtx.Foreign] / gcCtx.Log.Add("Skip foreign claim")
   state "Collecting" as Collecting {
     [*] --> Releasing
     state "Releasing" as Releasing
@@ -25,12 +25,12 @@ stateDiagram-v2
     inv CleanTree #123;GcInvariants.CleanTree#125;
   end note
   state "Collected" as Collected
-  Collected : entry / ctx.Log.Add("entry Collected")
-  Collected : GcRequest / ctx.Log.Add("already gone")
-  Collected : ProgressWrite / ctx.Log.Add($"dropped write under removed worktree#58; #123;write.Path#125;")
+  Collected : entry / gcCtx.Log.Add("entry Collected")
+  Collected : GcRequest / gcCtx.Log.Add("already gone")
+  Collected : ProgressWrite / gcCtx.Log.Add($"dropped write under removed worktree#58; #123;progressWrite.Path#125;")
   Collected : inv Collected #123;GcInvariants.IsCollected#125;
   state "GcRefused" as GcRefused
-  GcRefused : entry / ctx.Log.Add($"refused#58; #123;ctx.Refusal#125;")
+  GcRefused : entry / gcCtx.Log.Add($"refused#58; #123;gcCtx.Refusal#125;")
   state "Abandonable" as Abandonable
   Abandonable : GcRequest / defer
   state "Archived" as Archived
@@ -38,7 +38,7 @@ stateDiagram-v2
   PrOpen --> Merged : PrMerged
   PrOpen --> Abandonable : PrClosedUnmerged
   Merged --> Collecting : GcRequest [else]
-  Releasing --> Removing : [ctx.PathPresent]
+  Releasing --> Removing : [gcCtx.PathPresent]
   Releasing --> DeletingBranch : [else]
   Removing --> DeletingBranch
   DeletingBranch --> Collected

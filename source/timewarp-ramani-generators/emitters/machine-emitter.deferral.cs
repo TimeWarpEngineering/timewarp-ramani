@@ -84,7 +84,7 @@ internal static partial class MachineEmitter
     MachineHierarchy? machineHierarchy
   )
   {
-    StateModel[] deferring = states.Where(static s => s.DeferredEquatableArray.Length > 0).ToArray();
+    StateModel[] deferring = states.Where(static stateModel => stateModel.DeferredEquatableArray.Length > 0).ToArray();
     writer.Line("// Deferrable triggers per state; a compatible subtype is deferred too (UML 2.5.1 14.2.3.4.4, 14.2.3.9.2).");
     writer.Line($"private static bool Defers({state} state, {SignalType} signal) => state switch");
     writer.Open();
@@ -97,7 +97,7 @@ internal static partial class MachineEmitter
     writer.Close(";");
     writer.Blank();
 
-    string[] all = deferring.SelectMany(static s => s.DeferredEquatableArray).Distinct().ToArray();
+    string[] all = deferring.SelectMany(static stateModel => stateModel.DeferredEquatableArray).Distinct().ToArray();
     writer.Line($"private static bool IsDeferrable({SignalType} signal) => signal is {string.Join(" or ", all)};");
     writer.Blank();
 
@@ -154,7 +154,7 @@ internal static partial class MachineEmitter
 
   private static void EmitWouldDefer(Writer writer, MachineModel machineModel, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? machineHierarchy)
   {
-    TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
+    TransitionModel[] signalRows = transitions.Where(static transitionModel => transitionModel.IsSignalRow).ToArray();
     writer.Line($"private bool WouldDefer({SignalType} signal, out {state} deferring)");
     writer.Open();
     if (machineHierarchy is null)

@@ -51,7 +51,7 @@ internal sealed partial class MachineInterpreter
 
     HashSet<string> duplicateNames = new
     (
-      TriggerTypes.GroupBy(static type => type.Name).Where(static group => group.Count() > 1).Select(static group => group.Key),
+      TriggerTypes.GroupBy(static typeSymbol => typeSymbol.Name).Where(static grouping => grouping.Count() > 1).Select(static grouping => grouping.Key),
       StringComparer.Ordinal
     );
 
@@ -110,8 +110,8 @@ internal sealed partial class MachineInterpreter
 
     return result;
 
-    static bool IsOpen(ITypeSymbol type) =>
-      type.TypeKind == TypeKind.Interface || type.TypeKind == TypeKind.Class && !type.IsSealed && !type.IsStatic;
+    static bool IsOpen(ITypeSymbol typeSymbol) =>
+      typeSymbol.TypeKind == TypeKind.Interface || typeSymbol.TypeKind == TypeKind.Class && !typeSymbol.IsSealed && !typeSymbol.IsStatic;
   }
 
   private void ReportAmbiguousTriggers(List<TransitionModel> transitions, bool[,] mayShareSubtype)

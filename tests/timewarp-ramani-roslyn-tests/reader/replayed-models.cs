@@ -76,10 +76,10 @@ public class ReplayedModels_Given_
     string filePath = SourceCompilation.PathOf(PackagesPath);
     PackageModelReading packageModelReading = SourceCompilation.Read(SourceCompilation.FromFiles(PackagesPath)).OfType<PackageModelReading>().Single();
 
-    RamaniModelElement domainRamaniModelElement = packageModelReading.Elements.First(static element => element.Kind == "Package" && element.Name == "Domain");
+    RamaniModelElement domainRamaniModelElement = packageModelReading.Elements.First(static ramaniModelElement => ramaniModelElement.Kind == "Package" && ramaniModelElement.Name == "Domain");
     domainRamaniModelElement.RamaniSourceSpan.FilePath.ShouldBe(filePath);
     domainRamaniModelElement.RamaniSourceSpan.StartLine.ShouldBe(SourceCompilation.LineOf(filePath, ".Package(\"Domain\")"));
-    packageModelReading.Elements.Where(static element => element.Kind == "Package").Select(static element => element.Name)
+    packageModelReading.Elements.Where(static ramaniModelElement => ramaniModelElement.Kind == "Package").Select(static ramaniModelElement => ramaniModelElement.Name)
       .ShouldBe(["Domain", "Application", "Infrastructure", "Features", "Orders", "Billing", "Shipping"]);
     packageModelReading.RamaniSourceSpan.StartLine.ShouldBe(SourceCompilation.LineOf(filePath, "PackageModel.Named(\"layered-application\")"));
     await Task.CompletedTask;
@@ -129,7 +129,7 @@ public class ReplayedModels_Given_
 
     PackageModelReading packageModelReading = SourceCompilation.Read(SourceCompilation.FromSource(source)).OfType<PackageModelReading>().ShouldHaveSingleItem();
 
-    packageModelReading.Diagnostics.Select(static diagnostic => diagnostic.Id).ShouldContain("PK001");
+    packageModelReading.Diagnostics.Select(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id).ShouldContain("PK001");
     packageModelReading.CanRender.ShouldBeFalse();
     await Task.CompletedTask;
   }

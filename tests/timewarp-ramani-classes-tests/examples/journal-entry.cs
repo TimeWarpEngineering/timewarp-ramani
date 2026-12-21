@@ -25,7 +25,7 @@ public partial record JournalEntry
       string code = journalLine.Account.Code;
       if (!posted.TryGetValue(code, out Account? account))
       {
-        decimal moved = Lines.Where(other => other.Account.Code == code).Sum(Signed);
+        decimal moved = Lines.Where(otherJournalLine => otherJournalLine.Account.Code == code).Sum(Signed);
         account = journalLine.Account with { Balance = journalLine.Account.Balance + moved };
         posted.Add(code, account);
       }

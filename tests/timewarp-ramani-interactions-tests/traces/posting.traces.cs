@@ -60,9 +60,9 @@ public class PostingTrace_Given_
     trace.ShouldBe(["Post", "ResolveAccounts", "Accounts", "Rejected"]);
     trace.ShouldNotContain("Record");
     postingInteractionDefinition.Invariants.ShouldHaveSingleItem().Constraint.ShouldBe("entry stays draft");
-    postingInteractionDefinition.Executions.ShouldContain(static execution => execution.Name == "Post/Posted" && execution.LifelineName == "ledger");
-    postingInteractionDefinition.Executions.ShouldContain(static execution => execution.Name == "ResolveAccounts/Accounts" && execution.LifelineName == "chart");
-    postingInteractionDefinition.Executions.ShouldContain(static execution => execution.Name == "Record/Recorded" && execution.LifelineName == "journal");
+    postingInteractionDefinition.Executions.ShouldContain(static executionSpecification => executionSpecification.Name == "Post/Posted" && executionSpecification.LifelineName == "ledger");
+    postingInteractionDefinition.Executions.ShouldContain(static executionSpecification => executionSpecification.Name == "ResolveAccounts/Accounts" && executionSpecification.LifelineName == "chart");
+    postingInteractionDefinition.Executions.ShouldContain(static executionSpecification => executionSpecification.Name == "Record/Recorded" && executionSpecification.LifelineName == "journal");
     await Task.CompletedTask;
   }
 }

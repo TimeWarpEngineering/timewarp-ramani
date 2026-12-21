@@ -68,18 +68,18 @@ public class OperationsCompartment_Given_
   }
 
   private static string[] Lines(List<ClassMember> members) =>
-    [.. members.Select(static member => member.GetDisplayDetails().DisplayText)];
+    [.. members.Select(static classMember => classMember.GetDisplayDetails().DisplayText)];
 
   private static ClassModelDefinition ValveModel()
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("valves")
-      .Class("Valve", static valve => valve
+      .Class("Valve", static valveClassBuilder => valveClassBuilder
         .Attribute("Open", "bool")
-        .Operation<Valve>("Turn", static turn => turn
+        .Operation<Valve>("Turn", static turnOperationBuilder => turnOperationBuilder
           .Parameter("by", "int")
           .Parameter("tags", "string", "0..*")
           .Returns("bool")
-          .Pre("Shut", static before => !before.Open))
+          .Pre("Shut", static beforeValve => !beforeValve.Open))
         .Operation<Valve>("Close", static _ => { }));
     return classModelBuilder.Build();
   }

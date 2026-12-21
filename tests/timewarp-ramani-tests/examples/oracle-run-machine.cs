@@ -135,7 +135,7 @@ public sealed class ScriptedLauncher
     {
       lock (Gate)
       {
-        return Started.Count(static slot => slot.Task.IsCompleted);
+        return Started.Count(static slotTaskCompletionSource => slotTaskCompletionSource.Task.IsCompleted);
       }
     }
   }
@@ -145,7 +145,7 @@ public sealed class ScriptedLauncher
     OracleLaunch oracleLaunch = new(logId, cancellationToken) { IgnoresCancellation = IgnoreCancellation };
     lock (Gate)
     {
-      Slot(Started.Count(static slot => slot.Task.IsCompleted)).SetResult(oracleLaunch);
+      Slot(Started.Count(static slotTaskCompletionSource => slotTaskCompletionSource.Task.IsCompleted)).SetResult(oracleLaunch);
     }
 
     try
@@ -276,20 +276,20 @@ public sealed partial class OracleRunMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<OracleState, RunCtx>("oracle-run")
       .Initial(OracleState.Implementing)
-      .State(OracleState.Implementing, s => s
+      .State(OracleState.Implementing, stateBuilder => stateBuilder
         .Entry(OracleActions.WriteStartLine)
-        .Do<OracleOutcome>(static (ctx, ct) => ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct), static (ctx, outcome) => ctx.OracleOutcome = outcome)
-        .OnCompletion().When(static ctx => ctx.OracleOutcome is OracleDone && !OracleRules.IsHollow(ctx.OracleOutcome)).GoTo(OracleState.Done).Effect(static ctx => ctx.Log.Add("ok")).Done()
-        .OnCompletion().When(static ctx => ctx.OracleOutcome is OracleBlocked && !OracleRules.IsHollow(ctx.OracleOutcome)).GoTo(OracleState.ParkedBlocked).Done()
-        .OnCompletion().When(static ctx => OracleRules.IsHollow(ctx.OracleOutcome) && !ctx.Retried).GoTo(OracleState.Implementing).Effect(static ctx => ctx.Retried = true).Done()
-        .OnCompletion().Else().GoTo(OracleState.Failed).Effect(static ctx => ctx.Log.Add("failed: hollow twice")).Done()
+        .Do<OracleOutcome>(static (runCtx, cancellationToken) => runCtx.ScriptedLauncher.RunAsync(runCtx.LogId, cancellationToken), static (runCtx, oracleOutcome) => runCtx.OracleOutcome = oracleOutcome)
+        .OnCompletion().When(static runCtx => runCtx.OracleOutcome is OracleDone && !OracleRules.IsHollow(runCtx.OracleOutcome)).GoTo(OracleState.Done).Effect(static runCtx => runCtx.Log.Add("ok")).Done()
+        .OnCompletion().When(static runCtx => runCtx.OracleOutcome is OracleBlocked && !OracleRules.IsHollow(runCtx.OracleOutcome)).GoTo(OracleState.ParkedBlocked).Done()
+        .OnCompletion().When(static runCtx => OracleRules.IsHollow(runCtx.OracleOutcome) && !runCtx.Retried).GoTo(OracleState.Implementing).Effect(static runCtx => runCtx.Retried = true).Done()
+        .OnCompletion().Else().GoTo(OracleState.Failed).Effect(static runCtx => runCtx.Log.Add("failed: hollow twice")).Done()
         .OnFault<OracleMaxTurnsException>().GoTo(OracleState.Failed).Effect(OracleActions.WriteMaxTurns).Done()
         .OnFault().GoTo(OracleState.Failed).Effect(OracleActions.WriteFailed).Done()
-        .On<StopRequested>().GoTo(OracleState.Stopped).Effect(static (ctx, _) => ctx.Log.Add("stopped")).Done()
+        .On<StopRequested>().GoTo(OracleState.Stopped).Effect(static (runCtx, _) => runCtx.Log.Add("stopped")).Done()
         .On<LivenessReport>().Internal().Effect(OracleActions.RecordLiveness).Done()
         .On<Heartbeat>().Internal().Effect(OracleActions.WriteHeartbeat).Done()
         .Exit(OracleActions.WriteEndLine))
-      .State(OracleState.ParkedBlocked, s => s
+      .State(OracleState.ParkedBlocked, stateBuilder => stateBuilder
         .Entry(OracleActions.RecordBlocked)
         .On<StopRequested>().GoTo(OracleState.Stopped).Done())
       .Final(OracleState.Done)

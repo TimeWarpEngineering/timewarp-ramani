@@ -72,7 +72,7 @@ public class Profiles_Given_
     {
       ClassModelBuilder classModelBuilder = ClassModel.Named("wrong").ApplyProfile<DomainProfile>();
       return classModelBuilder
-        .Class("Role", static role => role.Apply(new Lookup(3)))
+        .Class("Role", static roleClassBuilder => roleClassBuilder.Apply(new Lookup(3)))
         .Build();
     }
   }
@@ -83,8 +83,8 @@ public class Profiles_Given_
     {
       ClassModelBuilder classModelBuilder = ClassModel.Named("missing").ApplyProfile<StrictProfile>();
       return classModelBuilder
-        .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
-        .Class("Loose", static loose => loose.Attribute("Name", "string"))
+        .Class("Box", static boxClassBuilder => boxClassBuilder.Apply(new StrictProfile.Thing()))
+        .Class("Loose", static looseClassBuilder => looseClassBuilder.Attribute("Name", "string"))
         .Build();
     }
   }
@@ -94,7 +94,7 @@ public class Profiles_Given_
     public static ClassModelDefinition Define() =>
       ClassModel.Named("met")
         .ApplyProfile<StrictProfile>()
-        .Class("Box", static box => box.Apply(new StrictProfile.Thing()))
+        .Class("Box", static boxClassBuilder => boxClassBuilder.Apply(new StrictProfile.Thing()))
         .Build();
   }
 
@@ -104,7 +104,7 @@ public class Profiles_Given_
     {
       ClassModelBuilder classModelBuilder = ClassModel.Named("unapplied");
       return classModelBuilder
-        .Class("Role", static role => role.Apply(new ValueObject()))
+        .Class("Role", static roleClassBuilder => roleClassBuilder.Apply(new ValueObject()))
         .Build();
     }
   }
@@ -115,7 +115,7 @@ public class Profiles_Given_
     {
       ClassModelBuilder classModelBuilder = ClassModel.Named("orphaned");
       return classModelBuilder
-        .Class("Role", static role => role.Apply(new Unowned()))
+        .Class("Role", static roleClassBuilder => roleClassBuilder.Apply(new Unowned()))
         .Build();
     }
   }

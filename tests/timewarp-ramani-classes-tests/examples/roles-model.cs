@@ -18,21 +18,21 @@ public static class RolesModel
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("roles")
       .ApplyProfile<DomainProfile>()
-      .Enumeration("Scope", static scope => scope
+      .Enumeration("Scope", static scopeEnumerationBuilder => scopeEnumerationBuilder
         .Literal("Tenant")
         .Literal("Platform")
         .Apply(new Lookup(Size: 2)))
-      .Abstract("Principal", static principal => principal
+      .Abstract("Principal", static principalClassBuilder => principalClassBuilder
         .Attribute("Name", "string"))
-      .Class("Role", static role => role
+      .Class("Role", static roleClassBuilder => roleClassBuilder
         .Attribute("Code", "string")
         .Attribute("Scope", "Scope")
         .Apply(new AggregateRoot("roles", Persistence: Persistence.View, Audited: true))
         .Apply(new ValueObject()))
-      .Class("Grant", static grant => grant
+      .Class("Grant", static grantClassBuilder => grantClassBuilder
         .Attribute("Permission", "string")
         .Apply(new ValueObject()))
-      .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", static grants => grants.Apply(new Owned()))
-      .Generalization("Role", "Principal", static generalization => generalization.Apply(new Specializes()))
+      .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", static grantsAssociationBuilder => grantsAssociationBuilder.Apply(new Owned()))
+      .Generalization("Role", "Principal", static generalizationBuilder => generalizationBuilder.Apply(new Specializes()))
       .Build();
 }

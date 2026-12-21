@@ -251,7 +251,7 @@ public class TaskTransitionTrace_Given_
     Step(collectedTaskTransitionMachine, new Claim(), TaskPhase.Archived);
     collectedTaskTransitionContext.Refusals.ShouldBe([new Refusal(TaskRefusals.ClosedIsNotClaimed, "none"), new Refusal(TaskRefusals.ClosedIsNotClaimed, "none")]);
 
-    new[] { claimedTaskTransitionMachine, inProgressTaskTransitionMachine, prOpenTaskTransitionMachine, mergedTaskTransitionMachine, doneTaskTransitionMachine, collectedTaskTransitionMachine }.ShouldAllBe(static machine => machine.Discarded.Count == 0);
+    new[] { claimedTaskTransitionMachine, inProgressTaskTransitionMachine, prOpenTaskTransitionMachine, mergedTaskTransitionMachine, doneTaskTransitionMachine, collectedTaskTransitionMachine }.ShouldAllBe(static taskTransitionMachine => taskTransitionMachine.Discarded.Count == 0);
     await Task.CompletedTask;
   }
 

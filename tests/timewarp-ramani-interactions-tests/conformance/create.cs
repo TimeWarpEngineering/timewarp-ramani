@@ -31,9 +31,9 @@ public class Create_Given_
     InteractionDefinition interactionDefinition = Interaction.Named("births")
       .Lifeline("a")
       .Lifeline("b")
-      .Alt("choice", static alt => alt
-        .Operand("left", "p", static left => left.Create("born", "a", "b"))
-        .Operand("right", "q", static right => right.Create("made", "a", "b")))
+      .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+        .Operand("left", "p", static leftOperandBuilder => leftOperandBuilder.Create("born", "a", "b"))
+        .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Create("made", "a", "b")))
       .Build();
 
     interactionDefinition.Diagnostics.ShouldBeEmpty();

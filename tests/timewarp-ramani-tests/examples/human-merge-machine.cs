@@ -94,25 +94,25 @@ public sealed partial class HumanMergeMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<MergeState, MergeCtx>("human-merge")
       .Initial(MergeState.Working)
-      .State(MergeState.Working, s => s
+      .State(MergeState.Working, stateBuilder => stateBuilder
         .Defer<MergeVerb>()
-        .On<WalkReachedGate>().When(static (ctx, _) => ctx.BranchPushed).GoTo(MergeState.AwaitingHumanMerge).Done()
+        .On<WalkReachedGate>().When(static (mergeCtx, _) => mergeCtx.BranchPushed).GoTo(MergeState.AwaitingHumanMerge).Done()
         .On<WalkReachedGate>().Else().GoTo(MergeState.Refused).Done())
-      .State(MergeState.AwaitingHumanMerge, s => s
+      .State(MergeState.AwaitingHumanMerge, stateBuilder => stateBuilder
         .Entry(MergeActions.RecordPark)
-        .Invariant(static ctx => ctx.ClaimWorktreeExists, "ClaimWorktreeExists")
-        .OnViolation().When(static (ctx, _) => ctx.PrMerged).GoTo(MergeState.MergedElsewhereTail).Done()
+        .Invariant(static mergeCtx => mergeCtx.ClaimWorktreeExists, "ClaimWorktreeExists")
+        .OnViolation().When(static (mergeCtx, _) => mergeCtx.PrMerged).GoTo(MergeState.MergedElsewhereTail).Done()
         .OnViolation().Else().GoTo(MergeState.Refused).Done()
         .On<MergeVerb>().GoTo(MergeState.Merging).Done())
-      .State(MergeState.Merging, s => s.Entry(MergeActions.Merge).OnCompletion().GoTo(MergeState.KanbanDone).Done())
-      .State(MergeState.KanbanDone, s => s.Entry(static ctx => ctx.Log.Add("MoveDone")).OnCompletion().GoTo(MergeState.LandDone).Done())
-      .State(MergeState.LandDone, s => s.Entry(static ctx => ctx.Log.Add("LandKitchen")).OnCompletion().GoTo(MergeState.Gc).Done())
-      .State(MergeState.Gc, s => s.Entry(MergeActions.Collect).OnCompletion().GoTo(MergeState.Finished).Done())
-      .State(MergeState.Refused, s => s
-        .Entry(static ctx => ctx.Log.Add("ReportRefusal"))
-        .On<WalkReachedGate>().When(static (ctx, _) => ctx.BranchPushed).GoTo(MergeState.AwaitingHumanMerge).Done())
-      .State(MergeState.MergedElsewhereTail, s => s
-        .Entry(static ctx => ctx.Log.Add("merged elsewhere: no re-claim"))
+      .State(MergeState.Merging, stateBuilder => stateBuilder.Entry(MergeActions.Merge).OnCompletion().GoTo(MergeState.KanbanDone).Done())
+      .State(MergeState.KanbanDone, stateBuilder => stateBuilder.Entry(static mergeCtx => mergeCtx.Log.Add("MoveDone")).OnCompletion().GoTo(MergeState.LandDone).Done())
+      .State(MergeState.LandDone, stateBuilder => stateBuilder.Entry(static mergeCtx => mergeCtx.Log.Add("LandKitchen")).OnCompletion().GoTo(MergeState.Gc).Done())
+      .State(MergeState.Gc, stateBuilder => stateBuilder.Entry(MergeActions.Collect).OnCompletion().GoTo(MergeState.Finished).Done())
+      .State(MergeState.Refused, stateBuilder => stateBuilder
+        .Entry(static mergeCtx => mergeCtx.Log.Add("ReportRefusal"))
+        .On<WalkReachedGate>().When(static (mergeCtx, _) => mergeCtx.BranchPushed).GoTo(MergeState.AwaitingHumanMerge).Done())
+      .State(MergeState.MergedElsewhereTail, stateBuilder => stateBuilder
+        .Entry(static mergeCtx => mergeCtx.Log.Add("merged elsewhere: no re-claim"))
         .OnCompletion().GoTo(MergeState.Merging).Done())
       .Final(MergeState.Finished)
       .Build();

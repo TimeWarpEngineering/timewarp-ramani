@@ -16,7 +16,7 @@ public class SlotConformance_Given_
 
   public static async Task UnknownAttribute_Should_FailOm003()
   {
-    string message = Fail(static roster => roster.Instance<Kit>("kit", static kit => kit.Slot("Number", 9).Slot("Size", "L")));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Kit>("kit", static kitInstanceBuilder => kitInstanceBuilder.Slot("Number", 9).Slot("Size", "L")));
 
     message.ShouldStartWith("OM003");
     message.ShouldContain("class 'Kit' has no attribute 'Size'");
@@ -27,7 +27,7 @@ public class SlotConformance_Given_
   {
     string message = Fail
     (
-      static roster => roster.Instance<Member>("ada", static member => member.Slot("Name", "Ada").Slot("Team", ObjectModel.Ref("blues")))
+      static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada").Slot("Team", ObjectModel.Ref("blues")))
     );
 
     message.ShouldStartWith("OM003");
@@ -37,7 +37,7 @@ public class SlotConformance_Given_
 
   public static async Task WrongPrimitive_Should_FailOm004()
   {
-    string message = Fail(static roster => roster.Instance<Kit>("kit", static kit => kit.Slot("Number", "nine")));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Kit>("kit", static kitInstanceBuilder => kitInstanceBuilder.Slot("Number", "nine")));
 
     message.ShouldStartWith("OM004");
     message.ShouldContain("\"nine\" is a 'String', not a 'int'");
@@ -49,7 +49,7 @@ public class SlotConformance_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition())
-        .Instance<Money>("money", static money => money.Slot("Amount", 100).Slot("Currency", "EUR"))
+        .Instance<Money>("money", static moneyInstanceBuilder => moneyInstanceBuilder.Slot("Amount", 100).Slot("Currency", "EUR"))
         .Build()
     );
 
@@ -60,7 +60,7 @@ public class SlotConformance_Given_
 
   public static async Task WrongEnumeration_Should_FailOm004()
   {
-    string message = Fail(static roster => roster.Instance<Member>("ada", static member => member.Slot("Name", "Ada").Slot("Position", EntrySide.Debit)));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada").Slot("Position", EntrySide.Debit)));
 
     message.ShouldStartWith("OM004");
     message.ShouldContain("not a literal of enumeration 'Position'");
@@ -69,7 +69,7 @@ public class SlotConformance_Given_
 
   public static async Task UndefinedLiteral_Should_FailOm004()
   {
-    string message = Fail(static roster => roster.Instance<Member>("ada", static member => member.Slot("Name", "Ada").Slot("Position", (Position)42)));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada").Slot("Position", (Position)42)));
 
     message.ShouldStartWith("OM004");
     await Task.CompletedTask;
@@ -79,9 +79,9 @@ public class SlotConformance_Given_
   {
     string message = Fail
     (
-      static roster => roster
-        .Instance<Member>("ada", static member => member.Slot("Name", "Ada"))
-        .Instance<Team>("blues", static team => team.Slot("Name", "Blues").Slot("Colours", ObjectModel.Ref("ada")))
+      static rosterObjectModelBuilder => rosterObjectModelBuilder
+        .Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada"))
+        .Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder.Slot("Name", "Blues").Slot("Colours", ObjectModel.Ref("ada")))
     );
 
     message.ShouldStartWith("OM004");
@@ -91,7 +91,7 @@ public class SlotConformance_Given_
 
   public static async Task ReferenceToNoInstance_Should_FailOm004()
   {
-    string message = Fail(static roster => roster.Instance<Team>("blues", static team => team.Slot("Name", "Blues").Slot("Colours", ObjectModel.Ref("navy"))));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder.Slot("Name", "Blues").Slot("Colours", ObjectModel.Ref("navy"))));
 
     message.ShouldStartWith("OM004");
     message.ShouldContain("'navy' names no declared instance");
@@ -100,7 +100,7 @@ public class SlotConformance_Given_
 
   public static async Task NullAmongValues_Should_FailOm004()
   {
-    string message = Fail(static roster => roster.Instance<Team>("blues", static team => team.Slot("Name", "Blues").Slot("Tags", "a", null)));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder.Slot("Name", "Blues").Slot("Tags", "a", null)));
 
     message.ShouldStartWith("OM004");
     message.ShouldContain("null is not a value");
@@ -109,7 +109,7 @@ public class SlotConformance_Given_
 
   public static async Task MissingRequiredSlot_Should_FailOm005()
   {
-    string message = Fail(static roster => roster.Instance<Member>("ada").Done());
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Member>("ada").Done());
 
     message.ShouldStartWith("OM005");
     message.ShouldContain("no slot for 'Member.Name' [1]");
@@ -118,7 +118,7 @@ public class SlotConformance_Given_
 
   public static async Task TooManyValues_Should_FailOm005()
   {
-    string message = Fail(static roster => roster.Instance<Team>("blues", static team => team.Slot("Name", "Blues").Slot("Motto", "Up", "Onward")));
+    string message = Fail(static rosterObjectModelBuilder => rosterObjectModelBuilder.Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder.Slot("Name", "Blues").Slot("Motto", "Up", "Onward")));
 
     message.ShouldStartWith("OM005");
     message.ShouldContain("has 2 value(s); 'Team.Motto' is [0..1]");
@@ -128,7 +128,7 @@ public class SlotConformance_Given_
   public static async Task LoneNull_Should_BeAnEmptySlot()
   {
     ObjectModelDefinition objectModelDefinition = ObjectModel.Of(RosterModel.Definition())
-      .Instance<Team>("blues", static team => team.Slot("Name", "Blues").Slot("Motto", null))
+      .Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder.Slot("Name", "Blues").Slot("Motto", null))
       .Build();
 
     objectModelDefinition.Diagnostics.ShouldBeEmpty();

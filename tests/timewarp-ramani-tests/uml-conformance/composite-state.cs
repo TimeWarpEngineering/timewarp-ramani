@@ -120,13 +120,13 @@ public class CompositeState_Given_
   public static async Task State_kinds_Should_DeriveIsCompositeFromTheRegion()
   {
     Region topRegion = NestLogMachine.Definition().Regions[0];
-    State outerState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer");
-    State outState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Out");
+    State outerState = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Outer");
+    State outState = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Out");
 
     outerState.IsComposite.ShouldBeTrue();
     outerState.IsSimple.ShouldBeFalse();
     outerState.IsOrthogonal.ShouldBeFalse();
-    outerState.Regions.ShouldHaveSingleItem().Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["A", "B", "OuterDone"]);
+    outerState.Regions.ShouldHaveSingleItem().Subvertices.OfType<State>().Select(static state => state.Name).ShouldBe(["A", "B", "OuterDone"]);
     outState.IsSimple.ShouldBeTrue();
     outState.Regions.ShouldBeEmpty();
     await Task.CompletedTask;
@@ -135,9 +135,9 @@ public class CompositeState_Given_
   public static async Task Region_owned_Should_NameTheCompositeAsOwnerAndContainer()
   {
     Region topRegion = NestLogMachine.Definition().Regions[0];
-    State outerState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer");
+    State outerState = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Outer");
     Region region = outerState.Regions[0];
-    State aState = region.Subvertices.OfType<State>().Single(static s => s.Name == "A");
+    State aState = region.Subvertices.OfType<State>().Single(static state => state.Name == "A");
 
     topRegion.State.ShouldBeNull();
     region.State.ShouldBeSameAs(outerState);
@@ -262,7 +262,7 @@ public class CompositeState_Given_
   {
     StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("local")
       .Initial(Nest.Outer)
-      .State(Nest.Outer, o => o.Initial(Nest.A).State(Nest.A, static _ => { }).On<NestJump>().GoToLocal(Nest.Out).Done())
+      .State(Nest.Outer, stateBuilder => stateBuilder.Initial(Nest.A).State(Nest.A, static _ => { }).On<NestJump>().GoToLocal(Nest.Out).Done())
       .State(Nest.Out, static _ => { });
 
     Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("state_is_local");
@@ -273,7 +273,7 @@ public class CompositeState_Given_
   {
     StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("no-initial")
       .Initial(Nest.Outer)
-      .State(Nest.Outer, static o => o.State(Nest.A, static _ => { }));
+      .State(Nest.Outer, static stateBuilder => stateBuilder.State(Nest.A, static _ => { }));
 
     Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("has no initial pseudostate");
     await Task.CompletedTask;
@@ -283,7 +283,7 @@ public class CompositeState_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<Nest, NestLog>("two-initials").State(Nest.Outer, static o => o.Initial(Nest.A).Initial(Nest.B))
+      () => Machine.Named<Nest, NestLog>("two-initials").State(Nest.Outer, static stateBuilder => stateBuilder.Initial(Nest.A).Initial(Nest.B))
     ).Message.ShouldContain("initial_vertex");
     await Task.CompletedTask;
   }
@@ -292,7 +292,7 @@ public class CompositeState_Given_
   {
     StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("twice")
       .Initial(Nest.Outer)
-      .State(Nest.Outer, static o => o.Initial(Nest.A).State(Nest.A, static _ => { }))
+      .State(Nest.Outer, static stateBuilder => stateBuilder.Initial(Nest.A).State(Nest.A, static _ => { }))
       .State(Nest.A, static _ => { });
 
     Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("members_distinguishable");
@@ -303,8 +303,8 @@ public class CompositeState_Given_
   {
     StateMachineBuilder<Nest, NestLog> machineStateMachineBuilder = Machine.Named<Nest, NestLog>("lambda");
 
-    Should.Throw<InvalidOperationException>(() => machineStateMachineBuilder.State(Nest.Out, static x => x.Done())).Message.ShouldContain("Remove .Done()");
-    Should.Throw<InvalidOperationException>(() => machineStateMachineBuilder.State(Nest.Out, static x => x.On<NestBack>().GoTo(Nest.Out))).Message.ShouldContain("not completed");
+    Should.Throw<InvalidOperationException>(() => machineStateMachineBuilder.State(Nest.Out, static stateBuilder => stateBuilder.Done())).Message.ShouldContain("Remove .Done()");
+    Should.Throw<InvalidOperationException>(() => machineStateMachineBuilder.State(Nest.Out, static stateBuilder => stateBuilder.On<NestBack>().GoTo(Nest.Out))).Message.ShouldContain("not completed");
     await Task.CompletedTask;
   }
 

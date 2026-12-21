@@ -185,7 +185,7 @@ public class Diagnostics_Given_
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain, extra: Fields));
 
     ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["SM012", "SM012", "SM012"]);
-    string[] messages = ramaniGeneratorRun.GeneratorDiagnostics.Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    string[] messages = ramaniGeneratorRun.GeneratorDiagnostics.Select(static diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     messages[0].ShouldContain("compile-time constant");
     messages[1].ShouldContain("'Values.Start' is not a member of S");
     messages[2].ShouldContain("'Values.Behavior' must be a static method or a non-capturing lambda");

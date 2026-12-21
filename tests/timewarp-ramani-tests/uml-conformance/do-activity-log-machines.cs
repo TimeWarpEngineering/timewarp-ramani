@@ -157,29 +157,29 @@ public sealed partial class DoLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<DoLog, DoLogCtx>("do-log")
       .Initial(DoLog.Working)
-      .State(DoLog.Working, s => s
-        .Entry(static ctx => ctx.SyncLog.Add("entry Working"))
-        .Do<int>(static (ctx, ct) => ctx.ActivityProbe.RunAsync(ctx.SyncLog, ct), static (ctx, result) => ctx.Result = result)
-        .Exit(static ctx =>
+      .State(DoLog.Working, stateBuilder => stateBuilder
+        .Entry(static doLogCtx => doLogCtx.SyncLog.Add("entry Working"))
+        .Do<int>(static (doLogCtx, cancellationToken) => doLogCtx.ActivityProbe.RunAsync(doLogCtx.SyncLog, cancellationToken), static (doLogCtx, result) => doLogCtx.Result = result)
+        .Exit(static doLogCtx =>
         {
-          ctx.WasAbortedAtExit = ctx.ActivityProbe.LatestCancellationToken.IsCancellationRequested;
-          ctx.SyncLog.Add("exit Working");
+          doLogCtx.WasAbortedAtExit = doLogCtx.ActivityProbe.LatestCancellationToken.IsCancellationRequested;
+          doLogCtx.SyncLog.Add("exit Working");
         })
-        .OnCompletion().GoTo(DoLog.Finished).Effect(static ctx => ctx.SyncLog.Add($"completion Working result {ctx.Result}")).Done()
+        .OnCompletion().GoTo(DoLog.Finished).Effect(static doLogCtx => doLogCtx.SyncLog.Add($"completion Working result {doLogCtx.Result}")).Done()
         .On<DoLeave>().GoTo(DoLog.Left).Done()
         .On<DoRestart>().GoTo(DoLog.Working).Done()
-        .On<DoPing>().Internal().Effect(static (ctx, _) => ctx.SyncLog.Add("ping")).Done()
+        .On<DoPing>().Internal().Effect(static (doLogCtx, _) => doLogCtx.SyncLog.Add("ping")).Done()
         .Refuse<DoMiss>("not while working")
-        .On<DoHold>().Internal().Effect(static (ctx, _) =>
+        .On<DoHold>().Internal().Effect(static (doLogCtx, _) =>
         {
-          ctx.SyncLog.Add("hold");
-          ctx.HoldingTaskCompletionSource.TrySetResult();
-          ctx.ReleaseManualResetEventSlim.Wait(TimeSpan.FromSeconds(10));
+          doLogCtx.SyncLog.Add("hold");
+          doLogCtx.HoldingTaskCompletionSource.TrySetResult();
+          doLogCtx.ReleaseManualResetEventSlim.Wait(TimeSpan.FromSeconds(10));
         }).Done()
-        .On<DoRaise>().Internal().Effect(static (ctx, _) =>
+        .On<DoRaise>().Internal().Effect(static (doLogCtx, _) =>
         {
-          ctx.Raise!(new DoPing());
-          ctx.SyncLog.Add("raised");
+          doLogCtx.Raise!(new DoPing());
+          doLogCtx.SyncLog.Add("raised");
         }).Done()
         .On<DoBoom>().Internal().Effect(static (_, _) => throw new InvalidOperationException("boom")).Done())
       .Final(DoLog.Finished)
@@ -215,15 +215,15 @@ public sealed partial class CompositeDoMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<CompositeDo, CompositeDoCtx>("composite-do")
       .Initial(CompositeDo.Box)
-      .State(CompositeDo.Box, s => s
-        .Entry(static ctx => ctx.SyncLog.Add("entry Box"))
-        .Do(static async (ctx, ct) => await ctx.ActivityProbe.RunAsync(ctx.SyncLog, ct).ConfigureAwait(false))
+      .State(CompositeDo.Box, stateBuilder => stateBuilder
+        .Entry(static compositeDoCtx => compositeDoCtx.SyncLog.Add("entry Box"))
+        .Do(static async (compositeDoCtx, cancellationToken) => await compositeDoCtx.ActivityProbe.RunAsync(compositeDoCtx.SyncLog, cancellationToken).ConfigureAwait(false))
         .Initial(CompositeDo.BoxA)
-        .State(CompositeDo.BoxA, a => a
-          .Entry(static ctx => ctx.SyncLog.Add("entry BoxA"))
+        .State(CompositeDo.BoxA, boxAStateBuilder => boxAStateBuilder
+          .Entry(static compositeDoCtx => compositeDoCtx.SyncLog.Add("entry BoxA"))
           .On<BoxNext>().GoTo(CompositeDo.BoxEnd).Done())
         .Final(CompositeDo.BoxEnd)
-        .OnCompletion().GoTo(CompositeDo.After).Effect(static ctx => ctx.SyncLog.Add("completion Box")).Done())
+        .OnCompletion().GoTo(CompositeDo.After).Effect(static compositeDoCtx => compositeDoCtx.SyncLog.Add("completion Box")).Done())
       .Final(CompositeDo.After)
       .Build();
 }
@@ -250,18 +250,18 @@ public sealed partial class DoFaultMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<DoFault, DoFaultCtx>("do-fault")
       .Initial(DoFault.Outer)
-      .State(DoFault.Outer, s => s
+      .State(DoFault.Outer, stateBuilder => stateBuilder
         .Initial(DoFault.Inner)
-        .State(DoFault.Inner, i => i
-          .Do(static async (ctx, _) =>
+        .State(DoFault.Inner, innerStateBuilder => innerStateBuilder
+          .Do(static async (doFaultCtx, _) =>
           {
             await Task.Yield();
-            throw ctx.ToThrowException;
+            throw doFaultCtx.ToThrowException;
           })
-          .OnFault<ArgumentException>().When(static (ctx, _) => ctx.TakeArgument).GoTo(DoFault.ArgumentCaught)
-            .Effect(static (ctx, fault) => ctx.SyncLog.Add($"Inner caught {fault.Exception.GetType().Name} from {fault.State}")).Done())
+          .OnFault<ArgumentException>().When(static (doFaultCtx, _) => doFaultCtx.TakeArgument).GoTo(DoFault.ArgumentCaught)
+            .Effect(static (doFaultCtx, doActivityFaulted) => doFaultCtx.SyncLog.Add($"Inner caught {doActivityFaulted.Exception.GetType().Name} from {doActivityFaulted.State}")).Done())
         .OnFault<InvalidOperationException>().GoTo(DoFault.Caught)
-          .Effect(static (ctx, fault) => ctx.SyncLog.Add($"Outer caught {fault.Exception.GetType().Name} from {fault.State}")).Done())
+          .Effect(static (doFaultCtx, doActivityFaulted) => doFaultCtx.SyncLog.Add($"Outer caught {doActivityFaulted.Exception.GetType().Name} from {doActivityFaulted.State}")).Done())
       .Final(DoFault.Caught)
       .Final(DoFault.ArgumentCaught)
       .Build();

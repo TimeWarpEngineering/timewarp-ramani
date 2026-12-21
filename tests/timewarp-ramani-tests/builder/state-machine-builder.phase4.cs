@@ -54,9 +54,9 @@ public class Phase4_Given_
 
   public static async Task Invariant_DuplicateName_Should_Throw()
   {
-    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("dup").State(Ph4State.Busy).Invariant(static ctx => ctx.Count >= 0, "NonNegative");
+    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("dup").State(Ph4State.Busy).Invariant(static ph4Ctx => ph4Ctx.Count >= 0, "NonNegative");
 
-    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => stateBuilder.Invariant(static ctx => ctx.Count < 10, "NonNegative"));
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => stateBuilder.Invariant(static ph4Ctx => ph4Ctx.Count < 10, "NonNegative"));
     invalidOperationException.Message.ShouldContain("already has an invariant named 'NonNegative'");
     await Task.CompletedTask;
   }
@@ -65,7 +65,7 @@ public class Phase4_Given_
   {
     StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("empty").State(Ph4State.Busy);
 
-    Should.Throw<ArgumentException>(() => stateBuilder.Invariant(static ctx => ctx.Count >= 0, string.Empty));
+    Should.Throw<ArgumentException>(() => stateBuilder.Invariant(static ph4Ctx => ph4Ctx.Count >= 0, string.Empty));
     await Task.CompletedTask;
   }
 
@@ -143,16 +143,16 @@ public class Phase4_Given_
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).Done()
       .State(Ph4State.Busy)
-        .Invariant(static ctx => ctx.Count >= 0, "NonNegative")
-        .Invariant(static ctx => ctx.Count < 10, "Small")
+        .Invariant(static ph4Ctx => ph4Ctx.Count >= 0, "NonNegative")
+        .Invariant(static ph4Ctx => ph4Ctx.Count < 10, "Small")
         .Done();
 
     StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
     StateOf(stateMachineDefinition, Ph4State.Idle).Invariants.ShouldBeEmpty();
     IReadOnlyList<Constraint> invariants = StateOf(stateMachineDefinition, Ph4State.Busy).Invariants;
-    invariants.Select(static invariant => invariant.Name).ShouldBe(["NonNegative", "Small"]);
-    invariants.ShouldAllBe(static invariant => invariant.SpecificationDelegate != null);
+    invariants.Select(static invariantConstraint => invariantConstraint.Name).ShouldBe(["NonNegative", "Small"]);
+    invariants.ShouldAllBe(static invariantConstraint => invariantConstraint.SpecificationDelegate != null);
     await Task.CompletedTask;
   }
 
@@ -179,7 +179,7 @@ public class Phase4_Given_
       .Initial(Ph4State.Idle)
       .State(Ph4State.Idle).Done()
       .State(Ph4State.Busy)
-        .Invariant(static ctx => ctx.Count >= 0, "NonNegative")
+        .Invariant(static ph4Ctx => ph4Ctx.Count >= 0, "NonNegative")
         .OnViolation().GoTo(Ph4State.Failed).Done()
         .Done()
       .State(Ph4State.Failed).Done();

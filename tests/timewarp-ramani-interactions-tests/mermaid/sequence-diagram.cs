@@ -129,9 +129,9 @@ public class SequenceDiagram_Given_
     return Interaction.Named("span")
       .Lifeline("a")
       .Lifeline("b")
-      .Fragment(interactionOperator, "boundary", boundary => boundary
-        .Operand("first", firstGuard, static first => first.Call("c1", "a", "b"))
-        .Operand("second", secondGuard, static second => second.Reply("r1", "b", "a", "c1")))
+      .Fragment(interactionOperator, "boundary", boundaryFragmentBuilder => boundaryFragmentBuilder
+        .Operand("first", firstGuard, static firstOperandBuilder => firstOperandBuilder.Call("c1", "a", "b"))
+        .Operand("second", secondGuard, static secondOperandBuilder => secondOperandBuilder.Reply("r1", "b", "a", "c1")))
       .Build();
   }
 

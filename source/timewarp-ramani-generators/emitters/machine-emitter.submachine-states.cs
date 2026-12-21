@@ -43,7 +43,7 @@ internal static partial class MachineEmitter
       writer.Line("private SubmachineResult? SubmachineExit;");
     }
 
-    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static s => s.IsSubmachineState))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.IsSubmachineState))
     {
       string type = stateModel.SubmachineModel!.TypeName;
       writer.Line($"private readonly {type} {stateModel.Name}Submachine = new();");
@@ -67,7 +67,7 @@ internal static partial class MachineEmitter
 
   private static void EmitRestoreSubmachines(Writer writer, MachineModel machineModel, string configuration, string leaf, string context)
   {
-    StateModel[] submachineStates = machineModel.StatesEquatableArray.Where(static s => s.IsSubmachineState).ToArray();
+    StateModel[] submachineStates = machineModel.StatesEquatableArray.Where(static stateModel => stateModel.IsSubmachineState).ToArray();
     if (submachineStates.Length == 0)
     {
       return;
@@ -118,7 +118,7 @@ internal static partial class MachineEmitter
 
   private static void EmitSubmachineStates(Writer writer, MachineModel machineModel, string state, string nameText)
   {
-    StateModel[] submachineStates = machineModel.StatesEquatableArray.Where(static s => s.IsSubmachineState).ToArray();
+    StateModel[] submachineStates = machineModel.StatesEquatableArray.Where(static stateModel => stateModel.IsSubmachineState).ToArray();
     if (submachineStates.Length == 0)
     {
       return;
@@ -250,8 +250,8 @@ internal static partial class MachineEmitter
       writer.Close();
       writer.Blank();
 
-      bool hasCompletion = machineModel.TransitionsEquatableArray.Any(transition => transition.IsCompletion && transition.Source == stateModel.Name);
-      HashSet<string> bound = new(machineModel.TransitionsEquatableArray.Where(transition => transition.Source == stateModel.Name && transition.IsViaExit).Select(static transition => transition.ViaExitPoint!), StringComparer.Ordinal);
+      bool hasCompletion = machineModel.TransitionsEquatableArray.Any(transitionModel => transitionModel.IsCompletion && transitionModel.Source == stateModel.Name);
+      HashSet<string> bound = new(machineModel.TransitionsEquatableArray.Where(transitionModel => transitionModel.Source == stateModel.Name && transitionModel.IsViaExit).Select(static transitionModel => transitionModel.ViaExitPoint!), StringComparer.Ordinal);
       writer.Line($"// The submachine of {stateModel.Name} left through an exit point: the transition bound to it (14.2.3.5). Or it");
       writer.Line("// completed: the submachine state's completion transitions (14.2.3.4.7, 14.2.3.8.3).");
       writer.Line($"private void Fire{stateModel.Name}Submachine()");

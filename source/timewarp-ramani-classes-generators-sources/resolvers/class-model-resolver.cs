@@ -33,8 +33,8 @@ internal static class ClassModelResolver
     HashSet<string> typeKeys = new(StringComparer.Ordinal);
     List<ClassModelResult> results = [];
     IEnumerable<ClassModelExtraction> ordered = extractions
-      .OrderBy(static extraction => extraction.FilePath, StringComparer.Ordinal)
-      .ThenBy(static extraction => extraction.Position);
+      .OrderBy(static classModelExtraction => classModelExtraction.FilePath, StringComparer.Ordinal)
+      .ThenBy(static classModelExtraction => classModelExtraction.Position);
 
     foreach (ClassModelExtraction classModelExtraction in ordered)
     {

@@ -31,25 +31,25 @@ public static class GrantsModel
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("grants")
       .ApplyProfile<GrantsProfile>()
-      .Class("Role", static role => role
-        .Attribute("Name", "string", static name => name.Apply(new Column(MaxLength: 64)))
-        .Attribute("IsProductRole", "bool", static flag => flag.Derived())
-        .Attribute("Aliases", "string", "0..*", static aliases => aliases.Apply(new Column())))
-      .Class("PermissionGrant", static grant => grant
-        .Attribute("PermissionId", "string", static id => id.Apply(new Column(MaxLength: 128))))
-      .Class("Auditor", static auditor => auditor
+      .Class("Role", static roleClassBuilder => roleClassBuilder
+        .Attribute("Name", "string", static nameAttributeBuilder => nameAttributeBuilder.Apply(new Column(MaxLength: 64)))
+        .Attribute("IsProductRole", "bool", static flagAttributeBuilder => flagAttributeBuilder.Derived())
+        .Attribute("Aliases", "string", "0..*", static aliasesAttributeBuilder => aliasesAttributeBuilder.Apply(new Column())))
+      .Class("PermissionGrant", static grantClassBuilder => grantClassBuilder
+        .Attribute("PermissionId", "string", static idAttributeBuilder => idAttributeBuilder.Apply(new Column(MaxLength: 128))))
+      .Class("Auditor", static auditorClassBuilder => auditorClassBuilder
         .Attribute("Name", "string"))
-      .Class("Reviewer", static reviewer => reviewer
+      .Class("Reviewer", static reviewerClassBuilder => reviewerClassBuilder
         .Attribute("Name", "string"))
       .Composition
       (
         "Role", "Permissions", "0..*",
         "PermissionGrant", "Role", "1",
-        wholeEnd: static end => end.Apply(new OwnedEnd(Table: "role_permissions")),
-        partEnd: static end => end.NonNavigable()
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new OwnedEnd(Table: "role_permissions")),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable()
       )
-      .Association("Auditor", "Watches", "0..*", "Role", "Auditors", "0..*", end2: static end => end.NonNavigable())
-      .Association("Role", "Reviewers", "0..*", "Reviewer", "Reviews", "0..*", end1: static end => end.NonNavigable())
+      .Association("Auditor", "Watches", "0..*", "Role", "Auditors", "0..*", end2: static associationEndBuilder => associationEndBuilder.NonNavigable())
+      .Association("Role", "Reviewers", "0..*", "Reviewer", "Reviews", "0..*", end1: static associationEndBuilder => associationEndBuilder.NonNavigable())
       .Build();
 }
 

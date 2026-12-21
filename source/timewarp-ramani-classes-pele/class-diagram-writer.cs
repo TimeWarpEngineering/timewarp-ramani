@@ -201,7 +201,7 @@ internal sealed class ClassDiagramWriter
   {
     StringBuilder stringBuilder = new();
     stringBuilder.Append(modelOperation.Name).Append('(');
-    stringBuilder.AppendJoin(", ", modelOperation.Parameters.Select(static parameter => parameter.Name + " : " + parameter.TypeName + " [" + parameter.Multiplicity + "]"));
+    stringBuilder.AppendJoin(", ", modelOperation.Parameters.Select(static operationParameter => operationParameter.Name + " : " + operationParameter.TypeName + " [" + operationParameter.Multiplicity + "]"));
     stringBuilder.Append(')');
     if (modelOperation.ReturnTypeName is string returnType)
     {

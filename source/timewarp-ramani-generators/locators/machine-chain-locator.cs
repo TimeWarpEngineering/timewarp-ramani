@@ -243,13 +243,13 @@ internal static class MachineChainLocator
   private static (ImmutableArray<string> CompilationUnit, ImmutableArray<string> Namespace) Usings(SyntaxNode syntaxNode)
   {
     ImmutableArray<string> compilationUnit = syntaxNode.SyntaxTree.GetRoot() is CompilationUnitSyntax rootCompilationUnitSyntax
-      ? rootCompilationUnitSyntax.Usings.Where(static u => !u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)).Select(static u => u.ToString()).ToImmutableArray()
+      ? rootCompilationUnitSyntax.Usings.Where(static usingDirectiveSyntax => !usingDirectiveSyntax.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)).Select(static usingDirectiveSyntax => usingDirectiveSyntax.ToString()).ToImmutableArray()
       : ImmutableArray<string>.Empty;
     ImmutableArray<string> namespaces = syntaxNode.Ancestors()
       .OfType<BaseNamespaceDeclarationSyntax>()
       .Reverse()
-      .SelectMany(static declaration => declaration.Usings)
-      .Select(static u => u.ToString())
+      .SelectMany(static baseNamespaceDeclarationSyntax => baseNamespaceDeclarationSyntax.Usings)
+      .Select(static usingDirectiveSyntax => usingDirectiveSyntax.ToString())
       .ToImmutableArray();
     return (compilationUnit, namespaces);
   }

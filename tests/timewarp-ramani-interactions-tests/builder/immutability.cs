@@ -28,10 +28,10 @@ public class Immutability_Given_
   {
     OperandBuilder? capturedOperandBuilder = null;
     InteractionDefinition interactionDefinition = TwoLifelines.Start()
-      .Opt("once", "ready", operand =>
+      .Opt("once", "ready", operandBuilder =>
       {
-        capturedOperandBuilder = operand;
-        operand.Call("kept", "a", "b");
+        capturedOperandBuilder = operandBuilder;
+        operandBuilder.Call("kept", "a", "b");
       })
       .Build();
 

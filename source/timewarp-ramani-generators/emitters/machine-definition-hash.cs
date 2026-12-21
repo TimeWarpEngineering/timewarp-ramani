@@ -354,7 +354,7 @@ internal static class MachineDefinitionHash
   {
     string body = activityModel.Body ?? string.Empty;
     SyntaxNode syntaxNode = activityModel.IsExpressionBody ? SyntaxFactory.ParseExpression(body) : SyntaxFactory.ParseStatement(body);
-    return string.Join(" ", syntaxNode.DescendantTokens().Select(static token => token.Text));
+    return string.Join(" ", syntaxNode.DescendantTokens().Select(static syntaxToken => syntaxToken.Text));
   }
 
   private sealed class Json

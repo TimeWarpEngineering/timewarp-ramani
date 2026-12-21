@@ -183,7 +183,7 @@ public sealed partial class TraceCoverage
       }
 
       if (signalType is not null && candidateTransition.SourceVertex is State sourceState
-        && (sourceState.Refusals.Any(refusal => refusal.Trigger.SignalType.IsAssignableFrom(signalType))
+        && (sourceState.Refusals.Any(stateRefusal => stateRefusal.Trigger.SignalType.IsAssignableFrom(signalType))
           || sourceState.DeferrableTriggers.Any(trigger => trigger.SignalType.IsAssignableFrom(signalType))))
       {
         return true;
@@ -247,7 +247,7 @@ public sealed partial class TraceCoverage
       }
     }
 
-    foreach (IGrouping<int, State> depthGrouping in states.GroupBy(Depth).OrderByDescending(static group => group.Key))
+    foreach (IGrouping<int, State> depthGrouping in states.GroupBy(Depth).OrderByDescending(static grouping => grouping.Key))
     {
       List<Transition> level = [];
       foreach (State state in depthGrouping)
@@ -278,7 +278,7 @@ public sealed partial class TraceCoverage
     [
       .. matching.Where
       (
-        transition => !matching.Any(other => other.FaultType != transition.FaultType && transition.FaultType!.IsAssignableFrom(other.FaultType))
+        transition => !matching.Any(otherTransition => otherTransition.FaultType != transition.FaultType && transition.FaultType!.IsAssignableFrom(otherTransition.FaultType))
       ),
     ];
   }

@@ -56,8 +56,8 @@ public class InheritedMembers_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Base", static general => general.Attribute("Name", "string", "0..1"))
-        .Class("Child", static specific => specific.Attribute("Name", "string", "0..1"))
+        .Class("Base", static generalClassBuilder => generalClassBuilder.Attribute("Name", "string", "0..1"))
+        .Class("Child", static specificClassBuilder => specificClassBuilder.Attribute("Name", "string", "0..1"))
         .Generalization("Child", "Base")
         .Build();
   }
@@ -81,7 +81,7 @@ public class InheritedMembers_Given_
       ClassModel.Named("bad")
         .Class("Holder").Done()
         .Class("Base").Done()
-        .Class("Child", static specific => specific.Attribute("Owner", "string", "0..1"))
+        .Class("Child", static specificClassBuilder => specificClassBuilder.Attribute("Owner", "string", "0..1"))
         .Generalization("Child", "Base")
         .Association("Base", "Owner", "0..1", "Holder", "Bases", "0..*")
         .Build();
@@ -91,9 +91,9 @@ public class InheritedMembers_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Root", static root => root.Attribute("Code", "string"))
+        .Class("Root", static rootClassBuilder => rootClassBuilder.Attribute("Code", "string"))
         .Class("Middle").Done()
-        .Class("Leaf", static leaf => leaf.Attribute("Code", "string"))
+        .Class("Leaf", static leafClassBuilder => leafClassBuilder.Attribute("Code", "string"))
         .Generalization("Middle", "Root")
         .Generalization("Leaf", "Middle")
         .Build();

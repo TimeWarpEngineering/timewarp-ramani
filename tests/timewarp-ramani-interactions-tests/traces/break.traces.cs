@@ -15,11 +15,11 @@ public class BreakTrace_Given_
   public static async Task BreakInsideAlt_Should_StopTheOperandAndContinueAfter()
   {
     InteractionDefinition interactionDefinition = TwoLifelines.Start("break")
-      .Alt("choice", static alt => alt
-        .Operand("yes", "taken", static yes => yes
-          .Break("stop", "halt", static stop => stop.Signal("halted", "a", "b"))
+      .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+        .Operand("yes", "taken", static yesOperandBuilder => yesOperandBuilder
+          .Break("stop", "halt", static stopOperandBuilder => stopOperandBuilder.Signal("halted", "a", "b"))
           .Signal("skipped", "a", "b"))
-        .Else("no", static no => no.Signal("other", "a", "b")))
+        .Else("no", static noOperandBuilder => noOperandBuilder.Signal("other", "a", "b")))
       .Signal("after", "a", "b")
       .Build();
 
@@ -36,8 +36,8 @@ public class BreakTrace_Given_
   public static async Task BreakInsideOpt_Should_StopTheOperandAndContinueAfter()
   {
     InteractionDefinition interactionDefinition = TwoLifelines.Start("break")
-      .Opt("maybe", "on", static maybe => maybe
-        .Break("stop", "halt", static stop => stop.Signal("halted", "a", "b"))
+      .Opt("maybe", "on", static maybeOperandBuilder => maybeOperandBuilder
+        .Break("stop", "halt", static stopOperandBuilder => stopOperandBuilder.Signal("halted", "a", "b"))
         .Signal("skipped", "a", "b"))
       .Signal("after", "a", "b")
       .Build();
@@ -55,7 +55,7 @@ public class BreakTrace_Given_
   public static async Task BreakAtTheTop_Should_StopTheRestOfTheInteraction()
   {
     InteractionDefinition interactionDefinition = TwoLifelines.Start("break")
-      .Break("stop", "halt", static stop => stop.Signal("halted", "a", "b"))
+      .Break("stop", "halt", static stopOperandBuilder => stopOperandBuilder.Signal("halted", "a", "b"))
       .Signal("after", "a", "b")
       .Build();
 

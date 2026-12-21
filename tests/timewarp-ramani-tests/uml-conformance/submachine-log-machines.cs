@@ -66,26 +66,26 @@ public sealed partial class InnerLogMachine
       .ExitPoint("out")
       .ExitPoint("spare")
       .Initial(InnerState.InA)
-      .State(InnerState.InA, s => s
-        .Entry(static ctx => ctx.Log.Add("entry InA"))
-        .Exit(static ctx => ctx.Log.Add("exit InA"))
+      .State(InnerState.InA, stateBuilder => stateBuilder
+        .Entry(static subCtx => subCtx.Log.Add("entry InA"))
+        .Exit(static subCtx => subCtx.Log.Add("exit InA"))
         .On<SubGo>().GoTo(InnerState.InB).Done()
-        .On<SubShared>().Internal().Effect(static (ctx, _) => ctx.Log.Add("inner SubShared")).Done()
-        .On<SubLeave>().ExitVia("out").Effect(static (ctx, _) => ctx.Log.Add("effect to out")).Done()
+        .On<SubShared>().Internal().Effect(static (subCtx, _) => subCtx.Log.Add("inner SubShared")).Done()
+        .On<SubLeave>().ExitVia("out").Effect(static (subCtx, _) => subCtx.Log.Add("effect to out")).Done()
         .On<SubFinish>().GoTo(InnerState.InEnd).Done()
         .On<SubSpare>().ExitVia("spare").Done()
-        .On<SubPing>().Internal().Effect(static (ctx, _) => ctx.Raise!(new SubGo())).Done())
-      .State(InnerState.InB, s => s
+        .On<SubPing>().Internal().Effect(static (subCtx, _) => subCtx.Raise!(new SubGo())).Done())
+      .State(InnerState.InB, stateBuilder => stateBuilder
         .Initial(InnerState.InB1)
-        .Entry(static ctx => ctx.Log.Add("entry InB"))
-        .Exit(static ctx => ctx.Log.Add("exit InB"))
+        .Entry(static subCtx => subCtx.Log.Add("entry InB"))
+        .Exit(static subCtx => subCtx.Log.Add("exit InB"))
         .On<SubLeave>().ExitVia("out").Done()
-        .State(InnerState.InB1, b => b
-          .Entry(static ctx => ctx.Log.Add("entry InB1"))
-          .Exit(static ctx => ctx.Log.Add("exit InB1")))
-        .State(InnerState.InB2, b => b
-          .Entry(static ctx => ctx.Log.Add("entry InB2"))
-          .Exit(static ctx => ctx.Log.Add("exit InB2"))))
+        .State(InnerState.InB1, inB1StateBuilder => inB1StateBuilder
+          .Entry(static subCtx => subCtx.Log.Add("entry InB1"))
+          .Exit(static subCtx => subCtx.Log.Add("exit InB1")))
+        .State(InnerState.InB2, inB2StateBuilder => inB2StateBuilder
+          .Entry(static subCtx => subCtx.Log.Add("entry InB2"))
+          .Exit(static subCtx => subCtx.Log.Add("exit InB2"))))
       .Final(InnerState.InEnd)
       .Build();
 }
@@ -95,32 +95,32 @@ public sealed partial class HostLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<HostState, SubCtx>("host-log")
       .Initial(HostState.Idle)
-      .State(HostState.Idle, s => s
+      .State(HostState.Idle, stateBuilder => stateBuilder
         .On<SubGo>().GoTo(HostState.Hosting).Done()
         .On<SubStop>().GoTo(HostState.Box).Done())
-      .Submachine<InnerLogMachine>(HostState.Hosting, sm => sm
-        .Entry(static ctx => ctx.Log.Add("entry Hosting"))
-        .Exit(static ctx => ctx.Log.Add("exit Hosting"))
-        .ViaEntry("deep", when: static ctx => ctx.UseDeep)
-        .ViaExit("out", x => x.GoTo(HostState.Other).Effect(static ctx => ctx.Log.Add("effect from out")))
-        .ViaExit("spare", x => x.When(static ctx => ctx.UseDeep).GoTo(HostState.Idle))
-        .On<SubShared>().GoTo(HostState.Other).Effect(static (ctx, _) => ctx.Log.Add("host SubShared")).Done()
+      .Submachine<InnerLogMachine>(HostState.Hosting, stateBuilder => stateBuilder
+        .Entry(static subCtx => subCtx.Log.Add("entry Hosting"))
+        .Exit(static subCtx => subCtx.Log.Add("exit Hosting"))
+        .ViaEntry("deep", when: static subCtx => subCtx.UseDeep)
+        .ViaExit("out", exitTransitionBuilder => exitTransitionBuilder.GoTo(HostState.Other).Effect(static subCtx => subCtx.Log.Add("effect from out")))
+        .ViaExit("spare", exitTransitionBuilder => exitTransitionBuilder.When(static subCtx => subCtx.UseDeep).GoTo(HostState.Idle))
+        .On<SubShared>().GoTo(HostState.Other).Effect(static (subCtx, _) => subCtx.Log.Add("host SubShared")).Done()
         .On<SubStop>().GoTo(HostState.Other).Done()
-        .OnCompletion().GoTo(HostState.Finished).Effect(static ctx => ctx.Log.Add("Hosting completed")).Done())
-      .State(HostState.Other, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Other"))
+        .OnCompletion().GoTo(HostState.Finished).Effect(static subCtx => subCtx.Log.Add("Hosting completed")).Done())
+      .State(HostState.Other, stateBuilder => stateBuilder
+        .Entry(static subCtx => subCtx.Log.Add("entry Other"))
         .On<SubGo>().GoTo(HostState.Hosting).Done()
         .On<SubStop>().GoTo(HostState.Box).Done())
-      .State(HostState.Box, s => s
+      .State(HostState.Box, stateBuilder => stateBuilder
         .Initial(HostState.Nested)
-        .Entry(static ctx => ctx.Log.Add("entry Box"))
-        .Exit(static ctx => ctx.Log.Add("exit Box"))
+        .Entry(static subCtx => subCtx.Log.Add("entry Box"))
+        .Exit(static subCtx => subCtx.Log.Add("exit Box"))
         .On<SubStop>().GoTo(HostState.Other).Done()
-        .Submachine<InnerLogMachine>(HostState.Nested, n => n
-          .Entry(static ctx => ctx.Log.Add("entry Nested"))
-          .Exit(static ctx => ctx.Log.Add("exit Nested"))
-          .ViaExit("out", x => x.GoTo(HostState.Idle))
-          .ViaExit("spare", x => x.GoTo(HostState.Idle))))
+        .Submachine<InnerLogMachine>(HostState.Nested, nestedStateBuilder => nestedStateBuilder
+          .Entry(static subCtx => subCtx.Log.Add("entry Nested"))
+          .Exit(static subCtx => subCtx.Log.Add("exit Nested"))
+          .ViaExit("out", exitTransitionBuilder => exitTransitionBuilder.GoTo(HostState.Idle))
+          .ViaExit("spare", exitTransitionBuilder => exitTransitionBuilder.GoTo(HostState.Idle))))
       .Final(HostState.Finished)
       .Build();
 }

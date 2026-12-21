@@ -66,7 +66,7 @@ internal static partial class MachineEmitter
       }
     }
 
-    foreach (IGrouping<(string Source, int TriggerId), TransitionModel> groupGrouping in Groups(transitions).Where(static group => group.Key.TriggerId < 0))
+    foreach (IGrouping<(string Source, int TriggerId), TransitionModel> groupGrouping in Groups(transitions).Where(static grouping => grouping.Key.TriggerId < 0))
     {
       EmitFireMethod(writer, machineModel, groupGrouping.ToArray(), triggerModel: null, state, nameText, machineHierarchy, onEntry: false);
     }
@@ -247,7 +247,7 @@ internal static partial class MachineEmitter
         writer.Line($"EnterTarget({targetVariable});");
         break;
       case TransitionTargetKind.Choice:
-        PseudostateModel choicePseudostateModel = machineModel.PseudostatesEquatableArray.First(pseudostate => pseudostate.IsChoice && pseudostate.Name == rowTransitionModel.Target);
+        PseudostateModel choicePseudostateModel = machineModel.PseudostatesEquatableArray.First(pseudostateModel => pseudostateModel.IsChoice && pseudostateModel.Name == rowTransitionModel.Target);
         writer.Line($"EnterTarget(Select{choicePseudostateModel.Identifier}(signal));");
         break;
       case TransitionTargetKind.ExitPoint:
@@ -331,7 +331,7 @@ internal static partial class MachineEmitter
         writer.Line($"EnterTarget({targetVariable});");
         break;
       case TransitionTargetKind.Choice:
-        PseudostateModel choicePseudostateModel = machineModel.PseudostatesEquatableArray.First(pseudostate => pseudostate.IsChoice && pseudostate.Name == rowTransitionModel.Target);
+        PseudostateModel choicePseudostateModel = machineModel.PseudostatesEquatableArray.First(pseudostateModel => pseudostateModel.IsChoice && pseudostateModel.Name == rowTransitionModel.Target);
         writer.Line($"EnterTarget(Select{choicePseudostateModel.Identifier}(signal));");
         break;
       case TransitionTargetKind.History:

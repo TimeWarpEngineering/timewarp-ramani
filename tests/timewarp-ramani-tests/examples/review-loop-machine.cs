@@ -235,50 +235,50 @@ public sealed partial class ReviewLoopMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<ReviewState, ReviewCtx>("task-work-review")
       .Initial(ReviewState.Reviewing)
-      .State(ReviewState.Reviewing, s => s
+      .State(ReviewState.Reviewing, stateBuilder => stateBuilder
         .Initial(ReviewState.ReviewRound)
         .History(HistoryKind.Deep, @default: ReviewState.Classify)
-        .Entry(static ctx => ctx.Log.Add("entry Reviewing"))
-        .Exit(static ctx => ctx.Log.Add("exit Reviewing"))
-        .State(ReviewState.ReviewRound, r => r
+        .Entry(static reviewCtx => reviewCtx.Log.Add("entry Reviewing"))
+        .Exit(static reviewCtx => reviewCtx.Log.Add("exit Reviewing"))
+        .State(ReviewState.ReviewRound, reviewRoundStateBuilder => reviewRoundStateBuilder
           .Initial(ReviewState.Launch)
-          .Entry(static ctx => ctx.Log.Add("entry ReviewRound"))
+          .Entry(static reviewCtx => reviewCtx.Log.Add("entry ReviewRound"))
           .Exit(ReviewActions.NoteRoundLeft)
-          .State(ReviewState.Launch, l => l
+          .State(ReviewState.Launch, launchStateBuilder => launchStateBuilder
             .Entry(ReviewActions.LaunchReview)
-            .Exit(static ctx => ctx.Log.Add("exit Launch"))
+            .Exit(static reviewCtx => reviewCtx.Log.Add("exit Launch"))
             .On<ReviewReturned>().GoTo(ReviewState.Classify).Effect(ReviewActions.RecordReview).Done())
-          .State(ReviewState.Classify, c => c
-            .Entry(static ctx => ctx.Log.Add("entry Classify"))
-            .Exit(static ctx => ctx.Log.Add("exit Classify"))
+          .State(ReviewState.Classify, classifyStateBuilder => classifyStateBuilder
+            .Entry(static reviewCtx => reviewCtx.Log.Add("entry Classify"))
+            .Exit(static reviewCtx => reviewCtx.Log.Add("exit Classify"))
             .On<Evaluate>().When(ReviewGuards.ReviewDone).GoTo(ReviewState.Continuing).Effect(ReviewActions.CloseDone).Done()
             .On<Evaluate>().When(ReviewGuards.FixPassLeft).GoTo(ReviewState.FixPass).Effect(ReviewActions.CloseForFix).Done()
             .On<Evaluate>().When(ReviewGuards.Exhausted).GoTo(ReviewState.ParkedExhausted).Effect(ReviewActions.CloseExhausted).Done()
             .On<Evaluate>().Else().GoTo(ReviewState.ParkedTerminal).Effect(ReviewActions.CloseIfMerged).Done()))
-        .State(ReviewState.FixPass, f => f
+        .State(ReviewState.FixPass, fixPassStateBuilder => fixPassStateBuilder
           .Initial(ReviewState.FixLaunch)
-          .Entry(static ctx => ctx.Log.Add("entry FixPass"))
-          .Exit(static ctx => ctx.Log.Add("exit FixPass"))
-          .State(ReviewState.FixLaunch, l => l
+          .Entry(static reviewCtx => reviewCtx.Log.Add("entry FixPass"))
+          .Exit(static reviewCtx => reviewCtx.Log.Add("exit FixPass"))
+          .State(ReviewState.FixLaunch, fixLaunchStateBuilder => fixLaunchStateBuilder
             .Entry(ReviewActions.LaunchFix)
-            .Exit(static ctx => ctx.Log.Add("exit FixLaunch"))
+            .Exit(static reviewCtx => reviewCtx.Log.Add("exit FixLaunch"))
             .On<FixReturned>().When(ReviewGuards.FixBlocked).GoTo(ReviewState.ParkedFixBlocked).Done()
             .On<FixReturned>().Else().GoTo(ReviewState.Land).Effect(ReviewActions.JournalFixDone).Done())
-          .State(ReviewState.Land, l => l
-            .Entry(static ctx => ctx.Log.Add("entry Land"))
-            .Exit(static ctx => ctx.Log.Add("exit Land"))
-            .On<Landed>().GoTo(ReviewState.ReviewRound).Effect(static (ctx, _) => ctx.Round++).Done())))
-      .State(ReviewState.ParkedExhausted, p => p
-        .Entry(static ctx => ctx.Log.Add("entry ParkedExhausted: RecordBlocked"))
-        .Exit(static ctx => ctx.Log.Add("exit ParkedExhausted"))
+          .State(ReviewState.Land, landStateBuilder => landStateBuilder
+            .Entry(static reviewCtx => reviewCtx.Log.Add("entry Land"))
+            .Exit(static reviewCtx => reviewCtx.Log.Add("exit Land"))
+            .On<Landed>().GoTo(ReviewState.ReviewRound).Effect(static (reviewCtx, _) => reviewCtx.Round++).Done())))
+      .State(ReviewState.ParkedExhausted, stateBuilder => stateBuilder
+        .Entry(static reviewCtx => reviewCtx.Log.Add("entry ParkedExhausted: RecordBlocked"))
+        .Exit(static reviewCtx => reviewCtx.Log.Add("exit ParkedExhausted"))
         .On<Resume>().GoToHistory(ReviewState.Reviewing).Done())
-      .State(ReviewState.ParkedTerminal, p => p
-        .Entry(static ctx => ctx.Log.Add("entry ParkedTerminal: RecordBlocked"))
-        .Exit(static ctx => ctx.Log.Add("exit ParkedTerminal"))
+      .State(ReviewState.ParkedTerminal, stateBuilder => stateBuilder
+        .Entry(static reviewCtx => reviewCtx.Log.Add("entry ParkedTerminal: RecordBlocked"))
+        .Exit(static reviewCtx => reviewCtx.Log.Add("exit ParkedTerminal"))
         .On<Resume>().GoTo(ReviewState.Launch).Effect(ReviewActions.MovePastClosed).Done())
-      .State(ReviewState.ParkedFixBlocked, p => p
-        .Entry(static ctx => ctx.Log.Add("entry ParkedFixBlocked: RecordBlocked"))
-        .Exit(static ctx => ctx.Log.Add("exit ParkedFixBlocked"))
+      .State(ReviewState.ParkedFixBlocked, stateBuilder => stateBuilder
+        .Entry(static reviewCtx => reviewCtx.Log.Add("entry ParkedFixBlocked: RecordBlocked"))
+        .Exit(static reviewCtx => reviewCtx.Log.Add("exit ParkedFixBlocked"))
         .On<Resume>().GoTo(ReviewState.FixLaunch).Done())
       .Final(ReviewState.Continuing)
       .Build();

@@ -29,7 +29,7 @@ public class Uses_Given_
       static () => Interaction.Named("Post")
         .Lifeline("a")
         .Use("step", "Check", "a")
-        .Also("Check", static check => check.Lifeline("a").Use("back", "Post", "a"))
+        .Also("Check", static checkInteractionBuilder => checkInteractionBuilder.Lifeline("a").Use("back", "Post", "a"))
         .Build()
     );
 
@@ -44,7 +44,7 @@ public class Uses_Given_
       .Lifeline("a")
       .Lifeline("b")
       .Use("step", "Check", "a", "b")
-      .Also("Check", static check => check.Lifeline("a").Lifeline("b").Call("look", "a", "b"))
+      .Also("Check", static checkInteractionBuilder => checkInteractionBuilder.Lifeline("a").Lifeline("b").Call("look", "a", "b"))
       .Build();
 
     IReadOnlyList<string> trace = InteractionTrace.Play(interactionDefinition, new TraceScenario());

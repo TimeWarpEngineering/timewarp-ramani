@@ -56,7 +56,7 @@ internal static partial class MachineEmitter
       writer.Line($"private {MailboxType}? Mailbox;");
       writer.Line("private long LastActivation;");
       writer.Line("private long DroppedActivityEndCount;");
-      foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static s => s.DoActivityModel is not null))
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.DoActivityModel is not null))
       {
         writer.Line($"private long {stateModel.Name}Activation;");
         writer.Line($"private global::System.Threading.CancellationTokenSource? {stateModel.Name}Cancellation;");

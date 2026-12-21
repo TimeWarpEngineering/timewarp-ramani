@@ -91,15 +91,15 @@ internal sealed record MachineModel
   LocationInfo LocationInfo
 )
 {
-  public bool IsHierarchical => StatesEquatableArray.Any(static state => state.Parent is not null);
+  public bool IsHierarchical => StatesEquatableArray.Any(static stateModel => stateModel.Parent is not null);
 
-  public bool HasDeferrals => StatesEquatableArray.Any(static state => state.DeferredEquatableArray.Length > 0);
+  public bool HasDeferrals => StatesEquatableArray.Any(static stateModel => stateModel.DeferredEquatableArray.Length > 0);
 
-  public bool HasInvariants => StatesEquatableArray.Any(static state => state.InvariantsEquatableArray.Length > 0);
+  public bool HasInvariants => StatesEquatableArray.Any(static stateModel => stateModel.InvariantsEquatableArray.Length > 0);
 
-  public bool HasRefusals => StatesEquatableArray.Any(static state => state.HasRefusals) || MachineRefuseOthersActivityModel is not null;
+  public bool HasRefusals => StatesEquatableArray.Any(static stateModel => stateModel.HasRefusals) || MachineRefuseOthersActivityModel is not null;
 
-  public bool HasRefuseOthers => StatesEquatableArray.Any(static state => state.RefuseOthersActivityModel is not null);
+  public bool HasRefuseOthers => StatesEquatableArray.Any(static stateModel => stateModel.RefuseOthersActivityModel is not null);
 
   public ActivityModel? MachineRefuseOthersActivityModel { get; init; }
 
@@ -107,11 +107,11 @@ internal sealed record MachineModel
 
   public bool HasRefuseStep => HasRefusals || HasSubmachineStates;
 
-  public bool HasCompletions => TransitionsEquatableArray.Any(static transition => transition.IsCompletion) || HasSubmachineStates;
+  public bool HasCompletions => TransitionsEquatableArray.Any(static transitionModel => transitionModel.IsCompletion) || HasSubmachineStates;
 
-  public bool HasDoActivities => StatesEquatableArray.Any(static state => state.DoActivityModel is not null);
+  public bool HasDoActivities => StatesEquatableArray.Any(static stateModel => stateModel.DoActivityModel is not null);
 
-  public bool HasFaults => TransitionsEquatableArray.Any(static transition => transition.IsFault);
+  public bool HasFaults => TransitionsEquatableArray.Any(static transitionModel => transitionModel.IsFault);
 
   public bool HasRunToCompletionPump => HasDeferrals || HasInvariants || HasCompletions || HasDoActivities;
 
@@ -119,11 +119,11 @@ internal sealed record MachineModel
 
   public bool IsSubmachine { get; init; }
 
-  public bool HasSubmachineStates => StatesEquatableArray.Any(static state => state.SubmachineModel is not null);
+  public bool HasSubmachineStates => StatesEquatableArray.Any(static stateModel => stateModel.SubmachineModel is not null);
 
   public bool HasSubmachineProtocol => ConnectionPointsEquatableArray.Length > 0 || IsSubmachine;
 
-  public bool HasOrthogonalStates => StatesEquatableArray.Any(static state => state.IsOrthogonal);
+  public bool HasOrthogonalStates => StatesEquatableArray.Any(static stateModel => stateModel.IsOrthogonal);
 
   public string HintName => $"{(Namespace is null ? string.Empty : Namespace + ".")}{TypeName}.Ramani.g.cs";
 }

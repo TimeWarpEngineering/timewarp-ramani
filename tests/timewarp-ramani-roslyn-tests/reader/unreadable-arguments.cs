@@ -136,7 +136,7 @@ public class UnreadableArguments_Given_
 
     InteractionReading interactionReading = SourceCompilation.Read(SourceCompilation.FromSource(source)).OfType<InteractionReading>().ShouldHaveSingleItem();
 
-    interactionReading.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "RMR005" && diagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
+    interactionReading.Diagnostics.ShouldContain(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id == "RMR005" && ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
     interactionReading.CanRender.ShouldBeFalse();
     await Task.CompletedTask;
   }

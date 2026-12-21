@@ -38,7 +38,7 @@ public class Transition_Given_
   {
     Region region = PowerMachine.Definition().Regions[0];
 
-    region.Transitions.Where(static t => t.SourceVertex is Pseudostate).ShouldAllBe(static t => t.Triggers.Count == 0);
+    region.Transitions.Where(static transition => transition.SourceVertex is Pseudostate).ShouldAllBe(static transition => transition.Triggers.Count == 0);
     await Task.CompletedTask;
   }
 
@@ -60,7 +60,7 @@ public class Transition_Given_
   {
     Region region = PowerMachine.Definition().Regions[0];
 
-    region.Transitions.ShouldAllBe(static t => t.TransitionKind == TransitionKind.External);
+    region.Transitions.ShouldAllBe(static transition => transition.TransitionKind == TransitionKind.External);
     await Task.CompletedTask;
   }
 
@@ -81,11 +81,11 @@ public class Transition_Given_
       .State(Power.Off).On<Toggle>().GoTo(Power.On).Effect((_, toggle) => seen.Add(toggle.GetType().Name)).Done().Done()
       .State(Power.On).Done();
     StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
-    Transition offToOnTransition = stateMachineDefinition.Regions[0].Transitions.Single(static t => t.Triggers.Count == 1);
+    Transition offToOnTransition = stateMachineDefinition.Regions[0].Transitions.Single(static transition => transition.Triggers.Count == 1);
 
     offToOnTransition.EffectDelegate.ShouldBeOfType<Action<Lamp, Toggle>>()(new Lamp(), new Toggle());
     seen.ShouldBe(["Toggle"]);
-    stateMachineDefinition.Regions[0].Transitions.Single(static t => t.Triggers.Count == 0).EffectDelegate.ShouldBeNull();
+    stateMachineDefinition.Regions[0].Transitions.Single(static transition => transition.Triggers.Count == 0).EffectDelegate.ShouldBeNull();
 
     TransitionBuilder<Power, Lamp, Toggle> transitionBuilder = Machine.Named<Power, Lamp>("power").State(Power.Off).On<Toggle>().Effect(static (_, _) => { });
     Should.Throw<InvalidOperationException>(() => transitionBuilder.Effect(static (_, _) => { })).Message.ShouldContain("effect 0..1");

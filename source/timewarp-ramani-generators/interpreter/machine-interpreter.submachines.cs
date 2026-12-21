@@ -80,7 +80,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (ConnectionPoints.Any(existing => existing.Name == name))
+    if (ConnectionPoints.Any(existingConnectionPointModel => existingConnectionPointModel.Name == name))
     {
       IllFormed
       (
@@ -124,13 +124,13 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (pendingState.Entries.Any(existing => existing.Name == name))
+    if (pendingState.Entries.Any(existingEntryReferenceModel => existingEntryReferenceModel.Name == name))
     {
       IllFormed(locationInfo, $"submachine state '{pendingState.Name}' already references entry point '{name}' (UML 2.5.1 7.8.10 members_distinguishable)");
       return;
     }
 
-    if (guardActivityModel is null && pendingState.Entries.FirstOrDefault(static existing => existing.GuardActivityModel is null) is EntryReferenceModel unguardedEntryReferenceModel)
+    if (guardActivityModel is null && pendingState.Entries.FirstOrDefault(static existingEntryReferenceModel => existingEntryReferenceModel.GuardActivityModel is null) is EntryReferenceModel unguardedEntryReferenceModel)
     {
       IllFormed
       (

@@ -71,7 +71,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    StateModel[] withInvariants = states.Where(static s => s.InvariantsEquatableArray.Length > 0).ToArray();
+    StateModel[] withInvariants = states.Where(static stateModel => stateModel.InvariantsEquatableArray.Length > 0).ToArray();
     writer.Line("// The first invariant of the state that does not hold, in declaration order; null when all hold.");
     writer.Line($"private string? FirstViolatedInvariantOf({state} state)");
     writer.Open();
@@ -131,8 +131,8 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    string[] handlers = transitions.Where(static t => t.IsViolation).Select(static t => t.Source).Distinct().ToArray();
-    TriggerModel? violatedTriggerModel = transitions.FirstOrDefault(static t => t.IsViolation) is TransitionModel firstTransitionModel ? triggers[firstTransitionModel.TriggerId] : null;
+    string[] handlers = transitions.Where(static transitionModel => transitionModel.IsViolation).Select(static transitionModel => transitionModel.Source).Distinct().ToArray();
+    TriggerModel? violatedTriggerModel = transitions.FirstOrDefault(static transitionModel => transitionModel.IsViolation) is TransitionModel firstTransitionModel ? triggers[firstTransitionModel.TriggerId] : null;
 
     writer.Line("// An active state's violation: its own .OnViolation() transitions, then its containers' (14.2.3.9.4).");
     writer.Line($"private bool DispatchViolation({state} state, {Violated} signal)");

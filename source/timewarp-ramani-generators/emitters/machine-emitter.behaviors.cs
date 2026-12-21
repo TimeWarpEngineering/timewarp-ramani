@@ -70,7 +70,7 @@ internal static partial class MachineEmitter
       }
     }
 
-    foreach (StateModel stateModel in states.Where(static s => s.IsSubmachineState))
+    foreach (StateModel stateModel in states.Where(static stateModel => stateModel.IsSubmachineState))
     {
       EntryReferenceModel[] references = stateModel.SubmachineModel!.EntriesEquatableArray.ToArray();
       for (int i = 0; i < references.Length; i++)

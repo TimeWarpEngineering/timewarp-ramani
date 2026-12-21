@@ -37,7 +37,7 @@ public sealed partial class OddMachine
       .State(Odd.end).On<Stop>().GoTo(Odd.Écoute).Done().Done()
       .State(Odd.Écoute).On<Stop>().GoTo(Odd.Done).Done().Done()
       .State(Odd.Run_start).On<Stop>().GoTo(Odd.Done).Done().Done()
-      .State(Odd.Class).On<Stop>().Internal().Effect(static (ctx, _) => ctx.N--).Done().Done()
+      .State(Odd.Class).On<Stop>().Internal().Effect(static (oddCtx, _) => oddCtx.N--).Done().Done()
       .Junction("j \"q\" #: {}")
         .When(OddBehaviors.Many, Odd.Run_start)
         .Else(Odd.Class)
@@ -70,18 +70,18 @@ public sealed partial class NestMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<Nest, NestCtx>("nest")
       .Initial(Nest.Style)
-      .State(Nest.Style, s => s
+      .State(Nest.Style, stateBuilder => stateBuilder
         .Initial(Nest.Leaf)
         .History(HistoryKind.Shallow, @default: Nest.Leaf)
-        .Entry(static ctx => ctx.N++)
-        .Exit(static ctx => ctx.N--)
+        .Entry(static nestCtx => nestCtx.N++)
+        .Exit(static nestCtx => nestCtx.N--)
         .On<Enter>().GoToLocal(Nest.Other).Done()
         .On<Back>().GoTo(Nest.Away).Done()
-        .State(Nest.Leaf, l => l
-          .Entry(static ctx => ctx.N += 2)
+        .State(Nest.Leaf, leafStateBuilder => leafStateBuilder
+          .Entry(static nestCtx => nestCtx.N += 2)
           .On<Back>().Internal().Done())
         .State(Nest.Other, static _ => { }))
-      .State(Nest.Away, a => a
+      .State(Nest.Away, stateBuilder => stateBuilder
         .On<Enter>().GoToHistory(Nest.Style).Done())
       .Build();
 }
@@ -96,11 +96,11 @@ public sealed partial class WideMachine
 {
   public static StateMachineDefinition Definition() =>
     Machine.Named<Wide, WideCtx>("wide")
-      .RefuseOthers(static (_, state, _) => $"not in {state}")
+      .RefuseOthers(static (_, stateWide, _) => $"not in {stateWide}")
       .Initial(Wide.Open)
-      .State(Wide.Open, s => s
+      .State(Wide.Open, stateBuilder => stateBuilder
         .On<Flip>().GoTo(Wide.Shut).Done())
-      .State(Wide.Shut, s => s
+      .State(Wide.Shut, stateBuilder => stateBuilder
         .On<Flip>().GoTo(Wide.Open).Done()
         .RefuseOthers(static (_, _) => "shut"))
       .Build();

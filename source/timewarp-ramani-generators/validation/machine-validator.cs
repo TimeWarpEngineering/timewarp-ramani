@@ -97,12 +97,12 @@ internal static class MachineValidator
       diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialStateDiagnosticDescriptor, machineModel.LocationInfo, machineModel.MachineName, "the region"));
     }
 
-    Dictionary<string, StateModel> byName = machineModel.StatesEquatableArray.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+    Dictionary<string, StateModel> byName = machineModel.StatesEquatableArray.ToDictionary(static stateModel => stateModel.Name, StringComparer.Ordinal);
     foreach (StateModel stateModel in machineModel.StatesEquatableArray)
     {
       if (stateModel.RegionsEquatableArray.Length > 0)
       {
-        foreach (RegionModel regionModel in stateModel.RegionsEquatableArray.Where(static region => region.Initial is null))
+        foreach (RegionModel regionModel in stateModel.RegionsEquatableArray.Where(static regionModel => regionModel.Initial is null))
         {
           diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.NoInitialStateDiagnosticDescriptor, regionModel.LocationInfo, machineModel.MachineName, $"region '{regionModel.Name}' of state '{stateModel.Name}'"));
         }
@@ -129,10 +129,10 @@ internal static class MachineValidator
       }
     }
 
-    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static state => state.IsComposite))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.IsComposite))
     {
-      if (machineModel.TransitionsEquatableArray.FirstOrDefault(transition => transition.IsCompletion && transition.Source == stateModel.Name) is TransitionModel completionTransitionModel
-        && Enumerable.Range(0, stateModel.RegionCount).Any(index => !machineModel.StatesEquatableArray.Any(substate => substate.IsFinal && substate.Parent == stateModel.Name && substate.RegionIndex == index)))
+      if (machineModel.TransitionsEquatableArray.FirstOrDefault(transitionModel => transitionModel.IsCompletion && transitionModel.Source == stateModel.Name) is TransitionModel completionTransitionModel
+        && Enumerable.Range(0, stateModel.RegionCount).Any(index => !machineModel.StatesEquatableArray.Any(substateStateModel => substateStateModel.IsFinal && substateStateModel.Parent == stateModel.Name && substateStateModel.RegionIndex == index)))
       {
         diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.CompletionNeverFiresDiagnosticDescriptor, completionTransitionModel.LocationInfo, machineModel.MachineName, stateModel.Name));
       }
@@ -219,7 +219,7 @@ internal static class MachineValidator
       bool hasOutgoing = false;
       for (StateModel? levelStateModel = stateModel; levelStateModel is not null && !hasOutgoing; levelStateModel = levelStateModel.Parent is string parent ? byName[parent] : null)
       {
-        hasOutgoing = machineModel.TransitionsEquatableArray.Any(transition => transition.Source == levelStateModel.Name);
+        hasOutgoing = machineModel.TransitionsEquatableArray.Any(transitionModel => transitionModel.Source == levelStateModel.Name);
       }
 
       if (!hasOutgoing)
@@ -271,7 +271,7 @@ internal static class MachineValidator
 
     foreach (List<TransitionModel> group in groups.Values)
     {
-      if (group.Count < 2 || group.FirstOrDefault(static transition => transition.IsUnguarded) is not TransitionModel unguardedTransitionModel)
+      if (group.Count < 2 || group.FirstOrDefault(static transitionModel => transitionModel.IsUnguarded) is not TransitionModel unguardedTransitionModel)
       {
         continue;
       }
@@ -296,8 +296,8 @@ internal static class MachineValidator
   {
     foreach (PseudostateModel pseudostateModel in machineModel.PseudostatesEquatableArray)
     {
-      BranchModel[] guarded = pseudostateModel.BranchesEquatableArray.Where(static branch => !branch.IsElse).ToArray();
-      if (guarded.Length > 1 && guarded.FirstOrDefault(static branch => branch.GuardActivityModel is { IsConstantTrue: true }) is BranchModel alwaysBranchModel)
+      BranchModel[] guarded = pseudostateModel.BranchesEquatableArray.Where(static branchModel => !branchModel.IsElse).ToArray();
+      if (guarded.Length > 1 && guarded.FirstOrDefault(static branchModel => branchModel.GuardActivityModel is { IsConstantTrue: true }) is BranchModel alwaysBranchModel)
       {
         diagnosticsBuilder.Add
         (
@@ -314,7 +314,7 @@ internal static class MachineValidator
         continue;
       }
 
-      if (pseudostateModel.BranchesEquatableArray.Any(static branch => branch.IsElse || branch.GuardActivityModel is { IsConstantTrue: true }))
+      if (pseudostateModel.BranchesEquatableArray.Any(static branchModel => branchModel.IsElse || branchModel.GuardActivityModel is { IsConstantTrue: true }))
       {
         continue;
       }
@@ -397,9 +397,9 @@ internal static class MachineValidator
       return;
     }
 
-    StateModel orthogonalStateModel = machineModel.StatesEquatableArray.First(static state => state.IsOrthogonal);
+    StateModel orthogonalStateModel = machineModel.StatesEquatableArray.First(static stateModel => stateModel.IsOrthogonal);
     string beside = $"the machine has orthogonal state '{orthogonalStateModel.Name}'";
-    if (machineModel.StatesEquatableArray.FirstOrDefault(static state => state.HistoryModel is not null) is StateModel historyStateModel)
+    if (machineModel.StatesEquatableArray.FirstOrDefault(static stateModel => stateModel.HistoryModel is not null) is StateModel historyStateModel)
     {
       Scope(historyStateModel.HistoryModel!.LocationInfo, $"{beside} and a history pseudostate in '{historyStateModel.Name}'; history is not supported beside orthogonal regions yet");
     }
@@ -410,16 +410,16 @@ internal static class MachineValidator
       Scope(pseudostateModel.LocationInfo, $"{beside} and {pseudostateModel.KindName.ToLowerInvariant()} '{pseudostateModel.Name}'; choice and junction are not supported beside orthogonal regions yet");
     }
 
-    if (machineModel.StatesEquatableArray.FirstOrDefault(static state => state.DoActivityModel is not null) is StateModel activityStateModel)
+    if (machineModel.StatesEquatableArray.FirstOrDefault(static stateModel => stateModel.DoActivityModel is not null) is StateModel activityStateModel)
     {
       Scope(activityStateModel.LocationInfo, $"{beside} and a doActivity in '{activityStateModel.Name}'; a doActivity is not supported beside orthogonal regions yet");
     }
-    else if (machineModel.TransitionsEquatableArray.FirstOrDefault(static transition => transition.IsFault) is TransitionModel faultTransitionModel)
+    else if (machineModel.TransitionsEquatableArray.FirstOrDefault(static transitionModel => transitionModel.IsFault) is TransitionModel faultTransitionModel)
     {
       Scope(faultTransitionModel.LocationInfo, $"{beside} and a fault transition from '{faultTransitionModel.Source}'; fault transitions are not supported beside orthogonal regions yet");
     }
 
-    if (machineModel.StatesEquatableArray.FirstOrDefault(static state => state.IsSubmachineState) is StateModel submachineStateModel)
+    if (machineModel.StatesEquatableArray.FirstOrDefault(static stateModel => stateModel.IsSubmachineState) is StateModel submachineStateModel)
     {
       Scope(submachineStateModel.LocationInfo, $"{beside} and submachine state '{submachineStateModel.Name}'; submachine states are not supported beside orthogonal regions yet");
     }
@@ -429,8 +429,8 @@ internal static class MachineValidator
       Scope(machineModel.ConnectionPointsEquatableArray[0].LocationInfo, $"{beside} and entry or exit points; a machine with orthogonal regions cannot be a submachine yet");
     }
 
-    void Scope(LocationInfo location, string message) =>
-      diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.OrthogonalScopeDiagnosticDescriptor, location, machineModel.MachineName, message));
+    void Scope(LocationInfo locationInfo, string message) =>
+      diagnosticsBuilder.Add(DiagnosticInfo.Create(RamaniDiagnostics.OrthogonalScopeDiagnosticDescriptor, locationInfo, machineModel.MachineName, message));
   }
 
   private static List<StateModel> ChainOf(Dictionary<string, StateModel> byName, string state)
@@ -464,8 +464,8 @@ internal static class MachineValidator
     }
 
     return machineModel.PseudostatesEquatableArray
-      .Where(pseudostate => pseudostate.Name == transitionModel.Target)
-      .SelectMany(static pseudostate => pseudostate.BranchesEquatableArray.Select(static branch => branch.Target));
+      .Where(pseudostateModel => pseudostateModel.Name == transitionModel.Target)
+      .SelectMany(static pseudostateModel => pseudostateModel.BranchesEquatableArray.Select(static branchModel => branchModel.Target));
   }
 
   private static string SignalName(TriggerModel[] triggers, TransitionModel transitionModel) =>

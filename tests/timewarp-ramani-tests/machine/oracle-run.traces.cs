@@ -118,7 +118,7 @@ public class OracleRunTrace_Given_
     {
       lock (Gate)
       {
-        return Steps.Select(static step => step.Signal is null ? "Started" : $"{step.Signal.GetType().Name}:{step.MachineStepOutcome}").ToArray();
+        return Steps.Select(static machineStep => machineStep.Signal is null ? "Started" : $"{machineStep.Signal.GetType().Name}:{machineStep.MachineStepOutcome}").ToArray();
       }
     }
   }

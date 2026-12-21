@@ -16,9 +16,9 @@ public class Operands_Given_
     (
       static () => TwoLifelines.Start()
         .Call("m", "a", "b")
-        .Alt("choice", static alt => alt
-          .Operand("left", "p", static left => left.Cover("m"))
-          .Operand("right", "q", static right => right.Cover("m")))
+        .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+          .Operand("left", "p", static leftOperandBuilder => leftOperandBuilder.Cover("m"))
+          .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Cover("m")))
         .Build()
     );
 
@@ -32,8 +32,8 @@ public class Operands_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
-        .Alt("choice", static alt => alt
-          .Operand("left", null, static left => left.Call("m", "a", "b")))
+        .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+          .Operand("left", null, static leftOperandBuilder => leftOperandBuilder.Call("m", "a", "b")))
         .Build()
     );
 

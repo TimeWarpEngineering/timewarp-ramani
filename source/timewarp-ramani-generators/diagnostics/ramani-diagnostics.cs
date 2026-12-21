@@ -462,7 +462,7 @@ internal static class RamaniDiagnostics
     ImpureInvariantDiagnosticDescriptor,
     NotGeneratedDiagnosticDescriptor,
     IllFormedMachineDiagnosticDescriptor,
-  }.ToImmutableDictionary(static descriptor => descriptor.Id, StringComparer.Ordinal);
+  }.ToImmutableDictionary(static diagnosticDescriptor => diagnosticDescriptor.Id, StringComparer.Ordinal);
 
   public static DiagnosticSeverity SeverityOf(DiagnosticInfo diagnosticInfo) => ById[diagnosticInfo.Id].DefaultSeverity;
 

@@ -30,14 +30,14 @@ public class ObjectModels_Given_
     objectModelReading.Name.ShouldBe("ledger");
     objectModelReading.HasErrors.ShouldBeFalse();
     objectModelReading.Instances.Count.ShouldBe(9);
-    ObjectDiagramInstance cashObjectDiagramInstance = objectModelReading.Instances.Single(static instance => instance.Name == "cash");
+    ObjectDiagramInstance cashObjectDiagramInstance = objectModelReading.Instances.Single(static objectDiagramInstance => objectDiagramInstance.Name == "cash");
     cashObjectDiagramInstance.ClassName.ShouldBe("AssetAccount");
-    cashObjectDiagramInstance.Slots.Single(static slot => slot.AttributeName == "NormalBalance").ValueText.ShouldBe("Debit");
-    objectModelReading.Instances.ShouldContain(static instance => instance.Name == "entry + \"-debit\"");
-    objectModelReading.Links.ShouldContain(static link => link.End1Instance == "ifrs" && link.End2Instance == "cash");
-    objectModelReading.Links.ShouldContain(static link => link.End2Instance == "entry + \"-debit\"");
-    objectModelReading.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "RMR006");
-    objectModelReading.Diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "RMR008");
+    cashObjectDiagramInstance.Slots.Single(static objectDiagramSlot => objectDiagramSlot.AttributeName == "NormalBalance").ValueText.ShouldBe("Debit");
+    objectModelReading.Instances.ShouldContain(static objectDiagramInstance => objectDiagramInstance.Name == "entry + \"-debit\"");
+    objectModelReading.Links.ShouldContain(static objectDiagramLink => objectDiagramLink.End1Instance == "ifrs" && objectDiagramLink.End2Instance == "cash");
+    objectModelReading.Links.ShouldContain(static objectDiagramLink => objectDiagramLink.End2Instance == "entry + \"-debit\"");
+    objectModelReading.Diagnostics.ShouldContain(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id == "RMR006");
+    objectModelReading.Diagnostics.ShouldNotContain(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id == "RMR008");
     string svg = objectModelReading.Render().Svg;
     svg.ShouldContain("cash");
     svg.ShouldContain("AssetAccount");
@@ -62,10 +62,10 @@ public class ObjectModels_Given_
     ObjectModelReading objectModelReading = SourceCompilation.Read(SourceCompilation.FromSource(source)).OfType<ObjectModelReading>().ShouldHaveSingleItem();
 
     objectModelReading.ClassModelName.ShouldBeNull();
-    objectModelReading.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "RMR007" && diagnostic.RamaniReadSeverity == RamaniReadSeverity.Warning);
+    objectModelReading.Diagnostics.ShouldContain(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id == "RMR007" && ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Warning);
     ObjectDiagramLink objectDiagramLink = objectModelReading.Links.ShouldHaveSingleItem();
     objectDiagramLink.ShouldBe(new ObjectDiagramLink("o1", "l1", "Lines"));
-    objectModelReading.Instances.Single(static instance => instance.Name == "o1").ClassName.ShouldBe("Order");
+    objectModelReading.Instances.Single(static objectDiagramInstance => objectDiagramInstance.Name == "o1").ClassName.ShouldBe("Order");
     objectModelReading.CanRender.ShouldBeTrue();
     objectModelReading.Render().Svg.ShouldContain("o1");
     await Task.CompletedTask;

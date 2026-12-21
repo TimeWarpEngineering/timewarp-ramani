@@ -144,7 +144,7 @@ public class ExhaustiveDiagnostics_Given_
   {
     RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Stop>(\"not running\")", string.Empty));
 
-    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM027");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static candidateDiagnostic => candidateDiagnostic.Id == "SM027");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("state 'Idle' does not decide Stop");
     ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
@@ -167,11 +167,11 @@ public class ExhaustiveDiagnostics_Given_
   public static async Task ExplicitSignalUniverse_Should_CatchASignalNoStateMentions()
   {
     RamaniGeneratorRun inferredRamaniGeneratorRun = Run(Clean);
-    inferredRamaniGeneratorRun.GeneratorDiagnostics.ShouldNotContain(static d => d.Id == "SM027");
+    inferredRamaniGeneratorRun.GeneratorDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "SM027");
 
     RamaniGeneratorRun declaredRamaniGeneratorRun = Run(With(".Exhaustive()", ".Exhaustive().Signals<Go, Stop, Ping, Knock>()"));
 
-    string[] messages = declaredRamaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM027").Select(Message).ToArray();
+    string[] messages = declaredRamaniGeneratorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM027").Select(Message).ToArray();
     messages.Length.ShouldBe(2);
     messages.ShouldContain(static m => m.Contains("state 'Idle' does not decide Knock", StringComparison.Ordinal));
     messages.ShouldContain(static m => m.Contains("state 'Inner' does not decide Knock", StringComparison.Ordinal));
@@ -190,17 +190,17 @@ public class ExhaustiveDiagnostics_Given_
     Message(noteDiagnostic).ShouldContain("RefuseOthers on state 'Busy'");
 
     RamaniGeneratorRun withoutRamaniGeneratorRun = Run(With(".RefuseOthers(static (_, signal) => \"busy\")", string.Empty));
-    withoutRamaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM027").Select(Message).ShouldHaveSingleItem().ShouldContain("state 'Busy' does not decide Go, Ping");
+    withoutRamaniGeneratorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM027").Select(Message).ShouldHaveSingleItem().ShouldContain("state 'Busy' does not decide Go, Ping");
     await Task.CompletedTask;
   }
 
   public static async Task GuardedRowsWithoutElse_Should_NotDecideAPair()
   {
     string guarded = With(".On<Go>().GoTo(S.Busy).Done()", ".On<Go>().When(static (ctx, _) => ctx.IsOpen).GoTo(S.Busy).Done()");
-    Run(guarded).GeneratorDiagnostics.Where(static d => d.Id == "SM027").Select(Message).ShouldHaveSingleItem().ShouldContain("state 'Idle' does not decide Go");
+    Run(guarded).GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM027").Select(Message).ShouldHaveSingleItem().ShouldContain("state 'Idle' does not decide Go");
 
     string withElse = guarded.Replace("ctx.IsOpen).GoTo(S.Busy).Done()", "ctx.IsOpen).GoTo(S.Busy).Done().On<Go>().Else().Internal().Done()", StringComparison.Ordinal);
-    Run(withElse).GeneratorDiagnostics.ShouldNotContain(static d => d.Id == "SM027");
+    Run(withElse).GeneratorDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "SM027");
     await Task.CompletedTask;
   }
 
@@ -208,7 +208,7 @@ public class ExhaustiveDiagnostics_Given_
   {
     RamaniGeneratorRun ramaniGeneratorRun = Run(With(".Refuse<Ping>(\"idle\")", ".Refuse<Ping>(\"idle\").Refuse<Go>(\"dead\")"));
 
-    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM030");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static candidateDiagnostic => candidateDiagnostic.Id == "SM030");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(diagnostic).ShouldContain("state 'Idle' refuses Go but handles Go with an unguarded transition");
     await Task.CompletedTask;
@@ -284,7 +284,7 @@ public class ExhaustiveDiagnostics_Given_
     declaredRamaniGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["SM029"]);
 
     RamaniGeneratorRun withoutRamaniGeneratorRun = Run(MachineWide.Replace(".RefuseOthers(static (_, state, signal) => $\"{signal.GetType().Name} in {state}\")", string.Empty, StringComparison.Ordinal));
-    withoutRamaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM027").Select(Message).ShouldContain(static m => m.Contains("state 'Idle' does not decide Stop, Ping", StringComparison.Ordinal));
+    withoutRamaniGeneratorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM027").Select(Message).ShouldContain(static m => m.Contains("state 'Idle' does not decide Stop, Ping", StringComparison.Ordinal));
     await Task.CompletedTask;
   }
 
@@ -292,7 +292,7 @@ public class ExhaustiveDiagnostics_Given_
   {
     RamaniGeneratorRun ramaniGeneratorRun = Run(MachineWide.Replace(".Exhaustive()", ".Exhaustive().RefuseOthers(static (_, _, _) => \"again\")", StringComparison.Ordinal));
 
-    Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM023")).ShouldContain("already declares a machine-wide RefuseOthers");
+    Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM023")).ShouldContain("already declares a machine-wide RefuseOthers");
     ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
@@ -308,7 +308,7 @@ public class ExhaustiveDiagnostics_Given_
     source.ShouldContain("partial void OnUnhandled");
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source, keepUndecidedPairs: true);
 
-    Diagnostic warningDiagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM031");
+    Diagnostic warningDiagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM031");
     warningDiagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     Message(warningDiagnostic).ShouldContain("machine-wide RefuseOthers");
     Message(warningDiagnostic).ShouldContain("OnUnhandled hook on 'M' can never run");

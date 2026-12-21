@@ -34,7 +34,7 @@ internal static partial class MachineEmitter
       indexes[transitions[i]] = i;
     }
 
-    TransitionModel[][] groups = Groups(transitions).Select(static group => group.ToArray()).ToArray();
+    TransitionModel[][] groups = Groups(transitions).Select(static grouping => grouping.ToArray()).ToArray();
     TransitionModel[][] signalGroups = groups.Where(static rows => rows[0].IsSignalRow).ToArray();
     writer.Line($"private int Select({state} source, int signalId, {SignalType} signal)");
     writer.Open();
@@ -137,7 +137,7 @@ internal static partial class MachineEmitter
         writer.Blank();
       }
 
-      TransitionModel? fallbackTransitionModel = rows.FirstOrDefault(static row => row.IsElse || row.GuardActivityModel is null);
+      TransitionModel? fallbackTransitionModel = rows.FirstOrDefault(static rowTransitionModel => rowTransitionModel.IsElse || rowTransitionModel.GuardActivityModel is null);
       writer.Line(fallbackTransitionModel is null ? "return -1;" : $"return {indexes[fallbackTransitionModel].ToString(System.Globalization.CultureInfo.InvariantCulture)};");
       writer.Close();
       writer.Blank();

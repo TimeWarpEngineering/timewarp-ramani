@@ -35,7 +35,7 @@ public class DoActivity_Given_
 
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
-      () => stateBuilder.Do<int>(static (_, _) => Task.FromResult(1), static (ctx, result) => ctx.Count = result)
+      () => stateBuilder.Do<int>(static (_, _) => Task.FromResult(1), static (do8Ctx, result) => do8Ctx.Count = result)
     );
 
     invalidOperationException.Message.ShouldContain("doActivity 0..1");
@@ -65,7 +65,7 @@ public class DoActivity_Given_
     Func<Do8Ctx, CancellationToken, Task<int>> activity = static (_, _) => Task.FromResult(3);
     StateMachineBuilder<Do8State, Do8Ctx> stateMachineBuilder = Machine.Named<Do8State, Do8Ctx>("do")
       .Initial(Do8State.Idle)
-      .State(Do8State.Idle).Do(activity, static (ctx, result) => ctx.Count = result).OnCompletion().GoTo(Do8State.Busy).Done().Done()
+      .State(Do8State.Idle).Do(activity, static (do8Ctx, result) => do8Ctx.Count = result).OnCompletion().GoTo(Do8State.Busy).Done().Done()
       .State(Do8State.Busy).Done();
 
     StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
@@ -91,8 +91,8 @@ public class DoActivity_Given_
 
     Transition[] faults = stateMachineDefinition.Regions[0].Outgoing(StateOf(stateMachineDefinition, Do8State.Idle)).ToArray();
     faults.Length.ShouldBe(2);
-    faults.ShouldAllBe(static fault => fault.Triggers.Single().SignalType == typeof(DoActivityFaulted));
-    faults.Select(static fault => fault.FaultType).ShouldBe([typeof(TimeoutException), typeof(Exception)]);
+    faults.ShouldAllBe(static faultTransition => faultTransition.Triggers.Single().SignalType == typeof(DoActivityFaulted));
+    faults.Select(static faultTransition => faultTransition.FaultType).ShouldBe([typeof(TimeoutException), typeof(Exception)]);
     await Task.CompletedTask;
   }
 }

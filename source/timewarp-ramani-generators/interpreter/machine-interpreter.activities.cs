@@ -47,7 +47,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalTypeSymbol));
+    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
     if (triggerId < 0)
     {
       triggerId = TriggerTypes.Count;
@@ -103,11 +103,11 @@ internal sealed partial class MachineInterpreter
   private void ReportUnraisedFaults(Dictionary<string, StateModel> byName, List<TransitionModel> transitions)
   {
     HashSet<string> reported = new(StringComparer.Ordinal);
-    foreach (TransitionModel transitionModel in transitions.Where(static transition => transition.IsFault))
+    foreach (TransitionModel transitionModel in transitions.Where(static transitionModel => transitionModel.IsFault))
     {
       bool canFault = byName.Values.Any
       (
-        state => state.DoActivityModel is not null && (state.Name == transitionModel.Source || IsInside(byName, state.Name, transitionModel.Source))
+        stateModel => stateModel.DoActivityModel is not null && (stateModel.Name == transitionModel.Source || IsInside(byName, stateModel.Name, transitionModel.Source))
       );
       if (!canFault && reported.Add(transitionModel.Source))
       {

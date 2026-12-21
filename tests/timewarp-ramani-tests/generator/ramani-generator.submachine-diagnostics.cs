@@ -113,7 +113,7 @@ public partial class SubmachineDiagnostics_Given_
   }
 
   private static string GeneratedFor(RamaniGeneratorRun ramaniGeneratorRun, string hint) =>
-    ramaniGeneratorRun.GeneratedSources.Single(source => source.HintName == hint).SourceText.ToString();
+    ramaniGeneratorRun.GeneratedSources.Single(generatedSourceResult => generatedSourceResult.HintName == hint).SourceText.ToString();
 
   private static string ParentHash(string child, string parent)
   {
@@ -189,7 +189,7 @@ public partial class SubmachineDiagnostics_Given_
     ramaniGeneratorRun.Exception.ShouldBeNull();
     ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
     ramaniGeneratorRun.Errors.ShouldBeEmpty();
-    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldBe(["Demo.C.Ramani.g.cs", "Demo.P.Ramani.g.cs", "Demo.Mid.Ramani.g.cs", "Demo.Top.Ramani.g.cs"]);
+    ramaniGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ShouldBe(["Demo.C.Ramani.g.cs", "Demo.P.Ramani.g.cs", "Demo.Mid.Ramani.g.cs", "Demo.Top.Ramani.g.cs"]);
     GeneratedFor(ramaniGeneratorRun, "Demo.Mid.Ramani.g.cs").ShouldContain("public SubmachineResult EnterDefault(global::Demo.Ctx context)");
     await Task.CompletedTask;
   }

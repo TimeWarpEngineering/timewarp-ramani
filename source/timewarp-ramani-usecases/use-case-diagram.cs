@@ -126,7 +126,7 @@ public static class UseCaseDiagram
       List<string> labels = [];
       foreach (string name in extend.ExtensionPoints)
       {
-        ExtensionPoint? extensionPoint = extendedUseCase?.ExtensionPoints.FirstOrDefault(candidate => candidate.Name == name);
+        ExtensionPoint? extensionPoint = extendedUseCase?.ExtensionPoints.FirstOrDefault(candidateExtensionPoint => candidateExtensionPoint.Name == name);
         labels.Add(extensionPoint?.Label ?? name);
       }
 

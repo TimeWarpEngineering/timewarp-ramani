@@ -17,14 +17,14 @@ public class RosterMaterialize_Given_
   public static async Task MultiValuedSlots_Should_BecomeLists()
   {
     Team team = ObjectModel.Of(RosterModel.Definition())
-      .Instance<Colour>("navy", static colour => colour.Slot("Hex", "#000080"))
-      .Instance<Team>("blues", static team => team
+      .Instance<Colour>("navy", static colourInstanceBuilder => colourInstanceBuilder.Slot("Hex", "#000080"))
+      .Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder
         .Slot("Name", "Blues")
         .Slot("Tags", "north", "founded-1900")
         .Slot("Colours", ObjectModel.Ref("navy"), new Colour { Hex = "#FFFFFF" })
         .Link("Members", "ada", "bo"))
-      .Instance<Member>("ada", static member => member.Slot("Name", "Ada").Slot("Position", Position.Keeper))
-      .Instance<Member>("bo", static member => member.Slot("Name", "Bo"))
+      .Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada").Slot("Position", Position.Keeper))
+      .Instance<Member>("bo", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Bo"))
       .Build()
       .Materialize<Team>("blues");
 
@@ -42,8 +42,8 @@ public class RosterMaterialize_Given_
   public static async Task RequiredOneToOne_Should_MaterializeWithAShell()
   {
     Captain captain = ObjectModel.Of(RosterModel.Definition())
-      .Instance<Captain>("cap", static captain => captain.Slot("Name", "Cap").Link("Badge", "badge"))
-      .Instance<Badge>("badge", static badge => badge.Slot("Code", "C1"))
+      .Instance<Captain>("cap", static captainInstanceBuilder => captainInstanceBuilder.Slot("Name", "Cap").Link("Badge", "badge"))
+      .Instance<Badge>("badge", static badgeInstanceBuilder => badgeInstanceBuilder.Slot("Code", "C1"))
       .Build()
       .Materialize<Captain>("cap");
 

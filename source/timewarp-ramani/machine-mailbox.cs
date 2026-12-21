@@ -168,7 +168,7 @@ public sealed class MachineMailbox
     HostCancellationTokenRegistration.Dispose();
     HostCancellationTokenRegistration = hostCancellationToken.Register
     (
-      static (state, token) => ((MachineMailbox)state!).TaskCompletionSource.TrySetCanceled(token),
+      static (state, cancellationToken) => ((MachineMailbox)state!).TaskCompletionSource.TrySetCanceled(cancellationToken),
       this
     );
   }
@@ -299,7 +299,7 @@ public sealed class MachineMailbox
 
     if (schedule)
     {
-      ThreadPool.UnsafeQueueUserWorkItem(static mailbox => mailbox.Drain(), this, preferLocal: false);
+      ThreadPool.UnsafeQueueUserWorkItem(static machineMailbox => machineMailbox.Drain(), this, preferLocal: false);
     }
 
     return true;
@@ -414,7 +414,7 @@ public sealed class MachineMailbox
 
     if (schedule)
     {
-      ThreadPool.UnsafeQueueUserWorkItem(static mailbox => mailbox.Drain(), this, preferLocal: false);
+      ThreadPool.UnsafeQueueUserWorkItem(static machineMailbox => machineMailbox.Drain(), this, preferLocal: false);
     }
 
     idleTaskCompletionSource?.TrySetResult();

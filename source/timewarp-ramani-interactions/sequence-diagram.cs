@@ -187,7 +187,7 @@ public static class SequenceDiagram
       }
     }
 
-    pieces.Sort(static (left, right) => left.Order.CompareTo(right.Order));
+    pieces.Sort(static (leftPiece, rightPiece) => leftPiece.Order.CompareTo(rightPiece.Order));
     foreach (Piece piece in pieces)
     {
       switch (piece.PieceKind)

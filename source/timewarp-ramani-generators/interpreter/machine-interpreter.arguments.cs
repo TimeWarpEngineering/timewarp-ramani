@@ -200,7 +200,7 @@ internal sealed partial class MachineInterpreter
     {
       SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => [simpleLambdaExpressionSyntax.Parameter.Identifier.Text],
       ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters
-        .Select(static parameter => parameter.Identifier.Text)
+        .Select(static parameterSyntax => parameterSyntax.Identifier.Text)
         .ToList(),
       _ => [],
     };
@@ -253,7 +253,7 @@ internal sealed partial class MachineInterpreter
     }
 
     string typeArguments = methodSymbol.IsGenericMethod
-      ? "<" + string.Join(", ", methodSymbol.TypeArguments.Select(static type => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))) + ">"
+      ? "<" + string.Join(", ", methodSymbol.TypeArguments.Select(static typeSymbol => typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))) + ">"
       : string.Empty;
     string name = $"{methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{methodSymbol.Name}{typeArguments}";
     return new ActivityModel(ActivityForm.MethodGroup, name, default, null, IsExpressionBody: false);
@@ -295,7 +295,7 @@ internal sealed partial class MachineInterpreter
     {
       case ILocalSymbol or IParameterSymbol or IRangeVariableSymbol:
       case IMethodSymbol { MethodKind: MethodKind.LocalFunction }:
-        return !symbol.DeclaringSyntaxReferences.Any(reference => insideTextSpan.Contains(reference.Span));
+        return !symbol.DeclaringSyntaxReferences.Any(syntaxReference => insideTextSpan.Contains(syntaxReference.Span));
       case IFieldSymbol or IPropertySymbol or IMethodSymbol or IEventSymbol when !symbol.IsStatic:
         return IsImplicitThis(identifierNameSyntax);
       default:

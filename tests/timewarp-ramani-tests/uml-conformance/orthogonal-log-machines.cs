@@ -70,47 +70,47 @@ public sealed partial class OrthoLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<Ortho, OrthoLog>("ortho-log")
       .Initial(Ortho.Idle)
-      .State(Ortho.Idle, s => s
-        .Entry(static log => log.Entries.Add("enter Idle"))
-        .Exit(static log => log.Entries.Add("exit Idle"))
+      .State(Ortho.Idle, stateBuilder => stateBuilder
+        .Entry(static orthoLog => orthoLog.Entries.Add("enter Idle"))
+        .Exit(static orthoLog => orthoLog.Entries.Add("exit Idle"))
         .On<OrthoGo>().GoTo(Ortho.Busy).Done()
         .On<OrthoGoB2>().GoTo(Ortho.B2).Done())
-      .State(Ortho.Busy, busy => busy
-        .Entry(static log => log.Entries.Add("enter Busy"))
-        .Exit(static log => log.Entries.Add("exit Busy"))
-        .On<OrthoLeave>().GoTo(Ortho.Idle).Effect(static (log, _) => log.Entries.Add("effect Busy leave")).Done()
-        .On<OrthoTick>().Internal().Effect(static (log, _) => log.Entries.Add("effect Busy tick")).Done()
-        .On<OrthoReset>().GoToLocal(Ortho.A1).Effect(static (log, _) => log.Entries.Add("effect Busy reset")).Done()
-        .OnCompletion().GoTo(Ortho.Out).Effect(static log => log.Entries.Add("effect Busy completed")).Done()
-        .Region("a", a => a
+      .State(Ortho.Busy, busyStateBuilder => busyStateBuilder
+        .Entry(static orthoLog => orthoLog.Entries.Add("enter Busy"))
+        .Exit(static orthoLog => orthoLog.Entries.Add("exit Busy"))
+        .On<OrthoLeave>().GoTo(Ortho.Idle).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect Busy leave")).Done()
+        .On<OrthoTick>().Internal().Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect Busy tick")).Done()
+        .On<OrthoReset>().GoToLocal(Ortho.A1).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect Busy reset")).Done()
+        .OnCompletion().GoTo(Ortho.Out).Effect(static orthoLog => orthoLog.Entries.Add("effect Busy completed")).Done()
+        .Region("a", regionBuilder => regionBuilder
           .Initial(Ortho.A1)
-          .State(Ortho.A1, s => s
-            .Entry(static log => log.Entries.Add("enter A1"))
-            .Exit(static log => log.Entries.Add("exit A1"))
-            .On<OrthoStep>().GoTo(Ortho.A2).Effect(static (log, _) => log.Entries.Add("effect A1 step")).Done()
-            .On<OrthoLeave>().GoTo(Ortho.Out).Effect(static (log, _) => log.Entries.Add("effect A1 leave")).Done()
+          .State(Ortho.A1, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter A1"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit A1"))
+            .On<OrthoStep>().GoTo(Ortho.A2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect A1 step")).Done()
+            .On<OrthoLeave>().GoTo(Ortho.Out).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect A1 leave")).Done()
             .On<OrthoClash>().GoTo(Ortho.Out).Done())
-          .State(Ortho.A2, s => s
-            .Entry(static log => log.Entries.Add("enter A2"))
-            .Exit(static log => log.Entries.Add("exit A2"))
+          .State(Ortho.A2, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter A2"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit A2"))
             .On<OrthoFinish>().GoTo(Ortho.ADone).Done())
           .Final(Ortho.ADone))
-        .Region("b", b => b
+        .Region("b", regionBuilder => regionBuilder
           .Initial(Ortho.B1)
-          .State(Ortho.B1, s => s
-            .Entry(static log => log.Entries.Add("enter B1"))
-            .Exit(static log => log.Entries.Add("exit B1"))
-            .On<OrthoStep>().GoTo(Ortho.B2).Effect(static (log, _) => log.Entries.Add("effect B1 step")).Done()
-            .On<OrthoTick>().GoTo(Ortho.B2).Effect(static (log, _) => log.Entries.Add("effect B1 tick")).Done()
+          .State(Ortho.B1, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter B1"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit B1"))
+            .On<OrthoStep>().GoTo(Ortho.B2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect B1 step")).Done()
+            .On<OrthoTick>().GoTo(Ortho.B2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect B1 tick")).Done()
             .On<OrthoClash>().GoTo(Ortho.B2).Done())
-          .State(Ortho.B2, s => s
-            .Entry(static log => log.Entries.Add("enter B2"))
-            .Exit(static log => log.Entries.Add("exit B2"))
+          .State(Ortho.B2, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter B2"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit B2"))
             .On<OrthoFinish>().GoTo(Ortho.BDone).Done())
           .Final(Ortho.BDone)))
-      .State(Ortho.Out, s => s
-        .Entry(static log => log.Entries.Add("enter Out"))
-        .Exit(static log => log.Entries.Add("exit Out"))
+      .State(Ortho.Out, stateBuilder => stateBuilder
+        .Entry(static orthoLog => orthoLog.Entries.Add("enter Out"))
+        .Exit(static orthoLog => orthoLog.Entries.Add("exit Out"))
         .On<OrthoBack>().GoTo(Ortho.Busy).Done())
       .Build();
 
@@ -146,28 +146,28 @@ public sealed partial class OrthoPumpMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<OrthoPump, OrthoPumpLog>("ortho-pump")
       .Initial(OrthoPump.Run)
-      .State(OrthoPump.Run, run => run
-        .Region("side", side => side
+      .State(OrthoPump.Run, runStateBuilder => runStateBuilder
+        .Region("side", sideRegionBuilder => sideRegionBuilder
           .Initial(OrthoPump.Other2)
-          .State(OrthoPump.Other2, s => s
-            .Entry(static log => log.Entries.Add("enter Other2"))
-            .Invariant(static log => log.Healthy, "Healthy")
-            .OnViolation().GoTo(OrthoPump.Fixed).Effect(static (log, v) => log.Entries.Add($"violated {v.State}.{v.Invariant}")).Done()
+          .State(OrthoPump.Other2, stateBuilder => stateBuilder
+            .Entry(static orthoPumpLog => orthoPumpLog.Entries.Add("enter Other2"))
+            .Invariant(static orthoPumpLog => orthoPumpLog.Healthy, "Healthy")
+            .OnViolation().GoTo(OrthoPump.Fixed).Effect(static (orthoPumpLog, invariantViolated) => orthoPumpLog.Entries.Add($"violated {invariantViolated.State}.{invariantViolated.Invariant}")).Done()
             .On<OrthoPoke>().GoTo(OrthoPump.Other1).Done())
-          .State(OrthoPump.Other1, s => s
-            .On<OrthoJob>().Internal().Effect(static (log, job) => log.Entries.Add($"side took job {job.Number}")).Done()
+          .State(OrthoPump.Other1, stateBuilder => stateBuilder
+            .On<OrthoJob>().Internal().Effect(static (orthoPumpLog, orthoJob) => orthoPumpLog.Entries.Add($"side took job {orthoJob.Number}")).Done()
             .On<OrthoPoke>().GoTo(OrthoPump.Other2).Done())
-          .State(OrthoPump.Fixed, s => s
-            .Entry(static log => log.Entries.Add("enter Fixed"))
+          .State(OrthoPump.Fixed, stateBuilder => stateBuilder
+            .Entry(static orthoPumpLog => orthoPumpLog.Entries.Add("enter Fixed"))
             .On<OrthoPoke>().GoTo(OrthoPump.Other1).Done()))
-        .Region("gate", gate => gate
+        .Region("gate", gateRegionBuilder => gateRegionBuilder
           .Initial(OrthoPump.Waiting)
-          .State(OrthoPump.Waiting, s => s
-            .Entry(static log => log.Entries.Add("enter Waiting"))
+          .State(OrthoPump.Waiting, stateBuilder => stateBuilder
+            .Entry(static orthoPumpLog => orthoPumpLog.Entries.Add("enter Waiting"))
             .Defer<OrthoJob>()
             .On<OrthoOpen>().GoTo(OrthoPump.Ready).Done())
-          .State(OrthoPump.Ready, s => s
-            .On<OrthoJob>().Internal().Effect(static (log, job) => log.Entries.Add($"gate took job {job.Number}")).Done())))
+          .State(OrthoPump.Ready, stateBuilder => stateBuilder
+            .On<OrthoJob>().Internal().Effect(static (orthoPumpLog, orthoJob) => orthoPumpLog.Entries.Add($"gate took job {orthoJob.Number}")).Done())))
       .Build();
 }
 
@@ -190,37 +190,37 @@ public sealed partial class OrthoNestMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<OrthoNest, OrthoLog>("ortho-nest")
       .Initial(OrthoNest.Top)
-      .State(OrthoNest.Top, top => top
-        .Entry(static log => log.Entries.Add("enter Top"))
-        .Exit(static log => log.Entries.Add("exit Top"))
-        .On<OrthoDeep>().GoToLocal(OrthoNest.N2).Effect(static (log, _) => log.Entries.Add("effect Top deep")).Done()
-        .Region("left", left => left
+      .State(OrthoNest.Top, topStateBuilder => topStateBuilder
+        .Entry(static orthoLog => orthoLog.Entries.Add("enter Top"))
+        .Exit(static orthoLog => orthoLog.Entries.Add("exit Top"))
+        .On<OrthoDeep>().GoToLocal(OrthoNest.N2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect Top deep")).Done()
+        .Region("left", leftRegionBuilder => leftRegionBuilder
           .Initial(OrthoNest.L1)
-          .State(OrthoNest.L1, s => s
-            .Entry(static log => log.Entries.Add("enter L1"))
-            .Exit(static log => log.Entries.Add("exit L1")))
-          .State(OrthoNest.LNest, n => n
+          .State(OrthoNest.L1, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter L1"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit L1")))
+          .State(OrthoNest.LNest, stateBuilder => stateBuilder
             .Initial(OrthoNest.N1)
-            .Entry(static log => log.Entries.Add("enter LNest"))
-            .Exit(static log => log.Entries.Add("exit LNest"))
-            .State(OrthoNest.N1, s => s
-              .Entry(static log => log.Entries.Add("enter N1"))
-              .Exit(static log => log.Entries.Add("exit N1")))
-            .State(OrthoNest.N2, n2 => n2
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter LNest"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit LNest"))
+            .State(OrthoNest.N1, n1StateBuilder => n1StateBuilder
+              .Entry(static orthoLog => orthoLog.Entries.Add("enter N1"))
+              .Exit(static orthoLog => orthoLog.Entries.Add("exit N1")))
+            .State(OrthoNest.N2, n2StateBuilder => n2StateBuilder
               .Initial(OrthoNest.M1)
-              .Entry(static log => log.Entries.Add("enter N2"))
-              .Exit(static log => log.Entries.Add("exit N2"))
-              .State(OrthoNest.M1, s => s
-                .Entry(static log => log.Entries.Add("enter M1"))
-                .Exit(static log => log.Entries.Add("exit M1"))))))
-        .Region("right", right => right
+              .Entry(static orthoLog => orthoLog.Entries.Add("enter N2"))
+              .Exit(static orthoLog => orthoLog.Entries.Add("exit N2"))
+              .State(OrthoNest.M1, m1StateBuilder => m1StateBuilder
+                .Entry(static orthoLog => orthoLog.Entries.Add("enter M1"))
+                .Exit(static orthoLog => orthoLog.Entries.Add("exit M1"))))))
+        .Region("right", rightRegionBuilder => rightRegionBuilder
           .Initial(OrthoNest.R1)
-          .State(OrthoNest.R1, s => s
-            .Entry(static log => log.Entries.Add("enter R1"))
-            .Exit(static log => log.Entries.Add("exit R1"))
+          .State(OrthoNest.R1, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter R1"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit R1"))
             .On<OrthoStep>().GoTo(OrthoNest.R2).Done())
-          .State(OrthoNest.R2, s => s
-            .Entry(static log => log.Entries.Add("enter R2"))
-            .Exit(static log => log.Entries.Add("exit R2")))))
+          .State(OrthoNest.R2, stateBuilder => stateBuilder
+            .Entry(static orthoLog => orthoLog.Entries.Add("enter R2"))
+            .Exit(static orthoLog => orthoLog.Entries.Add("exit R2")))))
       .Build();
 }

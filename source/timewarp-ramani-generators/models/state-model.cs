@@ -80,7 +80,7 @@ internal sealed record StateModel
   public bool IsOrthogonal => RegionsEquatableArray.Length > 1;
 
   public string?[] RegionInitials() =>
-    RegionsEquatableArray.Length > 0 ? RegionsEquatableArray.Select(static region => region.Initial).ToArray() : IsComposite ? [InitialSubstate] : [];
+    RegionsEquatableArray.Length > 0 ? RegionsEquatableArray.Select(static regionModel => regionModel.Initial).ToArray() : IsComposite ? [InitialSubstate] : [];
 
   public int RegionCount => RegionsEquatableArray.Length > 0 ? RegionsEquatableArray.Length : IsComposite ? 1 : 0;
 

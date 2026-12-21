@@ -15,12 +15,12 @@ public class AbstractLeaf_Given_
   public static async Task NoSubclass_Should_WarnCm004()
   {
     ClassModelDefinition classModelDefinition = ClassModel.Named("warn")
-      .Abstract("Orphan", static orphan => orphan.Attribute("Name", "string"))
+      .Abstract("Orphan", static orphanClassBuilder => orphanClassBuilder.Attribute("Name", "string"))
       .Build();
 
     classModelDefinition.Diagnostics.ShouldContain
     (
-      static diagnostic => diagnostic.Id == "CM004" && diagnostic.ConformanceSeverity == ConformanceSeverity.Warning
+      static conformanceDiagnostic => conformanceDiagnostic.Id == "CM004" && conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Warning
     );
     await Task.CompletedTask;
   }

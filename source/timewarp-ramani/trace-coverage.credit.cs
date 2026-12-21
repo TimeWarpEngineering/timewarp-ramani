@@ -36,7 +36,7 @@ public sealed partial class TraceCoverage
     List<Explanation> distinct = [];
     foreach (Explanation explanation in explanations)
     {
-      if (!distinct.Any(seen => seen.Triggered.SequenceEqual(explanation.Triggered)))
+      if (!distinct.Any(seenExplanation => seenExplanation.Triggered.SequenceEqual(explanation.Triggered)))
       {
         distinct.Add(explanation);
       }
@@ -115,7 +115,7 @@ public sealed partial class TraceCoverage
   private void AddStep(List<TraceCoverageStep> steps, MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, string reason)
   {
     string description = $"{Leaves(beforeMachineConfiguration.ActiveStates)} + {SignalName(machineStep.Signal)}: {reason}";
-    int index = steps.FindIndex(seen => string.Equals(seen.Description, description, StringComparison.Ordinal));
+    int index = steps.FindIndex(seenTraceCoverageStep => string.Equals(seenTraceCoverageStep.Description, description, StringComparison.Ordinal));
     if (index < 0)
     {
       steps.Add(new TraceCoverageStep(description, beforeMachineConfiguration, machineStep, 1));

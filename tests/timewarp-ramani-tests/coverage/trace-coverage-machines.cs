@@ -32,12 +32,12 @@ public sealed partial class GuardFallMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<GuardFall, GuardFallContext>("guard-fall")
       .Initial(GuardFall.Outer)
-      .State(GuardFall.Outer, outer => outer
+      .State(GuardFall.Outer, outerStateBuilder => outerStateBuilder
         .On<GfGo>().GoTo(GuardFall.Away).Done()
         .Initial(GuardFall.Inner)
-        .State(GuardFall.Inner, s => s
-          .On<GfGo>().When(static (context, _) => context.InnerAllowed).GoTo(GuardFall.Away).Done()))
-      .State(GuardFall.Away, s => s
+        .State(GuardFall.Inner, stateBuilder => stateBuilder
+          .On<GfGo>().When(static (guardFallContext, _) => guardFallContext.InnerAllowed).GoTo(GuardFall.Away).Done()))
+      .State(GuardFall.Away, stateBuilder => stateBuilder
         .On<GfBack>().GoTo(GuardFall.Outer).Done())
       .Build();
 }
@@ -59,18 +59,18 @@ public sealed partial class SplitRefusalMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<SplitRefusal, GuardFallContext>("split-refusal")
       .Initial(SplitRefusal.Split)
-      .State(SplitRefusal.Split, split => split
-        .Region("a", a => a
+      .State(SplitRefusal.Split, splitStateBuilder => splitStateBuilder
+        .Region("a", regionBuilder => regionBuilder
           .Initial(SplitRefusal.A1)
-          .State(SplitRefusal.A1, s => s
+          .State(SplitRefusal.A1, stateBuilder => stateBuilder
             .On<SrTurn>().GoTo(SplitRefusal.A1).Done()
             .Refuse<SrPing>("a refuses ping")))
-        .Region("b", b => b
+        .Region("b", regionBuilder => regionBuilder
           .Initial(SplitRefusal.BWrap)
-          .State(SplitRefusal.BWrap, wrap => wrap
+          .State(SplitRefusal.BWrap, wrapStateBuilder => wrapStateBuilder
             .Initial(SplitRefusal.B1)
-            .State(SplitRefusal.B1, s => s
-              .On<SrTurn>().When(static (context, _) => context.InnerAllowed).GoTo(SplitRefusal.B1).Done()
+            .State(SplitRefusal.B1, stateBuilder => stateBuilder
+              .On<SrTurn>().When(static (guardFallContext, _) => guardFallContext.InnerAllowed).GoTo(SplitRefusal.B1).Done()
               .Refuse<SrPing>("b refuses ping")))))
       .Build();
 }

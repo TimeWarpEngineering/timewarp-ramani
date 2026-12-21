@@ -221,7 +221,7 @@ public class History_Given_
   {
     StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("simple-history")
       .Initial(Nest.Out)
-      .State(Nest.Out, static x => x.History(HistoryKind.Deep));
+      .State(Nest.Out, static stateBuilder => stateBuilder.History(HistoryKind.Deep));
 
     Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("only be defined for composite States");
     await Task.CompletedTask;
@@ -231,7 +231,7 @@ public class History_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<Nest, NestLog>("two-histories").State(Nest.Outer, static o => o.History(HistoryKind.Deep).History(HistoryKind.Shallow))
+      () => Machine.Named<Nest, NestLog>("two-histories").State(Nest.Outer, static stateBuilder => stateBuilder.History(HistoryKind.Deep).History(HistoryKind.Shallow))
     ).Message.ShouldContain("14.5.8.6");
     await Task.CompletedTask;
   }
@@ -239,8 +239,8 @@ public class History_Given_
   public static async Task Pseudostate_history_vertices_Should_HaveOneDefaultTransitionIntoTheComposite()
   {
     Region topRegion = NestLogMachine.Definition().Regions[0];
-    Region outerRegion = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer").Regions[0];
-    Region deepRegion = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Deep").Regions[0];
+    Region outerRegion = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Outer").Regions[0];
+    Region deepRegion = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Deep").Regions[0];
 
     Pseudostate shallowPseudostate = outerRegion.HistoryPseudostate.ShouldNotBeNull();
     shallowPseudostate.PseudostateKind.ShouldBe(PseudostateKind.ShallowHistory);
@@ -250,7 +250,7 @@ public class History_Given_
 
     StateMachineBuilder<Nest, NestLog> outsideStateMachineBuilder = Machine.Named<Nest, NestLog>("outside-default")
       .Initial(Nest.Outer)
-      .State(Nest.Outer, static o => o.Initial(Nest.A).History(HistoryKind.Shallow, @default: Nest.Out).State(Nest.A, static _ => { }))
+      .State(Nest.Outer, static stateBuilder => stateBuilder.Initial(Nest.A).History(HistoryKind.Shallow, @default: Nest.Out).State(Nest.A, static _ => { }))
       .State(Nest.Out, static _ => { });
     Should.Throw<InvalidOperationException>(outsideStateMachineBuilder.Build).Message.ShouldContain("14.2.3.7");
     await Task.CompletedTask;
@@ -260,8 +260,8 @@ public class History_Given_
   {
     StateMachineBuilder<Nest, NestLog> stateMachineBuilder = Machine.Named<Nest, NestLog>("no-history")
       .Initial(Nest.Out)
-      .State(Nest.Out, static x => x.On<NestBack>().GoToHistory(Nest.Outer).Done())
-      .State(Nest.Outer, static o => o.Initial(Nest.A).State(Nest.A, static _ => { }));
+      .State(Nest.Out, static stateBuilder => stateBuilder.On<NestBack>().GoToHistory(Nest.Outer).Done())
+      .State(Nest.Outer, static stateBuilder => stateBuilder.Initial(Nest.A).State(Nest.A, static _ => { }));
 
     Should.Throw<InvalidOperationException>(stateMachineBuilder.Build).Message.ShouldContain("history");
     await Task.CompletedTask;
@@ -270,10 +270,10 @@ public class History_Given_
   public static async Task Transition_into_history_Should_TargetTheHistoryPseudostateInTheModel()
   {
     Region topRegion = NestLogMachine.Definition().Regions[0];
-    State outState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Out");
-    Region outerRegion = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Outer").Regions[0];
+    State outState = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Out");
+    Region outerRegion = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Outer").Regions[0];
 
-    Transition backTransition = topRegion.Outgoing(outState).Single(static t => t.Triggers[0].SignalType == typeof(NestBack));
+    Transition backTransition = topRegion.Outgoing(outState).Single(static transition => transition.Triggers[0].SignalType == typeof(NestBack));
     backTransition.TargetVertex.ShouldBeSameAs(outerRegion.HistoryPseudostate);
     backTransition.TransitionKind.ShouldBe(TransitionKind.External);
     await Task.CompletedTask;

@@ -60,7 +60,7 @@ public class Submachine_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<Sub9State, SubCtx>("regions").Submachine<InnerLogMachine>(Sub9State.Hold, h => h.Initial(Sub9State.Idle))
+      () => Machine.Named<Sub9State, SubCtx>("regions").Submachine<InnerLogMachine>(Sub9State.Hold, stateBuilder => stateBuilder.Initial(Sub9State.Idle))
     ).Message.ShouldContain("14.5.9.8 submachine_or_regions");
     await Task.CompletedTask;
   }
@@ -70,7 +70,7 @@ public class Submachine_Given_
     StateBuilder<Sub9State, SubCtx> stateBuilder = Machine.Named<Sub9State, SubCtx>("plain").State(Sub9State.Idle);
 
     Should.Throw<InvalidOperationException>(() => stateBuilder.ViaEntry("deep")).Message.ShouldContain("14.5.9.8 submachine_states");
-    Should.Throw<InvalidOperationException>(() => stateBuilder.ViaExit("out", static x => x.GoTo(Sub9State.End))).Message.ShouldContain("14.5.9.8 submachine_states");
+    Should.Throw<InvalidOperationException>(() => stateBuilder.ViaExit("out", static exitTransitionBuilder => exitTransitionBuilder.GoTo(Sub9State.End))).Message.ShouldContain("14.5.9.8 submachine_states");
     await Task.CompletedTask;
   }
 
@@ -102,7 +102,7 @@ public class Submachine_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<Sub9State, SubCtx>("entries").Submachine<InnerLogMachine>(Sub9State.Hold, h => h.ViaEntry("deep").ViaEntry("other"))
+      () => Machine.Named<Sub9State, SubCtx>("entries").Submachine<InnerLogMachine>(Sub9State.Hold, stateBuilder => stateBuilder.ViaEntry("deep").ViaEntry("other"))
     ).Message.ShouldContain("would overlap it");
     await Task.CompletedTask;
   }
@@ -121,7 +121,7 @@ public class Submachine_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      () => Machine.Named<Sub9State, SubCtx>("defer").Submachine<InnerLogMachine>(Sub9State.Hold, static h => h.Defer<Sub9Go>())
+      () => Machine.Named<Sub9State, SubCtx>("defer").Submachine<InnerLogMachine>(Sub9State.Hold, static stateBuilder => stateBuilder.Defer<Sub9Go>())
     ).Message.ShouldContain("060-009 scope");
     await Task.CompletedTask;
   }
@@ -137,7 +137,7 @@ public class Submachine_Given_
 
     StateMachineDefinition stateMachineDefinition = stateMachineBuilder.Build();
 
-    stateMachineDefinition.ConnectionPoints.Select(static point => (point.Name, point.PseudostateKind)).ShouldBe([("in", PseudostateKind.EntryPoint), ("out", PseudostateKind.ExitPoint)]);
+    stateMachineDefinition.ConnectionPoints.Select(static pointPseudostate => (pointPseudostate.Name, pointPseudostate.PseudostateKind)).ShouldBe([("in", PseudostateKind.EntryPoint), ("out", PseudostateKind.ExitPoint)]);
     Region region = stateMachineDefinition.Regions[0];
     region.Outgoing(stateMachineDefinition.ConnectionPoints[0]).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("Hold");
     region.Incoming(stateMachineDefinition.ConnectionPoints[1]).ShouldHaveSingleItem().SourceVertex.Name.ShouldBe("Idle");
@@ -148,10 +148,10 @@ public class Submachine_Given_
   {
     StateMachineBuilder<Sub9State, SubCtx> stateMachineBuilder = Machine.Named<Sub9State, SubCtx>("refs")
       .Initial(Sub9State.Hold)
-      .Submachine<InnerLogMachine>(Sub9State.Hold, static h => h
-        .ViaEntry("deep", static ctx => ctx.UseDeep)
-        .ViaExit("out", static x => x.When(static ctx => ctx.UseDeep).GoTo(Sub9State.End))
-        .ViaExit("out", static x => x.Else().GoTo(Sub9State.Idle)))
+      .Submachine<InnerLogMachine>(Sub9State.Hold, static stateBuilder => stateBuilder
+        .ViaEntry("deep", static subCtx => subCtx.UseDeep)
+        .ViaExit("out", static exitTransitionBuilder => exitTransitionBuilder.When(static subCtx => subCtx.UseDeep).GoTo(Sub9State.End))
+        .ViaExit("out", static exitTransitionBuilder => exitTransitionBuilder.Else().GoTo(Sub9State.Idle)))
       .State(Sub9State.Idle).On<Sub9Go>().GoTo(Sub9State.Hold).Done().Done()
       .Final(Sub9State.End);
 

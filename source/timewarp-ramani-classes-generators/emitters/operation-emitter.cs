@@ -35,8 +35,8 @@ internal static class OperationEmitter
     string returnType = classModelOperation.ReturnType is string declared
       ? ClassModelEmitter.TypeOf(declared, classModelOperation.ReturnMultiplicity)
       : "void";
-    string parameters = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static parameter => ClassModelEmitter.TypeOf(parameter.TypeName, parameter.Multiplicity) + " " + parameter.Name));
-    string arguments = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static parameter => parameter.Name));
+    string parameters = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static classModelParameter => ClassModelEmitter.TypeOf(classModelParameter.TypeName, classModelParameter.Multiplicity) + " " + classModelParameter.Name));
+    string arguments = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static classModelParameter => classModelParameter.Name));
     string signature = classModelOperation.Name + "(" + parameters + ")";
     string core = classModelOperation.Name + "Core(" + arguments + ")";
     bool returns = returnType != "void";
@@ -73,7 +73,7 @@ internal static class OperationEmitter
       }
     }
 
-    bool hasPost = classModelOperation.ConditionsEquatableArray.Any(static condition => condition.Kind == "Post");
+    bool hasPost = classModelOperation.ConditionsEquatableArray.Any(static classModelCondition => classModelCondition.Kind == "Post");
     codeStringBuilder.Append("    ");
     if (returns)
     {
