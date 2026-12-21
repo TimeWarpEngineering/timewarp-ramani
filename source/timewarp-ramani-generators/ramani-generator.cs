@@ -43,33 +43,33 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
     IncrementalValuesProvider<MachineExtraction> machinesIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
-        predicate: static (node, cancellationToken) => MachineChainLocator.IsPotentialMatch(node, cancellationToken),
-        transform: static (syntaxContext, cancellationToken) => MachineChainLocator.Extract(syntaxContext, cancellationToken)
+        predicate: static (syntaxNode, cancellationToken) => MachineChainLocator.IsPotentialMatch(syntaxNode, cancellationToken),
+        transform: static (generatorSyntaxContext, cancellationToken) => MachineChainLocator.Extract(generatorSyntaxContext, cancellationToken)
       )
-      .Where(static extraction => extraction is not null)
-      .Select(static (extraction, _) => extraction!);
+      .Where(static machineExtraction => machineExtraction is not null)
+      .Select(static (machineExtraction, _) => machineExtraction!);
 
     IncrementalValueProvider<ImmutableArray<MachineResult>> resultsIncrementalValueProvider = machinesIncrementalValuesProvider.Collect().Select(static (extractions, _) => Resolve(extractions));
 
-    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (productionContext, machineResults) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (sourceProductionContext, machineResults) =>
     {
       foreach (MachineResult machineResult in machineResults)
       {
         if (machineResult.MachineModel is MachineModel machineModel)
         {
-          productionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel));
+          sourceProductionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel));
         }
       }
     });
 
-    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (productionContext, input) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (sourceProductionContext, input) =>
     {
       (ImmutableArray<MachineResult> machineResults, Compilation compilation) = input;
       foreach (MachineResult machineResult in machineResults)
       {
         foreach (DiagnosticInfo diagnosticInfo in machineResult.DiagnosticsEquatableArray)
         {
-          productionContext.ReportDiagnostic(RamaniDiagnostics.Create(diagnosticInfo, compilation));
+          sourceProductionContext.ReportDiagnostic(RamaniDiagnostics.Create(diagnosticInfo, compilation));
         }
       }
     });
@@ -80,8 +80,8 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
     List<Resolved> resolved = [];
     HashSet<string> machineTypes = new(StringComparer.Ordinal);
     IEnumerable<MachineExtraction> ordered = extractions
-      .OrderBy(static extraction => extraction.FilePath, StringComparer.Ordinal)
-      .ThenBy(static extraction => extraction.Position);
+      .OrderBy(static machineExtraction => machineExtraction.FilePath, StringComparer.Ordinal)
+      .ThenBy(static machineExtraction => machineExtraction.Position);
 
     foreach (MachineExtraction machineExtraction in ordered)
     {
@@ -122,7 +122,7 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
   }
 
   private static bool HasError(List<DiagnosticInfo> diagnostics) =>
-    diagnostics.Any(static diagnostic => RamaniDiagnostics.SeverityOf(diagnostic) == DiagnosticSeverity.Error);
+    diagnostics.Any(static diagnosticInfo => RamaniDiagnostics.SeverityOf(diagnosticInfo) == DiagnosticSeverity.Error);
 
   private sealed record MachineResult(MachineModel? MachineModel, EquatableArray<DiagnosticInfo> DiagnosticsEquatableArray);
 

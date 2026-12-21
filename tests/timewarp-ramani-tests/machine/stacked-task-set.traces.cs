@@ -297,7 +297,7 @@ public class StackedTaskSetTrace_Given_
   public static async Task Definition_Should_BuildTheConnectionPointsAndReferences()
   {
     StateMachineDefinition childStateMachineDefinition = TaskWorkMachine.Definition();
-    childStateMachineDefinition.ConnectionPoints.Select(static point => (point.Name, point.PseudostateKind)).ShouldBe
+    childStateMachineDefinition.ConnectionPoints.Select(static pointPseudostate => (pointPseudostate.Name, pointPseudostate.PseudostateKind)).ShouldBe
     ([
       ("claim", PseudostateKind.EntryPoint),
       ("resume", PseudostateKind.EntryPoint),
@@ -314,7 +314,7 @@ public class StackedTaskSetTrace_Given_
     walkingState.IsSubmachineState.ShouldBeTrue();
     walkingState.IsSimple.ShouldBeFalse();
     walkingState.SubmachineType.ShouldBe(typeof(TaskWorkMachine));
-    walkingState.Connections.Select(static reference => (reference.Name, reference.PseudostateKind)).ShouldBe
+    walkingState.Connections.Select(static connectionPointReference => (connectionPointReference.Name, connectionPointReference.PseudostateKind)).ShouldBe
     ([
       ("claim", PseudostateKind.EntryPoint),
       ("resume", PseudostateKind.EntryPoint),

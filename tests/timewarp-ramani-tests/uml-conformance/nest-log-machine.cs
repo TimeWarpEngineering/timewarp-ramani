@@ -75,67 +75,67 @@ public sealed partial class NestLogMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<Nest, NestLog>("nest-log")
       .Initial(Nest.Outer)
-      .State(Nest.Outer, o => o
+      .State(Nest.Outer, stateBuilder => stateBuilder
         .Initial(Nest.A)
         .History(HistoryKind.Shallow, @default: Nest.B)
-        .Entry(static log => log.Entries.Add("enter Outer"))
-        .Exit(static log => log.Entries.Add("exit Outer"))
-        .On<NestLeave>().GoTo(Nest.Out).Effect(static (log, _) => log.Entries.Add("effect Outer->Out")).Done()
-        .On<NestPing>().GoTo(Nest.Out).Effect(static (log, _) => log.Entries.Add("effect Outer ping")).Done()
-        .On<NestReset>().GoTo(Nest.A2).Effect(static (log, _) => log.Entries.Add("effect reset")).Done()
-        .On<NestJump>().GoToLocal(Nest.A2).Effect(static (log, _) => log.Entries.Add("effect jump")).Done()
-        .On<NestTick>().Internal().Effect(static (log, _) => log.Entries.Add("effect tick")).Done()
+        .Entry(static nestLog => nestLog.Entries.Add("enter Outer"))
+        .Exit(static nestLog => nestLog.Entries.Add("exit Outer"))
+        .On<NestLeave>().GoTo(Nest.Out).Effect(static (nestLog, _) => nestLog.Entries.Add("effect Outer->Out")).Done()
+        .On<NestPing>().GoTo(Nest.Out).Effect(static (nestLog, _) => nestLog.Entries.Add("effect Outer ping")).Done()
+        .On<NestReset>().GoTo(Nest.A2).Effect(static (nestLog, _) => nestLog.Entries.Add("effect reset")).Done()
+        .On<NestJump>().GoToLocal(Nest.A2).Effect(static (nestLog, _) => nestLog.Entries.Add("effect jump")).Done()
+        .On<NestTick>().Internal().Effect(static (nestLog, _) => nestLog.Entries.Add("effect tick")).Done()
         .On<NestSelf>().GoTo(Nest.Outer).Done()
-        .State(Nest.A, a => a
+        .State(Nest.A, aStateBuilder => aStateBuilder
           .Initial(Nest.A1)
-          .Entry(static log => log.Entries.Add("enter A"))
-          .Exit(static log => log.Entries.Add("exit A"))
-          .State(Nest.A1, a1 => a1
-            .Entry(static log => log.Entries.Add("enter A1"))
-            .Exit(static log => log.Entries.Add("exit A1"))
-            .On<NestPing>().GoTo(Nest.A2).Effect(static (log, _) => log.Entries.Add("effect A1 ping")).Done()
+          .Entry(static nestLog => nestLog.Entries.Add("enter A"))
+          .Exit(static nestLog => nestLog.Entries.Add("exit A"))
+          .State(Nest.A1, a1StateBuilder => a1StateBuilder
+            .Entry(static nestLog => nestLog.Entries.Add("enter A1"))
+            .Exit(static nestLog => nestLog.Entries.Add("exit A1"))
+            .On<NestPing>().GoTo(Nest.A2).Effect(static (nestLog, _) => nestLog.Entries.Add("effect A1 ping")).Done()
             .On<NestNext>().GoTo(Nest.A2).Done())
-          .State(Nest.A2, a2 => a2
-            .Entry(static log => log.Entries.Add("enter A2"))
-            .Exit(static log => log.Entries.Add("exit A2"))
+          .State(Nest.A2, a2StateBuilder => a2StateBuilder
+            .Entry(static nestLog => nestLog.Entries.Add("enter A2"))
+            .Exit(static nestLog => nestLog.Entries.Add("exit A2"))
             .On<NestNext>().GoTo(Nest.ADone).Done()
-            .On<NestOver>().GoTo(Nest.B).Effect(static (log, _) => log.Entries.Add("effect A2->B")).Done())
+            .On<NestOver>().GoTo(Nest.B).Effect(static (nestLog, _) => nestLog.Entries.Add("effect A2->B")).Done())
           .Final(Nest.ADone))
-        .State(Nest.B, b => b
-          .Entry(static log => log.Entries.Add("enter B"))
-          .Exit(static log => log.Entries.Add("exit B"))
+        .State(Nest.B, bStateBuilder => bStateBuilder
+          .Entry(static nestLog => nestLog.Entries.Add("enter B"))
+          .Exit(static nestLog => nestLog.Entries.Add("exit B"))
           .On<NestNext>().GoTo(Nest.OuterDone).Done())
         .Final(Nest.OuterDone))
-      .State(Nest.Out, x => x
-        .Entry(static log => log.Entries.Add("enter Out"))
-        .Exit(static log => log.Entries.Add("exit Out"))
+      .State(Nest.Out, stateBuilder => stateBuilder
+        .Entry(static nestLog => nestLog.Entries.Add("enter Out"))
+        .Exit(static nestLog => nestLog.Entries.Add("exit Out"))
         .On<NestBack>().GoToHistory(Nest.Outer).Done()
         .On<NestBackDeep>().GoToHistory(Nest.Deep).Done()
         .On<NestEnterA2>().GoTo(Nest.A2).Done()
         .On<NestGoDeep>().GoTo(Nest.Deep).Done())
-      .State(Nest.Deep, d => d
+      .State(Nest.Deep, stateBuilder => stateBuilder
         .Initial(Nest.D1)
         .History(HistoryKind.Deep)
-        .Entry(static log => log.Entries.Add("enter Deep"))
-        .Exit(static log => log.Entries.Add("exit Deep"))
+        .Entry(static nestLog => nestLog.Entries.Add("enter Deep"))
+        .Exit(static nestLog => nestLog.Entries.Add("exit Deep"))
         .On<NestLeave>().GoTo(Nest.Out).Done()
-        .State(Nest.D1, d1 => d1
+        .State(Nest.D1, d1StateBuilder => d1StateBuilder
           .Initial(Nest.D1a)
-          .Entry(static log => log.Entries.Add("enter D1"))
-          .Exit(static log => log.Entries.Add("exit D1"))
-          .State(Nest.D1a, a => a
-            .Entry(static log => log.Entries.Add("enter D1a"))
-            .Exit(static log => log.Entries.Add("exit D1a"))
+          .Entry(static nestLog => nestLog.Entries.Add("enter D1"))
+          .Exit(static nestLog => nestLog.Entries.Add("exit D1"))
+          .State(Nest.D1a, d1aStateBuilder => d1aStateBuilder
+            .Entry(static nestLog => nestLog.Entries.Add("enter D1a"))
+            .Exit(static nestLog => nestLog.Entries.Add("exit D1a"))
             .On<NestNext>().GoTo(Nest.D1b).Done())
-          .State(Nest.D1b, b => b
-            .Entry(static log => log.Entries.Add("enter D1b"))
-            .Exit(static log => log.Entries.Add("exit D1b"))
+          .State(Nest.D1b, d1bStateBuilder => d1bStateBuilder
+            .Entry(static nestLog => nestLog.Entries.Add("enter D1b"))
+            .Exit(static nestLog => nestLog.Entries.Add("exit D1b"))
             .On<NestNext>().GoTo(Nest.D1Done).Done()
             .On<NestOver>().GoTo(Nest.D2).Done())
           .Final(Nest.D1Done))
-        .State(Nest.D2, d2 => d2
-          .Entry(static log => log.Entries.Add("enter D2"))
-          .Exit(static log => log.Entries.Add("exit D2"))))
+        .State(Nest.D2, d2StateBuilder => d2StateBuilder
+          .Entry(static nestLog => nestLog.Entries.Add("enter D2"))
+          .Exit(static nestLog => nestLog.Entries.Add("exit D2"))))
       .Build();
 #pragma warning restore SM008
 }

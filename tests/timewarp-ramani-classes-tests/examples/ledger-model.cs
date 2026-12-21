@@ -26,35 +26,35 @@ public static partial class LedgerModel
 {
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("ledger")
-      .Enumeration("EntrySide", static side => side
+      .Enumeration("EntrySide", static sideEnumerationBuilder => sideEnumerationBuilder
         .Literal("Debit")
         .Literal("Credit"))
-      .Enumeration("NormalBalance", static balance => balance
+      .Enumeration("NormalBalance", static balanceEnumerationBuilder => balanceEnumerationBuilder
         .Literal("Debit")
         .Literal("Credit"))
-      .Enumeration("EntryStatus", static status => status
+      .Enumeration("EntryStatus", static statusEnumerationBuilder => statusEnumerationBuilder
         .Literal("Draft")
         .Literal("Posted"))
-      .Abstract("Account", static account => account
+      .Abstract("Account", static accountClassBuilder => accountClassBuilder
         .Attribute("Code", "string")
         .Attribute("Name", "string")
         .Attribute("NormalBalance", "NormalBalance")
         .Attribute("Balance", "decimal"))
       .Class("AssetAccount").Done()
       .Class("LiabilityAccount").Done()
-      .Class("ChartOfAccounts", static chart => chart
+      .Class("ChartOfAccounts", static chartClassBuilder => chartClassBuilder
         .Attribute("Name", "string"))
-      .Class("AccountingPeriod", static period => period
+      .Class("AccountingPeriod", static periodClassBuilder => periodClassBuilder
         .Attribute("Name", "string")
         .Attribute("IsOpen", "bool"))
-      .Class("Money", static money => money
+      .Class("Money", static moneyClassBuilder => moneyClassBuilder
         .Attribute("Amount", "decimal")
         .Attribute("Currency", "string"))
-      .Class("JournalLine", static line => line
+      .Class("JournalLine", static lineClassBuilder => lineClassBuilder
         .Attribute("Amount", "Money")
         .Attribute("FxRate", "decimal")
         .Attribute("Side", "EntrySide"))
-      .Class("JournalEntry", static entry => entry
+      .Class("JournalEntry", static entryClassBuilder => entryClassBuilder
         .Attribute("OccurredOn", "DateOnly")
         .Attribute("Description", "string")
         .Attribute("Status", "EntryStatus")
@@ -63,34 +63,34 @@ public static partial class LedgerModel
           "DebitsEqualCredits",
           "Lines.Where(line => line.Side == EntrySide.Debit).Sum(line => line.Amount.Amount * line.FxRate) == Lines.Where(line => line.Side == EntrySide.Credit).Sum(line => line.Amount.Amount * line.FxRate)"
         )
-        .Operation<JournalEntry>("Post", static post => post
+        .Operation<JournalEntry>("Post", static postOperationBuilder => postOperationBuilder
           .Returns("JournalEntry")
           .Pre
           (
             "Balanced",
-            static journal => journal.Lines.Sum(static line => line.Side == EntrySide.Debit ? line.Amount.Amount * line.FxRate : -(line.Amount.Amount * line.FxRate)) == 0m
+            static journalEntry => journalEntry.Lines.Sum(static journalLine => journalLine.Side == EntrySide.Debit ? journalLine.Amount.Amount * journalLine.FxRate : -(journalLine.Amount.Amount * journalLine.FxRate)) == 0m
           )
-          .Pre("PeriodOpen", static journal => journal.Period.IsOpen)
-          .Pre("Draft", static journal => journal.Status == EntryStatus.Draft)
+          .Pre("PeriodOpen", static journalEntry => journalEntry.Period.IsOpen)
+          .Pre("Draft", static journalEntry => journalEntry.Status == EntryStatus.Draft)
           .Post
           (
             "BalancesMoved",
-            static (before, after) => after.Lines.Count == before.Lines.Count
-              && after.Lines.All
+            static (beforeJournalEntry, afterJournalEntry) => afterJournalEntry.Lines.Count == beforeJournalEntry.Lines.Count
+              && afterJournalEntry.Lines.All
               (
-                line => line.Account.Balance
-                  == before.Lines.First(prior => prior.Account.Code == line.Account.Code).Account.Balance
-                    + before.Lines.Where(prior => prior.Account.Code == line.Account.Code).Sum(static prior => prior.Side == EntrySide.Debit ? prior.Amount.Amount * prior.FxRate : -(prior.Amount.Amount * prior.FxRate))
+                journalLine => journalLine.Account.Balance
+                  == beforeJournalEntry.Lines.First(priorJournalLine => priorJournalLine.Account.Code == journalLine.Account.Code).Account.Balance
+                    + beforeJournalEntry.Lines.Where(priorJournalLine => priorJournalLine.Account.Code == journalLine.Account.Code).Sum(static priorJournalLine => priorJournalLine.Side == EntrySide.Debit ? priorJournalLine.Amount.Amount * priorJournalLine.FxRate : -(priorJournalLine.Amount.Amount * priorJournalLine.FxRate))
               )
           )
           .Post
           (
             "Immutable",
-            static (before, after) => after.Status == EntryStatus.Posted
-              && after.OccurredOn == before.OccurredOn
-              && after.Description == before.Description
-              && after.Period.Name == before.Period.Name
-              && after.Lines.Select(static line => line.Amount).SequenceEqual(before.Lines.Select(static line => line.Amount))
+            static (beforeJournalEntry, afterJournalEntry) => afterJournalEntry.Status == EntryStatus.Posted
+              && afterJournalEntry.OccurredOn == beforeJournalEntry.OccurredOn
+              && afterJournalEntry.Description == beforeJournalEntry.Description
+              && afterJournalEntry.Period.Name == beforeJournalEntry.Period.Name
+              && afterJournalEntry.Lines.Select(static journalLine => journalLine.Amount).SequenceEqual(beforeJournalEntry.Lines.Select(static journalLine => journalLine.Amount))
           )
           .Guarded()))
       .Generalization("AssetAccount", "Account")

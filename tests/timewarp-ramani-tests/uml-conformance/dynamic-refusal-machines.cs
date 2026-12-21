@@ -50,11 +50,11 @@ public sealed partial class DynGateMachine
       .Initial(DynGate.Idle)
       .State(DynGate.Idle)
         .On<DgGo>().GoTo(DynGate.Busy).Done()
-        .On<DgPoke>().When(static (log, _) => log.AllowPoke).Internal().Effect(static (log, _) => log.Entries.Add("poked")).Done()
-        .Refuse<DgStop>(static log => $"task {log.TaskId} is not running")
+        .On<DgPoke>().When(static (dynamicRefusalLog, _) => dynamicRefusalLog.AllowPoke).Internal().Effect(static (dynamicRefusalLog, _) => dynamicRefusalLog.Entries.Add("poked")).Done()
+        .Refuse<DgStop>(static dynamicRefusalLog => $"task {dynamicRefusalLog.TaskId} is not running")
         .Refuse<DgPoke>(PokeReason)
         .Refuse<DgBase>("base refused")
-        .Refuse<DgDerived>(static log => $"derived refused for {log.TaskId}")
+        .Refuse<DgDerived>(static dynamicRefusalLog => $"derived refused for {dynamicRefusalLog.TaskId}")
         .Done()
       .State(DynGate.Busy)
         .On<DgStop>().GoTo(DynGate.Idle).Done()
@@ -90,20 +90,20 @@ public sealed partial class DynNestMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<DynNest, DynamicRefusalLog>("dyn-nest")
       .Initial(DynNest.Outer)
-      .State(DynNest.Outer, outer => outer
+      .State(DynNest.Outer, outerStateBuilder => outerStateBuilder
         .On<DnGo>().GoTo(DynNest.Away).Done()
-        .On<DnShared>().Internal().Effect(static (log, _) => log.Entries.Add("outer shared")).Done()
+        .On<DnShared>().Internal().Effect(static (dynamicRefusalLog, _) => dynamicRefusalLog.Entries.Add("outer shared")).Done()
         .Defer<DnHold>()
         .Initial(DynNest.Mid)
-        .State(DynNest.Mid, mid => mid
-          .On<DnShared>().Internal().Effect(static (log, _) => log.Entries.Add("mid shared")).Done()
+        .State(DynNest.Mid, midStateBuilder => midStateBuilder
+          .On<DnShared>().Internal().Effect(static (dynamicRefusalLog, _) => dynamicRefusalLog.Entries.Add("mid shared")).Done()
           .Initial(DynNest.InnerA)
-          .State(DynNest.InnerA, s => s
+          .State(DynNest.InnerA, stateBuilder => stateBuilder
             .On<DnNext>().GoTo(DynNest.InnerB).Done())
-          .State(DynNest.InnerB, s => s
-            .Refuse<DnGo>(static log => $"task {log.TaskId}: inner says no")
-            .Refuse<DnHold>(static log => $"task {log.TaskId}: inner refuses hold"))))
-      .State(DynNest.Away, s => s
+          .State(DynNest.InnerB, stateBuilder => stateBuilder
+            .Refuse<DnGo>(static dynamicRefusalLog => $"task {dynamicRefusalLog.TaskId}: inner says no")
+            .Refuse<DnHold>(static dynamicRefusalLog => $"task {dynamicRefusalLog.TaskId}: inner refuses hold"))))
+      .State(DynNest.Away, stateBuilder => stateBuilder
         .On<DnNext>().GoTo(DynNest.Outer).Done())
       .Build();
 
@@ -132,21 +132,21 @@ public sealed partial class DynOrthoMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<DynOrtho, DynamicRefusalLog>("dyn-ortho")
       .Initial(DynOrtho.Both)
-      .State(DynOrtho.Both, both => both
+      .State(DynOrtho.Both, bothStateBuilder => bothStateBuilder
         .On<DyoLeave>().GoTo(DynOrtho.Away).Done()
-        .Region("a", a => a
+        .Region("a", regionBuilder => regionBuilder
           .Initial(DynOrtho.A1)
-          .State(DynOrtho.A1, s => s
+          .State(DynOrtho.A1, stateBuilder => stateBuilder
             .On<DyoGo>().GoTo(DynOrtho.A2).Done())
-          .State(DynOrtho.A2, s => s
+          .State(DynOrtho.A2, stateBuilder => stateBuilder
             .On<DyoReset>().GoTo(DynOrtho.A1).Done()
-            .Refuse<DyoGo>(static log => $"a2 says no to {log.TaskId}")))
-        .Region("b", b => b
+            .Refuse<DyoGo>(static dynamicRefusalLog => $"a2 says no to {dynamicRefusalLog.TaskId}")))
+        .Region("b", regionBuilder => regionBuilder
           .Initial(DynOrtho.B1)
-          .State(DynOrtho.B1, s => s
+          .State(DynOrtho.B1, stateBuilder => stateBuilder
             .On<DyoReset>().GoTo(DynOrtho.B1).Done()
-            .Refuse<DyoStop>(static log => $"b says stop is not legal for {log.TaskId}"))))
-      .State(DynOrtho.Away, s => s
+            .Refuse<DyoStop>(static dynamicRefusalLog => $"b says stop is not legal for {dynamicRefusalLog.TaskId}"))))
+      .State(DynOrtho.Away, stateBuilder => stateBuilder
         .On<DyoLeave>().GoTo(DynOrtho.Both).Done())
       .Build();
 }
@@ -170,11 +170,11 @@ public sealed partial class DynLampMachine
       .Initial(DynLamp.Off)
       .State(DynLamp.Off)
         .On<DlSwitch>().GoTo(DynLamp.Lit).Done()
-        .Refuse<DlRepair>(static log => $"nothing to repair on {log.TaskId}")
+        .Refuse<DlRepair>(static dynamicRefusalLog => $"nothing to repair on {dynamicRefusalLog.TaskId}")
         .Done()
       .State(DynLamp.Lit)
         .On<DlSwitch>().GoTo(DynLamp.Off).Done()
-        .Refuse<DlRepair>(static log => $"lamp {log.TaskId} is lit")
+        .Refuse<DlRepair>(static dynamicRefusalLog => $"lamp {dynamicRefusalLog.TaskId} is lit")
         .Done()
       .Build();
 }
@@ -203,7 +203,7 @@ public sealed partial class DynInnerMachine
       .Initial(DynInner.Ready)
       .State(DynInner.Ready)
         .On<DsEnter>().GoTo(DynInner.Done).Done()
-        .Refuse<DsKnock>(static log => $"inner refuses knock for {log.TaskId}")
+        .Refuse<DsKnock>(static dynamicRefusalLog => $"inner refuses knock for {dynamicRefusalLog.TaskId}")
         .Done()
       .State(DynInner.Done)
         .On<DsEnter>().GoTo(DynInner.Ready).Done()
@@ -216,11 +216,11 @@ public sealed partial class DynHostMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<DynHost, DynamicRefusalLog>("dyn-host")
       .Initial(DynHost.Idle)
-      .State(DynHost.Idle, s => s
+      .State(DynHost.Idle, stateBuilder => stateBuilder
         .On<DsEnter>().GoTo(DynHost.Hosting).Done())
-      .Submachine<DynInnerMachine>(DynHost.Hosting, sm => sm
-        .On<DsKnock>().GoTo(DynHost.Other).Effect(static (log, _) => log.Entries.Add("host took knock")).Done())
-      .State(DynHost.Other, s => s
+      .Submachine<DynInnerMachine>(DynHost.Hosting, stateBuilder => stateBuilder
+        .On<DsKnock>().GoTo(DynHost.Other).Effect(static (dynamicRefusalLog, _) => dynamicRefusalLog.Entries.Add("host took knock")).Done())
+      .State(DynHost.Other, stateBuilder => stateBuilder
         .On<DsEnter>().GoTo(DynHost.Hosting).Done())
       .Build();
 }

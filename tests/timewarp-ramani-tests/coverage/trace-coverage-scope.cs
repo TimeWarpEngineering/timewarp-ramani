@@ -42,8 +42,8 @@ internal static class TraceCoverageScope
     {
       IEnumerable<MethodInfo> tests = tracesType
         .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-        .Where(static method => method.ReturnType == typeof(Task) && method.GetParameters().Length == 0)
-        .OrderBy(static method => method.MetadataToken);
+        .Where(static methodInfo => methodInfo.ReturnType == typeof(Task) && methodInfo.GetParameters().Length == 0)
+        .OrderBy(static methodInfo => methodInfo.MetadataToken);
       foreach (MethodInfo testMethodInfo in tests)
       {
         await ((Task)testMethodInfo.Invoke(null, null)!).ConfigureAwait(false);

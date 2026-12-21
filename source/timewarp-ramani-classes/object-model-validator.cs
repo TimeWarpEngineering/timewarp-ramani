@@ -322,13 +322,13 @@ public static class ObjectModelValidator
       {
         if (classHierarchy.IsA(instanceSpecification.ClassName, association.End1AssociationEnd.TypeName))
         {
-          int count = links.Count(link => link.Association == association && link.End1Instance == instanceSpecification.Name);
+          int count = links.Count(instanceLink => instanceLink.Association == association && instanceLink.End1Instance == instanceSpecification.Name);
           CheckEnd(diagnostics, instanceSpecification, association.End1AssociationEnd, count);
         }
 
         if (association.AggregationKind != AggregationKind.Composite && classHierarchy.IsA(instanceSpecification.ClassName, association.End2AssociationEnd.TypeName))
         {
-          int count = links.Count(link => link.Association == association && link.End2Instance == instanceSpecification.Name);
+          int count = links.Count(instanceLink => instanceLink.Association == association && instanceLink.End2Instance == instanceSpecification.Name);
           CheckEnd(diagnostics, instanceSpecification, association.End2AssociationEnd, count);
         }
       }

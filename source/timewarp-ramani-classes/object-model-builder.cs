@@ -81,7 +81,7 @@ public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
       name,
       T.ClassName,
       configuredByLambda,
-      static reader => T.Materialize(reader),
+      static instanceReader => T.Materialize(instanceReader),
       static record => T.Violations((T)record)
     );
 

@@ -38,18 +38,18 @@ public sealed partial class JournalGateMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<JournalGate, JournalGateContext>("gate")
       .Initial(JournalGate.Working)
-      .State(JournalGate.Working, s => s
+      .State(JournalGate.Working, stateBuilder => stateBuilder
         .Defer<GateMerge>()
         .On<GateReached>().GoTo(JournalGate.Awaiting).Done())
-      .State(JournalGate.Awaiting, s => s
-        .Invariant(static ctx => ctx.WorktreeExists, "WorktreeExists")
+      .State(JournalGate.Awaiting, stateBuilder => stateBuilder
+        .Invariant(static journalGateContext => journalGateContext.WorktreeExists, "WorktreeExists")
         .OnViolation().GoTo(JournalGate.Refused).Done()
-        .On<GateMerge>().GoTo(JournalGate.Merging).Effect(static (ctx, merge) => ctx.Log.Add($"merge {merge.Request}")).Done())
-      .State(JournalGate.Merging, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Merging"))
+        .On<GateMerge>().GoTo(JournalGate.Merging).Effect(static (journalGateContext, gateMerge) => journalGateContext.Log.Add($"merge {gateMerge.Request}")).Done())
+      .State(JournalGate.Merging, stateBuilder => stateBuilder
+        .Entry(static journalGateContext => journalGateContext.Log.Add("entry Merging"))
         .OnCompletion().GoTo(JournalGate.Merged).Done())
-      .State(JournalGate.Refused, s => s
-        .Entry(static ctx => ctx.Log.Add("entry Refused"))
+      .State(JournalGate.Refused, stateBuilder => stateBuilder
+        .Entry(static journalGateContext => journalGateContext.Log.Add("entry Refused"))
         .On<GateReached>().GoTo(JournalGate.Awaiting).Done())
       .Final(JournalGate.Merged)
       .Build();

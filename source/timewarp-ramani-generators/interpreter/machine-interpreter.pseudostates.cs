@@ -97,7 +97,7 @@ internal sealed partial class MachineInterpreter
 
     ActivityModel? guardActivityModel = isElse ? null : ReadActivity(argumentsSeparatedSyntaxList[0].Expression, ActivityRole.Guard);
     (string Name, string Value)? target = ReadStateExpression(argumentsSeparatedSyntaxList[expected - 1].Expression);
-    if (isElse && pendingPseudostate.Branches.Any(static branch => branch.IsElse))
+    if (isElse && pendingPseudostate.Branches.Any(static branchModel => branchModel.IsElse))
     {
       IllFormed
       (
@@ -136,7 +136,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (Pseudostates.Any(existing => existing.Name == pendingPseudostate.Name))
+    if (Pseudostates.Any(existingPseudostateModel => existingPseudostateModel.Name == pendingPseudostate.Name))
     {
       IllFormed
       (
@@ -147,7 +147,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (Pseudostates.FirstOrDefault(existing => existing.Identifier == pendingPseudostate.Identifier) is PseudostateModel clashPseudostateModel)
+    if (Pseudostates.FirstOrDefault(existingPseudostateModel => existingPseudostateModel.Identifier == pendingPseudostate.Identifier) is PseudostateModel clashPseudostateModel)
     {
       Unreadable
       (

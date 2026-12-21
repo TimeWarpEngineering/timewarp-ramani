@@ -64,8 +64,8 @@ public class ClassDiagram_Given_
   private static ClassModelDefinition Pair() =>
     ClassModel.Named("pair")
       .Records(RecordEmission.Off)
-      .Class("Task", static task => task.Attribute("Title", "string"))
-      .Class("Claim", static claim => claim.Attribute("Holder", "string"))
+      .Class("Task", static taskClassBuilder => taskClassBuilder.Attribute("Title", "string"))
+      .Class("Claim", static claimClassBuilder => claimClassBuilder.Attribute("Holder", "string"))
       .Association("Task", "Claim", "0..1", "Claim", "Task", "1")
       .Build();
 

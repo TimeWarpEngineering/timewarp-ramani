@@ -137,14 +137,14 @@ public class OrthogonalState_Given_
   public static async Task Orthogonal_state_Should_OwnTwoNamedRegions()
   {
     Region topRegion = OrthoLogMachine.Definition().Regions[0];
-    State busyState = topRegion.Subvertices.OfType<State>().Single(static s => s.Name == "Busy");
+    State busyState = topRegion.Subvertices.OfType<State>().Single(static state => state.Name == "Busy");
 
     busyState.IsOrthogonal.ShouldBeTrue();
     busyState.IsComposite.ShouldBeTrue();
     busyState.Regions.Select(static region => region.Name).ShouldBe(["a", "b"]);
     busyState.Regions.ShouldAllBe(region => region.State == busyState);
-    busyState.Regions[0].Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["A1", "A2", "ADone"]);
-    busyState.Regions[1].Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["B1", "B2", "BDone"]);
+    busyState.Regions[0].Subvertices.OfType<State>().Select(static state => state.Name).ShouldBe(["A1", "A2", "ADone"]);
+    busyState.Regions[1].Subvertices.OfType<State>().Select(static state => state.Name).ShouldBe(["B1", "B2", "BDone"]);
     busyState.Regions[1].Outgoing(busyState.Regions[1].InitialPseudostate).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("B1");
     await Task.CompletedTask;
   }
@@ -353,7 +353,7 @@ public class OrthogonalState_Given_
     orthoPumpLog.Entries.ShouldBe(["gate took job 2"]);
     orthoPumpMachine.Deferred.ShouldBeEmpty();
     orthoPumpMachine.MachineConfiguration.ActiveStates.ShouldBe(["Run", "Other2", "Ready"]);
-    stepsStepRecorder.Steps.Select(static step => step.MachineStepOutcome).ShouldBe([MachineStepOutcome.Deferred, MachineStepOutcome.Taken, MachineStepOutcome.Taken]);
+    stepsStepRecorder.Steps.Select(static machineStep => machineStep.MachineStepOutcome).ShouldBe([MachineStepOutcome.Deferred, MachineStepOutcome.Taken, MachineStepOutcome.Taken]);
     await Task.CompletedTask;
   }
 

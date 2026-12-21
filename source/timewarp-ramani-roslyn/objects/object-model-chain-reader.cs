@@ -139,7 +139,7 @@ internal sealed class ObjectModelChainReader
     };
     List<ExpressionSyntax> bodies = lambdaExpressionSyntax.ExpressionBody is ExpressionSyntax bodyExpressionSyntax
       ? [bodyExpressionSyntax]
-      : [.. lambdaExpressionSyntax.Block?.Statements.Select(static statement => statement is ExpressionStatementSyntax expressionStatementSyntax ? expressionStatementSyntax.Expression : null).OfType<ExpressionSyntax>() ?? []];
+      : [.. lambdaExpressionSyntax.Block?.Statements.Select(static statementSyntax => statementSyntax is ExpressionStatementSyntax expressionStatementSyntax ? expressionStatementSyntax.Expression : null).OfType<ExpressionSyntax>() ?? []];
     if (parameterName is null || bodies.Count == 0)
     {
       throw ChainReplayer.Abort(UnreadableLambda(lambdaExpressionSyntax));
@@ -172,7 +172,7 @@ internal sealed class ObjectModelChainReader
     if (methodName == "Slot" && argumentsSeparatedSyntaxList.Count >= 1)
     {
       List<object?> values = [];
-      foreach (ExpressionSyntax valueExpressionSyntax in Expand(argumentsSeparatedSyntaxList.Skip(1).Select(static argument => argument.Expression)))
+      foreach (ExpressionSyntax valueExpressionSyntax in Expand(argumentsSeparatedSyntaxList.Skip(1).Select(static argumentSyntax => argumentSyntax.Expression)))
       {
         values.Add(Value(valueExpressionSyntax));
       }
@@ -184,7 +184,7 @@ internal sealed class ObjectModelChainReader
     if (methodName == "Link" && argumentsSeparatedSyntaxList.Count >= 1)
     {
       string role = Text(argumentsSeparatedSyntaxList[0].Expression);
-      foreach (ExpressionSyntax targetExpressionSyntax in Expand(argumentsSeparatedSyntaxList.Skip(1).Select(static argument => argument.Expression)))
+      foreach (ExpressionSyntax targetExpressionSyntax in Expand(argumentsSeparatedSyntaxList.Skip(1).Select(static argumentSyntax => argumentSyntax.Expression)))
       {
         openInstance.Links.Add((role, Text(targetExpressionSyntax), RamaniSourceSpan.From(targetExpressionSyntax)));
       }
@@ -254,7 +254,7 @@ internal sealed class ObjectModelChainReader
   private static (ClassModelAssociation Association, bool SourceIsEnd1)? FindEnd(ClassModelModel classModelModel, string className, string role)
   {
     HashSet<string> seen = new(StringComparer.Ordinal);
-    for (string? owner = className; owner is not null && seen.Add(owner); owner = classModelModel.GeneralizationsEquatableArray.FirstOrDefault(generalization => generalization.Specific == owner)?.General)
+    for (string? owner = className; owner is not null && seen.Add(owner); owner = classModelModel.GeneralizationsEquatableArray.FirstOrDefault(classModelGeneralization => classModelGeneralization.Specific == owner)?.General)
     {
       foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
       {
@@ -344,7 +344,7 @@ internal sealed class ObjectModelChainReader
           }
 
           break;
-        case CollectionExpressionSyntax collectionExpressionSyntax when collectionExpressionSyntax.Elements.All(static element => element is ExpressionElementSyntax):
+        case CollectionExpressionSyntax collectionExpressionSyntax when collectionExpressionSyntax.Elements.All(static collectionElementSyntax => collectionElementSyntax is ExpressionElementSyntax):
           foreach (ExpressionElementSyntax expressionElementSyntax in collectionExpressionSyntax.Elements.Cast<ExpressionElementSyntax>())
           {
             yield return expressionElementSyntax.Expression;

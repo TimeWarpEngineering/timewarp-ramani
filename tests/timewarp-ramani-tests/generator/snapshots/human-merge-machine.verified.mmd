@@ -7,30 +7,30 @@ stateDiagram-v2
   Working : MergeVerb / defer
   state "AwaitingHumanMerge" as AwaitingHumanMerge
   AwaitingHumanMerge : entry / MergeActions.RecordPark
-  AwaitingHumanMerge : inv ClaimWorktreeExists #123;ctx.ClaimWorktreeExists#125;
+  AwaitingHumanMerge : inv ClaimWorktreeExists #123;mergeCtx.ClaimWorktreeExists#125;
   state "Merging" as Merging
   Merging : entry / MergeActions.Merge
   state "KanbanDone" as KanbanDone
-  KanbanDone : entry / ctx.Log.Add("MoveDone")
+  KanbanDone : entry / mergeCtx.Log.Add("MoveDone")
   state "LandDone" as LandDone
-  LandDone : entry / ctx.Log.Add("LandKitchen")
+  LandDone : entry / mergeCtx.Log.Add("LandKitchen")
   state "Gc" as Gc
   Gc : entry / MergeActions.Collect
   state "Refused" as Refused
-  Refused : entry / ctx.Log.Add("ReportRefusal")
+  Refused : entry / mergeCtx.Log.Add("ReportRefusal")
   state "MergedElsewhereTail" as MergedElsewhereTail
-  MergedElsewhereTail : entry / ctx.Log.Add("merged elsewhere#58; no re-claim")
+  MergedElsewhereTail : entry / mergeCtx.Log.Add("merged elsewhere#58; no re-claim")
   state "Finished" as Finished
-  Working --> AwaitingHumanMerge : WalkReachedGate [ctx.BranchPushed]
+  Working --> AwaitingHumanMerge : WalkReachedGate [mergeCtx.BranchPushed]
   Working --> Refused : WalkReachedGate [else]
-  AwaitingHumanMerge --> MergedElsewhereTail : InvariantViolated [ctx.PrMerged]
+  AwaitingHumanMerge --> MergedElsewhereTail : InvariantViolated [mergeCtx.PrMerged]
   AwaitingHumanMerge --> Refused : InvariantViolated [else]
   AwaitingHumanMerge --> Merging : MergeVerb
   Merging --> KanbanDone
   KanbanDone --> LandDone
   LandDone --> Gc
   Gc --> Finished
-  Refused --> AwaitingHumanMerge : WalkReachedGate [ctx.BranchPushed]
+  Refused --> AwaitingHumanMerge : WalkReachedGate [mergeCtx.BranchPushed]
   MergedElsewhereTail --> Merging
   classDef final stroke-width:3px
   class Finished final

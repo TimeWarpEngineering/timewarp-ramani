@@ -141,66 +141,66 @@ public sealed partial class TaskStoresMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<TaskStore, TaskFacts>("task-stores")
       .Initial(TaskStore.Task)
-      .State(TaskStore.Task, task => task
-        .Region("board", board => board
+      .State(TaskStore.Task, taskStateBuilder => taskStateBuilder
+        .Region("board", boardRegionBuilder => boardRegionBuilder
           .Initial(TaskStore.NoPath)
-          .State(TaskStore.NoPath, s => s
-            .On<KanbanPathAdded>().When(static (_, e) => e.Folder == Folders.Backlog).GoTo(TaskStore.Backlog).Effect(static (x, e) => x.Add(e.Folder)).Done()
-            .On<KanbanPathAdded>().When(static (_, e) => e.Folder == Folders.ToDo).GoTo(TaskStore.ToDo).Effect(static (x, e) => x.Add(e.Folder)).Done()
-            .On<KanbanPathAdded>().When(static (_, e) => e.Folder == Folders.InProgress).GoTo(TaskStore.InProgress).Effect(static (x, e) => x.Add(e.Folder)).Done()
-            .On<KanbanPathAdded>().When(static (_, e) => e.Folder == Folders.Done).GoTo(TaskStore.Done).Effect(static (x, e) => x.Add(e.Folder)).Done()
-            .On<KanbanPathAdded>().When(static (_, e) => e.Folder == Folders.Archived).GoTo(TaskStore.Archived).Effect(static (x, e) => x.Add(e.Folder)).Done())
-          .State(TaskStore.OnePath, one => one
+          .State(TaskStore.NoPath, stateBuilder => stateBuilder
+            .On<KanbanPathAdded>().When(static (_, kanbanPathAdded) => kanbanPathAdded.Folder == Folders.Backlog).GoTo(TaskStore.Backlog).Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done()
+            .On<KanbanPathAdded>().When(static (_, kanbanPathAdded) => kanbanPathAdded.Folder == Folders.ToDo).GoTo(TaskStore.ToDo).Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done()
+            .On<KanbanPathAdded>().When(static (_, kanbanPathAdded) => kanbanPathAdded.Folder == Folders.InProgress).GoTo(TaskStore.InProgress).Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done()
+            .On<KanbanPathAdded>().When(static (_, kanbanPathAdded) => kanbanPathAdded.Folder == Folders.Done).GoTo(TaskStore.Done).Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done()
+            .On<KanbanPathAdded>().When(static (_, kanbanPathAdded) => kanbanPathAdded.Folder == Folders.Archived).GoTo(TaskStore.Archived).Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done())
+          .State(TaskStore.OnePath, oneStateBuilder => oneStateBuilder
             .Initial(TaskStore.Backlog)
-            .On<KanbanMoved>().When(static (_, e) => e.To == Folders.Backlog).GoTo(TaskStore.Backlog).Effect(static (x, e) => x.MoveTo(e.To)).Done()
-            .On<KanbanMoved>().When(static (_, e) => e.To == Folders.ToDo).GoTo(TaskStore.ToDo).Effect(static (x, e) => x.MoveTo(e.To)).Done()
-            .On<KanbanMoved>().When(static (_, e) => e.To == Folders.InProgress).GoTo(TaskStore.InProgress).Effect(static (x, e) => x.MoveTo(e.To)).Done()
-            .On<KanbanMoved>().When(static (_, e) => e.To == Folders.Done).GoTo(TaskStore.Done).Effect(static (x, e) => x.MoveTo(e.To)).Done()
-            .On<KanbanMoved>().When(static (_, e) => e.To == Folders.Archived).GoTo(TaskStore.Archived).Effect(static (x, e) => x.MoveTo(e.To)).Done()
-            .On<KanbanPathAdded>().When(static (x, e) => !x.HasFolder(e.Folder)).GoTo(TaskStore.MultiPath).Effect(static (x, e) => x.Add(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e).Length == 0).GoTo(TaskStore.NoPath).Effect(static (x, e) => x.Remove(e.Folder)).Done()
+            .On<KanbanMoved>().When(static (_, kanbanMoved) => kanbanMoved.To == Folders.Backlog).GoTo(TaskStore.Backlog).Effect(static (taskFacts, kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To)).Done()
+            .On<KanbanMoved>().When(static (_, kanbanMoved) => kanbanMoved.To == Folders.ToDo).GoTo(TaskStore.ToDo).Effect(static (taskFacts, kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To)).Done()
+            .On<KanbanMoved>().When(static (_, kanbanMoved) => kanbanMoved.To == Folders.InProgress).GoTo(TaskStore.InProgress).Effect(static (taskFacts, kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To)).Done()
+            .On<KanbanMoved>().When(static (_, kanbanMoved) => kanbanMoved.To == Folders.Done).GoTo(TaskStore.Done).Effect(static (taskFacts, kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To)).Done()
+            .On<KanbanMoved>().When(static (_, kanbanMoved) => kanbanMoved.To == Folders.Archived).GoTo(TaskStore.Archived).Effect(static (taskFacts, kanbanMoved) => taskFacts.MoveTo(kanbanMoved.To)).Done()
+            .On<KanbanPathAdded>().When(static (taskFacts, kanbanPathAdded) => !taskFacts.HasFolder(kanbanPathAdded.Folder)).GoTo(TaskStore.MultiPath).Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved).Length == 0).GoTo(TaskStore.NoPath).Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()
             .State(TaskStore.Backlog, static _ => { })
             .State(TaskStore.ToDo, static _ => { })
             .State(TaskStore.InProgress, static _ => { })
             .State(TaskStore.Done, static _ => { })
             .State(TaskStore.Archived, static _ => { }))
-          .State(TaskStore.MultiPath, s => s
-            .On<KanbanPathAdded>().Internal().Effect(static (x, e) => x.Add(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e) is [Folders.Backlog]).GoTo(TaskStore.Backlog).Effect(static (x, e) => x.Remove(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e) is [Folders.ToDo]).GoTo(TaskStore.ToDo).Effect(static (x, e) => x.Remove(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e) is [Folders.InProgress]).GoTo(TaskStore.InProgress).Effect(static (x, e) => x.Remove(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e) is [Folders.Done]).GoTo(TaskStore.Done).Effect(static (x, e) => x.Remove(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e) is [Folders.Archived]).GoTo(TaskStore.Archived).Effect(static (x, e) => x.Remove(e.Folder)).Done()
-            .On<KanbanPathRemoved>().When(static (x, e) => x.RemainingAfter(e).Length > 1).Internal().Effect(static (x, e) => x.Remove(e.Folder)).Done()))
-        .Region("claim", claim => claim
+          .State(TaskStore.MultiPath, stateBuilder => stateBuilder
+            .On<KanbanPathAdded>().Internal().Effect(static (taskFacts, kanbanPathAdded) => taskFacts.Add(kanbanPathAdded.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Backlog]).GoTo(TaskStore.Backlog).Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.ToDo]).GoTo(TaskStore.ToDo).Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.InProgress]).GoTo(TaskStore.InProgress).Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Done]).GoTo(TaskStore.Done).Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved) is [Folders.Archived]).GoTo(TaskStore.Archived).Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()
+            .On<KanbanPathRemoved>().When(static (taskFacts, kanbanPathRemoved) => taskFacts.RemainingAfter(kanbanPathRemoved).Length > 1).Internal().Effect(static (taskFacts, kanbanPathRemoved) => taskFacts.Remove(kanbanPathRemoved.Folder)).Done()))
+        .Region("claim", claimRegionBuilder => claimRegionBuilder
           .Initial(TaskStore.Unclaimed)
-          .State(TaskStore.Unclaimed, s => s.On<ClaimTaken>().GoTo(TaskStore.Claimed).Done())
-          .State(TaskStore.Claimed, s => s.On<ClaimReleased>().GoTo(TaskStore.Unclaimed).Done()))
-        .Region("worktree-pr", worktree => worktree
+          .State(TaskStore.Unclaimed, stateBuilder => stateBuilder.On<ClaimTaken>().GoTo(TaskStore.Claimed).Done())
+          .State(TaskStore.Claimed, stateBuilder => stateBuilder.On<ClaimReleased>().GoTo(TaskStore.Unclaimed).Done()))
+        .Region("worktree-pr", worktreeRegionBuilder => worktreeRegionBuilder
           .Initial(TaskStore.NoWorktree)
-          .State(TaskStore.NoWorktree, s => s
+          .State(TaskStore.NoWorktree, stateBuilder => stateBuilder
             .On<WorktreeCut>().GoTo(TaskStore.WorktreeOnly).Done()
             .On<PrReadFailed>().GoTo(TaskStore.PrUnread).Done())
-          .State(TaskStore.WorktreeOnly, s => s
+          .State(TaskStore.WorktreeOnly, stateBuilder => stateBuilder
             .On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done()
             .On<PrOpened>().GoTo(TaskStore.PrOpen).Done()
             .On<PrReadFailed>().GoTo(TaskStore.PrUnread).Done())
-          .State(TaskStore.PrAbsent, s => s
+          .State(TaskStore.PrAbsent, stateBuilder => stateBuilder
             .On<PrOpened>().GoTo(TaskStore.PrOpen).Done()
             .On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done())
-          .State(TaskStore.PrOpen, s => s
-            .On<PrMerged>().When(static (x, e) => e.Base == x.DefaultBranch).GoTo(TaskStore.PrMergedDefault).Done()
-            .On<PrMerged>().Else().GoTo(TaskStore.PrMergedElsewhere).Effect(static (x, e) => x.MergeProven = e.Proven).Done()
+          .State(TaskStore.PrOpen, stateBuilder => stateBuilder
+            .On<PrMerged>().When(static (taskFacts, prMerged) => prMerged.Base == taskFacts.DefaultBranch).GoTo(TaskStore.PrMergedDefault).Done()
+            .On<PrMerged>().Else().GoTo(TaskStore.PrMergedElsewhere).Effect(static (taskFacts, prMerged) => taskFacts.MergeProven = prMerged.Proven).Done()
             .On<PrClosedUnmerged>().GoTo(TaskStore.PrClosed).Done()
             .On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done())
-          .State(TaskStore.PrMergedDefault, s => s.On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done())
-          .State(TaskStore.PrMergedElsewhere, s => s
-            .On<FeatureChainProven>().Internal().Effect(static (x, _) => x.MergeProven = true).Done()
+          .State(TaskStore.PrMergedDefault, stateBuilder => stateBuilder.On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done())
+          .State(TaskStore.PrMergedElsewhere, stateBuilder => stateBuilder
+            .On<FeatureChainProven>().Internal().Effect(static (taskFacts, _) => taskFacts.MergeProven = true).Done()
             .On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done())
-          .State(TaskStore.PrClosed, s => s
+          .State(TaskStore.PrClosed, stateBuilder => stateBuilder
             .On<PrOpened>().GoTo(TaskStore.PrOpen).Done()
             .On<WorktreeRemoved>().GoTo(TaskStore.NoWorktree).Done())
-          .State(TaskStore.PrUnread, s => s.On<PrReadOk>().GoTo(TaskStore.PrAbsent).Done())))
+          .State(TaskStore.PrUnread, stateBuilder => stateBuilder.On<PrReadOk>().GoTo(TaskStore.PrAbsent).Done())))
       .Build();
 
   partial void OnUnhandled(ISignal signal, IReadOnlyList<TaskStore> leaves) =>

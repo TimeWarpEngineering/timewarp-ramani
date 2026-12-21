@@ -77,7 +77,7 @@ internal static partial class MachineEmitter
       writer.Line($"EnterSubmachine_{stateModel.Name}();");
     }
 
-    bool hasCompletion(string name) => machineModel.TransitionsEquatableArray.Any(transition => transition.IsCompletion && transition.Source == name);
+    bool hasCompletion(string name) => machineModel.TransitionsEquatableArray.Any(transitionModel => transitionModel.IsCompletion && transitionModel.Source == name);
     if (!stateModel.IsFinal && !stateModel.IsComposite && !stateModel.IsSubmachineState && stateModel.DoActivityModel is null && hasCompletion(stateModel.Name))
     {
       writer.Line($"CompletionPool.Enqueue({state}.{stateModel.Name});");
@@ -85,7 +85,7 @@ internal static partial class MachineEmitter
 
     if (stateModel.IsFinal && stateModel.Parent is string parent && hasCompletion(parent))
     {
-      if (machineModel.StatesEquatableArray.First(other => other.Name == parent).DoActivityModel is not null)
+      if (machineModel.StatesEquatableArray.First(otherStateModel => otherStateModel.Name == parent).DoActivityModel is not null)
       {
         writer.Line($"if ({parent}IsDoDone)");
         writer.Open();
@@ -142,8 +142,8 @@ internal static partial class MachineEmitter
         foreach (StateModel childStateModel in machineHierarchy.ChildrenOf(stateModel.Name))
         {
           IEnumerable<string> below = machineHierarchy.States
-            .Where(other => other.Name == childStateModel.Name || machineHierarchy.IsInside(other.Name, childStateModel.Name))
-            .Select(other => $"{state}.{other.Name}");
+            .Where(otherStateModel => otherStateModel.Name == childStateModel.Name || machineHierarchy.IsInside(otherStateModel.Name, childStateModel.Name))
+            .Select(otherStateModel => $"{state}.{otherStateModel.Name}");
           writer.Line($"{string.Join(" or ", below)} => {state}.{childStateModel.Name},");
         }
 

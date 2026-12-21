@@ -19,7 +19,7 @@ public class Immutability_Given_
     openClassBuilder.Attribute("Kept", "int");
     ClassModelDefinition classModelDefinition = openClassBuilder.Done().Build();
 
-    classModelBuilder.Class("Beta", static beta => beta.Attribute("Late", "int", "2..1"));
+    classModelBuilder.Class("Beta", static betaClassBuilder => betaClassBuilder.Attribute("Late", "int", "2..1"));
 
     classModelDefinition.Classes.Count.ShouldBe(1);
     classModelDefinition.Classes.Single().Name.ShouldBe("Alpha");

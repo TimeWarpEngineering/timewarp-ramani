@@ -23,7 +23,7 @@ public class ClassifierConformance_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition())
-        .Instance<Team>("blues", static team => team.Slot("Name", "Blues"))
+        .Instance<Team>("blues", static teamInstanceBuilder => teamInstanceBuilder.Slot("Name", "Blues"))
         .Build()
     );
 
@@ -49,7 +49,7 @@ public class ClassifierConformance_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => ObjectModel.Of(LedgerModel.Definition())
-        .Instance<Account>("account", static account => account.Slot("Code", "1000"))
+        .Instance<Account>("account", static accountInstanceBuilder => accountInstanceBuilder.Slot("Code", "1000"))
         .Build()
     );
 
@@ -67,7 +67,7 @@ public class ClassifierConformance_Given_
   }
 
   private static Func<InstanceReader, T> Materializer<T>() where T : class, IModelRecord<T> =>
-    static reader => T.Materialize(reader);
+    static instanceReader => T.Materialize(instanceReader);
 
   private sealed record Stray : IModelRecord<Stray>
   {

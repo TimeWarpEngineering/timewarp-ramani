@@ -38,25 +38,25 @@ public sealed partial class JournalReviewLoopMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<JournalReview, JournalReviewContext>("review-loop")
       .Initial(JournalReview.Reviewing)
-      .State(JournalReview.Reviewing, s => s
+      .State(JournalReview.Reviewing, stateBuilder => stateBuilder
         .Initial(JournalReview.ReviewRound)
         .History(HistoryKind.Deep, @default: JournalReview.Classify)
-        .Entry(static ctx => ctx.Log.Add("entry Reviewing"))
-        .State(JournalReview.ReviewRound, r => r
+        .Entry(static journalReviewContext => journalReviewContext.Log.Add("entry Reviewing"))
+        .State(JournalReview.ReviewRound, reviewRoundStateBuilder => reviewRoundStateBuilder
           .Initial(JournalReview.Launch)
-          .Entry(static ctx => ctx.Log.Add("entry ReviewRound"))
-          .State(JournalReview.Launch, l => l
-            .Entry(static ctx => ctx.Log.Add("oracle review"))
+          .Entry(static journalReviewContext => journalReviewContext.Log.Add("entry ReviewRound"))
+          .State(JournalReview.Launch, launchStateBuilder => launchStateBuilder
+            .Entry(static journalReviewContext => journalReviewContext.Log.Add("oracle review"))
             .On<ReviewReturned>().GoTo(JournalReview.Classify).Done())
-          .State(JournalReview.Classify, c => c
-            .Entry(static ctx => ctx.Log.Add("entry Classify"))
-            .On<ReviewEvaluate>().When(static (_, evaluate) => evaluate.FixPassLeft).GoTo(JournalReview.FixPass).Done()
+          .State(JournalReview.Classify, classifyStateBuilder => classifyStateBuilder
+            .Entry(static journalReviewContext => journalReviewContext.Log.Add("entry Classify"))
+            .On<ReviewEvaluate>().When(static (_, reviewEvaluate) => reviewEvaluate.FixPassLeft).GoTo(JournalReview.FixPass).Done()
             .On<ReviewEvaluate>().Else().GoTo(JournalReview.ParkedExhausted).Done()))
-        .State(JournalReview.FixPass, f => f
-          .Entry(static ctx => ctx.Log.Add("oracle implement-fix"))
+        .State(JournalReview.FixPass, fixPassStateBuilder => fixPassStateBuilder
+          .Entry(static journalReviewContext => journalReviewContext.Log.Add("oracle implement-fix"))
           .On<ReviewReturned>().GoTo(JournalReview.ReviewRound).Done()))
-      .State(JournalReview.ParkedExhausted, p => p
-        .Entry(static ctx => ctx.Log.Add("entry ParkedExhausted"))
+      .State(JournalReview.ParkedExhausted, stateBuilder => stateBuilder
+        .Entry(static journalReviewContext => journalReviewContext.Log.Add("entry ParkedExhausted"))
         .On<ReviewResume>().GoToHistory(JournalReview.Reviewing).Done())
       .Build();
 }

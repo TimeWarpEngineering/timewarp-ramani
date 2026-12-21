@@ -65,7 +65,7 @@ public sealed partial class InteractionBuilder
       minimum,
       maximum,
       enclosingOperand,
-      fragment => fragment.Operand(name, guard, configure)
+      fragmentBuilder => fragmentBuilder.Operand(name, guard, configure)
     );
   }
 

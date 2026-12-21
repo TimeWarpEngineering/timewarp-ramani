@@ -29,7 +29,7 @@ public class State_Given_
   {
     IEnumerable<State> states = PowerMachine.Definition().Regions[0].Subvertices.OfType<State>();
 
-    states.ShouldAllBe(static s => s.IsSimple && !s.IsComposite && !s.IsOrthogonal && !s.IsSubmachineState);
+    states.ShouldAllBe(static state => state.IsSimple && !state.IsComposite && !state.IsOrthogonal && !state.IsSubmachineState);
     await Task.CompletedTask;
   }
 

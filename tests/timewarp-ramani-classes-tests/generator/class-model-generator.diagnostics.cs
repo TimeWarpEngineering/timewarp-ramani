@@ -288,8 +288,8 @@ public class ClassModelGeneratorDiagnostics_Given_
       """;
 
     ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
-    string[] hints = classModelGeneratorRun.GeneratedSources.Select(static source => source.HintName).ToArray();
-    string emitted = string.Join('\n', classModelGeneratorRun.GeneratedSources.Select(static source => source.SourceText.ToString()));
+    string[] hints = classModelGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ToArray();
+    string emitted = string.Join('\n', classModelGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
     classModelGeneratorRun.Exception.ShouldBeNull();
     hints.Length.ShouldBe(2);
@@ -319,8 +319,8 @@ public class ClassModelGeneratorDiagnostics_Given_
       """;
 
     ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
-    string[] hints = classModelGeneratorRun.GeneratedSources.Select(static source => source.HintName).ToArray();
-    string emitted = string.Join('\n', classModelGeneratorRun.GeneratedSources.Select(static source => source.SourceText.ToString()));
+    string[] hints = classModelGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ToArray();
+    string emitted = string.Join('\n', classModelGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
     classModelGeneratorRun.Exception.ShouldBeNull();
     hints.Length.ShouldBe(2);

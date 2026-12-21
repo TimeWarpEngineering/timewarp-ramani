@@ -55,7 +55,7 @@ public partial class SubmachineDiagnostics_Given_
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(Child, ParentWith(".ViaEntry(\"in\",", ".ViaEntry(\"inn\",")));
 
     Message(Single(ramaniGeneratorRun, "SM017")).ShouldContain("enters through 'inn', which is not an entry point of 'c' (its entry points: in)");
-    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldBe(["Demo.C.Ramani.g.cs"]);
+    ramaniGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ShouldBe(["Demo.C.Ramani.g.cs"]);
     await Task.CompletedTask;
   }
 
@@ -105,7 +105,7 @@ public partial class SubmachineDiagnostics_Given_
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(Child, Parent, Self));
 
     Message(Single(ramaniGeneratorRun, "SM021")).ShouldContain("submachine state 'Hold' makes the machine its own submachine (r -> r)");
-    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldNotContain("Demo.R.Ramani.g.cs");
+    ramaniGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ShouldNotContain("Demo.R.Ramani.g.cs");
     await Task.CompletedTask;
   }
 

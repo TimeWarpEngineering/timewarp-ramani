@@ -87,7 +87,7 @@ public class ClassModelGeneratorProfiles_Given_
     classModelStereotype.ProfileTypeName.ShouldBe("DomainProfile");
     classModelStereotype.MetaclassesEquatableArray.ShouldBe(["Class"]);
     classModelStereotype.GeneralsEquatableArray.ShouldBe(["DomainProfile.AggregateRoot", "DomainProfile.Entity"]);
-    classModelStereotype.TagsEquatableArray.Select(static tag => tag.Name + "=" + (tag.Value ?? "null") + (tag.IsDefault ? " default" : "") + (tag.IsEnum ? " enum" : ""))
+    classModelStereotype.TagsEquatableArray.Select(static classModelTag => classModelTag.Name + "=" + (classModelTag.Value ?? "null") + (classModelTag.IsDefault ? " default" : "") + (classModelTag.IsEnum ? " enum" : ""))
       .ShouldBe(["Table=roles", "Schema=null default", "Audited=False default", "Persistence=View enum", "Size=5"]);
     classModelStereotype.TagsEquatableArray[4].Value.ShouldBe(5L);
     await Task.CompletedTask;
@@ -103,12 +103,12 @@ public class ClassModelGeneratorProfiles_Given_
       """
     );
 
-    ClassModelTag classModelTag = Stereotype(classModelGeneratorRun).TagsEquatableArray.Single(static tag => tag.Name == "Persistence");
+    ClassModelTag classModelTag = Stereotype(classModelGeneratorRun).TagsEquatableArray.Single(static candidateClassModelTag => candidateClassModelTag.Name == "Persistence");
     classModelTag.Value.ShouldBe("Table");
     classModelTag.IsEnum.ShouldBeTrue();
     classModelTag.IsDefault.ShouldBeTrue();
     classModelTag.TypeName.ShouldBe("Persistence");
-    Stereotype(classModelGeneratorRun).TagsEquatableArray.Single(static tag => tag.Name == "Audited").IsDefault.ShouldBeFalse();
+    Stereotype(classModelGeneratorRun).TagsEquatableArray.Single(static candidateClassModelTag => candidateClassModelTag.Name == "Audited").IsDefault.ShouldBeFalse();
     await Task.CompletedTask;
   }
 
@@ -130,10 +130,10 @@ public class ClassModelGeneratorProfiles_Given_
 
     classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
     ClassModelModel classModelModel = classModelGeneratorRun.Extractions.Single().ClassModelExtraction.ClassModelModel!;
-    classModelModel.ProfilesEquatableArray.Select(static profile => profile.Name).ShouldBe(["DomainProfile", "Strict"]);
+    classModelModel.ProfilesEquatableArray.Select(static classModelProfile => classModelProfile.Name).ShouldBe(["DomainProfile", "Strict"]);
     classModelModel.ProfilesEquatableArray[1].ExtensionsEquatableArray.ShouldBe([new ClassModelExtension("StrictProfile.Kind", "Kind", "Class", true)]);
     classModelModel.EnumerationsEquatableArray.Single().StereotypesEquatableArray.Single().Name.ShouldBe("Lookup");
-    classModelModel.ClassesEquatableArray.Select(static modelClass => modelClass.StereotypesEquatableArray.Single().Name).ShouldBe(["Thing", "Thing", "Thing"]);
+    classModelModel.ClassesEquatableArray.Select(static classModelClass => classModelClass.StereotypesEquatableArray.Single().Name).ShouldBe(["Thing", "Thing", "Thing"]);
     classModelModel.AssociationsEquatableArray.Single().StereotypesEquatableArray.Single().Name.ShouldBe("Owned");
     classModelModel.GeneralizationsEquatableArray.Single().StereotypesEquatableArray.Single().Name.ShouldBe("Specializes");
     await Task.CompletedTask;
@@ -286,7 +286,7 @@ public class ClassModelGeneratorProfiles_Given_
 
     classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
     ClassModelStereotype classModelStereotype = Stereotype(classModelGeneratorRun);
-    classModelStereotype.TagsEquatableArray.Select(static tag => tag.Name + "=" + (tag.Value ?? "null") + (tag.IsDefault ? " default" : "") + (tag.IsEnum ? " enum" : ""))
+    classModelStereotype.TagsEquatableArray.Select(static classModelTag => classModelTag.Name + "=" + (classModelTag.Value ?? "null") + (classModelTag.IsDefault ? " default" : "") + (classModelTag.IsEnum ? " enum" : ""))
       .ShouldBe(["Size=2", "Mode=View enum", "Rows=3 default", "Count=null default"]);
     classModelStereotype.TagsEquatableArray[0].Value.ShouldBe(2);
     classModelStereotype.TagsEquatableArray[2].Value.ShouldBe(3L);

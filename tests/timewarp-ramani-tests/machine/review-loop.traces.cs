@@ -164,9 +164,9 @@ public class ReviewLoopTrace_Given_
     reviewingState.Name.ShouldBe("Reviewing");
     region.HistoryPseudostate.ShouldNotBeNull().PseudostateKind.ShouldBe(PseudostateKind.DeepHistory);
     region.Outgoing(region.HistoryPseudostate).ShouldHaveSingleItem().TargetVertex.Name.ShouldBe("Classify");
-    region.Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["ReviewRound", "FixPass"]);
-    region.Subvertices.OfType<State>().First().Regions[0].Subvertices.OfType<State>().Select(static s => s.Name).ShouldBe(["Launch", "Classify"]);
-    stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Select(static s => s.Name)
+    region.Subvertices.OfType<State>().Select(static state => state.Name).ShouldBe(["ReviewRound", "FixPass"]);
+    region.Subvertices.OfType<State>().First().Regions[0].Subvertices.OfType<State>().Select(static state => state.Name).ShouldBe(["Launch", "Classify"]);
+    stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Select(static state => state.Name)
       .ShouldBe(["Reviewing", "ParkedExhausted", "ParkedTerminal", "ParkedFixBlocked", "Continuing"]);
     await Task.CompletedTask;
   }

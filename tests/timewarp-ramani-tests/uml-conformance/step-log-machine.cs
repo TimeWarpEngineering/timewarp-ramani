@@ -59,25 +59,25 @@ public sealed partial class StepLogMachine
     Machine.Named<Step, StepLog>("step-log")
       .Initial(Step.A)
       .State(Step.A)
-        .Entry(static log => log.Add("enter A"))
-        .Exit(static log => log.Add("exit A"))
-        .On<Go>().GoTo(Step.B).Effect(static (log, _) => log.Add("effect A->B")).Done()
+        .Entry(static stepLog => stepLog.Add("enter A"))
+        .Exit(static stepLog => stepLog.Add("exit A"))
+        .On<Go>().GoTo(Step.B).Effect(static (stepLog, _) => stepLog.Add("effect A->B")).Done()
         .On<BaseSignal>().GoTo(Step.C).Done()
         .Done()
       .State(Step.B)
-        .Entry(static log =>
+        .Entry(static stepLog =>
         {
-          log.Add("enter B");
-          if (log.SendGoOnEnterB)
+          stepLog.Add("enter B");
+          if (stepLog.SendGoOnEnterB)
           {
-            log.SentFromEntryMachineStep = log.StepLogMachine!.Send(new Go());
+            stepLog.SentFromEntryMachineStep = stepLog.StepLogMachine!.Send(new Go());
           }
 
-          log.Add("enter B done");
+          stepLog.Add("enter B done");
         })
-        .Exit(static log => log.Add("exit B"))
+        .Exit(static stepLog => stepLog.Add("exit B"))
         .On<Go>().GoTo(Step.C).Done()
-        .On<Again>().GoTo(Step.B).Effect(static (log, signal) => log.Add($"effect B->B on {signal.GetType().Name}")).Done()
+        .On<Again>().GoTo(Step.B).Effect(static (stepLog, signalAgain) => stepLog.Add($"effect B->B on {signalAgain.GetType().Name}")).Done()
         .On<Fail>().GoTo(Step.C).Effect(static (_, _) => throw new InvalidOperationException("effect failed")).Done()
         .Done()
       .State(Step.C)

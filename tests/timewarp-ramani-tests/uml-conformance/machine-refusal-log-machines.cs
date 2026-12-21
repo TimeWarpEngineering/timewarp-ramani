@@ -49,17 +49,17 @@ public sealed partial class BayMachine
 
   public static StateMachineDefinition Definition() =>
     Machine.Named<Bay, RefusalLog>("bay")
-      .RefuseOthers(static (_, state, signal) => $"{signal.GetType().Name} is not legal in {state}")
+      .RefuseOthers(static (_, stateBay, signal) => $"{signal.GetType().Name} is not legal in {stateBay}")
       .Initial(Bay.Dock)
-      .State(Bay.Dock, dock => dock
+      .State(Bay.Dock, dockStateBuilder => dockStateBuilder
         .On<BayLeave>().GoTo(Bay.Away).Done()
         .Initial(Bay.Loading)
-        .State(Bay.Loading, s => s
+        .State(Bay.Loading, stateBuilder => stateBuilder
           .On<BayNext>().GoTo(Bay.Sealed).Done()
           .Defer<BayHold>())
-        .State(Bay.Sealed, s => s
+        .State(Bay.Sealed, stateBuilder => stateBuilder
           .RefuseOthers(static (_, signal) => $"sealed refuses {signal.GetType().Name}")))
-      .State(Bay.Away, s => s
+      .State(Bay.Away, stateBuilder => stateBuilder
         .On<BayNext>().GoTo(Bay.Dock).Done())
       .Build();
 
@@ -118,16 +118,16 @@ public sealed partial class SplitBayMachine
 #pragma warning disable SM010
   public static StateMachineDefinition Definition() =>
     Machine.Named<SplitBay, RefusalLog>("split-bay")
-      .RefuseOthers(static (_, state, _) => $"first leaf {state}")
+      .RefuseOthers(static (_, stateSplitBay, _) => $"first leaf {stateSplitBay}")
       .Initial(SplitBay.Both)
-      .State(SplitBay.Both, both => both
-        .Region("left", left => left
+      .State(SplitBay.Both, bothStateBuilder => bothStateBuilder
+        .Region("left", leftRegionBuilder => leftRegionBuilder
           .Initial(SplitBay.Left)
-          .State(SplitBay.Left, s => s
+          .State(SplitBay.Left, stateBuilder => stateBuilder
             .Refuse<SplitBayStop>("left says stop is not legal")))
-        .Region("right", right => right
+        .Region("right", rightRegionBuilder => rightRegionBuilder
           .Initial(SplitBay.Right)
-          .State(SplitBay.Right, s => s
+          .State(SplitBay.Right, stateBuilder => stateBuilder
             .Refuse<SplitBayStop>("right says stop is not legal"))))
       .Build();
 #pragma warning restore SM010

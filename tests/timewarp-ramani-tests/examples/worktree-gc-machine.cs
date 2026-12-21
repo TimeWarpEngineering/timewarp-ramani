@@ -160,42 +160,42 @@ public sealed partial class WorktreeGcMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<GcState, GcCtx>("task-gc")
       .Initial(GcState.InProgress)
-      .State(GcState.InProgress, s => s
+      .State(GcState.InProgress, stateBuilder => stateBuilder
         .Defer<GcRequest>()
         .On<PrOpened>().GoTo(GcState.PrOpen).Done())
-      .State(GcState.PrOpen, s => s
+      .State(GcState.PrOpen, stateBuilder => stateBuilder
         .Defer<GcRequest>()
         .On<PrMerged>().GoTo(GcState.Merged).Done()
         .On<PrClosedUnmerged>().GoTo(GcState.Abandonable).Done())
-      .State(GcState.Merged, s => s
-        .On<GcRequest>().When(static (ctx, _) => ctx.Foreign).Internal().Effect(static (ctx, _) => ctx.Log.Add("Skip foreign claim")).Done()
+      .State(GcState.Merged, stateBuilder => stateBuilder
+        .On<GcRequest>().When(static (gcCtx, _) => gcCtx.Foreign).Internal().Effect(static (gcCtx, _) => gcCtx.Log.Add("Skip foreign claim")).Done()
         .On<GcRequest>().Else().GoTo(GcState.Collecting).Done())
-      .State(GcState.Collecting, s => s
+      .State(GcState.Collecting, stateBuilder => stateBuilder
         .Invariant(GcInvariants.NoReleaseWithoutProof, "NoReleaseWithoutProof")
         .Invariant(GcInvariants.ProofIsNotUnknown, "ProofIsNotUnknown")
         .Invariant(GcInvariants.CleanTree, "CleanTree")
         .OnViolation().GoTo(GcState.GcRefused).Effect(GcActions.Refuse).Done()
         .Initial(GcState.Releasing)
-        .State(GcState.Releasing, r => r
+        .State(GcState.Releasing, releasingStateBuilder => releasingStateBuilder
           .Invariant(GcInvariants.OwnClaim, "OwnClaim")
           .Entry(GcActions.ReleaseClaim)
-          .OnCompletion().When(static ctx => ctx.PathPresent).GoTo(GcState.Removing).Done()
+          .OnCompletion().When(static gcCtx => gcCtx.PathPresent).GoTo(GcState.Removing).Done()
           .OnCompletion().Else().GoTo(GcState.DeletingBranch).Done())
-        .State(GcState.Removing, r => r
+        .State(GcState.Removing, removingStateBuilder => removingStateBuilder
           .Entry(GcActions.RemoveWorktree)
           .OnCompletion().GoTo(GcState.DeletingBranch).Done())
-        .State(GcState.DeletingBranch, r => r
+        .State(GcState.DeletingBranch, deletingBranchStateBuilder => deletingBranchStateBuilder
           .Entry(GcActions.DeleteLocalBranch)
           .OnCompletion().GoTo(GcState.Collected).Done()))
-      .State(GcState.Collected, s => s
+      .State(GcState.Collected, stateBuilder => stateBuilder
         .Invariant(GcInvariants.IsCollected, "Collected")
-        .Entry(static ctx => ctx.Log.Add("entry Collected"))
-        .On<GcRequest>().Internal().Effect(static (ctx, _) => ctx.Log.Add("already gone")).Done()
-        .On<ProgressWrite>().Internal().Effect(static (ctx, write) => ctx.Log.Add($"dropped write under removed worktree: {write.Path}")).Done())
-      .State(GcState.GcRefused, s => s
-        .Entry(static ctx => ctx.Log.Add($"refused: {ctx.Refusal}"))
+        .Entry(static gcCtx => gcCtx.Log.Add("entry Collected"))
+        .On<GcRequest>().Internal().Effect(static (gcCtx, _) => gcCtx.Log.Add("already gone")).Done()
+        .On<ProgressWrite>().Internal().Effect(static (gcCtx, progressWrite) => gcCtx.Log.Add($"dropped write under removed worktree: {progressWrite.Path}")).Done())
+      .State(GcState.GcRefused, stateBuilder => stateBuilder
+        .Entry(static gcCtx => gcCtx.Log.Add($"refused: {gcCtx.Refusal}"))
         .OnCompletion().GoTo(GcState.Merged).Done())
-      .State(GcState.Abandonable, s => s
+      .State(GcState.Abandonable, stateBuilder => stateBuilder
         .Defer<GcRequest>()
         .On<AbandonRequest>().GoTo(GcState.Archived).Done())
       .Final(GcState.Archived)

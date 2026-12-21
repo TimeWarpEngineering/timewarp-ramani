@@ -11,7 +11,7 @@ partial class OracleRunMachine : global::TimeWarp.Ramani.IRestorableMachine<glob
   public const string MachineName = "oracle-run";
 
   /// <summary>The lowercase hex SHA-256 of this machine's canonical definition (060-005). Restore refuses a snapshot taken under another.</summary>
-  public const string DefinitionHash = "b34ad517302755559c98b3497051f70dc29f626ecdde3af01c0e9c721853c948";
+  public const string DefinitionHash = "920dd28a4cd7e7f341fb153aaa1112be4cd67a3abcba0a4b7ec3153bc299fe8e";
 
   /// <summary>This machine as a Mermaid stateDiagram-v2, built from the same model as this code (063-001; mapping in mermaid-emitter.cs).</summary>
   public const string Mermaid = @"---
@@ -21,7 +21,7 @@ stateDiagram-v2
   [*] --> Implementing
   state ""Implementing"" as Implementing
   Implementing : entry / OracleActions.WriteStartLine
-  Implementing : do / ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct)
+  Implementing : do / runCtx.ScriptedLauncher.RunAsync(runCtx.LogId, cancellationToken)
   Implementing : exit / OracleActions.WriteEndLine
   Implementing : LivenessReport / OracleActions.RecordLiveness
   Implementing : Heartbeat / OracleActions.WriteHeartbeat
@@ -30,13 +30,13 @@ stateDiagram-v2
   state ""Done"" as Done
   state ""Failed"" as Failed
   state ""Stopped"" as Stopped
-  Implementing --> Done : [ctx.OracleOutcome is OracleDone #amp;#amp; !OracleRules.IsHollow(ctx.OracleOutcome)] / ctx.Log.Add(""ok"")
-  Implementing --> ParkedBlocked : [ctx.OracleOutcome is OracleBlocked #amp;#amp; !OracleRules.IsHollow(ctx.OracleOutcome)]
-  Implementing --> Implementing : [OracleRules.IsHollow(ctx.OracleOutcome) #amp;#amp; !ctx.Retried] / ctx.Retried = true
-  Implementing --> Failed : [else] / ctx.Log.Add(""failed#58; hollow twice"")
+  Implementing --> Done : [runCtx.OracleOutcome is OracleDone #amp;#amp; !OracleRules.IsHollow(runCtx.OracleOutcom…] / runCtx.Log.Add(""ok"")
+  Implementing --> ParkedBlocked : [runCtx.OracleOutcome is OracleBlocked #amp;#amp; !OracleRules.IsHollow(runCtx.OracleOut…]
+  Implementing --> Implementing : [OracleRules.IsHollow(runCtx.OracleOutcome) #amp;#amp; !runCtx.Retried] / runCtx.Retried = true
+  Implementing --> Failed : [else] / runCtx.Log.Add(""failed#58; hollow twice"")
   Implementing --> Failed : DoActivityFaulted(OracleMaxTurnsException) / OracleActions.WriteMaxTurns
   Implementing --> Failed : DoActivityFaulted(Exception) / OracleActions.WriteFailed
-  Implementing --> Stopped : StopRequested / ctx.Log.Add(""stopped"")
+  Implementing --> Stopped : StopRequested / runCtx.Log.Add(""stopped"")
   ParkedBlocked --> Stopped : StopRequested
   classDef final stroke-width:3px
   class Done,Failed,Stopped final
@@ -814,21 +814,21 @@ stateDiagram-v2
     State = global::RamaniExamples.OracleState.Stopped;
   }
 
-  private static global::System.Threading.Tasks.Task<global::RamaniExamples.OracleOutcome> ImplementingDoActivity(global::RamaniExamples.RunCtx ctx, global::System.Threading.CancellationToken ct) => ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct);
+  private static global::System.Threading.Tasks.Task<global::RamaniExamples.OracleOutcome> ImplementingDoActivity(global::RamaniExamples.RunCtx runCtx, global::System.Threading.CancellationToken cancellationToken) => runCtx.ScriptedLauncher.RunAsync(runCtx.LogId, cancellationToken);
 
-  private static void ImplementingDoResult(global::RamaniExamples.RunCtx ctx, global::RamaniExamples.OracleOutcome outcome) => ctx.OracleOutcome = outcome;
+  private static void ImplementingDoResult(global::RamaniExamples.RunCtx runCtx, global::RamaniExamples.OracleOutcome oracleOutcome) => runCtx.OracleOutcome = oracleOutcome;
 
-  private static bool ImplementingCompletionGuard0(global::RamaniExamples.RunCtx ctx) => ctx.OracleOutcome is OracleDone && !OracleRules.IsHollow(ctx.OracleOutcome);
+  private static bool ImplementingCompletionGuard0(global::RamaniExamples.RunCtx runCtx) => runCtx.OracleOutcome is OracleDone && !OracleRules.IsHollow(runCtx.OracleOutcome);
 
-  private static void ImplementingCompletionEffect0(global::RamaniExamples.RunCtx ctx) => ctx.Log.Add("ok");
+  private static void ImplementingCompletionEffect0(global::RamaniExamples.RunCtx runCtx) => runCtx.Log.Add("ok");
 
-  private static bool ImplementingCompletionGuard1(global::RamaniExamples.RunCtx ctx) => ctx.OracleOutcome is OracleBlocked && !OracleRules.IsHollow(ctx.OracleOutcome);
+  private static bool ImplementingCompletionGuard1(global::RamaniExamples.RunCtx runCtx) => runCtx.OracleOutcome is OracleBlocked && !OracleRules.IsHollow(runCtx.OracleOutcome);
 
-  private static bool ImplementingCompletionGuard2(global::RamaniExamples.RunCtx ctx) => OracleRules.IsHollow(ctx.OracleOutcome) && !ctx.Retried;
+  private static bool ImplementingCompletionGuard2(global::RamaniExamples.RunCtx runCtx) => OracleRules.IsHollow(runCtx.OracleOutcome) && !runCtx.Retried;
 
-  private static void ImplementingCompletionEffect2(global::RamaniExamples.RunCtx ctx) => ctx.Retried = true;
+  private static void ImplementingCompletionEffect2(global::RamaniExamples.RunCtx runCtx) => runCtx.Retried = true;
 
-  private static void ImplementingCompletionEffect3(global::RamaniExamples.RunCtx ctx) => ctx.Log.Add("failed: hollow twice");
+  private static void ImplementingCompletionEffect3(global::RamaniExamples.RunCtx runCtx) => runCtx.Log.Add("failed: hollow twice");
 
-  private static void ImplementingOnStopRequestedEffect(global::RamaniExamples.RunCtx ctx, global::RamaniExamples.StopRequested _) => ctx.Log.Add("stopped");
+  private static void ImplementingOnStopRequestedEffect(global::RamaniExamples.RunCtx runCtx, global::RamaniExamples.StopRequested _) => runCtx.Log.Add("stopped");
 }

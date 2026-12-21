@@ -16,7 +16,7 @@ public class ObjectBuilder_Given_
   public static async Task DuplicateInstanceName_Should_Throw()
   {
     ObjectModelBuilder objectModelBuilder = ObjectModel.Of(RosterModel.Definition())
-      .Instance<Member>("ada", static member => member.Slot("Name", "Ada"));
+      .Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada"));
 
     Should.Throw<InvalidOperationException>(() => objectModelBuilder.Instance<Member>("ada").Done()).Message.ShouldContain("already declared");
     await Task.CompletedTask;
@@ -34,7 +34,7 @@ public class ObjectBuilder_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      static () => ObjectModel.Of(RosterModel.Definition()).Instance<Member>("ada", static member => member.Done())
+      static () => ObjectModel.Of(RosterModel.Definition()).Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Done())
     ).Message.ShouldContain("lambda");
     await Task.CompletedTask;
   }
@@ -61,10 +61,10 @@ public class ObjectBuilder_Given_
   public static async Task LaterInstance_Should_NotChangeABuiltDefinition()
   {
     ObjectModelBuilder objectModelBuilder = ObjectModel.Of(RosterModel.Definition())
-      .Instance<Member>("ada", static member => member.Slot("Name", "Ada"));
+      .Instance<Member>("ada", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Ada"));
     ObjectModelDefinition objectModelDefinition = objectModelBuilder.Build();
 
-    objectModelBuilder.Instance<Member>("bo", static member => member.Slot("Name", "Bo"));
+    objectModelBuilder.Instance<Member>("bo", static memberInstanceBuilder => memberInstanceBuilder.Slot("Name", "Bo"));
 
     objectModelDefinition.Instances.ShouldHaveSingleItem().Name.ShouldBe("ada");
     objectModelDefinition.Instances[0].ClassName.ShouldBe("Member");

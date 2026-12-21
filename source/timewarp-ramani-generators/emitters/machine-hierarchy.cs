@@ -54,7 +54,7 @@ internal sealed class MachineHierarchy
 
   public MachineHierarchy(MachineModel machineModel)
   {
-    ByName = machineModel.StatesEquatableArray.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+    ByName = machineModel.StatesEquatableArray.ToDictionary(static stateModel => stateModel.Name, StringComparer.Ordinal);
     States = machineModel.StatesEquatableArray.ToArray();
   }
 
@@ -103,9 +103,9 @@ internal sealed class MachineHierarchy
     return path;
   }
 
-  public IEnumerable<StateModel> ChildrenOf(string composite) => States.Where(state => state.Parent == composite);
+  public IEnumerable<StateModel> ChildrenOf(string composite) => States.Where(stateModel => stateModel.Parent == composite);
 
-  public IEnumerable<StateModel> DescendantsOf(string composite) => States.Where(state => IsInside(state.Name, composite));
+  public IEnumerable<StateModel> DescendantsOf(string composite) => States.Where(stateModel => IsInside(stateModel.Name, composite));
 
   public string ChildOn(string composite, string inside) => SelfAndAncestors(inside).First(level => ParentOf(level) == composite);
 }

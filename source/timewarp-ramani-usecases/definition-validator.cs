@@ -123,7 +123,7 @@ public static partial class DefinitionValidator
 
       foreach (string point in extend.ExtensionPoints)
       {
-        if (!extendedUseCase.ExtensionPoints.Any(declared => declared.Name == point))
+        if (!extendedUseCase.ExtensionPoints.Any(declaredExtensionPoint => declaredExtensionPoint.Name == point))
         {
           diagnostics.Add(Error("UC003", $"Extend '{extend.Extension}' of '{extend.ExtendedCase}' names extension point '{point}', which '{extend.ExtendedCase}' does not declare."));
         }

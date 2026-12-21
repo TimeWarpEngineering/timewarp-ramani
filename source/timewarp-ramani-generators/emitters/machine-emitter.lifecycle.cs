@@ -246,7 +246,7 @@ internal static partial class MachineEmitter
     writer.Line("ThrowIfStarted();");
     writer.Line("switch (state)");
     writer.Open();
-    StateModel[] restorable = states.Where(static s => !s.IsComposite && !s.IsSubmachineState).ToArray();
+    StateModel[] restorable = states.Where(static stateModel => !stateModel.IsComposite && !stateModel.IsSubmachineState).ToArray();
     foreach (StateModel stateModel in restorable)
     {
       writer.Line($"case {state}.{stateModel.Name}:");

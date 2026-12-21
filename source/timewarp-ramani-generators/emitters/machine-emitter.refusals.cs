@@ -58,7 +58,7 @@ internal static partial class MachineEmitter
 {
   private const string RefusalReasonMember = $"Reason = outcome == {OutcomeType}.Refused ? StepRefusal : null";
 
-  private static bool HasExplicitRefusals(MachineModel machineModel) => machineModel.StatesEquatableArray.Any(static state => state.RefusalsEquatableArray.Length > 0);
+  private static bool HasExplicitRefusals(MachineModel machineModel) => machineModel.StatesEquatableArray.Any(static stateModel => stateModel.RefusalsEquatableArray.Length > 0);
 
   private static string IgnoredEvent(MachineModel machineModel) => "RaiseIgnored(signal);";
 
@@ -92,10 +92,10 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    StateModel[] refusing = states.Where(static s => s.RefusalsEquatableArray.Length > 0).ToArray();
+    StateModel[] refusing = states.Where(static stateModel => stateModel.RefusalsEquatableArray.Length > 0).ToArray();
     foreach (StateModel stateModel in refusing)
     {
-      string types = string.Join(", ", stateModel.RefusalsEquatableArray.Select(static refusal => $"typeof({refusal.SignalTypeName})"));
+      string types = string.Join(", ", stateModel.RefusalsEquatableArray.Select(static refusalModel => $"typeof({refusalModel.SignalTypeName})"));
       writer.Line($"private static readonly global::System.Type[] {stateModel.Name}RefusedSignals = new global::System.Type[] {{ {types} }};");
     }
 
@@ -118,7 +118,7 @@ internal static partial class MachineEmitter
     writer.Close(";");
     writer.Blank();
 
-    string[] others = states.Where(static s => s.RefuseOthersActivityModel is not null).Select(s => $"{state}.{s.Name}").ToArray();
+    string[] others = states.Where(static stateModel => stateModel.RefuseOthersActivityModel is not null).Select(stateModel => $"{state}.{stateModel.Name}").ToArray();
     writer.Line("/// <summary>Returns whether <paramref name=\"state\"/> declares RefuseOthers, so it refuses every signal nothing else decides.</summary>");
     writer.Line("/// <param name=\"state\">The state.</param>");
     writer.Line("/// <returns>True when the state refuses others.</returns>");
@@ -161,14 +161,14 @@ internal static partial class MachineEmitter
 
     if (refusing.Length > 0)
     {
-      bool hasDynamicRefusal = refusing.Any(static s => s.RefusalsEquatableArray.Any(static refusal => refusal.ReasonFactoryActivityModel is not null));
+      bool hasDynamicRefusal = refusing.Any(static stateModel => stateModel.RefusalsEquatableArray.Any(static refusalModel => refusalModel.ReasonFactoryActivityModel is not null));
       writer.Line("// The explicit refusal of one state (not its containers), most specific type first.");
       writer.Line($"{(hasDynamicRefusal ? "private" : "private static")} string? ExplicitRefusalOf({state} state, {SignalType} signal) => state switch");
       writer.Open();
       foreach (StateModel stateModel in refusing)
       {
         IEnumerable<string> arms = stateModel.RefusalsEquatableArray
-          .Select(static (refusal, index) => (Refusal: refusal, Index: index))
+          .Select(static (refusalModel, index) => (Refusal: refusalModel, Index: index))
           .OrderByDescending(static pair => pair.Refusal.Rank)
           .ThenBy(static pair => pair.Index)
           .Select(pair => RefusalArm(stateModel, pair.Refusal, pair.Index));
@@ -195,7 +195,7 @@ internal static partial class MachineEmitter
       EmitBehaviorMethod(writer, machineWideActivityModel, MachineRefusalReasonName, [context, state, SignalType], "string");
     }
 
-    StateModel[] defaults = states.Where(static s => s.RefuseOthersActivityModel is not null).ToArray();
+    StateModel[] defaults = states.Where(static stateModel => stateModel.RefuseOthersActivityModel is not null).ToArray();
     if (defaults.Length == 0)
     {
       return;

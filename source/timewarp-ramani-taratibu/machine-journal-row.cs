@@ -56,7 +56,7 @@ public sealed record MachineJournalRow(int Step, JournalEntry JournalEntry, Mach
       rows.Add(new MachineJournalRow(step, journalEntry, ResultOf(machineName, journalEntry)));
     }
 
-    rows.Sort(static (left, right) => left.Step.CompareTo(right.Step));
+    rows.Sort(static (leftMachineJournalRow, rightMachineJournalRow) => leftMachineJournalRow.Step.CompareTo(rightMachineJournalRow.Step));
     for (int i = 0; i < rows.Count; i++)
     {
       if (rows[i].Step != i)

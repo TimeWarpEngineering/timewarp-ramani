@@ -136,8 +136,8 @@ internal sealed partial class MachineInterpreter
 
     StateModel[] states = States.OrderBy(static state => state.Order).Select(static state => state.Model).ToArray();
     List<TransitionModel> transitions = [];
-    HashSet<string> declared = new(states.Select(static state => state.Name), StringComparer.Ordinal);
-    Dictionary<string, StateModel> byName = states.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+    HashSet<string> declared = new(states.Select(static stateModel => stateModel.Name), StringComparer.Ordinal);
+    Dictionary<string, StateModel> byName = states.ToDictionary(static stateModel => stateModel.Name, StringComparer.Ordinal);
     if (InitialState is not null && !declared.Contains(InitialState))
     {
       IllFormed
@@ -167,7 +167,7 @@ internal sealed partial class MachineInterpreter
         continue;
       }
 
-      if (pendingTransition.TransitionTargetKind == TransitionTargetKind.ExitPoint && !ConnectionPoints.Any(point => !point.IsEntry && point.Name == pendingTransition.Target))
+      if (pendingTransition.TransitionTargetKind == TransitionTargetKind.ExitPoint && !ConnectionPoints.Any(connectionPointModel => !connectionPointModel.IsEntry && connectionPointModel.Name == pendingTransition.Target))
       {
         IllFormed
         (
@@ -219,7 +219,7 @@ internal sealed partial class MachineInterpreter
           continue;
         }
 
-        if (!Pseudostates.Any(pseudostate => pseudostate.Name == pendingTransition.Target && pseudostate.IsChoice == isChoice))
+        if (!Pseudostates.Any(pseudostateModel => pseudostateModel.Name == pendingTransition.Target && pseudostateModel.IsChoice == isChoice))
         {
           string kind = isChoice ? "choice" : "junction";
           IllFormed
@@ -320,7 +320,7 @@ internal sealed partial class MachineInterpreter
     int count = callInvocationExpressionSyntax.ArgumentList.Arguments.Count;
     IMethodSymbol[] candidates = symbolInfo.CandidateSymbols
       .OfType<IMethodSymbol>()
-      .Where(candidate => candidate.Parameters.Count(static parameter => !parameter.IsOptional) <= count && count <= candidate.Parameters.Length)
+      .Where(candidateMethodSymbol => candidateMethodSymbol.Parameters.Count(static parameterSymbol => !parameterSymbol.IsOptional) <= count && count <= candidateMethodSymbol.Parameters.Length)
       .ToArray();
     return candidates.Length == 1 ? candidates[0] : null;
   }

@@ -37,30 +37,30 @@ public sealed partial class JournalStoresMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<JournalStore, JournalStoreContext>("stores")
       .Initial(JournalStore.Task)
-      .State(JournalStore.Task, task => task
-        .Region("board", board => board
+      .State(JournalStore.Task, taskStateBuilder => taskStateBuilder
+        .Region("board", boardRegionBuilder => boardRegionBuilder
           .Initial(JournalStore.ToDo)
-          .State(JournalStore.ToDo, s => s
-            .Entry(static ctx => ctx.Log.Add("enter ToDo"))
+          .State(JournalStore.ToDo, stateBuilder => stateBuilder
+            .Entry(static journalStoreContext => journalStoreContext.Log.Add("enter ToDo"))
             .On<StoreMove>().GoTo(JournalStore.InProgress).Done())
-          .State(JournalStore.InProgress, s => s
-            .Entry(static ctx => ctx.Log.Add("enter InProgress"))
+          .State(JournalStore.InProgress, stateBuilder => stateBuilder
+            .Entry(static journalStoreContext => journalStoreContext.Log.Add("enter InProgress"))
             .On<StoreMove>().GoTo(JournalStore.ToDo).Done()))
-        .Region("claim", claim => claim
+        .Region("claim", claimRegionBuilder => claimRegionBuilder
           .Initial(JournalStore.Unclaimed)
-          .State(JournalStore.Unclaimed, s => s
-            .Entry(static ctx => ctx.Log.Add("enter Unclaimed"))
+          .State(JournalStore.Unclaimed, stateBuilder => stateBuilder
+            .Entry(static journalStoreContext => journalStoreContext.Log.Add("enter Unclaimed"))
             .On<StoreClaim>().GoTo(JournalStore.Claimed).Done())
-          .State(JournalStore.Claimed, s => s
-            .Entry(static ctx => ctx.Log.Add("enter Claimed"))
+          .State(JournalStore.Claimed, stateBuilder => stateBuilder
+            .Entry(static journalStoreContext => journalStoreContext.Log.Add("enter Claimed"))
             .On<StoreClaim>().GoTo(JournalStore.Unclaimed).Done()))
-        .Region("worktree", worktree => worktree
+        .Region("worktree", worktreeRegionBuilder => worktreeRegionBuilder
           .Initial(JournalStore.NoWorktree)
-          .State(JournalStore.NoWorktree, s => s
-            .Entry(static ctx => ctx.Log.Add("enter NoWorktree"))
+          .State(JournalStore.NoWorktree, stateBuilder => stateBuilder
+            .Entry(static journalStoreContext => journalStoreContext.Log.Add("enter NoWorktree"))
             .On<StoreCut>().GoTo(JournalStore.WorktreeOnly).Done())
-          .State(JournalStore.WorktreeOnly, s => s
-            .Entry(static ctx => ctx.Log.Add("enter WorktreeOnly"))
+          .State(JournalStore.WorktreeOnly, stateBuilder => stateBuilder
+            .Entry(static journalStoreContext => journalStoreContext.Log.Add("enter WorktreeOnly"))
             .On<StoreCut>().GoTo(JournalStore.NoWorktree).Done())))
       .Build();
 }

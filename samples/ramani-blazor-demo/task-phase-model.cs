@@ -17,7 +17,7 @@ public static class TaskPhaseModel
 {
   public static ClassModelDefinition Definition() =>
     ClassModel.Named("task-phase")
-      .Enumeration("TaskPhase", static phase => phase
+      .Enumeration("TaskPhase", static phaseEnumerationBuilder => phaseEnumerationBuilder
         .Literal("Backlog")
         .Literal("ToDo")
         .Literal("Claimed")
@@ -27,14 +27,14 @@ public static class TaskPhaseModel
         .Literal("Done")
         .Literal("Collected")
         .Literal("Archived"))
-      .Class("Task", static task => task
+      .Class("Task", static taskClassBuilder => taskClassBuilder
         .Attribute("Title", "string")
         .Attribute("Phase", "TaskPhase"))
-      .Class("Claim", static claim => claim
+      .Class("Claim", static claimClassBuilder => claimClassBuilder
         .Attribute("Holder", "string"))
-      .Class("Worktree", static worktree => worktree
+      .Class("Worktree", static worktreeClassBuilder => worktreeClassBuilder
         .Attribute("Path", "string"))
-      .Class("PullRequest", static pullRequest => pullRequest
+      .Class("PullRequest", static pullRequestClassBuilder => pullRequestClassBuilder
         .Attribute("Number", "int"))
       .Association("Task", "Claim", "0..1", "Claim", "Task", "1")
       .Composition("Claim", "Checkout", "0..1", "Worktree", "Claim", "1")

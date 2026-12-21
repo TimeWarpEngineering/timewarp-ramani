@@ -46,7 +46,7 @@ public sealed partial class GateLogMachine
       .Initial(GateState.Idle)
       .State(GateState.Idle)
         .On<GateGo>().GoTo(GateState.Busy).Done()
-        .On<GatePoke>().When(static (log, _) => log.AllowPoke).Internal().Effect(static (log, _) => log.Entries.Add("poked")).Done()
+        .On<GatePoke>().When(static (refusalLog, _) => refusalLog.AllowPoke).Internal().Effect(static (refusalLog, _) => refusalLog.Entries.Add("poked")).Done()
         .Refuse<GateStop>("not running")
         .Refuse<GatePoke>("poke not allowed")
         .Done()
@@ -84,17 +84,17 @@ public sealed partial class RefusalNestMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<RefusalNest, RefusalLog>("refusal-nest")
       .Initial(RefusalNest.Outer)
-      .State(RefusalNest.Outer, outer => outer
+      .State(RefusalNest.Outer, outerStateBuilder => outerStateBuilder
         .On<RnGo>().GoTo(RefusalNest.Away).Done()
         .On<RnStop>().GoTo(RefusalNest.Away).Done()
         .Initial(RefusalNest.InnerA)
-        .State(RefusalNest.InnerA, s => s
+        .State(RefusalNest.InnerA, stateBuilder => stateBuilder
           .On<RnNext>().GoTo(RefusalNest.InnerB).Done()
           .Defer<RnHold>())
-        .State(RefusalNest.InnerB, s => s
+        .State(RefusalNest.InnerB, stateBuilder => stateBuilder
           .Refuse<RnGo>("inner says no")
           .RefuseOthers(static (_, signal) => signal is RnPing ? "InnerB refuses ping" : "InnerB refuses")))
-      .State(RefusalNest.Away, s => s
+      .State(RefusalNest.Away, stateBuilder => stateBuilder
         .On<RnNext>().GoTo(RefusalNest.Outer).Done())
       .Build();
 
@@ -121,16 +121,16 @@ public sealed partial class RefusalOrthoMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<RefusalOrtho, RefusalLog>("refusal-ortho")
       .Initial(RefusalOrtho.Both)
-      .State(RefusalOrtho.Both, both => both
-        .Region("a", a => a
+      .State(RefusalOrtho.Both, bothStateBuilder => bothStateBuilder
+        .Region("a", regionBuilder => regionBuilder
           .Initial(RefusalOrtho.A1)
-          .State(RefusalOrtho.A1, s => s
+          .State(RefusalOrtho.A1, stateBuilder => stateBuilder
             .On<SplitGo>().GoTo(RefusalOrtho.A2).Done())
-          .State(RefusalOrtho.A2, s => s
+          .State(RefusalOrtho.A2, stateBuilder => stateBuilder
             .Refuse<SplitGo>("a2 says no")))
-        .Region("b", b => b
+        .Region("b", regionBuilder => regionBuilder
           .Initial(RefusalOrtho.B1)
-          .State(RefusalOrtho.B1, s => s
+          .State(RefusalOrtho.B1, stateBuilder => stateBuilder
             .Refuse<SplitStop>("b says stop is not legal")
             .RefuseOthers(static (_, _) => "b refuses others"))))
       .Build();

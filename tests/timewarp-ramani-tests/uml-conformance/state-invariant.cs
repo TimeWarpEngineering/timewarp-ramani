@@ -225,8 +225,8 @@ public class StateInvariant_Given_
     Region topRegion = InvariantLogMachine.Definition().Regions[0];
     State guardedState = topRegion.Subvertices.OfType<State>().Single(state => state.Name == "Guarded");
 
-    guardedState.Invariants.Select(static invariant => invariant.Name).ShouldBe(["Allowed", "Second"]);
-    guardedState.Invariants.ShouldAllBe(static invariant => invariant.SpecificationDelegate != null && !invariant.IsElse);
+    guardedState.Invariants.Select(static invariantConstraint => invariantConstraint.Name).ShouldBe(["Allowed", "Second"]);
+    guardedState.Invariants.ShouldAllBe(static invariantConstraint => invariantConstraint.SpecificationDelegate != null && !invariantConstraint.IsElse);
     await Task.CompletedTask;
   }
 }

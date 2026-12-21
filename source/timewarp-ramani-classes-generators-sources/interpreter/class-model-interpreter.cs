@@ -106,7 +106,7 @@ internal static partial class ClassModelInterpreter
         case "ApplyProfile":
           if (ProfileInterpreter.ReadProfile(semanticModel, callInvocationExpressionSyntax, diagnostics, cancellationToken) is ClassModelProfile classModelProfile)
           {
-            if (profiles.Exists(profile => profile.TypeName == classModelProfile.TypeName))
+            if (profiles.Exists(profileClassModelProfile => profileClassModelProfile.TypeName == classModelProfile.TypeName))
             {
               diagnostics.Add
               (

@@ -29,9 +29,9 @@ public class Destruction_Given_
   public static async Task DeleteInOneAltOperand_Should_AllowAMessageInTheOther()
   {
     InteractionDefinition interactionDefinition = TwoLifelines.Start()
-      .Alt("choice", static alt => alt
-        .Operand("left", "p", static left => left.Delete("drop", "a", "b"))
-        .Operand("right", "q", static right => right.Signal("ping", "a", "b")))
+      .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+        .Operand("left", "p", static leftOperandBuilder => leftOperandBuilder.Delete("drop", "a", "b"))
+        .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Signal("ping", "a", "b")))
       .Build();
 
     interactionDefinition.Diagnostics.ShouldBeEmpty();
@@ -43,11 +43,11 @@ public class Destruction_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
-        .Alt("choice", static alt => alt
-          .Operand("left", "p", static left => left
+        .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+          .Operand("left", "p", static leftOperandBuilder => leftOperandBuilder
             .Delete("drop", "a", "b")
             .Signal("late", "a", "b"))
-          .Operand("right", "q", static right => right.Signal("other", "a", "b")))
+          .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Signal("other", "a", "b")))
         .Build()
     );
 
@@ -61,9 +61,9 @@ public class Destruction_Given_
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       static () => TwoLifelines.Start()
-        .Alt("choice", static alt => alt
-          .Operand("left", "p", static left => left.Delete("drop", "a", "b"))
-          .Operand("right", "q", static right => right.Signal("ping", "a", "b")))
+        .Alt("choice", static altFragmentBuilder => altFragmentBuilder
+          .Operand("left", "p", static leftOperandBuilder => leftOperandBuilder.Delete("drop", "a", "b"))
+          .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Signal("ping", "a", "b")))
         .Signal("after", "a", "b")
         .Build()
     );

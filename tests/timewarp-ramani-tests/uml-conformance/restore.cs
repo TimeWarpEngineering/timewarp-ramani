@@ -154,7 +154,7 @@ public class Restore_Given_
 
     stepLogMachine.Send(new Go());
 
-    stepRecorder.Steps.Select(static s => $"{s.MachineStepOutcome} {s.Signal?.GetType().Name} {s.MachineConfiguration}").ShouldBe
+    stepRecorder.Steps.Select(static machineStep => $"{machineStep.MachineStepOutcome} {machineStep.Signal?.GetType().Name} {machineStep.MachineConfiguration}").ShouldBe
     ([
       "Started  [A]",
       "Taken Go [B]",

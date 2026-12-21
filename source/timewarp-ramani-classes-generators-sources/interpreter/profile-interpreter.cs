@@ -136,7 +136,7 @@ internal static class ProfileInterpreter
 
     List<ClassModelTag> tags = [];
     bool readable = true;
-    foreach (IArgumentOperation argumentOperation in objectCreationOperation.Arguments.OrderBy(static argument => argument.Parameter?.Ordinal ?? int.MaxValue))
+    foreach (IArgumentOperation argumentOperation in objectCreationOperation.Arguments.OrderBy(static argumentOperation => argumentOperation.Parameter?.Ordinal ?? int.MaxValue))
     {
       if (ReadTag(argumentOperation, stereotypeName, locationInfo, diagnostics) is ClassModelTag classModelTag)
       {

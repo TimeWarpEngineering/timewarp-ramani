@@ -200,7 +200,7 @@ internal sealed partial class MachineInterpreter
     {
       foreach ((ITypeSymbol refusedTypeSymbol, string? _, ActivityModel? _, LocationInfo locationInfo) in keyValuePair.Value.Refusals)
       {
-        TransitionModel? alwaysTransitionModel = transitions.FirstOrDefault(transition => transition.Source == keyValuePair.Key && IsAlwaysEnabledFor(transition, refusedTypeSymbol));
+        TransitionModel? alwaysTransitionModel = transitions.FirstOrDefault(transitionModel => transitionModel.Source == keyValuePair.Key && IsAlwaysEnabledFor(transitionModel, refusedTypeSymbol));
         if (alwaysTransitionModel is not null)
         {
           string how = alwaysTransitionModel.IsElse ? "an Else transition" : "an unguarded transition";
@@ -226,8 +226,8 @@ internal sealed partial class MachineInterpreter
       }
 
       string[] undecided = universe
-        .Where(signal => !IsDecided(byName, transitions, stateModel, signal))
-        .Select(static signal => signal.Name)
+        .Where(signalTypeSymbol => !IsDecided(byName, transitions, stateModel, signalTypeSymbol))
+        .Select(static signalTypeSymbol => signalTypeSymbol.Name)
         .ToArray();
       if (undecided.Length == 0)
       {
@@ -291,16 +291,16 @@ internal sealed partial class MachineInterpreter
   {
     List<ITypeSymbol> universe = [];
     IEnumerable<ITypeSymbol> mentioned = transitions
-      .Where(static transition => transition.IsSignalRow && transition.TriggerId >= 0)
-      .Select(transition => TriggerTypes[transition.TriggerId])
+      .Where(static transitionModel => transitionModel.IsSignalRow && transitionModel.TriggerId >= 0)
+      .Select(transitionModel => TriggerTypes[transitionModel.TriggerId])
       .Concat(DeferredTypesByState.Values.SelectMany(static deferred => deferred.Select(static entry => entry.Type)))
-      .Concat(RefusalsByState.Values.SelectMany(static state => state.Refusals.Select(static refusal => refusal.Type)))
+      .Concat(RefusalsByState.Values.SelectMany(static pendingState => pendingState.Refusals.Select(static refusal => refusal.Type)))
       .Concat(DeclaredSignals.Select(static declared => declared.Type));
     foreach (ITypeSymbol typeSymbol in mentioned)
     {
       bool isRecord = typeSymbol.ContainingNamespace?.ToDisplayString() == RamaniNamespace
         && typeSymbol.Name is "InvariantViolated" or "DoActivityCompleted" or "DoActivityFaulted";
-      if (!isRecord && !universe.Any(existing => SymbolEqualityComparer.Default.Equals(existing, typeSymbol)))
+      if (!isRecord && !universe.Any(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, typeSymbol)))
       {
         universe.Add(typeSymbol);
       }
@@ -332,7 +332,7 @@ internal sealed partial class MachineInterpreter
         return true;
       }
 
-      if (transitions.Any(transition => transition.Source == name && IsAlwaysEnabledFor(transition, signalTypeSymbol)))
+      if (transitions.Any(transitionModel => transitionModel.Source == name && IsAlwaysEnabledFor(transitionModel, signalTypeSymbol)))
       {
         return true;
       }

@@ -36,7 +36,7 @@ public class Build_Given_
     offToOnTransition.TargetVertex.ShouldBeSameAs(onState);
     offToOnTransition.Triggers.ShouldHaveSingleItem().SignalType.ShouldBe(typeof(Toggle));
 
-    region.Outgoing(onState).Select(static t => t.Triggers[0].Name).ShouldBe(["Toggle", "Smash"]);
+    region.Outgoing(onState).Select(static transition => transition.Triggers[0].Name).ShouldBe(["Toggle", "Smash"]);
     region.Incoming(onState).ShouldHaveSingleItem().SourceVertex.ShouldBeSameAs(offState);
     await Task.CompletedTask;
   }
@@ -44,7 +44,7 @@ public class Build_Given_
   public static async Task EntryAndExit_Should_KeepTheAuthorsBehaviors()
   {
     StateMachineDefinition stateMachineDefinition = PowerMachine.Definition();
-    State onState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static s => s.IdEnum.Equals(Power.On));
+    State onState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.IdEnum.Equals(Power.On));
     Lamp lamp = new();
 
     onState.EntryDelegate.ShouldBeOfType<Action<Lamp>>()(lamp);

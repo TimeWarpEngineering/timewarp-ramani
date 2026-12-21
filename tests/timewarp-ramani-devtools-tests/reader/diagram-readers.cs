@@ -71,7 +71,7 @@ public class DiagramReaders_Given_
     modelReading.Name.ShouldBe("broken");
     modelReading.Svg.ShouldBeNull();
     modelReading.Mermaid.ShouldBeNull();
-    DiagramDiagnostic diagramDiagnostic = modelReading.Diagnostics.First(static diagnostic => diagnostic.IsError);
+    DiagramDiagnostic diagramDiagnostic = modelReading.Diagnostics.First(static diagnosticDiagramDiagnostic => diagnosticDiagramDiagnostic.IsError);
     diagramDiagnostic.Message.ShouldStartWith("Ramani: SM");
     diagramDiagnostic.Message.ShouldContain("Nowhere");
     diagramDiagnostic.Line.ShouldBe(7);
@@ -207,7 +207,7 @@ public class DiagramReaders_Given_
       """)).ShouldHaveSingleItem();
 
     modelReading.Svg.ShouldBeNull();
-    DiagramDiagnostic diagramDiagnostic = modelReading.Diagnostics.Single(static diagnostic => diagnostic.IsError);
+    DiagramDiagnostic diagramDiagnostic = modelReading.Diagnostics.Single(static diagnosticDiagramDiagnostic => diagnosticDiagramDiagnostic.IsError);
     diagramDiagnostic.Message.ShouldStartWith("Ramani: CM");
     diagramDiagnostic.Message.ShouldContain("Ghost");
     diagramDiagnostic.Line.ShouldBe(4);

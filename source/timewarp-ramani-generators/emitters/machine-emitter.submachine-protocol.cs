@@ -31,8 +31,8 @@ internal static partial class MachineEmitter
 {
   private static void EmitSubmachineProtocol(Writer writer, MachineModel machineModel, string state, string context, string nameText, MachineHierarchy? machineHierarchy)
   {
-    ConnectionPointModel[] entries = machineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry).ToArray();
-    ConnectionPointModel[] exits = machineModel.ConnectionPointsEquatableArray.Where(static point => !point.IsEntry).ToArray();
+    ConnectionPointModel[] entries = machineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => connectionPointModel.IsEntry).ToArray();
+    ConnectionPointModel[] exits = machineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => !connectionPointModel.IsEntry).ToArray();
     bool isPump = machineModel.HasRunToCompletionPump;
 
     writer.Line("/// <summary>What a step of this machine did as the submachine of a containing submachine state (UML 2.5.1 14.2.3.4.7, 060-009).</summary>");
@@ -273,7 +273,7 @@ internal static partial class MachineEmitter
     writer.Blank();
 
     StateModel[] all = machineModel.StatesEquatableArray.ToArray();
-    bool hasHistory = all.Any(static s => s.HistoryModel is not null);
+    bool hasHistory = all.Any(static stateModel => stateModel.HistoryModel is not null);
     writer.Line("// Exits every active state, innermost first (UML 2.5.1 14.2.3.4.6). A final state of the top region has no exit.");
     writer.Line("private void ExitConfiguration()");
     writer.Open();
@@ -286,7 +286,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (State)");
     writer.Open();
-    foreach (StateModel stateModel in all.Where(static s => !(s.IsFinal && s.Parent is null)))
+    foreach (StateModel stateModel in all.Where(static stateModel => !(stateModel.IsFinal && stateModel.Parent is null)))
     {
       writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();

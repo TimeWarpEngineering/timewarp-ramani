@@ -188,7 +188,7 @@ public class HierarchyDiagnostics_Given_
     {
       RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(With(from, to)));
 
-      ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {to}");
+      ramaniGeneratorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {to}");
       ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 
@@ -233,7 +233,7 @@ public class HierarchyDiagnostics_Given_
 
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM010").ShouldHaveSingleItem().GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("state 'B'");
+    ramaniGeneratorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM010").ShouldHaveSingleItem().GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("state 'B'");
     await Task.CompletedTask;
   }
 }

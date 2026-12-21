@@ -106,7 +106,7 @@ public static class RamaniModelReader
       .. machineExtraction.DiagnosticsEquatableArray.Select(diagnosticInfo => ReaderDiagnostics.FromRoslyn(TimeWarp.Ramani.Generators.RamaniDiagnostics.Create(diagnosticInfo, compilation))),
     ];
     TimeWarp.Ramani.Generators.MachineModel? machineModel = machineExtraction.MachineModel;
-    if (machineModel is not null && !diagnostics.Any(static diagnostic => diagnostic.RamaniReadSeverity == RamaniReadSeverity.Error))
+    if (machineModel is not null && !diagnostics.Any(static ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error))
     {
       diagnostics.AddRange
       (
@@ -115,7 +115,7 @@ public static class RamaniModelReader
       );
     }
 
-    bool hasError = diagnostics.Any(static diagnostic => diagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
+    bool hasError = diagnostics.Any(static ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
     string name = machineModel?.MachineName is { Length: > 0 } machineName ? machineName : NameArgument(chainContext);
     return new StateMachineReading(name, chainContext.RamaniSourceSpan, elements, diagnostics, hasError ? null : machineModel);
   }

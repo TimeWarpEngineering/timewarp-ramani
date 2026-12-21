@@ -293,7 +293,7 @@ public class Deferral_Given_
     deferLogMachine.Send(new DeferNext());
 
     MachineStep[] rows = stepsStepRecorder.Steps.Skip(before).ToArray();
-    rows.Select(static row => row.Signal).ShouldBe<ISignal?>([new DeferNext(), new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
+    rows.Select(static rowMachineStep => rowMachineStep.Signal).ShouldBe<ISignal?>([new DeferNext(), new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
     rows[0].Deferred.ShouldBe([new DeferJob(1), new DeferJob(2), new DeferJob(3)]);
     rows[1].Deferred.ShouldBe([new DeferJob(2), new DeferJob(3)]);
     rows[2].Deferred.ShouldBe([new DeferJob(3)]);

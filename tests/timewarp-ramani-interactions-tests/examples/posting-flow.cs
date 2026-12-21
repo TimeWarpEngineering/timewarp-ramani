@@ -34,12 +34,12 @@ public static class PostingFlow
       .Call("Post", "client", "ledger")
       .Call("ResolveAccounts", "ledger", "chart")
       .Reply("Accounts", "chart", "ledger", "ResolveAccounts")
-      .Alt("balance", static alt => alt
-        .Operand("balanced", "debits == credits", static balanced => balanced
+      .Alt("balance", static altFragmentBuilder => altFragmentBuilder
+        .Operand("balanced", "debits == credits", static balancedOperandBuilder => balancedOperandBuilder
           .Call("Record", "ledger", "journal")
           .Reply("Recorded", "journal", "ledger", "Record")
           .Reply("Posted", "ledger", "client", "Post"))
-        .Operand("unbalanced", "debits != credits", static unbalanced => unbalanced
+        .Operand("unbalanced", "debits != credits", static unbalancedOperandBuilder => unbalancedOperandBuilder
           .Reply("Rejected", "ledger", "client", "Post")
           .Note("staysDraft", "ledger", "entry stays draft")))
       .Build();

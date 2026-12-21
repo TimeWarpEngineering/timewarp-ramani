@@ -65,13 +65,13 @@ internal static class OperationRules
       }
 
       string core = modelOperation.Name + "Core";
-      if (names.Contains(core) || classHierarchy.Class(owner)?.Operations.Any(other => other.Name == core) == true)
+      if (names.Contains(core) || classHierarchy.Class(owner)?.Operations.Any(otherModelOperation => otherModelOperation.Name == core) == true)
       {
         diagnostics.Add(Error($"operation '{where}' is implemented by '{modelOperation.Name}Core', which is a member of '{owner}'."));
         return;
       }
 
-      if (owner != modelClass.Name && classHierarchy.Class(owner)?.Operations.Any(inherited => inherited.Name == modelOperation.Name) == true)
+      if (owner != modelClass.Name && classHierarchy.Class(owner)?.Operations.Any(inheritedModelOperation => inheritedModelOperation.Name == modelOperation.Name) == true)
       {
         diagnostics.Add(Error($"operation '{where}' redeclares an operation of '{owner}'. Ramani operations are not overridden."));
         return;

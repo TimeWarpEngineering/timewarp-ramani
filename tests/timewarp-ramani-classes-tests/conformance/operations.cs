@@ -140,7 +140,7 @@ public class Operations_Given_
     ClassModelDefinition classModelDefinition = KnownTypes.Define();
 
     ModelOperation attachModelOperation = classModelDefinition.Classes.Single(static modelClass => modelClass.Name == "Widget").Operations.ShouldHaveSingleItem();
-    attachModelOperation.Parameters.Select(static parameter => parameter.TypeName).ShouldBe(["Gadget", "Finish", "decimal?", "DateOnly", "System.Guid"]);
+    attachModelOperation.Parameters.Select(static operationParameter => operationParameter.TypeName).ShouldBe(["Gadget", "Finish", "decimal?", "DateOnly", "System.Guid"]);
     attachModelOperation.Parameters[0].Multiplicity.ShouldBe("0..*");
     attachModelOperation.ReturnTypeName.ShouldBeNull();
     attachModelOperation.IsConstrained.ShouldBeFalse();
@@ -152,7 +152,7 @@ public class Operations_Given_
   {
     string message = Should.Throw<InvalidOperationException>
     (
-      static () => ClassModel.Named("bad").Class("Gadget", static gadget => gadget.Operation<Widget>("Spin"))
+      static () => ClassModel.Named("bad").Class("Gadget", static gadgetClassBuilder => gadgetClassBuilder.Operation<Widget>("Spin"))
     ).Message;
 
     message.ShouldContain("operation 'Spin' names the record of 'Widget'. Use Operation<Gadget>.");
@@ -163,19 +163,19 @@ public class Operations_Given_
   {
     Should.Throw<InvalidOperationException>
     (
-      static () => ClassModel.Named("bad").Class("Widget", static widget => widget.Operation<Widget>("spin it"))
+      static () => ClassModel.Named("bad").Class("Widget", static widgetClassBuilder => widgetClassBuilder.Operation<Widget>("spin it"))
     ).Message.ShouldContain("operation 'spin it' is not a C# identifier");
     Should.Throw<InvalidOperationException>
     (
-      static () => ClassModel.Named("bad").Class("Widget", static widget => widget.Operation<Widget>("Weigh", static weigh => weigh.Returns("int").Returns("long")))
+      static () => ClassModel.Named("bad").Class("Widget", static widgetClassBuilder => widgetClassBuilder.Operation<Widget>("Weigh", static weighOperationBuilder => weighOperationBuilder.Returns("int").Returns("long")))
     ).Message.ShouldContain("already returns 'int'");
     Should.Throw<InvalidOperationException>
     (
-      static () => ClassModel.Named("bad").Class("Widget", static widget => widget.Operation<Widget>("Spin", static spin => spin.Done()))
+      static () => ClassModel.Named("bad").Class("Widget", static widgetClassBuilder => widgetClassBuilder.Operation<Widget>("Spin", static spinOperationBuilder => spinOperationBuilder.Done()))
     ).Message.ShouldContain("Do not call Done inside the lambda");
     Should.Throw<InvalidOperationException>
     (
-      static () => ClassModel.Named("bad").Class("Widget", static widget => widget.Operation<Widget>("Spin", static spin => spin.Pre("not ready", static _ => true)))
+      static () => ClassModel.Named("bad").Class("Widget", static widgetClassBuilder => widgetClassBuilder.Operation<Widget>("Spin", static spinOperationBuilder => spinOperationBuilder.Pre("not ready", static _ => true)))
     ).Message.ShouldContain("precondition 'not ready' is not a C# identifier");
     await Task.CompletedTask;
   }
@@ -195,9 +195,9 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
           .Operation<Widget>("Spin", static _ => { })
-          .Operation<Widget>("Spin", static spin => spin.Parameter("by", "int")))
+          .Operation<Widget>("Spin", static spinOperationBuilder => spinOperationBuilder.Parameter("by", "int")))
         .Build();
   }
 
@@ -205,9 +205,9 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
           .Attribute("Size", "int")
-          .Operation<Widget>("Size", static size => size.Returns("int")))
+          .Operation<Widget>("Size", static sizeOperationBuilder => sizeOperationBuilder.Returns("int")))
         .Build();
   }
 
@@ -215,7 +215,7 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget.Operation<Widget>("Parts", static _ => { }))
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder.Operation<Widget>("Parts", static _ => { }))
         .Class("Gadget").Done()
         .Composition("Widget", "Parts", "0..*", "Gadget", "Owner", "1")
         .Build();
@@ -225,7 +225,7 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
           .Attribute("SpinCore", "int")
           .Operation<Widget>("Spin", static _ => { }))
         .Build();
@@ -235,7 +235,7 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
           .Operation<Widget>("Spin", static _ => { })
           .Operation<Widget>("SpinCore", static _ => { }))
         .Build();
@@ -245,8 +245,8 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Abstract("Base", static general => general.Operation<Base>("SpinCore", static _ => { }))
-        .Class("Child", static specific => specific.Operation<Child>("Spin", static _ => { }))
+        .Abstract("Base", static generalClassBuilder => generalClassBuilder.Operation<Base>("SpinCore", static _ => { }))
+        .Class("Child", static specificClassBuilder => specificClassBuilder.Operation<Child>("Spin", static _ => { }))
         .Generalization("Child", "Base")
         .Build();
   }
@@ -255,8 +255,8 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Abstract("Base", static general => general.Operation<Base>("Spin", static _ => { }))
-        .Class("Child", static specific => specific.Operation<Child>("Spin", static _ => { }))
+        .Abstract("Base", static generalClassBuilder => generalClassBuilder.Operation<Base>("Spin", static _ => { }))
+        .Class("Child", static specificClassBuilder => specificClassBuilder.Operation<Child>("Spin", static _ => { }))
         .Generalization("Child", "Base")
         .Build();
   }
@@ -265,8 +265,8 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
-          .Operation<Widget>("Spin", static spin => spin
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
+          .Operation<Widget>("Spin", static spinOperationBuilder => spinOperationBuilder
             .Parameter("by", "int")
             .Parameter("by", "long")))
         .Build();
@@ -276,11 +276,11 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
           .Attribute("Size", "int")
-          .Operation<Widget>("Spin", static spin => spin
-            .Pre("Ready", static before => before.Size > 0)
-            .Post("Ready", static (before, after) => after.Size == before.Size)))
+          .Operation<Widget>("Spin", static spinOperationBuilder => spinOperationBuilder
+            .Pre("Ready", static beforeWidget => beforeWidget.Size > 0)
+            .Post("Ready", static (beforeWidget, afterWidget) => afterWidget.Size == beforeWidget.Size)))
         .Build();
   }
 
@@ -288,8 +288,8 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
-          .Operation<Widget>("Attach", static attach => attach.Parameter("part", "Sprocket")))
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
+          .Operation<Widget>("Attach", static attachOperationBuilder => attachOperationBuilder.Parameter("part", "Sprocket")))
         .Build();
   }
 
@@ -297,8 +297,8 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
-          .Operation<Widget>("Weigh", static weigh => weigh.Returns("Kilograms")))
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
+          .Operation<Widget>("Weigh", static weighOperationBuilder => weighOperationBuilder.Returns("Kilograms")))
         .Build();
   }
 
@@ -306,8 +306,8 @@ public class Operations_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Widget", static widget => widget
-          .Operation<Widget>("Spin", static spin => spin.Parameter("by", "int", "*..1")))
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
+          .Operation<Widget>("Spin", static spinOperationBuilder => spinOperationBuilder.Parameter("by", "int", "*..1")))
         .Build();
   }
 
@@ -316,9 +316,9 @@ public class Operations_Given_
     public static ClassModelDefinition Define()
     {
       ClassModelBuilder classModelBuilder = ClassModel.Named("ok")
-        .Enumeration("Finish", static finish => finish.Literal("Matte"))
+        .Enumeration("Finish", static finishEnumerationBuilder => finishEnumerationBuilder.Literal("Matte"))
         .Class("Gadget").Done()
-        .Class("Widget", static widget => widget
+        .Class("Widget", static widgetClassBuilder => widgetClassBuilder
           .Operation<Widget>("Attach").Parameter("parts", "Gadget", "0..*")
           .Parameter("finish", "Finish")
           .Parameter("price", "decimal?")

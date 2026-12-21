@@ -222,34 +222,34 @@ public sealed partial class TaskWorkMachine
       .ExitPoint("blocked")
       .ExitPoint("failed")
       .Initial(TaskWorkState.Running)
-      .State(TaskWorkState.Running, r => r
+      .State(TaskWorkState.Running, stateBuilder => stateBuilder
         .Initial(TaskWorkState.Claiming)
         .On<NodeFailed>().ExitVia("failed").Effect(TaskWorkActions.RecordFailure).Done()
-        .State(TaskWorkState.Claiming, s => s
+        .State(TaskWorkState.Claiming, claimingStateBuilder => claimingStateBuilder
           .Entry(TaskWorkActions.Claim)
           .OnCompletion().GoTo(TaskWorkState.Implementing).Effect(TaskWorkActions.LandClaim).Done())
-        .State(TaskWorkState.Implementing, s => s
+        .State(TaskWorkState.Implementing, implementingStateBuilder => implementingStateBuilder
           .Entry(TaskWorkActions.Implement)
           .On<Answer>().When(TaskWorkGuards.IsDone).GoTo(TaskWorkState.Reviewing).Done()
           .On<Answer>().When(TaskWorkGuards.IsBlocked).ExitVia("blocked").Done())
-        .State(TaskWorkState.Reviewing, s => s
+        .State(TaskWorkState.Reviewing, reviewingStateBuilder => reviewingStateBuilder
           .Entry(TaskWorkActions.Review)
           .On<Answer>().When(TaskWorkGuards.IsDone).GoTo(TaskWorkState.OpeningPr).Done()
           .On<Answer>().When(TaskWorkGuards.IsBlocked).ExitVia("blocked").Done())
-        .State(TaskWorkState.OpeningPr, s => s
+        .State(TaskWorkState.OpeningPr, openingPrStateBuilder => openingPrStateBuilder
           .Entry(TaskWorkActions.OpenPr)
           .OnCompletion().GoTo(TaskWorkState.AwaitingMerge).Done())
-        .State(TaskWorkState.AwaitingMerge, s => s
+        .State(TaskWorkState.AwaitingMerge, awaitingMergeStateBuilder => awaitingMergeStateBuilder
           .Entry(TaskWorkActions.HumanMergeGate)
           .On<MergeApproved>().GoTo(TaskWorkState.Merging).Done()
           .On<MergeWithheld>().ExitVia("parked").Done())
-        .State(TaskWorkState.Merging, s => s
+        .State(TaskWorkState.Merging, mergingStateBuilder => mergingStateBuilder
           .Entry(TaskWorkActions.Merge)
           .OnCompletion().GoTo(TaskWorkState.MarkingDone).Done())
-        .State(TaskWorkState.MarkingDone, s => s
+        .State(TaskWorkState.MarkingDone, markingDoneStateBuilder => markingDoneStateBuilder
           .Entry(TaskWorkActions.MarkDone)
           .OnCompletion().GoTo(TaskWorkState.Collecting).Done())
-        .State(TaskWorkState.Collecting, s => s
+        .State(TaskWorkState.Collecting, collectingStateBuilder => collectingStateBuilder
           .Entry(TaskWorkActions.Collect)
           .OnCompletion().ExitVia("done").Done()))
       .Build();
@@ -260,29 +260,29 @@ public sealed partial class StackedTaskSetMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<SetState, StackCtx>("stacked-task-set")
       .Initial(SetState.Walking)
-      .Submachine<TaskWorkMachine>(SetState.Walking, sm => sm
+      .Submachine<TaskWorkMachine>(SetState.Walking, stateBuilder => stateBuilder
         .Entry(SetActions.NextChild)
         .ViaEntry("claim")
         .ViaEntry("resume", when: SetGuards.ChildIsJournaled)
-        .ViaExit("done", x => x.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(SetActions.MergeIntoFeature))
-        .ViaExit("done", x => x.Else().GoTo(SetState.Summarizing).Effect(SetActions.MergeIntoFeature))
-        .ViaExit("parked", x => x.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false)))
-        .ViaExit("parked", x => x.Else().GoTo(SetState.Summarizing).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false)))
-        .ViaExit("blocked", x => x.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(static ctx => SetActions.ParkChild(ctx, blocked: true)))
-        .ViaExit("blocked", x => x.Else().GoTo(SetState.Summarizing).Effect(static ctx => SetActions.ParkChild(ctx, blocked: true)))
-        .ViaExit("failed", x => x.When(static ctx => ctx.FailFast).GoTo(SetState.Stopped))
-        .ViaExit("failed", x => x.When(SetGuards.ContinuesAfterFailure).GoTo(SetState.Walking).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false)))
-        .ViaExit("failed", x => x.Else().GoTo(SetState.Summarizing).Effect(static ctx => SetActions.ParkChild(ctx, blocked: false))))
-      .State(SetState.Summarizing, s => s
+        .ViaExit("done", exitTransitionBuilder => exitTransitionBuilder.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(SetActions.MergeIntoFeature))
+        .ViaExit("done", exitTransitionBuilder => exitTransitionBuilder.Else().GoTo(SetState.Summarizing).Effect(SetActions.MergeIntoFeature))
+        .ViaExit("parked", exitTransitionBuilder => exitTransitionBuilder.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(static stackCtx => SetActions.ParkChild(stackCtx, blocked: false)))
+        .ViaExit("parked", exitTransitionBuilder => exitTransitionBuilder.Else().GoTo(SetState.Summarizing).Effect(static stackCtx => SetActions.ParkChild(stackCtx, blocked: false)))
+        .ViaExit("blocked", exitTransitionBuilder => exitTransitionBuilder.When(SetGuards.HasNext).GoTo(SetState.Walking).Effect(static stackCtx => SetActions.ParkChild(stackCtx, blocked: true)))
+        .ViaExit("blocked", exitTransitionBuilder => exitTransitionBuilder.Else().GoTo(SetState.Summarizing).Effect(static stackCtx => SetActions.ParkChild(stackCtx, blocked: true)))
+        .ViaExit("failed", exitTransitionBuilder => exitTransitionBuilder.When(static stackCtx => stackCtx.FailFast).GoTo(SetState.Stopped))
+        .ViaExit("failed", exitTransitionBuilder => exitTransitionBuilder.When(SetGuards.ContinuesAfterFailure).GoTo(SetState.Walking).Effect(static stackCtx => SetActions.ParkChild(stackCtx, blocked: false)))
+        .ViaExit("failed", exitTransitionBuilder => exitTransitionBuilder.Else().GoTo(SetState.Summarizing).Effect(static stackCtx => SetActions.ParkChild(stackCtx, blocked: false))))
+      .State(SetState.Summarizing, stateBuilder => stateBuilder
         .Entry(SetActions.Summarize)
         .OnCompletion().When(SetGuards.NothingLanded).GoTo(SetState.Stopped).Done()
         .OnCompletion().Else().GoTo(SetState.OpeningMasterPr).Done())
-      .State(SetState.OpeningMasterPr, s => s
+      .State(SetState.OpeningMasterPr, stateBuilder => stateBuilder
         .Entry(SetActions.OpenMasterPr)
         .OnCompletion().GoTo(SetState.AwaitingMasterMerge).Done())
-      .State(SetState.AwaitingMasterMerge, s => s
+      .State(SetState.AwaitingMasterMerge, stateBuilder => stateBuilder
         .On<MasterMerged>().GoTo(SetState.Cascading).Done())
-      .State(SetState.Cascading, s => s
+      .State(SetState.Cascading, stateBuilder => stateBuilder
         .OnCompletion().GoTo(SetState.Done).Effect(SetActions.StackCascadeDone).Done())
       .Final(SetState.Stopped)
       .Final(SetState.Done)

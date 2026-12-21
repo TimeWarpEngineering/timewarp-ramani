@@ -53,8 +53,8 @@ public class GeneratorModels_Given_
     stateMachineReading.Name.ShouldBe("door");
     stateMachineReading.HasErrors.ShouldBeFalse();
     stateMachineReading.CanRender.ShouldBeTrue();
-    stateMachineReading.Elements.Where(static element => element.Kind == "State").Select(static element => element.Name).ShouldBe(["Opened", "Closed"]);
-    stateMachineReading.Elements.First(static element => element.Kind == "State").RamaniSourceSpan.StartLine
+    stateMachineReading.Elements.Where(static ramaniModelElement => ramaniModelElement.Kind == "State").Select(static ramaniModelElement => ramaniModelElement.Name).ShouldBe(["Opened", "Closed"]);
+    stateMachineReading.Elements.First(static ramaniModelElement => ramaniModelElement.Kind == "State").RamaniSourceSpan.StartLine
       .ShouldBe(SourceCompilation.LineOfSource(DoorSource, ".State(DoorState.Opened)"));
     string svg = stateMachineReading.Render().Svg;
     svg.ShouldContain("<svg");
@@ -83,7 +83,7 @@ public class GeneratorModels_Given_
 
     StateMachineReading stateMachineReading = SourceCompilation.Read(SourceCompilation.FromSource(source)).OfType<StateMachineReading>().ShouldHaveSingleItem();
 
-    stateMachineReading.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id.StartsWith("SM", StringComparison.Ordinal) && diagnostic.RamaniSourceSpan != null);
+    stateMachineReading.Diagnostics.ShouldContain(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id.StartsWith("SM", StringComparison.Ordinal) && ramaniReadDiagnostic.RamaniSourceSpan != null);
     await Task.CompletedTask;
   }
 
@@ -93,8 +93,8 @@ public class GeneratorModels_Given_
 
     classModelReading.Name.ShouldBe("ledger");
     classModelReading.HasErrors.ShouldBeFalse();
-    classModelReading.ClassModelDefinition.ShouldNotBeNull().Classes.Select(static umlClass => umlClass.Name).ShouldContain("JournalEntry");
-    classModelReading.Elements.ShouldContain(static element => element.Kind == "Class" && element.Name == "JournalEntry");
+    classModelReading.ClassModelDefinition.ShouldNotBeNull().Classes.Select(static umlModelClass => umlModelClass.Name).ShouldContain("JournalEntry");
+    classModelReading.Elements.ShouldContain(static ramaniModelElement => ramaniModelElement.Kind == "Class" && ramaniModelElement.Name == "JournalEntry");
     string svg = classModelReading.Render().Svg;
     svg.ShouldContain("JournalEntry");
     svg.ShouldContain("ChartOfAccounts");
@@ -120,7 +120,7 @@ public class GeneratorModels_Given_
 
     classModelReading.HasErrors.ShouldBeTrue();
     classModelReading.CanRender.ShouldBeFalse();
-    classModelReading.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id.StartsWith("CM", StringComparison.Ordinal));
+    classModelReading.Diagnostics.ShouldContain(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id.StartsWith("CM", StringComparison.Ordinal));
     await Task.CompletedTask;
   }
 }

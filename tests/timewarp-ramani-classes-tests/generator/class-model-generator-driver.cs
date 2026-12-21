@@ -50,7 +50,7 @@ internal sealed record ClassModelGeneratorRun
   public (ClassModelExtraction ClassModelExtraction, IncrementalStepRunReason IncrementalStepRunReason)[] Extractions =>
   [
     .. GeneratorDriverRunResult.Results.Single().TrackedSteps[ClassModelGenerator.ExtractionTrackingName]
-      .SelectMany(static step => step.Outputs)
+      .SelectMany(static incrementalGeneratorRunStep => incrementalGeneratorRunStep.Outputs)
       .Select(static output => ((ClassModelExtraction)output.Value, output.Reason)),
   ];
 }

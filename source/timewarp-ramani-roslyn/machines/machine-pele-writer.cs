@@ -41,7 +41,7 @@ internal static partial class MermaidEmitter
       StateDb = stateDb;
       DuplicateSignalNames = new HashSet<string>
       (
-        machineModel.TriggersEquatableArray.GroupBy(static trigger => trigger.SimpleName, StringComparer.Ordinal).Where(static group => group.Count() > 1).Select(static group => group.Key),
+        machineModel.TriggersEquatableArray.GroupBy(static triggerModel => triggerModel.SimpleName, StringComparer.Ordinal).Where(static grouping => grouping.Count() > 1).Select(static grouping => grouping.Key),
         StringComparer.Ordinal
       );
       foreach (StateModel stateModel in machineModel.StatesEquatableArray)
@@ -92,7 +92,7 @@ internal static partial class MermaidEmitter
         doc.Add(Relation("[*]", StateId(initial), null));
       }
 
-      foreach (StateModel stateModel in MachineModel.StatesEquatableArray.Where(static state => state.Parent is null))
+      foreach (StateModel stateModel in MachineModel.StatesEquatableArray.Where(static stateModel => stateModel.Parent is null))
       {
         WriteState(doc, stateModel);
       }
@@ -125,12 +125,12 @@ internal static partial class MermaidEmitter
         }
       }
 
-      foreach (ConnectionPointModel pointConnectionPointModel in MachineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry))
+      foreach (ConnectionPointModel pointConnectionPointModel in MachineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => connectionPointModel.IsEntry))
       {
         doc.Add(Relation(ConnectionPointIds[pointConnectionPointModel.Name], StateId(pointConnectionPointModel.Target!), null));
       }
 
-      foreach (TransitionModel transitionModel in MachineModel.TransitionsEquatableArray.Where(static transition => !transition.IsInternal))
+      foreach (TransitionModel transitionModel in MachineModel.TransitionsEquatableArray.Where(static transitionModel => !transitionModel.IsInternal))
       {
         doc.Add(Relation(StateId(transitionModel.Source), TargetId(transitionModel), TransitionLabel(transitionModel)));
       }
@@ -190,7 +190,7 @@ internal static partial class MermaidEmitter
       StateStmt compositeStateStmt = Declared(id, stateModel.Name);
       compositeStateStmt.Doc = [];
       string?[] initials = stateModel.RegionInitials();
-      StateModel[] children = [.. MachineModel.StatesEquatableArray.Where(child => child.Parent == stateModel.Name)];
+      StateModel[] children = [.. MachineModel.StatesEquatableArray.Where(childStateModel => childStateModel.Parent == stateModel.Name)];
       for (int region = 0; region < stateModel.RegionCount; region++)
       {
         if (region > 0)
@@ -210,7 +210,7 @@ internal static partial class MermaidEmitter
           AddClass("history", historyId);
         }
 
-        foreach (StateModel childStateModel in children.Where(child => child.RegionIndex == region))
+        foreach (StateModel childStateModel in children.Where(childStateModel => childStateModel.RegionIndex == region))
         {
           WriteState(compositeStateStmt.Doc, childStateModel);
         }
@@ -246,7 +246,7 @@ internal static partial class MermaidEmitter
         lines.Add(PeleText.Text($"exit / {Behavior(exitActivityModel)}"));
       }
 
-      foreach (TransitionModel transitionModel in MachineModel.TransitionsEquatableArray.Where(transition => transition.IsInternal && transition.Source == stateModel.Name))
+      foreach (TransitionModel transitionModel in MachineModel.TransitionsEquatableArray.Where(transitionModel => transitionModel.IsInternal && transitionModel.Source == stateModel.Name))
       {
         lines.Add(PeleText.Text(Label(TriggerText(transitionModel), transitionModel.GuardActivityModel, transitionModel.IsElse, transitionModel.EffectActivityModel)));
       }

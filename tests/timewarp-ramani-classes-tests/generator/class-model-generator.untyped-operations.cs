@@ -83,8 +83,8 @@ public class ClassModelGeneratorUntypedOperations_Given_
     ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.RunExample();
 
     ClassModelOperation classModelOperation = classModelGeneratorRun.Extractions.Single().ClassModelExtraction.ClassModelModel!
-      .ClassesEquatableArray.AsArray().Single(static modelClass => modelClass.Name == "JournalEntry")
-      .OperationsEquatableArray.AsArray().Single(static operation => operation.Name == "Post");
+      .ClassesEquatableArray.AsArray().Single(static classModelClass => classModelClass.Name == "JournalEntry")
+      .OperationsEquatableArray.AsArray().Single(static operationClassModelOperation => operationClassModelOperation.Name == "Post");
     classModelOperation.IsUntyped.ShouldBeFalse();
     await Task.CompletedTask;
   }
@@ -149,5 +149,5 @@ public class ClassModelGeneratorUntypedOperations_Given_
 
   private static ClassModelClass Role(ClassModelGeneratorRun classModelGeneratorRun) =>
     classModelGeneratorRun.Extractions.Single().ClassModelExtraction.ClassModelModel!
-      .ClassesEquatableArray.AsArray().Single(static modelClass => modelClass.Name == "Role");
+      .ClassesEquatableArray.AsArray().Single(static classModelClass => classModelClass.Name == "Role");
 }

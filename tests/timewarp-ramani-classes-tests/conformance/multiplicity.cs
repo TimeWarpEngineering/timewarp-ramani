@@ -45,7 +45,7 @@ public class Multiplicity_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Holder", static holder => holder.Attribute("Value", "int", "*..1"))
+        .Class("Holder", static holderClassBuilder => holderClassBuilder.Attribute("Value", "int", "*..1"))
         .Build();
   }
 
@@ -53,7 +53,7 @@ public class Multiplicity_Given_
   {
     public static ClassModelDefinition Define() =>
       ClassModel.Named("bad")
-        .Class("Holder", static holder => holder.Attribute("Value", "int", "2..1"))
+        .Class("Holder", static holderClassBuilder => holderClassBuilder.Attribute("Value", "int", "2..1"))
         .Build();
   }
 

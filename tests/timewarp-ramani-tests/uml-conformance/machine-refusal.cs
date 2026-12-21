@@ -67,8 +67,8 @@ public class MachineRefusal_Given_
     BayMachine bayMachine = new();
     Recorder recorder = new();
     bayMachine.MachineStepObserver = recorder;
-    bayMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    bayMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    bayMachine.SignalIgnored += ignoredSignal => recorder.Events.Add($"ignored {ignoredSignal.Signal.GetType().Name}");
+    bayMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     bayMachine.Start(new RefusalLog());
     return (bayMachine, recorder);
   }
@@ -108,7 +108,7 @@ public class MachineRefusal_Given_
     recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Deferred);
 
     bayMachine.Send(new BayLeave());
-    recorder.Steps.ShouldContain(static step => step.MachineStepOutcome == MachineStepOutcome.Taken);
+    recorder.Steps.ShouldContain(static machineStep => machineStep.MachineStepOutcome == MachineStepOutcome.Taken);
     bayMachine.State.ShouldBe(RamaniExamples.Bay.Away);
 
     recorder.LastMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);

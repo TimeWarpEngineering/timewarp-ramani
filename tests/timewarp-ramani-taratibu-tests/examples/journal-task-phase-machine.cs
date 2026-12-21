@@ -79,45 +79,45 @@ public sealed partial class JournalTaskPhaseMachine
     Machine.Named<JournalPhase, JournalTaskContext>("task-phase")
       .Initial(JournalPhase.Backlog)
       .State(JournalPhase.Backlog)
-        .Entry(static ctx => ctx.Enter("Backlog"))
-        .Exit(static ctx => ctx.Exit("Backlog"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("Backlog"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Backlog"))
         .On<MoveToDo>().GoTo(JournalPhase.ToDo).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.ToDo)
-        .Entry(static ctx => ctx.Enter("ToDo"))
-        .Exit(static ctx => ctx.Exit("ToDo"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("ToDo"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("ToDo"))
         .On<Claim>().GoTo(JournalPhase.Claimed).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.Claimed)
-        .Entry(static ctx => ctx.Enter("Claimed"))
-        .Exit(static ctx => ctx.Exit("Claimed"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("Claimed"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Claimed"))
         .On<MoveInProgress>().GoTo(JournalPhase.InProgress).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.InProgress)
-        .Entry(static ctx =>
+        .Entry(static journalTaskContext =>
         {
-          ctx.Enter("InProgress");
-          ctx.WriteInProgressColumn();
+          journalTaskContext.Enter("InProgress");
+          journalTaskContext.WriteInProgressColumn();
         })
-        .Exit(static ctx => ctx.Exit("InProgress"))
-        .On<MoveDone>().When(static (_, done) => done.MergedToDefault).GoTo(JournalPhase.Done).Done()
+        .Exit(static journalTaskContext => journalTaskContext.Exit("InProgress"))
+        .On<MoveDone>().When(static (_, moveDone) => moveDone.MergedToDefault).GoTo(JournalPhase.Done).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.Done)
-        .Entry(static ctx => ctx.Enter("Done"))
-        .Exit(static ctx => ctx.Exit("Done"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("Done"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Done"))
         .On<Collect>().GoTo(JournalPhase.Collected).Done()
         .Done()
       .State(JournalPhase.Collected)
-        .Entry(static ctx =>
+        .Entry(static journalTaskContext =>
         {
-          ctx.Enter("Collected");
-          ctx.ReleaseClaimAndRemoveWorktree();
+          journalTaskContext.Enter("Collected");
+          journalTaskContext.ReleaseClaimAndRemoveWorktree();
         })
-        .Exit(static ctx => ctx.Exit("Collected"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Collected"))
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .Final(JournalPhase.Archived)
@@ -130,45 +130,45 @@ public sealed partial class ChangedTaskPhaseMachine
     Machine.Named<JournalPhase, JournalTaskContext>("task-phase")
       .Initial(JournalPhase.Backlog)
       .State(JournalPhase.Backlog)
-        .Entry(static ctx => ctx.Enter("Backlog"))
-        .Exit(static ctx => ctx.Exit("Backlog"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("Backlog"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Backlog"))
         .On<MoveToDo>().GoTo(JournalPhase.ToDo).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.ToDo)
-        .Entry(static ctx => ctx.Enter("ToDo"))
-        .Exit(static ctx => ctx.Exit("ToDo"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("ToDo"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("ToDo"))
         .On<Claim>().GoTo(JournalPhase.Claimed).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.Claimed)
-        .Entry(static ctx => ctx.Enter("Claimed"))
-        .Exit(static ctx => ctx.Exit("Claimed"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("Claimed"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Claimed"))
         .On<MoveInProgress>().GoTo(JournalPhase.InProgress).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.InProgress)
-        .Entry(static ctx =>
+        .Entry(static journalTaskContext =>
         {
-          ctx.Enter("InProgress");
-          ctx.WriteInProgressColumn();
+          journalTaskContext.Enter("InProgress");
+          journalTaskContext.WriteInProgressColumn();
         })
-        .Exit(static ctx => ctx.Exit("InProgress"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("InProgress"))
         .On<MoveDone>().GoTo(JournalPhase.Done).Done()
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .State(JournalPhase.Done)
-        .Entry(static ctx => ctx.Enter("Done"))
-        .Exit(static ctx => ctx.Exit("Done"))
+        .Entry(static journalTaskContext => journalTaskContext.Enter("Done"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Done"))
         .On<Collect>().GoTo(JournalPhase.Collected).Done()
         .Done()
       .State(JournalPhase.Collected)
-        .Entry(static ctx =>
+        .Entry(static journalTaskContext =>
         {
-          ctx.Enter("Collected");
-          ctx.ReleaseClaimAndRemoveWorktree();
+          journalTaskContext.Enter("Collected");
+          journalTaskContext.ReleaseClaimAndRemoveWorktree();
         })
-        .Exit(static ctx => ctx.Exit("Collected"))
+        .Exit(static journalTaskContext => journalTaskContext.Exit("Collected"))
         .On<Archive>().GoTo(JournalPhase.Archived).Done()
         .Done()
       .Final(JournalPhase.Archived)

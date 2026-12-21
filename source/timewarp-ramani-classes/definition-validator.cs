@@ -43,7 +43,7 @@ public static class DefinitionValidator
     OperationRules.Check(classModelDefinition, diagnostics);
     ProfileRules.Check(classModelDefinition, diagnostics);
     CheckAbstractLeaves(classModelDefinition, diagnostics);
-    if (!diagnostics.Exists(static diagnostic => diagnostic.ConformanceSeverity == ConformanceSeverity.Error))
+    if (!diagnostics.Exists(static conformanceDiagnostic => conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error))
     {
       ProfileRules.CheckConstraints(classModelDefinition, diagnostics);
     }
@@ -312,7 +312,7 @@ public static class DefinitionValidator
     Dictionary<string, List<string>> features = new(StringComparer.Ordinal);
     foreach (ModelClass modelClass in classes.Values)
     {
-      features[modelClass.Name] = [.. modelClass.Attributes.Select(static attribute => attribute.Name)];
+      features[modelClass.Name] = [.. modelClass.Attributes.Select(static modelAttribute => modelAttribute.Name)];
     }
 
     foreach (Association association in classModelDefinition.Associations)

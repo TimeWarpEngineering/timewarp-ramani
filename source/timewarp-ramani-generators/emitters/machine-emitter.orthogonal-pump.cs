@@ -321,7 +321,7 @@ internal static partial class MachineEmitter
 
   private static void EmitOrthogonalDeferral(Writer writer, MachineModel machineModel, string state, string nameText)
   {
-    StateModel[] deferring = machineModel.StatesEquatableArray.Where(static s => s.DeferredEquatableArray.Length > 0).ToArray();
+    StateModel[] deferring = machineModel.StatesEquatableArray.Where(static stateModel => stateModel.DeferredEquatableArray.Length > 0).ToArray();
     writer.Line("// Deferrable triggers per state; a compatible subtype is deferred too (UML 2.5.1 14.2.3.4.4, 14.2.3.9.2).");
     writer.Line($"private static bool Defers({state} state, {SignalType} signal) => state switch");
     writer.Open();
@@ -333,7 +333,7 @@ internal static partial class MachineEmitter
     writer.Line("_ => false,");
     writer.Close(";");
     writer.Blank();
-    string[] all = deferring.SelectMany(static s => s.DeferredEquatableArray).Distinct().ToArray();
+    string[] all = deferring.SelectMany(static stateModel => stateModel.DeferredEquatableArray).Distinct().ToArray();
     writer.Line($"private static bool IsDeferrable({SignalType} signal) => signal is {string.Join(" or ", all)};");
     writer.Blank();
     writer.Line($"private void Defer({SignalType} signal, {state} state)");

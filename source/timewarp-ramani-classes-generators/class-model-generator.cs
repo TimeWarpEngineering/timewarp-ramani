@@ -37,36 +37,36 @@ public sealed class ClassModelGenerator : IIncrementalGenerator
     IncrementalValuesProvider<ClassModelExtraction> modelsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
-        predicate: static (node, cancellationToken) => ClassModelChainLocator.IsPotentialMatch(node, cancellationToken),
-        transform: static (syntaxContext, cancellationToken) => ClassModelChainLocator.Extract(syntaxContext, cancellationToken)
+        predicate: static (syntaxNode, cancellationToken) => ClassModelChainLocator.IsPotentialMatch(syntaxNode, cancellationToken),
+        transform: static (generatorSyntaxContext, cancellationToken) => ClassModelChainLocator.Extract(generatorSyntaxContext, cancellationToken)
       )
-      .Where(static extraction => extraction is not null)
-      .Select(static (extraction, _) => extraction!)
+      .Where(static classModelExtraction => classModelExtraction is not null)
+      .Select(static (classModelExtraction, _) => classModelExtraction!)
       .WithTrackingName(ExtractionTrackingName);
 
     IncrementalValueProvider<ImmutableArray<ClassModelResult>> resultsIncrementalValueProvider = modelsIncrementalValuesProvider
       .Collect()
       .Select(static (extractions, _) => ClassModelResolver.Resolve(extractions));
 
-    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (productionContext, modelResults) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (sourceProductionContext, modelResults) =>
     {
       foreach (ClassModelResult classModelResult in modelResults)
       {
         if (classModelResult.ClassModelModel is ClassModelModel { ClassModelRecordEmission: ClassModelRecordEmission.On } classModelModel)
         {
-          productionContext.AddSource(classModelModel.HintName, ClassModelEmitter.Emit(classModelModel));
+          sourceProductionContext.AddSource(classModelModel.HintName, ClassModelEmitter.Emit(classModelModel));
         }
       }
     });
 
-    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (productionContext, input) =>
+    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (sourceProductionContext, input) =>
     {
       (ImmutableArray<ClassModelResult> modelResults, Compilation compilation) = input;
       foreach (ClassModelResult classModelResult in modelResults)
       {
         foreach (DiagnosticInfo diagnosticInfo in classModelResult.DiagnosticsEquatableArray)
         {
-          productionContext.ReportDiagnostic(ClassModelDiagnostics.Create(diagnosticInfo, compilation));
+          sourceProductionContext.ReportDiagnostic(ClassModelDiagnostics.Create(diagnosticInfo, compilation));
         }
       }
     });

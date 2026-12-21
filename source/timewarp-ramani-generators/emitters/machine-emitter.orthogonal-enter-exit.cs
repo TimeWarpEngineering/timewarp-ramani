@@ -106,12 +106,12 @@ internal static partial class MachineEmitter
       writer.Line($"{CallTarget(activityModel, $"{stateModel.Name}EntryBehavior")}(MachineContext);");
     }
 
-    if (!stateModel.IsFinal && !stateModel.IsComposite && machineModel.TransitionsEquatableArray.Any(transition => transition.IsCompletion && transition.Source == stateModel.Name))
+    if (!stateModel.IsFinal && !stateModel.IsComposite && machineModel.TransitionsEquatableArray.Any(transitionModel => transitionModel.IsCompletion && transitionModel.Source == stateModel.Name))
     {
       writer.Line($"CompletionPool.Enqueue({state}.{stateModel.Name});");
     }
 
-    if (stateModel.IsFinal && stateModel.Parent is string parent && machineModel.TransitionsEquatableArray.Any(transition => transition.IsCompletion && transition.Source == parent))
+    if (stateModel.IsFinal && stateModel.Parent is string parent && machineModel.TransitionsEquatableArray.Any(transitionModel => transitionModel.IsCompletion && transitionModel.Source == parent))
     {
       StateModel ownerStateModel = orthogonalLayout[parent];
       List<string> others = [];
@@ -124,8 +124,8 @@ internal static partial class MachineEmitter
         }
 
         string[] regionFinals = machineModel.StatesEquatableArray
-          .Where(final => final.IsFinal && final.Parent == parent && final.RegionIndex == region)
-          .Select(final => $"{state}.{final.Name}")
+          .Where(finalStateModel => finalStateModel.IsFinal && finalStateModel.Parent == parent && finalStateModel.RegionIndex == region)
+          .Select(finalStateModel => $"{state}.{finalStateModel.Name}")
           .ToArray();
         canComplete &= regionFinals.Length > 0;
         others.Add($"ActiveIn[{orthogonalLayout.RegionIdsOf(ownerStateModel)[region].ToString(System.Globalization.CultureInfo.InvariantCulture)}] is {string.Join(" or ", regionFinals)}");
@@ -196,7 +196,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    foreach (StateModel compositeStateModel in states.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in states.Where(static stateModel => stateModel.IsComposite))
     {
       writer.Line($"// Default entry of {compositeStateModel.Name}: the initial transition of each of its regions, in declaration order (UML 2.5.1 14.2.3.4.5).");
       writer.Line($"private void EnterInitial_{compositeStateModel.Name}()");

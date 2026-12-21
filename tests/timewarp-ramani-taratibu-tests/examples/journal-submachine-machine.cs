@@ -43,13 +43,13 @@ public sealed partial class JournalChildMachine
       .ExitPoint("done")
       .ExitPoint("blocked")
       .Initial(JournalChild.Implementing)
-      .State(JournalChild.Implementing, s => s
-        .Entry(static ctx => ctx.Log.Add($"implement {ctx.Child}"))
-        .On<ChildAnswer>().When(static (_, answer) => answer.IsDone).GoTo(JournalChild.Reviewing).Done()
+      .State(JournalChild.Implementing, stateBuilder => stateBuilder
+        .Entry(static journalSetContext => journalSetContext.Log.Add($"implement {journalSetContext.Child}"))
+        .On<ChildAnswer>().When(static (_, childAnswer) => childAnswer.IsDone).GoTo(JournalChild.Reviewing).Done()
         .On<ChildAnswer>().Else().ExitVia("blocked").Done())
-      .State(JournalChild.Reviewing, s => s
-        .Entry(static ctx => ctx.Log.Add($"review {ctx.Child}"))
-        .On<ChildAnswer>().When(static (_, answer) => answer.IsDone).ExitVia("done").Done()
+      .State(JournalChild.Reviewing, stateBuilder => stateBuilder
+        .Entry(static journalSetContext => journalSetContext.Log.Add($"review {journalSetContext.Child}"))
+        .On<ChildAnswer>().When(static (_, childAnswer) => childAnswer.IsDone).ExitVia("done").Done()
         .On<ChildAnswer>().Else().ExitVia("blocked").Done())
       .Build();
 }
@@ -59,15 +59,15 @@ public sealed partial class JournalSetMachine
   public static StateMachineDefinition Definition() =>
     Machine.Named<JournalSet, JournalSetContext>("set")
       .Initial(JournalSet.Walking)
-      .Submachine<JournalChildMachine>(JournalSet.Walking, w => w
-        .Entry(static ctx => ctx.Child++)
+      .Submachine<JournalChildMachine>(JournalSet.Walking, stateBuilder => stateBuilder
+        .Entry(static journalSetContext => journalSetContext.Child++)
         .ViaEntry("claim")
-        .ViaEntry("resume", when: static ctx => ctx.Resume)
-        .ViaExit("done", x => x.When(static ctx => ctx.Child < 2).GoTo(JournalSet.Walking))
-        .ViaExit("done", x => x.Else().GoTo(JournalSet.Summarizing))
-        .ViaExit("blocked", x => x.GoTo(JournalSet.Summarizing)))
-      .State(JournalSet.Summarizing, s => s
-        .Entry(static ctx => ctx.Log.Add("summary"))
+        .ViaEntry("resume", when: static journalSetContext => journalSetContext.Resume)
+        .ViaExit("done", exitTransitionBuilder => exitTransitionBuilder.When(static journalSetContext => journalSetContext.Child < 2).GoTo(JournalSet.Walking))
+        .ViaExit("done", exitTransitionBuilder => exitTransitionBuilder.Else().GoTo(JournalSet.Summarizing))
+        .ViaExit("blocked", exitTransitionBuilder => exitTransitionBuilder.GoTo(JournalSet.Summarizing)))
+      .State(JournalSet.Summarizing, stateBuilder => stateBuilder
+        .Entry(static journalSetContext => journalSetContext.Log.Add("summary"))
         .On<ChildAnswer>().Internal().Done())
       .Build();
 }

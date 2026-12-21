@@ -241,7 +241,7 @@ public class Phase4Diagnostics_Given_
 
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.First(static d => d.Id == "SM015");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.First(static candidateDiagnostic => candidateDiagnostic.Id == "SM015");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("a completion transition cannot have a trigger");
     Message(diagnostic).ShouldContain("When(");
@@ -279,7 +279,7 @@ public class Phase4Diagnostics_Given_
     {
       RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-      Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM019");
+      Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static candidateDiagnostic => candidateDiagnostic.Id == "SM019");
       diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
       Message(diagnostic).ShouldContain($"an invariant is attached to {host}");
       ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
@@ -310,7 +310,7 @@ public class Phase4Diagnostics_Given_
 
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
 
-    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static d => d.Id == "SM020");
+    Diagnostic diagnostic = ramaniGeneratorRun.GeneratorDiagnostics.Single(static candidateDiagnostic => candidateDiagnostic.Id == "SM020");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     Message(diagnostic).ShouldContain("the invariant 'Check' is an instance method");
     ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
@@ -340,7 +340,7 @@ public class Phase4Diagnostics_Given_
     {
       RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
 
-      ramaniGeneratorRun.GeneratorDiagnostics.Where(static d => d.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {expected}");
+      ramaniGeneratorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "SM023").Select(Message).ShouldContain(message => message.Contains(expected), $"case {expected}");
       ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     }
 

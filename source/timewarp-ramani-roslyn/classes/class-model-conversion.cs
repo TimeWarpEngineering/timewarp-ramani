@@ -47,8 +47,8 @@ internal static class ClassModelConversion
 
     foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
     {
-      Action<AssociationEndBuilder>? end1 = classModelAssociation.IsNavigable1 ? null : static end => end.NonNavigable();
-      Action<AssociationEndBuilder>? end2 = classModelAssociation.IsNavigable2 ? null : static end => end.NonNavigable();
+      Action<AssociationEndBuilder>? end1 = classModelAssociation.IsNavigable1 ? null : static associationEndBuilder => associationEndBuilder.NonNavigable();
+      Action<AssociationEndBuilder>? end2 = classModelAssociation.IsNavigable2 ? null : static associationEndBuilder => associationEndBuilder.NonNavigable();
       switch (classModelAssociation.Kind)
       {
         case "Composite":

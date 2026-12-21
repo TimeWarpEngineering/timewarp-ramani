@@ -59,7 +59,7 @@ internal static partial class MachineEmitter
 
     writer.Line($"private const int RegionCount = {orthogonalLayout.RegionCount.ToString(System.Globalization.CultureInfo.InvariantCulture)};");
     writer.Line("private static readonly int[] NoRegions = global::System.Array.Empty<int>();");
-    foreach (StateModel compositeStateModel in states.Where(static s => s.IsComposite))
+    foreach (StateModel compositeStateModel in states.Where(static stateModel => stateModel.IsComposite))
     {
       writer.Line($"private static readonly int[] {compositeStateModel.Name}Regions = new int[] {{ {string.Join(", ", orthogonalLayout.RegionIdsOf(compositeStateModel))} }};");
     }
@@ -94,7 +94,7 @@ internal static partial class MachineEmitter
     writer.Line("/// <summary>Gets a value indicating whether Start or Restore has run.</summary>");
     writer.Line("public bool IsStarted { get; private set; }");
     writer.Blank();
-    string[] finals = states.Where(static s => s.IsFinal && s.Parent is null).Select(s => $"{state}.{s.Name}").ToArray();
+    string[] finals = states.Where(static stateModel => stateModel.IsFinal && stateModel.Parent is null).Select(stateModel => $"{state}.{stateModel.Name}").ToArray();
     writer.Line("/// <summary>Gets a value indicating whether a final state of the top region is active, so the machine has completed (UML 2.5.1 14.2.3.6).</summary>");
     writer.Line(finals.Length == 0
       ? "public bool IsCompleted => false;"
@@ -254,7 +254,7 @@ internal static partial class MachineEmitter
     public OrthogonalLayout(MachineModel machineModel)
     {
       MachineHierarchy = new MachineHierarchy(machineModel);
-      ByName = machineModel.StatesEquatableArray.ToDictionary(static state => state.Name, StringComparer.Ordinal);
+      ByName = machineModel.StatesEquatableArray.ToDictionary(static stateModel => stateModel.Name, StringComparer.Ordinal);
       int next = 1;
       foreach (StateModel stateModel in machineModel.StatesEquatableArray)
       {

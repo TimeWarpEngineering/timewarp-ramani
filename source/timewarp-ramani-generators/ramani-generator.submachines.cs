@@ -66,7 +66,7 @@ public sealed partial class RamaniGenerator
       }
     }
 
-    HashSet<string> unread = new(resolved.Where(entry => entry.TypeKey is not null && !byType.ContainsKey(entry.TypeKey)).Select(static entry => entry.TypeKey!), StringComparer.Ordinal);
+    HashSet<string> unread = new(resolved.Where(entryResolved => entryResolved.TypeKey is not null && !byType.ContainsKey(entryResolved.TypeKey)).Select(static entryResolved => entryResolved.TypeKey!), StringComparer.Ordinal);
 
     HashSet<string> used = new(StringComparer.Ordinal);
     foreach (Resolved entryResolved in resolved)
@@ -115,8 +115,8 @@ public sealed partial class RamaniGenerator
           );
         }
 
-        string[] entryPoints = childMachineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry).Select(static point => point.Name).ToArray();
-        string[] exitPoints = childMachineModel.ConnectionPointsEquatableArray.Where(static point => !point.IsEntry).Select(static point => point.Name).ToArray();
+        string[] entryPoints = childMachineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => connectionPointModel.IsEntry).Select(static connectionPointModel => connectionPointModel.Name).ToArray();
+        string[] exitPoints = childMachineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => !connectionPointModel.IsEntry).Select(static connectionPointModel => connectionPointModel.Name).ToArray();
         foreach (EntryReferenceModel referenceEntryReferenceModel in submachineModel.EntriesEquatableArray)
         {
           if (!entryPoints.Contains(referenceEntryReferenceModel.Name, StringComparer.Ordinal))
@@ -136,7 +136,7 @@ public sealed partial class RamaniGenerator
         }
 
         HashSet<string> bound = new(StringComparer.Ordinal);
-        foreach (TransitionModel bindingTransitionModel in machineModel.TransitionsEquatableArray.Where(transition => transition.Source == stateModel.Name && transition.IsViaExit))
+        foreach (TransitionModel bindingTransitionModel in machineModel.TransitionsEquatableArray.Where(transitionModel => transitionModel.Source == stateModel.Name && transitionModel.IsViaExit))
         {
           bound.Add(bindingTransitionModel.ViaExitPoint!);
           if (!exitPoints.Contains(bindingTransitionModel.ViaExitPoint!, StringComparer.Ordinal))
@@ -242,8 +242,8 @@ public sealed partial class RamaniGenerator
       }
 
       string[] remembered = machineModel.StatesEquatableArray
-        .Where(state => state.SubmachineModel is not null && IsBelow(state, compositeStateModel.Name, byName))
-        .Select(static state => state.Name)
+        .Where(stateModel => stateModel.SubmachineModel is not null && IsBelow(stateModel, compositeStateModel.Name, byName))
+        .Select(static stateModel => stateModel.Name)
         .ToArray();
       if (remembered.Length == 0)
       {
@@ -341,7 +341,7 @@ public sealed partial class RamaniGenerator
         continue;
       }
 
-      foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static state => state.SubmachineModel is not null))
+      foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.SubmachineModel is not null))
       {
         if (PathBack(stateModel.SubmachineModel!.TypeName, start, byType, [start]) is List<string> path)
         {
@@ -365,7 +365,7 @@ public sealed partial class RamaniGenerator
     }
 
     path.Add(from);
-    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static state => state.SubmachineModel is not null))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.SubmachineModel is not null))
     {
       if (PathBack(stateModel.SubmachineModel!.TypeName, start, byType, path) is List<string> found)
       {
@@ -400,8 +400,8 @@ public sealed partial class RamaniGenerator
               SubmachineModel = submachineModel with
               {
                 DefinitionHash = visiting.Contains(childResolved) ? null : MachineDefinitionHash.Compute(childMachineModel),
-                EntryPointsEquatableArray = new EquatableArray<string>(childMachineModel.ConnectionPointsEquatableArray.Where(static point => point.IsEntry).Select(static point => point.Name).ToImmutableArray()),
-                ExitPointsEquatableArray = new EquatableArray<string>(childMachineModel.ConnectionPointsEquatableArray.Where(static point => !point.IsEntry).Select(static point => point.Name).ToImmutableArray()),
+                EntryPointsEquatableArray = new EquatableArray<string>(childMachineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => connectionPointModel.IsEntry).Select(static connectionPointModel => connectionPointModel.Name).ToImmutableArray()),
+                ExitPointsEquatableArray = new EquatableArray<string>(childMachineModel.ConnectionPointsEquatableArray.Where(static connectionPointModel => !connectionPointModel.IsEntry).Select(static connectionPointModel => connectionPointModel.Name).ToImmutableArray()),
               },
             }
           );

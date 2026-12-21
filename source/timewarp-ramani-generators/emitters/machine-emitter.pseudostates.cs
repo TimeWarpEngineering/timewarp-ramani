@@ -106,12 +106,12 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    HashSet<string> targets = new(machineModel.PseudostatesEquatableArray.SelectMany(static p => p.BranchesEquatableArray.Select(static b => b.Target)), StringComparer.Ordinal);
+    HashSet<string> targets = new(machineModel.PseudostatesEquatableArray.SelectMany(static pseudostateModel => pseudostateModel.BranchesEquatableArray.Select(static branchModel => branchModel.Target)), StringComparer.Ordinal);
     writer.Line($"private void EnterTarget({state} state)");
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
-    foreach (StateModel stateModel in states.Where(s => targets.Contains(s.Name)))
+    foreach (StateModel stateModel in states.Where(stateModel => targets.Contains(stateModel.Name)))
     {
       writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();
@@ -138,7 +138,7 @@ internal static partial class MachineEmitter
   }
 
   private static string JunctionIdentifier(MachineModel machineModel, string name) =>
-    machineModel.PseudostatesEquatableArray.First(pseudostate => !pseudostate.IsChoice && pseudostate.Name == name).Identifier;
+    machineModel.PseudostatesEquatableArray.First(pseudostateModel => !pseudostateModel.IsChoice && pseudostateModel.Name == name).Identifier;
 
   private static string BranchGuardName(PseudostateModel pseudostateModel, int index) =>
     $"{pseudostateModel.Identifier}Branch{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}Guard";

@@ -102,8 +102,8 @@ internal static partial class MachineEmitter
       writer.Open();
       writer.Line("switch (state)");
       writer.Open();
-      HashSet<string> submachineStates = new(states.Where(static s => s.IsSubmachineState).Select(static s => s.Name), StringComparer.Ordinal);
-      foreach (string source in transitions.Where(static t => t.IsCompletion).Select(static t => t.Source).Distinct().Where(source => !submachineStates.Contains(source)))
+      HashSet<string> submachineStates = new(states.Where(static stateModel => stateModel.IsSubmachineState).Select(static stateModel => stateModel.Name), StringComparer.Ordinal);
+      foreach (string source in transitions.Where(static transitionModel => transitionModel.IsCompletion).Select(static transitionModel => transitionModel.Source).Distinct().Where(source => !submachineStates.Contains(source)))
       {
         writer.Line($"case {state}.{source}:");
         writer.Indent();
@@ -112,7 +112,7 @@ internal static partial class MachineEmitter
         writer.Outdent();
       }
 
-      foreach (StateModel submachineStateModel in states.Where(static s => s.IsSubmachineState))
+      foreach (StateModel submachineStateModel in states.Where(static stateModel => stateModel.IsSubmachineState))
       {
         writer.Line($"case {state}.{submachineStateModel.Name}:");
         writer.Indent();

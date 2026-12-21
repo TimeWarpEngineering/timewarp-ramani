@@ -39,8 +39,8 @@ public class StereotypeNotation_Given_
   {
     ClassDb classDb = RamaniClassDiagram.ToClassDb(RolesModel.Definition());
 
-    classDb.Relations.Single(static relation => relation.Id2 == "Grant").Title.ShouldBe("«Owned»");
-    classDb.Relations.Single(static relation => relation.Id2 == "Principal").Title.ShouldBe("«Specializes»");
+    classDb.Relations.Single(static classRelation => classRelation.Id2 == "Grant").Title.ShouldBe("«Owned»");
+    classDb.Relations.Single(static classRelation => classRelation.Id2 == "Principal").Title.ShouldBe("«Specializes»");
     await Task.CompletedTask;
   }
 
@@ -61,7 +61,7 @@ public class StereotypeNotation_Given_
   {
     ClassModelBuilder classModelBuilder = ClassModel.Named("two").ApplyProfile<DomainProfile>().ApplyProfile<TagProfile>();
     ClassModelDefinition classModelDefinition = classModelBuilder
-      .Class("Role", static role => role
+      .Class("Role", static roleClassBuilder => roleClassBuilder
         .Attribute("Code", "string")
         .Apply(new AggregateRoot("roles"))
         .Apply(new TagProfile.Audit("ops")))

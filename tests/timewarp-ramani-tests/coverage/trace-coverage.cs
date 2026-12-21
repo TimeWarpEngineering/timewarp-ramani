@@ -95,8 +95,8 @@ public class TraceCoverage_Given_
 
     gateLogMachine.Send(new GateStop());
 
-    traceCoverage.DeclaredRefusals.Select(static refusal => refusal.ToString()).ShouldBe(["Idle: GateStop / refuse", "Idle: GatePoke / refuse", "Busy: others / refuse"]);
-    traceCoverage.Report().UnexercisedRefusals.Select(static refusal => refusal.ToString()).ShouldBe(["Idle: GatePoke / refuse", "Busy: others / refuse"]);
+    traceCoverage.DeclaredRefusals.Select(static declaredRefusal => declaredRefusal.ToString()).ShouldBe(["Idle: GateStop / refuse", "Idle: GatePoke / refuse", "Busy: others / refuse"]);
+    traceCoverage.Report().UnexercisedRefusals.Select(static declaredRefusal => declaredRefusal.ToString()).ShouldBe(["Idle: GatePoke / refuse", "Busy: others / refuse"]);
     new DeclaredRefusal(State: null, SignalType: null).ToString().ShouldBe("machine: others / refuse");
     await Task.CompletedTask;
   }
@@ -125,14 +125,14 @@ public class TraceCoverage_Given_
     traceCoverage.Observe(splitRefusalMachine);
     MachineStep? lastMachineStep = null;
     IMachineStepObserver machineStepObserver = splitRefusalMachine.MachineStepObserver!;
-    splitRefusalMachine.MachineStepObserver = new LastStep(machineStepObserver, step => lastMachineStep = step);
+    splitRefusalMachine.MachineStepObserver = new LastStep(machineStepObserver, machineStep => lastMachineStep = machineStep);
     splitRefusalMachine.Start(new GuardFallContext());
 
     splitRefusalMachine.Send(new SrPing());
     lastMachineStep!.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
     lastMachineStep.Reason.ShouldBe("a refuses ping");
 
-    traceCoverage.Report().UnexercisedRefusals.Select(static refusal => refusal.ToString()).ShouldBe(["B1: SrPing / refuse"]);
+    traceCoverage.Report().UnexercisedRefusals.Select(static declaredRefusal => declaredRefusal.ToString()).ShouldBe(["B1: SrPing / refuse"]);
     await Task.CompletedTask;
   }
 

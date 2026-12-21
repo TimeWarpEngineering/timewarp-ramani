@@ -176,51 +176,51 @@ public sealed partial class ClaimMachine
       .Initial(ClaimState.Free)
       .State(ClaimState.Free)
         .On<Reserve>().When(static (_, reserve) => !reserve.KitchenExists).GoTo(ClaimState.Reserved)
-          .Effect(static (ctx, _) => { ctx.StubPresent = true; ctx.Writes++; }).Done()
-        .On<Reserve>().Else().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"A kitchen already exists for task {ctx.TaskId}.")).Done()
-        .On<AllocateAndClaim>().When(static (_, allocate) => !allocate.KitchenExists).GoTo(ClaimState.Claimed)
-          .Effect(static (ctx, allocate) => ctx.Acquire(allocate.CallerClaimIdentity, allocate.Worktree, allocate.Branch)).Done()
-        .On<AllocateAndClaim>().Else().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"A kitchen already exists for task {ctx.TaskId}.")).Done()
-        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (ctx, claim) => ctx.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)).Done()
-        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (ctx, steal) => ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
+          .Effect(static (claimContext, _) => { claimContext.StubPresent = true; claimContext.Writes++; }).Done()
+        .On<Reserve>().Else().Internal().Effect(static (claimContext, _) => claimContext.Refusals.Add($"A kitchen already exists for task {claimContext.TaskId}.")).Done()
+        .On<AllocateAndClaim>().When(static (_, allocateAndClaim) => !allocateAndClaim.KitchenExists).GoTo(ClaimState.Claimed)
+          .Effect(static (claimContext, allocateAndClaim) => claimContext.Acquire(allocateAndClaim.CallerClaimIdentity, allocateAndClaim.Worktree, allocateAndClaim.Branch)).Done()
+        .On<AllocateAndClaim>().Else().Internal().Effect(static (claimContext, _) => claimContext.Refusals.Add($"A kitchen already exists for task {claimContext.TaskId}.")).Done()
+        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (claimContext, claim) => claimContext.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)).Done()
+        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (claimContext, steal) => claimContext.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
         .On<Release>().Internal().Done()
-        .On<UpdateLocation>().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"Task {ctx.TaskId} is not claimed.")).Done()
+        .On<UpdateLocation>().Internal().Effect(static (claimContext, _) => claimContext.Refusals.Add($"Task {claimContext.TaskId} is not claimed.")).Done()
         .Done()
       .State(ClaimState.Reserved)
-        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (ctx, claim) => ctx.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)).Done()
-        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (ctx, steal) => ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
-        .On<Release>().GoTo(ClaimState.Free).Effect(static (ctx, _) => { ctx.StubPresent = false; ctx.Writes++; }).Done()
-        .On<UpdateLocation>().Internal().Effect(static (ctx, _) => ctx.Refusals.Add($"Task {ctx.TaskId} is not claimed.")).Done()
+        .On<Claim>().GoTo(ClaimState.Claimed).Effect(static (claimContext, claim) => claimContext.Acquire(claim.CallerClaimIdentity, claim.Worktree, claim.Branch)).Done()
+        .On<Steal>().GoTo(ClaimState.Claimed).Effect(static (claimContext, steal) => claimContext.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
+        .On<Release>().GoTo(ClaimState.Free).Effect(static (claimContext, _) => { claimContext.StubPresent = false; claimContext.Writes++; }).Done()
+        .On<UpdateLocation>().Internal().Effect(static (claimContext, _) => claimContext.Refusals.Add($"Task {claimContext.TaskId} is not claimed.")).Done()
         .Done()
       .State(ClaimState.Claimed)
-        .Entry(static ctx => ctx.Log.Add("enter Claimed"))
-        .Exit(static ctx => ctx.Log.Add("exit Claimed"))
-        .On<Claim>().When(static (ctx, claim) => ClaimGuards.IsHeldBySession(ctx.ClaimRecord, claim.CallerClaimIdentity)).Internal()
-          .Effect(static (ctx, _) => ctx.AlreadyHeld = true).Done()
+        .Entry(static claimContext => claimContext.Log.Add("enter Claimed"))
+        .Exit(static claimContext => claimContext.Log.Add("exit Claimed"))
+        .On<Claim>().When(static (claimContext, claim) => ClaimGuards.IsHeldBySession(claimContext.ClaimRecord, claim.CallerClaimIdentity)).Internal()
+          .Effect(static (claimContext, _) => claimContext.AlreadyHeld = true).Done()
         .On<Claim>()
-          .When(static (ctx, claim) => !ClaimGuards.IsHeldBySession(ctx.ClaimRecord, claim.CallerClaimIdentity) && ClaimGuards.MayResume(ctx.ClaimRecord, claim.CallerClaimIdentity, claim.HostFacts))
+          .When(static (claimContext, claim) => !ClaimGuards.IsHeldBySession(claimContext.ClaimRecord, claim.CallerClaimIdentity) && ClaimGuards.MayResume(claimContext.ClaimRecord, claim.CallerClaimIdentity, claim.HostFacts))
           .Internal()
-          .Effect(static (ctx, claim) =>
+          .Effect(static (claimContext, claim) =>
           {
-            ctx.ClaimRecord = ctx.ClaimRecord! with { ClaimIdentity = claim.CallerClaimIdentity };
-            ctx.AlreadyHeld = true;
-            ctx.Writes++;
+            claimContext.ClaimRecord = claimContext.ClaimRecord! with { ClaimIdentity = claim.CallerClaimIdentity };
+            claimContext.AlreadyHeld = true;
+            claimContext.Writes++;
           })
           .Done()
-        .On<Claim>().Else().Internal().Effect(static (ctx, claim) => ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, claim.CallerClaimIdentity, claim.HostFacts))).Done()
-        .On<Steal>().When(static (ctx, steal) => ClaimGuards.LiveStealRefusal(ctx, steal) is null).GoTo(ClaimState.Claimed)
-          .Effect(static (ctx, steal) => ctx.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
-        .On<Steal>().Else().Internal().Effect(static (ctx, steal) => ctx.Refusals.Add(ClaimGuards.LiveStealRefusal(ctx, steal)!)).Done()
-        .On<UpdateLocation>().When(static (ctx, update) => ClaimGuards.MayResume(ctx.ClaimRecord, update.CallerClaimIdentity, update.HostFacts)).Internal()
-          .Effect(static (ctx, update) =>
+        .On<Claim>().Else().Internal().Effect(static (claimContext, claim) => claimContext.Refusals.Add(ClaimGuards.ClaimRefusal(claimContext, claim.CallerClaimIdentity, claim.HostFacts))).Done()
+        .On<Steal>().When(static (claimContext, steal) => ClaimGuards.LiveStealRefusal(claimContext, steal) is null).GoTo(ClaimState.Claimed)
+          .Effect(static (claimContext, steal) => claimContext.Acquire(steal.CallerClaimIdentity, steal.Worktree, steal.Branch)).Done()
+        .On<Steal>().Else().Internal().Effect(static (claimContext, steal) => claimContext.Refusals.Add(ClaimGuards.LiveStealRefusal(claimContext, steal)!)).Done()
+        .On<UpdateLocation>().When(static (claimContext, updateLocation) => ClaimGuards.MayResume(claimContext.ClaimRecord, updateLocation.CallerClaimIdentity, updateLocation.HostFacts)).Internal()
+          .Effect(static (claimContext, updateLocation) =>
           {
-            ctx.ClaimRecord = new ClaimRecord(update.CallerClaimIdentity, update.Worktree, update.Branch, ctx.ClaimRecord!.AcquiredAt);
-            ctx.Writes++;
+            claimContext.ClaimRecord = new ClaimRecord(updateLocation.CallerClaimIdentity, updateLocation.Worktree, updateLocation.Branch, claimContext.ClaimRecord!.AcquiredAt);
+            claimContext.Writes++;
           })
           .Done()
         .On<UpdateLocation>().Else().Internal()
-          .Effect(static (ctx, update) => ctx.Refusals.Add(ClaimGuards.ClaimRefusal(ctx, update.CallerClaimIdentity, update.HostFacts))).Done()
-        .On<Release>().GoTo(ClaimState.Free).Effect(static (ctx, _) => { ctx.ClaimRecord = null; ctx.Writes++; }).Done()
+          .Effect(static (claimContext, updateLocation) => claimContext.Refusals.Add(ClaimGuards.ClaimRefusal(claimContext, updateLocation.CallerClaimIdentity, updateLocation.HostFacts))).Done()
+        .On<Release>().GoTo(ClaimState.Free).Effect(static (claimContext, _) => { claimContext.ClaimRecord = null; claimContext.Writes++; }).Done()
         .Done()
       .Build();
 

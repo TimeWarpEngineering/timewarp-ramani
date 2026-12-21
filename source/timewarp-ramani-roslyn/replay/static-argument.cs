@@ -80,7 +80,7 @@ internal sealed class StaticArgument
       case LambdaExpressionSyntax:
         return new StaticArgument(StaticArgumentKind.Lambda, unwrappedExpressionSyntax);
       case CollectionExpressionSyntax collectionExpressionSyntax:
-        return FromItems(unwrappedExpressionSyntax, collectionExpressionSyntax.Elements.OfType<ExpressionElementSyntax>().Select(static element => element.Expression), semanticModel, cancellationToken, collectionExpressionSyntax.Elements.All(static element => element is ExpressionElementSyntax));
+        return FromItems(unwrappedExpressionSyntax, collectionExpressionSyntax.Elements.OfType<ExpressionElementSyntax>().Select(static expressionElementSyntax => expressionElementSyntax.Expression), semanticModel, cancellationToken, collectionExpressionSyntax.Elements.All(static collectionElementSyntax => collectionElementSyntax is ExpressionElementSyntax));
       case ImplicitArrayCreationExpressionSyntax implicitArrayCreationExpressionSyntax:
         return FromItems(unwrappedExpressionSyntax, implicitArrayCreationExpressionSyntax.Initializer.Expressions, semanticModel, cancellationToken, isComplete: true);
       case ArrayCreationExpressionSyntax { Initializer: InitializerExpressionSyntax initializerExpressionSyntax }:

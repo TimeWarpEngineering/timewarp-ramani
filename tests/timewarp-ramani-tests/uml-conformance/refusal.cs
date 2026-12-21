@@ -100,8 +100,8 @@ public class Refusal_Given_
     RefusalLog refusalLog = new();
     Recorder recorder = new();
     gateLogMachine.MachineStepObserver = recorder;
-    gateLogMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name} in {string.Join("/", ignored.MachineConfiguration.ActiveStates)}");
-    gateLogMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    gateLogMachine.SignalIgnored += ignoredSignal => recorder.Events.Add($"ignored {ignoredSignal.Signal.GetType().Name} in {string.Join("/", ignoredSignal.MachineConfiguration.ActiveStates)}");
+    gateLogMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     gateLogMachine.Start(refusalLog);
     return (gateLogMachine, refusalLog, recorder);
   }
@@ -111,8 +111,8 @@ public class Refusal_Given_
     RefusalNestMachine refusalNestMachine = new();
     Recorder recorder = new();
     refusalNestMachine.MachineStepObserver = recorder;
-    refusalNestMachine.SignalIgnored += ignored => recorder.Events.Add($"ignored {ignored.Signal.GetType().Name}");
-    refusalNestMachine.SignalRefused += refused => recorder.Events.Add($"refused {refused.Signal.GetType().Name}: {refused.Reason}");
+    refusalNestMachine.SignalIgnored += ignoredSignal => recorder.Events.Add($"ignored {ignoredSignal.Signal.GetType().Name}");
+    refusalNestMachine.SignalRefused += refusedSignal => recorder.Events.Add($"refused {refusedSignal.Signal.GetType().Name}: {refusedSignal.Reason}");
     refusalNestMachine.Start(new RefusalLog());
     return (refusalNestMachine, recorder);
   }
@@ -208,7 +208,7 @@ public class Refusal_Given_
 
     refusalNestMachine.Send(new RnPing());
 
-    recorder.Steps.Count(static step => step.MachineStepOutcome == MachineStepOutcome.Ignored).ShouldBe(1);
+    recorder.Steps.Count(static machineStep => machineStep.MachineStepOutcome == MachineStepOutcome.Ignored).ShouldBe(1);
     refusalNestMachine.Unhandled.ShouldBe(["RnPing in InnerA"]);
     recorder.Events.ShouldBe(["ignored RnPing"]);
     refusalNestMachine.State.ShouldBe(RefusalNest.InnerA);
@@ -252,7 +252,7 @@ public class Refusal_Given_
 
     refusalNestMachine.Send(new RnNext());
 
-    MachineStep refusedMachineStep = recorder.Steps.Last(static step => step.Signal is RnHold);
+    MachineStep refusedMachineStep = recorder.Steps.Last(static machineStep => machineStep.Signal is RnHold);
     refusedMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Refused);
     refusedMachineStep.Reason.ShouldBe("InnerB refuses");
     refusalNestMachine.Deferred.ShouldBeEmpty();
@@ -330,7 +330,7 @@ public class Refusal_Given_
   {
     StateMachineDefinition stateMachineDefinition = GateLogMachine.Definition();
     State idleState = stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Idle");
-    idleState.Refusals.Select(static refusal => $"{refusal.Trigger.Name}: {refusal.Reason}").ShouldBe(["GateStop: not running", "GatePoke: poke not allowed"]);
+    idleState.Refusals.Select(static stateRefusal => $"{stateRefusal.Trigger.Name}: {stateRefusal.Reason}").ShouldBe(["GateStop: not running", "GatePoke: poke not allowed"]);
     idleState.RefuseOthersDelegate.ShouldBeNull();
     stateMachineDefinition.Regions[0].Subvertices.OfType<State>().Single(static state => state.Name == "Busy").RefuseOthersDelegate.ShouldNotBeNull();
 

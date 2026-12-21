@@ -5,7 +5,7 @@ stateDiagram-v2
   [*] --> Implementing
   state "Implementing" as Implementing
   Implementing : entry / OracleActions.WriteStartLine
-  Implementing : do / ctx.ScriptedLauncher.RunAsync(ctx.LogId, ct)
+  Implementing : do / runCtx.ScriptedLauncher.RunAsync(runCtx.LogId, cancellationToken)
   Implementing : exit / OracleActions.WriteEndLine
   Implementing : LivenessReport / OracleActions.RecordLiveness
   Implementing : Heartbeat / OracleActions.WriteHeartbeat
@@ -14,13 +14,13 @@ stateDiagram-v2
   state "Done" as Done
   state "Failed" as Failed
   state "Stopped" as Stopped
-  Implementing --> Done : [ctx.OracleOutcome is OracleDone #amp;#amp; !OracleRules.IsHollow(ctx.OracleOutcome)] / ctx.Log.Add("ok")
-  Implementing --> ParkedBlocked : [ctx.OracleOutcome is OracleBlocked #amp;#amp; !OracleRules.IsHollow(ctx.OracleOutcome)]
-  Implementing --> Implementing : [OracleRules.IsHollow(ctx.OracleOutcome) #amp;#amp; !ctx.Retried] / ctx.Retried = true
-  Implementing --> Failed : [else] / ctx.Log.Add("failed#58; hollow twice")
+  Implementing --> Done : [runCtx.OracleOutcome is OracleDone #amp;#amp; !OracleRules.IsHollow(runCtx.OracleOutcom…] / runCtx.Log.Add("ok")
+  Implementing --> ParkedBlocked : [runCtx.OracleOutcome is OracleBlocked #amp;#amp; !OracleRules.IsHollow(runCtx.OracleOut…]
+  Implementing --> Implementing : [OracleRules.IsHollow(runCtx.OracleOutcome) #amp;#amp; !runCtx.Retried] / runCtx.Retried = true
+  Implementing --> Failed : [else] / runCtx.Log.Add("failed#58; hollow twice")
   Implementing --> Failed : DoActivityFaulted(OracleMaxTurnsException) / OracleActions.WriteMaxTurns
   Implementing --> Failed : DoActivityFaulted(Exception) / OracleActions.WriteFailed
-  Implementing --> Stopped : StopRequested / ctx.Log.Add("stopped")
+  Implementing --> Stopped : StopRequested / runCtx.Log.Add("stopped")
   ParkedBlocked --> Stopped : StopRequested
   classDef final stroke-width:3px
   class Done,Failed,Stopped final

@@ -133,7 +133,7 @@ public class Branching_Given_
   {
     Region region = BranchLogMachine.Definition().Regions[0];
 
-    Transition tickTransition = region.Transitions.Single(static t => t.TransitionKind == TransitionKind.Internal);
+    Transition tickTransition = region.Transitions.Single(static transition => transition.TransitionKind == TransitionKind.Internal);
     tickTransition.SourceVertex.ShouldBeAssignableTo<State>();
     tickTransition.TargetVertex.ShouldBeSameAs(tickTransition.SourceVertex);
     await Task.CompletedTask;
@@ -143,14 +143,14 @@ public class Branching_Given_
   {
     Region region = BranchLogMachine.Definition().Regions[0];
 
-    Transition gateTransition = region.Transitions.Single(static t => t.Triggers.Count == 1 && t.Triggers[0].SignalType == typeof(Gate));
+    Transition gateTransition = region.Transitions.Single(static transition => transition.Triggers.Count == 1 && transition.Triggers[0].SignalType == typeof(Gate));
     Func<BranchLog, Gate, bool> guard = gateTransition.GuardConstraint.ShouldNotBeNull().SpecificationDelegate.ShouldBeOfType<Func<BranchLog, Gate, bool>>();
     guard(new BranchLog { GateOpen = true }, new Gate()).ShouldBeTrue();
     guard(new BranchLog(), new Gate()).ShouldBeFalse();
 
-    Transition pickElseTransition = region.Transitions.Single(static t => t.GuardConstraint is { IsElse: true } && t.SourceVertex is State);
+    Transition pickElseTransition = region.Transitions.Single(static transition => transition.GuardConstraint is { IsElse: true } && transition.SourceVertex is State);
     pickElseTransition.GuardConstraint!.SpecificationDelegate.ShouldBeNull();
-    region.Transitions.Where(static t => t.Triggers.Count == 1 && t.Triggers[0].SignalType == typeof(Tick)).ShouldAllBe(static t => t.GuardConstraint == null);
+    region.Transitions.Where(static transition => transition.Triggers.Count == 1 && transition.Triggers[0].SignalType == typeof(Tick)).ShouldAllBe(static transition => transition.GuardConstraint == null);
     await Task.CompletedTask;
   }
 

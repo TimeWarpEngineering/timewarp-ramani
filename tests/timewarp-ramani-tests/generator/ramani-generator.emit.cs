@@ -121,7 +121,7 @@ public class Emit_Given_
   public static async Task StackedTaskSetExample_Should_MatchVerifiedSnapshots()
   {
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample(RamaniGeneratorDriver.StackedTaskSetExampleRelativePath);
-    ramaniGeneratorRun.GeneratedSources.Select(static source => source.HintName).ShouldBe(["RamaniExamples.TaskWorkMachine.Ramani.g.cs", "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs"]);
+    ramaniGeneratorRun.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.HintName).ShouldBe(["RamaniExamples.TaskWorkMachine.Ramani.g.cs", "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs"]);
     await MatchSnapshot(ramaniGeneratorRun, "RamaniExamples.TaskWorkMachine.Ramani.g.cs", "task-work-submachine", isOnlySource: false);
     await MatchSnapshot(ramaniGeneratorRun, "RamaniExamples.StackedTaskSetMachine.Ramani.g.cs", "stacked-task-set-machine", isOnlySource: false);
   }
@@ -233,7 +233,7 @@ public class Emit_Given_
     ramaniGeneratorRun.Errors.ShouldBeEmpty();
     GeneratedSourceResult generatedSourceResult = isOnlySource
       ? ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem()
-      : ramaniGeneratorRun.GeneratedSources.Single(source => source.HintName == hintName);
+      : ramaniGeneratorRun.GeneratedSources.Single(sourceGeneratedSourceResult => sourceGeneratedSourceResult.HintName == hintName);
     generatedSourceResult.HintName.ShouldBe(hintName);
 
     string directory = Path.Combine(RamaniGeneratorDriver.FindRepoRoot(), SnapshotDirectory);
@@ -261,7 +261,7 @@ public class Emit_Given_
   {
     RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.RunExample();
 
-    ramaniGeneratorRun.GeneratorDiagnostics.Select(static d => $"{d.Id} {d.Severity} {d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split('\'')[3]}")
+    ramaniGeneratorRun.GeneratorDiagnostics.Select(static diagnostic => $"{diagnostic.Id} {diagnostic.Severity} {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split('\'')[3]}")
       .ShouldBe
       ([
         "SM001 Warning PrOpen",

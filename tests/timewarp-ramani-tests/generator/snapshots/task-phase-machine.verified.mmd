@@ -7,12 +7,12 @@ stateDiagram-v2
   state "ToDo" as ToDo
   state "Claimed" as Claimed
   state "InProgress" as InProgress
-  InProgress : entry / ctx.WriteInProgressColumn()
+  InProgress : entry / taskContext.WriteInProgressColumn()
   state "PrOpen" as PrOpen
   state "Merged" as Merged
   state "Done" as Done
   state "Collected" as Collected
-  Collected : entry / ctx.ReleaseClaimAndRemoveWorktree()
+  Collected : entry / taskContext.ReleaseClaimAndRemoveWorktree()
   state "Archived" as Archived
   Backlog --> ToDo : MoveToDo
   Backlog --> Claimed : Claim

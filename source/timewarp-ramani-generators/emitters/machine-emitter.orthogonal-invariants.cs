@@ -91,7 +91,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line("switch (state)");
     writer.Open();
-    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static s => s.InvariantsEquatableArray.Length > 0))
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.InvariantsEquatableArray.Length > 0))
     {
       writer.Line($"case {state}.{stateModel.Name}:");
       writer.Indent();

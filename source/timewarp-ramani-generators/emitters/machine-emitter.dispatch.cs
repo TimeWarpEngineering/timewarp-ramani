@@ -70,7 +70,7 @@ internal static partial class MachineEmitter
     writer.Open();
     foreach (StateModel stateModel in states)
     {
-      if (transitions.Any(transition => transition.Source == stateModel.Name && transition.IsSignalRow))
+      if (transitions.Any(transitionModel => transitionModel.Source == stateModel.Name && transitionModel.IsSignalRow))
       {
         writer.Line($"{state}.{stateModel.Name} => {stateModel.Name}HandledSignals,");
       }
@@ -83,7 +83,7 @@ internal static partial class MachineEmitter
 
   private static void EmitSignalsEffectiveIn(Writer writer, StateModel[] states, TransitionModel[] transitions, TriggerModel[] triggers, string state)
   {
-    if (!states.Any(static s => s.Parent is not null))
+    if (!states.Any(static stateModel => stateModel.Parent is not null))
     {
       EmitSignalsEffectiveInDoc(writer);
       writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<global::System.Type> SignalsEffectiveIn({state} state) => SignalsHandledIn(state);");
@@ -91,7 +91,7 @@ internal static partial class MachineEmitter
       return;
     }
 
-    Dictionary<string, StateModel> byName = states.ToDictionary(static s => s.Name);
+    Dictionary<string, StateModel> byName = states.ToDictionary(static stateModel => stateModel.Name);
     List<StateModel> listed = [];
     foreach (StateModel stateModel in states)
     {
@@ -157,13 +157,13 @@ internal static partial class MachineEmitter
 
   private static IEnumerable<string> HandledTypeNames(string source, TransitionModel[] transitions, TriggerModel[] triggers) =>
     transitions
-      .Where(transition => transition.Source == source && transition.IsSignalRow)
-      .Select(transition => triggers[transition.TriggerId].SignalTypeName)
+      .Where(transitionModel => transitionModel.Source == source && transitionModel.IsSignalRow)
+      .Select(transitionModel => triggers[transitionModel.TriggerId].SignalTypeName)
       .Distinct();
 
   private static void EmitDispatch(Writer writer, MachineModel machineModel, TransitionModel[] transitions, TriggerModel[] triggers, string state, MachineHierarchy? machineHierarchy)
   {
-    TransitionModel[] signalRows = transitions.Where(static transition => transition.IsSignalRow).ToArray();
+    TransitionModel[] signalRows = transitions.Where(static transitionModel => transitionModel.IsSignalRow).ToArray();
     bool isPump = machineModel.DispatchReturnsOutcome;
     bool hasExplicitRefusals = HasExplicitRefusals(machineModel);
     string taken = isPump ? $"return {OutcomeType}.Taken;" : "return true;";
@@ -307,7 +307,7 @@ internal static partial class MachineEmitter
     "(UML 2.5.1 14.2.3.9.3, 14.2.3.9.4).\")";
 
   private static IEnumerable<IGrouping<(string Source, int TriggerId), TransitionModel>> Groups(TransitionModel[] transitions) =>
-    transitions.GroupBy(static transition => (transition.Source, transition.TriggerId));
+    transitions.GroupBy(static transitionModel => (transitionModel.Source, transitionModel.TriggerId));
 
   private static bool IsInline(TransitionModel[] rows) =>
     rows.Length == 1

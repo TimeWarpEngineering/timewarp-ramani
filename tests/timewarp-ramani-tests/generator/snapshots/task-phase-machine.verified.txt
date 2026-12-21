@@ -11,7 +11,7 @@ partial class TaskPhaseMachine : global::TimeWarp.Ramani.IRestorableMachine<glob
   public const string MachineName = "task-phase";
 
   /// <summary>The lowercase hex SHA-256 of this machine's canonical definition (060-005). Restore refuses a snapshot taken under another.</summary>
-  public const string DefinitionHash = "f335cfe6b175764b58b27e8568dd9dcc13698aff60bcb4c59c3af537f6d3b6aa";
+  public const string DefinitionHash = "f4ba5d0ff598a3d540e0b7c3f29cc463b2ee3277660ba89aed83e29a8959cb17";
 
   /// <summary>This machine as a Mermaid stateDiagram-v2, built from the same model as this code (063-001; mapping in mermaid-emitter.cs).</summary>
   public const string Mermaid = @"---
@@ -23,12 +23,12 @@ stateDiagram-v2
   state ""ToDo"" as ToDo
   state ""Claimed"" as Claimed
   state ""InProgress"" as InProgress
-  InProgress : entry / ctx.WriteInProgressColumn()
+  InProgress : entry / taskContext.WriteInProgressColumn()
   state ""PrOpen"" as PrOpen
   state ""Merged"" as Merged
   state ""Done"" as Done
   state ""Collected"" as Collected
-  Collected : entry / ctx.ReleaseClaimAndRemoveWorktree()
+  Collected : entry / taskContext.ReleaseClaimAndRemoveWorktree()
   state ""Archived"" as Archived
   Backlog --> ToDo : MoveToDo
   Backlog --> Claimed : Claim
@@ -570,7 +570,7 @@ stateDiagram-v2
     State = global::RamaniExamples.TaskPhase.Archived;
   }
 
-  private static void InProgressEntryBehavior(global::RamaniExamples.TaskContext ctx) => ctx.WriteInProgressColumn();
+  private static void InProgressEntryBehavior(global::RamaniExamples.TaskContext taskContext) => taskContext.WriteInProgressColumn();
 
-  private static void CollectedEntryBehavior(global::RamaniExamples.TaskContext ctx) => ctx.ReleaseClaimAndRemoveWorktree();
+  private static void CollectedEntryBehavior(global::RamaniExamples.TaskContext taskContext) => taskContext.ReleaseClaimAndRemoveWorktree();
 }

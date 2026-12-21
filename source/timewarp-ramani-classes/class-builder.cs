@@ -75,7 +75,7 @@ public sealed class ClassBuilder
     ArgumentException.ThrowIfNullOrEmpty(predicate);
     RequireOpen();
     RequireIdentifier(name, "invariant");
-    if (Attributes.Exists(attribute => attribute.Name == name) || Invariants.Exists(invariant => invariant.Name == name))
+    if (Attributes.Exists(modelAttribute => modelAttribute.Name == name) || Invariants.Exists(classInvariant => classInvariant.Name == name))
     {
       throw new InvalidOperationException($"Class '{Name}' already has a member named '{name}'.");
     }
@@ -158,7 +158,7 @@ public sealed class ClassBuilder
     ArgumentException.ThrowIfNullOrEmpty(multiplicity);
     RequireOpen();
     RequireIdentifier(name, "attribute");
-    if (Attributes.Exists(attribute => attribute.Name == name) || Invariants.Exists(invariant => invariant.Name == name))
+    if (Attributes.Exists(modelAttribute => modelAttribute.Name == name) || Invariants.Exists(classInvariant => classInvariant.Name == name))
     {
       throw new InvalidOperationException($"Class '{Name}' already has a member named '{name}'.");
     }

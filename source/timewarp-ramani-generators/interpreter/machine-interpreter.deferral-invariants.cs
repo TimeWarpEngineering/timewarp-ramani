@@ -47,7 +47,7 @@ internal sealed partial class MachineInterpreter
     ReportOpenTransition();
     PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
     ITypeSymbol signalTypeSymbol = ((INamedTypeSymbol)methodSymbol.ReturnType).TypeArguments[2];
-    int triggerId = TriggerTypes.FindIndex(existing => SymbolEqualityComparer.Default.Equals(existing, signalTypeSymbol));
+    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
     if (triggerId < 0)
     {
       triggerId = TriggerTypes.Count;
@@ -106,7 +106,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (pendingState.Invariants.Any(existing => existing.Name == name))
+    if (pendingState.Invariants.Any(existingInvariantModel => existingInvariantModel.Name == name))
     {
       IllFormed(locationInfo, $"state '{pendingState.Name}' already has an invariant named '{name}' (invariant names are unique in a state, so a violation names one)");
       return;
@@ -142,11 +142,11 @@ internal sealed partial class MachineInterpreter
       {
         TransitionModel? alwaysTransitionModel = transitions.FirstOrDefault
         (
-          transition => transition.Source == keyValuePair.Key
-            && transition.IsSignalRow
-            && (transition.IsUnguarded || transition.IsElse)
-            && (SymbolEqualityComparer.Default.Equals(TriggerTypes[transition.TriggerId], deferredTypeSymbol)
-              || IsSignalCompatible(compilation, deferredTypeSymbol, TriggerTypes[transition.TriggerId]))
+          transitionModel => transitionModel.Source == keyValuePair.Key
+            && transitionModel.IsSignalRow
+            && (transitionModel.IsUnguarded || transitionModel.IsElse)
+            && (SymbolEqualityComparer.Default.Equals(TriggerTypes[transitionModel.TriggerId], deferredTypeSymbol)
+              || IsSignalCompatible(compilation, deferredTypeSymbol, TriggerTypes[transitionModel.TriggerId]))
         );
         if (alwaysTransitionModel is not null)
         {

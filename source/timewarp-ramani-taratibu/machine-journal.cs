@@ -209,7 +209,7 @@ public sealed class MachineJournal<TContext>
         machineStep.MachineConfiguration,
         machineStep.MachineStepOutcome,
         machineStep.Deferred.Count == 0 ? null : machineStep.Deferred.Select(signal => SignalRecordOf(signal)!).ToArray(),
-        machineStep.Violations.Count == 0 ? null : machineStep.Violations.Select(static violation => new ViolationRecord(violation.State, violation.Invariant)).ToArray(),
+        machineStep.Violations.Count == 0 ? null : machineStep.Violations.Select(static invariantViolated => new ViolationRecord(invariantViolated.State, invariantViolated.Invariant)).ToArray(),
         machineStep.Reason
       );
       IReadOnlyList<JournalEntry> existing = Journal.Entries;

@@ -47,7 +47,7 @@ public class SendStep_Given_
     Recorder recorder = new();
     gateLogMachine.MachineStepObserver = recorder;
     List<string> reasons = [];
-    gateLogMachine.SignalRefused += refused => reasons.Add(refused.Reason);
+    gateLogMachine.SignalRefused += refusedSignal => reasons.Add(refusedSignal.Reason);
     gateLogMachine.Start(new RefusalLog());
 
     MachineStep? machineStep = gateLogMachine.Send(new GateStop());

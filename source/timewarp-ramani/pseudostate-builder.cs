@@ -58,7 +58,7 @@ public sealed class PseudostateBuilder<TState, TContext> : INestedBuilder<StateM
 
   public PseudostateBuilder<TState, TContext> Else(TState target)
   {
-    if (Branches.Exists(static branch => branch.IsElse))
+    if (Branches.Exists(static branchDeclaration => branchDeclaration.IsElse))
     {
       throw new InvalidOperationException
       (
