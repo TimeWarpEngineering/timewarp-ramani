@@ -15,6 +15,10 @@
 - Edit Directory.Packages.props in this repo only.
 - Set `<Version>` in source/Directory.Build.props from 1.0.0-beta.33 to 1.0.0-beta.34 (suffix -beta.N).
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - After the bump, the only new diagnostic id was TWA0023 (build: 2 sites on master, 1549 after the bump, 5 of them
@@ -70,6 +74,10 @@ Gates (final tree):
 - `ganda repo audit --fix` — first run 45 passed, 0 failed, 1 warning (glossary-stale: "Tagged value"). Its fix (the
   Nuru and Terminal pins) is committed. Rerun on the committed tree: 46 passed, 0 failed, 0 warnings.
 
+### Review disposition
+
+Round 1 is clean (general, effort 3). There were 0 bugs, 0 suggestions, and 0 nits, with 0 open, fixed, or waived. The goal restatement matches the task. Pins and `<Version>` 1.0.0-beta.34 match, and the audit's later Nuru 4.0.0-beta.27 and Terminal 2.0.0-beta.10 pins are the committed baseline. The TWA0023 rename is identifier-only, including interpolated names and the example-source search string. Snapshot hash updates follow the definition hash, which covers lambda parameter names and body tokens. The recorded build, per-project test runs, and audit cover the change. See `review/review-framework.md`. The host writes `review/round-1/` from this round.
+
 ## Refactor proposal
 
 None. timewarp-source-generators task 054 (TWA0023 code fix) matches this bump's trigger, "a later release widens TWA0023". With that fix, the next widening could go through `ganda repo fix` instead of a script.
@@ -77,3 +85,5 @@ None. timewarp-source-generators task 054 (TWA0023 code fix) matches this bump's
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e6e1db06-97ee-4c69-a171-1193e574e36b, max-turns 500, Done — 2026-12-21T21:35:00Z
+- Review oracle round 1, general, effort 3, Grok 4.7, session 01a29a87-ebcd-76d0-a8b2-41624da29596, turn cap 200. Reviewed 672082b5bee6947703a93c54a4debd3bce1bb411. Disposition clean. 2026-12-22
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29a87-ebcd-76d0-a8b2-41624da29596, max-turns 200, artifacts verdict.json — 2026-12-21T21:59:56Z
