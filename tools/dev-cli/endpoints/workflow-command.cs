@@ -6,7 +6,7 @@
 // shared PullRequestBuildClassifier (TimeWarp.Nuru.DevCli, kanban task 031): a pull
 // request that changes only non-build paths prints its message and exits 0 without
 // building. Push, release, and local runs always build. Repo additions to the rule
-// live in .timewarp/dev.jsonc under pullRequestBuild. Pack writes the IsPackable
+// live in .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild. Pack writes the IsPackable
 // set to artifacts/packages and verifies file names with CiRunPromotion; workflow.yml
 // uploads that directory as the Packages-* artifact.
 // Self-install uses the runfile because bin/dev is gitignored and missing on a
