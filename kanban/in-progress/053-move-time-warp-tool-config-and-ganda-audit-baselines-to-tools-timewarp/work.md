@@ -66,6 +66,18 @@ Smoke:
 
 Expect: no file under `.timewarp/` is tracked, the audit passes with 76 analyzer suppressions, and the pull request CI builds.
 
+### Review
+
+Round 1 (general, effort 1) at `3c7460f6fceeb47ae434ecb4f7228b531f9d0cd9` was clean. No bugs, suggestions or nits were raised. Open, fixed and wontfix counts are all zero. The four moves preserve blobs and modes, and the two path edits follow revision 2. The recorded probes cover config discovery, audit behavior and workflow classification. Q10 belongs to the host and Q11 follows merge.
+
+See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c2072de7-4da9-4f8b-ac53-e458f5d426ee, max-turns 500, Done — 2026-12-21T09:17:26Z
+- Review round 1 on 2026-12-21 by Codex (general, effort 1), with read-only reference search by /root/references.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T09:19:01Z
+
+## Review
+
+- Round 1: Done

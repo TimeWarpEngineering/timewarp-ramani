@@ -1,0 +1,8 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-codex",
+    "model": "gpt-6.3-astra"
+  },
+  "result": {"summary":"Round 1 review is clean. All four files moved with unchanged contents and modes. Both path updates comply with the pinned migration specification, and no stale active references remain. The recorded build, audit and migration probes cover the change. I recorded the disposition in work.md and left it unstaged. Host CI and post-merge verification remain pending as specified.","oracleResult":"Done","detail":"","headCommit":"3c7460f6fceeb47ae434ecb4f7228b531f9d0cd9","findings":[],"axes":[{"axis":"general","prose":"Compared the task, implementer restatement, pinned revision 2 specification, branch diff and recorded validation. Confirmed four identical renames, two permitted reference updates, unchanged workflow filters and package versions, and no remaining tracked legacy files. The recorded discovery, classification and audit probes adequately cover the migration. No findings."}],"evidence":[]}
+}
