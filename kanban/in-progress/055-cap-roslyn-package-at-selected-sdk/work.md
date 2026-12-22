@@ -3,6 +3,7 @@
 - Filed from Jenzi on 2026-12-22 after inspecting Ramani's generator components, Roslyn reader library, package pins, SDK selection, and outdated candidates.
 - Scope follows the central package comment: keep compiler-coupled CSharp at or below SDK Roslyn; decide the analyzer-authoring pin from package evidence.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T13:42:41Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 01d7bcbd-eb80-4985-aecc-74bfaf43823f, max-turns 80, artifacts verdict.json — 2026-12-22T13:44:13Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@ Verify under SDK 11.0.101 that CSharp 5.12.0 is selected and 5.13.0 is deferred 
 - Verify audit/outdated selection and a no-launch wave preview; confirm CSharp 5.13 is deferred.
 - Run build, relevant generator/Roslyn tests, and audit; record results.
 - Leave package releases and wave execution untouched.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -39,3 +44,11 @@ Cap Microsoft.CodeAnalysis.CSharp at the selected SDK's Roslyn version so the co
 - `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` passed 20/20 on each build.
 - `ganda repo audit --fix` passed 46 checks with no failures or warnings and applied the released-version change.
   The final audit passed all 46 checks again with no further changes.
+
+### Review
+
+- Round 1, effort 1, roster `general`. The diff and the recorded gates were read; no build, test or audit was rerun.
+- Final counts: 0 open, 0 fixed, 1 wontfix (nit).
+- Disposition: `accepted-exceptions`.
+- M1 (nit, wontfix): `sdk-roslyn` follows the selected SDK, while the pin comment in `Directory.Packages.props` names the oldest SDK `global.json` accepts (11.0.100, `latestFeature`). Both are Roslyn 5.12 today, and the task asks for the selected-SDK rule. When a later SDK brings a newer Roslyn, raise the `global.json` minimum in the same change that raises the CSharp pin.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`.
