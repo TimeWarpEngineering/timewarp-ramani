@@ -427,3 +427,5 @@ dotnet_diagnostic.TWA002.severity = silent
 dotnet_diagnostic.IDE0290.severity = none
 
 [ganda.audit]
+# Consumer compilers load the generators against their own Roslyn assemblies.
+package-pin-currency.ceiling = Microsoft.CodeAnalysis.CSharp=sdk-roslyn

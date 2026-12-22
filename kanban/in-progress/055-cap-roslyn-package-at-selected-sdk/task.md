@@ -25,11 +25,11 @@ bump when only dev-only package pins remain.
 
 ## Checklist
 
-- [ ] Inspect all CodeAnalysis pins/references and document the exact compiler-coupled IDs.
-- [ ] Add the SDK-aware ceiling to root `.editorconfig`, preserving its existing settings.
-- [ ] Verify audit/outdated selection and a no-launch wave preview; confirm CSharp 5.13 is deferred.
-- [ ] Run build, relevant generator/Roslyn tests, and audit; record results.
-- [ ] Leave package releases and wave execution untouched.
+- [x] Inspect all CodeAnalysis pins/references and document the exact compiler-coupled IDs.
+- [x] Add the SDK-aware ceiling to root `.editorconfig`, preserving its existing settings.
+- [x] Verify audit/outdated selection and a no-launch wave preview; confirm CSharp 5.13 is deferred.
+- [x] Run build, relevant generator/Roslyn tests, and audit; record results.
+- [x] Leave package releases and wave execution untouched.
 
 ## Session
 
