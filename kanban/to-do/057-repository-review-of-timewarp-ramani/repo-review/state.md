@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `class-dsl` (not started; paths in scope.md)
+- Next action: review boundary `hosts` (not started; paths in scope.md)
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / b81dfd5c-f889-4db7-af2c-0b724420c740
+- Updated: 2026-12-23 by claude-opus-5-6 / e710bf99-079f-41a7-9d5e-54882fac439c
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 9 | 4 |
+| Boundary reviews | 9 | 5 |
 | Files per boundary reviewer | 70 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -22,5 +22,6 @@
 - 2026-12-23 boundary machine-read done, claude-opus-5-6 / ea96d3c8-25e5-435c-b173-0ac2c7eb3c44 -> boundaries/machine-read/opus-ea96d3c8-25e5-435c-b173-0ac2c7eb3c44.md
 - 2026-12-23 boundary machine-dsl done, claude-opus-5-6 / d4a65060-25b8-4c2e-ae91-9934f966836e -> boundaries/machine-dsl/opus-d4a65060-25b8-4c2e-ae91-9934f966836e.md
 - 2026-12-23 boundary class-generator done, claude-opus-5-6 / b81dfd5c-f889-4db7-af2c-0b724420c740 -> boundaries/class-generator/opus-b81dfd5c-f889-4db7-af2c-0b724420c740.md
+- 2026-12-23 boundary class-dsl done, claude-opus-5-6 / e710bf99-079f-41a7-9d5e-54882fac439c -> boundaries/class-dsl/opus-e710bf99-079f-41a7-9d5e-54882fac439c.md
 
 ## Failures

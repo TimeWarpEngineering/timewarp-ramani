@@ -10,7 +10,7 @@ where the status differs.
 | `machine-read` product files | machine-read | examined | read all 37 code files, the project file and the analyzer release files; no code was run |
 | `machine-dsl` product files | machine-dsl | examined | read all 41 code files and the project file; no code was run |
 | `class-generator` product files | class-generator | examined | read all 23 code files, both project files, `shared-reader.props` and the package readme; no code was run |
-| `class-dsl` product files | class-dsl | skipped | not reached yet |
+| `class-dsl` product files | class-dsl | examined | read all 64 code files and the project file; no code was run |
 | `hosts` product files | hosts | skipped | not reached yet |
 | `static-readers` product files | static-readers | skipped | not reached yet |
 | `uml-dsls` product files | uml-dsls | skipped | not reached yet |
@@ -19,4 +19,5 @@ where the status differs.
 | `tests/timewarp-ramani-tests/generator/` for `machine-read` | machine-read | sampled | read 3 submachine diagnostic files in part or whole and parts of 5 others, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-tests/` for `machine-dsl` | machine-dsl | sampled | read the 4 coverage test files in full and parts of 4 others, listed in the boundary file; the rest only searched by grep |
 | `tests/timewarp-ramani-classes-tests/` for `class-generator` | class-generator | sampled | read 4 generator test files and the 5 example models in full, and part of the profiles file, listed in the boundary file; the rest only searched by name or grep |
+| `tests/timewarp-ramani-classes-tests/` for `class-dsl` | class-dsl | sampled | read 4 test files and 5 example files in full and parts of 3 others, listed in the boundary file; the rest only searched by name or grep |
 | the rest of `tests/` | all | skipped | not reached yet; each boundary samples its own tests |
