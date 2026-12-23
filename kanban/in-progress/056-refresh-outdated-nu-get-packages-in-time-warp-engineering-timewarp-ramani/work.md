@@ -21,6 +21,7 @@
 ## Session
 
 - 2026-12-23 Implementer, task 056, release wave 1.0.0-beta.36.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T04:05:23Z
 
 ## Results
 
