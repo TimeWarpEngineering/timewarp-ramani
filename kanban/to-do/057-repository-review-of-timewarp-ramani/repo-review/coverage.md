@@ -31,3 +31,7 @@ where the status differs.
 ## Challenge round 1
 
 Challenge round 1 re-read the cited lines of the 102 open findings. It did not open new paths and did not mark any unexamined or skipped area examined.
+
+## Challenge round 2
+
+This session did not re-read the cited lines. It is grok-4.7, the model that revised the eleven findings, so it recorded independence `unavailable` in `challenge/round-2/unavailable.md` and did not mark any area examined.
