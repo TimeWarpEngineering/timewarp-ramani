@@ -6,7 +6,7 @@ where the status differs.
 | Area | Boundary | Status | Reason |
 |------|----------|--------|--------|
 | project manifests, build props, solution, CI workflow | inventory | examined | read for the edge set; not reviewed for defects |
-| `machine-emit` product files | machine-emit | skipped | not reached yet |
+| `machine-emit` product files | machine-emit | examined | read all 50 files; no code was run |
 | `machine-read` product files | machine-read | skipped | not reached yet |
 | `machine-dsl` product files | machine-dsl | skipped | not reached yet |
 | `class-generator` product files | class-generator | skipped | not reached yet |
@@ -15,4 +15,5 @@ where the status differs.
 | `static-readers` product files | static-readers | skipped | not reached yet |
 | `uml-dsls` product files | uml-dsls | skipped | not reached yet |
 | `diagrams` product files | diagrams | skipped | not reached yet |
-| `tests/` | all | skipped | not reached yet; each boundary samples its own tests |
+| `tests/timewarp-ramani-tests/` for `machine-emit` | machine-emit | sampled | read parts of 5 test files and 2 emitted-code snapshots, listed in the boundary file; the rest only searched by grep |
+| the rest of `tests/` | all | skipped | not reached yet; each boundary samples its own tests |
