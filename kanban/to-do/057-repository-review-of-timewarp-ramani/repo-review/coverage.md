@@ -7,7 +7,7 @@ where the status differs.
 |------|----------|--------|--------|
 | project manifests, build props, solution, CI workflow | inventory | examined | read for the edge set; not reviewed for defects |
 | `machine-emit` product files | machine-emit | examined | read all 50 files; no code was run |
-| `machine-read` product files | machine-read | skipped | not reached yet |
+| `machine-read` product files | machine-read | examined | read all 37 code files, the project file and the analyzer release files; no code was run |
 | `machine-dsl` product files | machine-dsl | skipped | not reached yet |
 | `class-generator` product files | class-generator | skipped | not reached yet |
 | `class-dsl` product files | class-dsl | skipped | not reached yet |
@@ -16,4 +16,5 @@ where the status differs.
 | `uml-dsls` product files | uml-dsls | skipped | not reached yet |
 | `diagrams` product files | diagrams | skipped | not reached yet |
 | `tests/timewarp-ramani-tests/` for `machine-emit` | machine-emit | sampled | read parts of 5 test files and 2 emitted-code snapshots, listed in the boundary file; the rest only searched by grep |
+| `tests/timewarp-ramani-tests/generator/` for `machine-read` | machine-read | sampled | read 3 submachine diagnostic files in part or whole and parts of 5 others, listed in the boundary file; the rest only searched by name or grep |
 | the rest of `tests/` | all | skipped | not reached yet; each boundary samples its own tests |

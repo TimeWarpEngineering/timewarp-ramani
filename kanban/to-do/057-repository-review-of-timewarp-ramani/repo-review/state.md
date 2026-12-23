@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `machine-read` (not started; paths in scope.md)
+- Next action: review boundary `machine-dsl` (not started; paths in scope.md)
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / f9ee5b09-0661-43a9-9fe4-79f948b0c061
+- Updated: 2026-12-23 by claude-opus-5-6 / ea96d3c8-25e5-435c-b173-0ac2c7eb3c44
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 9 | 1 |
+| Boundary reviews | 9 | 2 |
 | Files per boundary reviewer | 70 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -19,5 +19,6 @@
 - 2026-12-23 workspace created by ganda repo review -> state.md, scope.md
 - 2026-12-23 inventory done, claude-opus-5-6 / 97554c06-4565-46e2-9325-a3b925aefbcc -> scope.md, inventory.md, architecture.md
 - 2026-12-23 boundary machine-emit done, claude-opus-5-6 / f9ee5b09-0661-43a9-9fe4-79f948b0c061 -> boundaries/machine-emit/opus-f9ee5b09-0661-43a9-9fe4-79f948b0c061.md
+- 2026-12-23 boundary machine-read done, claude-opus-5-6 / ea96d3c8-25e5-435c-b173-0ac2c7eb3c44 -> boundaries/machine-read/opus-ea96d3c8-25e5-435c-b173-0ac2c7eb3c44.md
 
 ## Failures
