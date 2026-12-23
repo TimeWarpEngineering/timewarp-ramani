@@ -27,3 +27,7 @@ where the status differs.
 | `tests/timewarp-ramani-interactions-tests/`, `tests/timewarp-ramani-usecases-tests/`, `tests/timewarp-ramani-packages-tests/` for `uml-dsls` | uml-dsls | sampled | read most of the conformance, trace, example and mermaid files, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-pele-tests/`, and the `pele/` folders of the class, interaction, use case and package tests, for `diagrams` | diagrams | sampled | read the adapter tests, one component test and most of the `pele/` folders in full, listed in the boundary file; the rest only searched, and the committed SVG files were not opened |
 | the rest of `tests/` | all | skipped | not read by any boundary; each boundary sampled its own tests |
+
+## Challenge round 1
+
+Challenge round 1 re-read the cited lines of the 102 open findings. It did not open new paths and did not mark any unexamined or skipped area examined.

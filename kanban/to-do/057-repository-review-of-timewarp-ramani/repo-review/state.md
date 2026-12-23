@@ -2,16 +2,16 @@
 
 - Phase: challenge
 - Status: active
-- Next action: write `challenge/round-1/<challenger>.md` (not started): challenge all 102 findings with status `open` in findings.md, in the order of synthesis.md, Ranking. claude-opus-5-6 raised every one of them, so use a different model. Start from the section For the challenge in synthesis.md
+- Next action: write `challenge/round-2/<challenger>.md` for the findings round 1 revised (RR-hosts-11, RR-static-readers-01, RR-static-readers-03, RR-static-readers-05, RR-static-readers-06, RR-static-readers-09, RR-machine-read-03, RR-class-generator-05, RR-machine-emit-03, RR-uml-dsls-14, RR-uml-dsls-16). Read the corrected claim in `challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md`. The challenger must be other than grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e, which revised them. No misses were raised. RR-machine-read-02 is Uncertain and is not in this round. After that file is checkpointed, the next unit is `disposition.md`.
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673
+- Updated: 2026-12-23 by grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 9 | 9 |
 | Files per boundary reviewer | 70 | - |
-| Challenge rounds | 2 | 0 |
+| Challenge rounds | 2 | 1 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -28,5 +28,6 @@
 - 2026-12-23 boundary uml-dsls done, claude-opus-5-6 / 97aa7900-3c2b-4e9c-81dc-3bef6f2deffa -> boundaries/uml-dsls/opus-97aa7900-3c2b-4e9c-81dc-3bef6f2deffa.md
 - 2026-12-23 boundary diagrams done, claude-opus-5-6 / 8ee4b5a5-75c9-4abc-9d46-6134b0e1974b -> boundaries/diagrams/opus-8ee4b5a5-75c9-4abc-9d46-6134b0e1974b.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 -> synthesis.md
+- 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e -> challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md
 
 ## Failures
