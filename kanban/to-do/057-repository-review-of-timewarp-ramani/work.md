@@ -8,3 +8,4 @@
 - Repository review, boundary `machine-dsl` unit: claude-opus-5-6 / d4a65060-25b8-4c2e-ae91-9934f966836e (2026-12-23) -> `repo-review/boundaries/machine-dsl/opus-d4a65060-25b8-4c2e-ae91-9934f966836e.md`
 - Repository review, boundary `class-generator` unit: claude-opus-5-6 / b81dfd5c-f889-4db7-af2c-0b724420c740 (2026-12-23) -> `repo-review/boundaries/class-generator/opus-b81dfd5c-f889-4db7-af2c-0b724420c740.md`
 - Repository review, boundary `class-dsl` unit: claude-opus-5-6 / e710bf99-079f-41a7-9d5e-54882fac439c (2026-12-23) -> `repo-review/boundaries/class-dsl/opus-e710bf99-079f-41a7-9d5e-54882fac439c.md`
+- Repository review, boundary `hosts` unit: claude-opus-5-6 / d3134ff1-6a1c-4683-8527-62961eae9292 (2026-12-23) -> `repo-review/boundaries/hosts/opus-d3134ff1-6a1c-4683-8527-62961eae9292.md`
