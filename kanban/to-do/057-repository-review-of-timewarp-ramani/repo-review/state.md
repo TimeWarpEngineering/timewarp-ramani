@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `uml-dsls` (not started; paths in scope.md)
+- Next action: review boundary `diagrams` (not started; paths in scope.md)
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / c539ab82-cc3f-4ffe-b01e-85a8aaee88a3
+- Updated: 2026-12-23 by claude-opus-5-6 / 97aa7900-3c2b-4e9c-81dc-3bef6f2deffa
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 9 | 7 |
+| Boundary reviews | 9 | 8 |
 | Files per boundary reviewer | 70 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -25,5 +25,6 @@
 - 2026-12-23 boundary class-dsl done, claude-opus-5-6 / e710bf99-079f-41a7-9d5e-54882fac439c -> boundaries/class-dsl/opus-e710bf99-079f-41a7-9d5e-54882fac439c.md
 - 2026-12-23 boundary hosts done, claude-opus-5-6 / d3134ff1-6a1c-4683-8527-62961eae9292 -> boundaries/hosts/opus-d3134ff1-6a1c-4683-8527-62961eae9292.md
 - 2026-12-23 boundary static-readers done, claude-opus-5-6 / c539ab82-cc3f-4ffe-b01e-85a8aaee88a3 -> boundaries/static-readers/opus-c539ab82-cc3f-4ffe-b01e-85a8aaee88a3.md
+- 2026-12-23 boundary uml-dsls done, claude-opus-5-6 / 97aa7900-3c2b-4e9c-81dc-3bef6f2deffa -> boundaries/uml-dsls/opus-97aa7900-3c2b-4e9c-81dc-3bef6f2deffa.md
 
 ## Failures

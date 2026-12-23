@@ -15,7 +15,7 @@ where the status differs.
 | `.editorconfig`, `.gitignore`, `.githooks/` | hosts | sampled | read the last 60 lines, the first 60 lines, and two hook scripts |
 | `license`, image files | hosts | skipped | no code |
 | `static-readers` product files | static-readers | examined | read all 39 code files, both project files and both package readmes; no code was run |
-| `uml-dsls` product files | uml-dsls | skipped | not reached yet |
+| `uml-dsls` product files | uml-dsls | examined | read all 67 code files and the three project files; no code was run |
 | `diagrams` product files | diagrams | skipped | not reached yet |
 | `tests/timewarp-ramani-tests/` for `machine-emit` | machine-emit | sampled | read parts of 5 test files and 2 emitted-code snapshots, listed in the boundary file; the rest only searched by grep |
 | `tests/timewarp-ramani-tests/generator/` for `machine-read` | machine-read | sampled | read 3 submachine diagnostic files in part or whole and parts of 5 others, listed in the boundary file; the rest only searched by name or grep |
@@ -24,4 +24,5 @@ where the status differs.
 | `tests/timewarp-ramani-classes-tests/` for `class-dsl` | class-dsl | sampled | read 4 test files and 5 example files in full and parts of 3 others, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-taratibu-tests/` for `hosts` | hosts | sampled | read 4 journal test files in full, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-roslyn-tests/`, `tests/timewarp-ramani-devtools-tests/` for `static-readers` | static-readers | sampled | read all reader tests (one of them in part), one support file and the three fixture files, listed in the boundary file; the other support file and the project files were not read |
+| `tests/timewarp-ramani-interactions-tests/`, `tests/timewarp-ramani-usecases-tests/`, `tests/timewarp-ramani-packages-tests/` for `uml-dsls` | uml-dsls | sampled | read most of the conformance, trace, example and mermaid files, listed in the boundary file; the rest only searched by name or grep |
 | the rest of `tests/` | all | skipped | not reached yet; each boundary samples its own tests |

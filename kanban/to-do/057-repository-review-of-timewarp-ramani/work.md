@@ -10,3 +10,4 @@
 - Repository review, boundary `class-dsl` unit: claude-opus-5-6 / e710bf99-079f-41a7-9d5e-54882fac439c (2026-12-23) -> `repo-review/boundaries/class-dsl/opus-e710bf99-079f-41a7-9d5e-54882fac439c.md`
 - Repository review, boundary `hosts` unit: claude-opus-5-6 / d3134ff1-6a1c-4683-8527-62961eae9292 (2026-12-23) -> `repo-review/boundaries/hosts/opus-d3134ff1-6a1c-4683-8527-62961eae9292.md`
 - Repository review, boundary `static-readers` unit: claude-opus-5-6 / c539ab82-cc3f-4ffe-b01e-85a8aaee88a3 (2026-12-23) -> `repo-review/boundaries/static-readers/opus-c539ab82-cc3f-4ffe-b01e-85a8aaee88a3.md`
+- Repository review, boundary `uml-dsls` unit: claude-opus-5-6 / 97aa7900-3c2b-4e9c-81dc-3bef6f2deffa (2026-12-23) -> `repo-review/boundaries/uml-dsls/opus-97aa7900-3c2b-4e9c-81dc-3bef6f2deffa.md`
