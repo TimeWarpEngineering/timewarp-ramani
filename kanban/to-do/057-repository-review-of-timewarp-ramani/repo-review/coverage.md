@@ -14,7 +14,7 @@ where the status differs.
 | `hosts` product files, except the rows below | hosts | examined | read the journal adapter, dev CLI, workflow, samples, root files and documentation; no code was run |
 | `.editorconfig`, `.gitignore`, `.githooks/` | hosts | sampled | read the last 60 lines, the first 60 lines, and two hook scripts |
 | `license`, image files | hosts | skipped | no code |
-| `static-readers` product files | static-readers | skipped | not reached yet |
+| `static-readers` product files | static-readers | examined | read all 39 code files, both project files and both package readmes; no code was run |
 | `uml-dsls` product files | uml-dsls | skipped | not reached yet |
 | `diagrams` product files | diagrams | skipped | not reached yet |
 | `tests/timewarp-ramani-tests/` for `machine-emit` | machine-emit | sampled | read parts of 5 test files and 2 emitted-code snapshots, listed in the boundary file; the rest only searched by grep |
@@ -23,4 +23,5 @@ where the status differs.
 | `tests/timewarp-ramani-classes-tests/` for `class-generator` | class-generator | sampled | read 4 generator test files and the 5 example models in full, and part of the profiles file, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-classes-tests/` for `class-dsl` | class-dsl | sampled | read 4 test files and 5 example files in full and parts of 3 others, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-taratibu-tests/` for `hosts` | hosts | sampled | read 4 journal test files in full, listed in the boundary file; the rest only searched by name or grep |
+| `tests/timewarp-ramani-roslyn-tests/`, `tests/timewarp-ramani-devtools-tests/` for `static-readers` | static-readers | sampled | read all reader tests (one of them in part), one support file and the three fixture files, listed in the boundary file; the other support file and the project files were not read |
 | the rest of `tests/` | all | skipped | not reached yet; each boundary samples its own tests |
