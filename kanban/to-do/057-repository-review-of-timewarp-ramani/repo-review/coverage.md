@@ -16,7 +16,7 @@ where the status differs.
 | `license`, image files | hosts | skipped | no code |
 | `static-readers` product files | static-readers | examined | read all 39 code files, both project files and both package readmes; no code was run |
 | `uml-dsls` product files | uml-dsls | examined | read all 67 code files and the three project files; no code was run |
-| `diagrams` product files | diagrams | skipped | not reached yet |
+| `diagrams` product files | diagrams | examined | read all 36 code files and the six project files; no code was run and no diagram was drawn |
 | `tests/timewarp-ramani-tests/` for `machine-emit` | machine-emit | sampled | read parts of 5 test files and 2 emitted-code snapshots, listed in the boundary file; the rest only searched by grep |
 | `tests/timewarp-ramani-tests/generator/` for `machine-read` | machine-read | sampled | read 3 submachine diagnostic files in part or whole and parts of 5 others, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-tests/` for `machine-dsl` | machine-dsl | sampled | read the 4 coverage test files in full and parts of 4 others, listed in the boundary file; the rest only searched by grep |
@@ -25,4 +25,5 @@ where the status differs.
 | `tests/timewarp-ramani-taratibu-tests/` for `hosts` | hosts | sampled | read 4 journal test files in full, listed in the boundary file; the rest only searched by name or grep |
 | `tests/timewarp-ramani-roslyn-tests/`, `tests/timewarp-ramani-devtools-tests/` for `static-readers` | static-readers | sampled | read all reader tests (one of them in part), one support file and the three fixture files, listed in the boundary file; the other support file and the project files were not read |
 | `tests/timewarp-ramani-interactions-tests/`, `tests/timewarp-ramani-usecases-tests/`, `tests/timewarp-ramani-packages-tests/` for `uml-dsls` | uml-dsls | sampled | read most of the conformance, trace, example and mermaid files, listed in the boundary file; the rest only searched by name or grep |
-| the rest of `tests/` | all | skipped | not reached yet; each boundary samples its own tests |
+| `tests/timewarp-ramani-pele-tests/`, and the `pele/` folders of the class, interaction, use case and package tests, for `diagrams` | diagrams | sampled | read the adapter tests, one component test and most of the `pele/` folders in full, listed in the boundary file; the rest only searched, and the committed SVG files were not opened |
+| the rest of `tests/` | all | skipped | not read by any boundary; each boundary sampled its own tests |
