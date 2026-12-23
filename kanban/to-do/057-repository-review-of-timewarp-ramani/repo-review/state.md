@@ -1,10 +1,10 @@
 # Repository review state
 
-- Phase: synthesis
+- Phase: challenge
 - Status: active
-- Next action: write `synthesis.md` (not started): merge duplicates, follow cross-boundary edges into `RR-x-NN`, and rank. Start from findings.md and the notes for synthesis at the end of each boundary file
+- Next action: write `challenge/round-1/<challenger>.md` (not started): challenge all 102 findings with status `open` in findings.md, in the order of synthesis.md, Ranking. claude-opus-5-6 raised every one of them, so use a different model. Start from the section For the challenge in synthesis.md
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 8ee4b5a5-75c9-4abc-9d46-6134b0e1974b
+- Updated: 2026-12-23 by claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673
 
 ## Budgets
 | Budget | Limit | Used |
@@ -27,5 +27,6 @@
 - 2026-12-23 boundary static-readers done, claude-opus-5-6 / c539ab82-cc3f-4ffe-b01e-85a8aaee88a3 -> boundaries/static-readers/opus-c539ab82-cc3f-4ffe-b01e-85a8aaee88a3.md
 - 2026-12-23 boundary uml-dsls done, claude-opus-5-6 / 97aa7900-3c2b-4e9c-81dc-3bef6f2deffa -> boundaries/uml-dsls/opus-97aa7900-3c2b-4e9c-81dc-3bef6f2deffa.md
 - 2026-12-23 boundary diagrams done, claude-opus-5-6 / 8ee4b5a5-75c9-4abc-9d46-6134b0e1974b -> boundaries/diagrams/opus-8ee4b5a5-75c9-4abc-9d46-6134b0e1974b.md
+- 2026-12-23 synthesis done, claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 -> synthesis.md
 
 ## Failures

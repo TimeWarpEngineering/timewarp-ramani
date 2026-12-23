@@ -12,3 +12,4 @@
 - Repository review, boundary `static-readers` unit: claude-opus-5-6 / c539ab82-cc3f-4ffe-b01e-85a8aaee88a3 (2026-12-23) -> `repo-review/boundaries/static-readers/opus-c539ab82-cc3f-4ffe-b01e-85a8aaee88a3.md`
 - Repository review, boundary `uml-dsls` unit: claude-opus-5-6 / 97aa7900-3c2b-4e9c-81dc-3bef6f2deffa (2026-12-23) -> `repo-review/boundaries/uml-dsls/opus-97aa7900-3c2b-4e9c-81dc-3bef6f2deffa.md`
 - Repository review, boundary `diagrams` unit: claude-opus-5-6 / 8ee4b5a5-75c9-4abc-9d46-6134b0e1974b (2026-12-23) -> `repo-review/boundaries/diagrams/opus-8ee4b5a5-75c9-4abc-9d46-6134b0e1974b.md`
+- Repository review, synthesis unit: claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 (2026-12-23) -> `repo-review/synthesis.md`
