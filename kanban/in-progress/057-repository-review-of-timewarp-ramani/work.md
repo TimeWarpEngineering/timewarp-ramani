@@ -16,6 +16,7 @@
 - Repository review, challenge round 1: grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e (2026-12-23) -> `repo-review/challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md`
 - Repository review, challenge round 2: grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 (2026-12-23) -> `repo-review/challenge/round-2/unavailable.md` (parked; same model as the round 1 reviser)
 - Repository review, disposition unit: claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51 (2026-12-26) -> `repo-review/disposition.md`
+- Repository review, recommendations unit: claude-opus-5-6 / c12438ed-9591-48c1-bb3e-418692557933 (2026-12-26) -> `repo-review/recommendations.md`, `repo-review/proposed-architecture.md`
 
 ## Review running
 

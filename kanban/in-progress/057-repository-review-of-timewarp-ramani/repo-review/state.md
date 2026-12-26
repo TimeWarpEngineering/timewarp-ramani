@@ -1,6 +1,6 @@
 # Repository review state
 
-- Verification gaps: none
+- Verification gaps: RR-machine-read-02
 - Resume gaps: none
 - Verified RR-uml-dsls-16 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-uml-dsls-16.md
 - Verified RR-uml-dsls-14 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-uml-dsls-14.md
@@ -15,10 +15,10 @@
 - Challenge replies this run: 6
 - Challenge calls this run: 6 of 192
 - Verified RR-machine-emit-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-machine-emit-03.md
-- Decisions: 6 open, listed under "Questions for the owner" in disposition.md. Questions 1 to 4 (who uses the journal adapter, the generated records, the interaction DSL and the Blazor package) leave RR-hosts-06, RR-class-generator-08, RR-uml-dsls-15 and RR-diagrams-10 escalated. Question 5 (failed steps) holds the fixes of RR-x-01, RR-machine-emit-01 and RR-machine-emit-05. Question 6 (trace coverage) holds the fixes of RR-machine-dsl-01 to RR-machine-dsl-06. None of them blocks recommendations.
+- Decisions: 6 open, listed under "Questions for the owner" in recommendations.md. Question 1 (journal adapter) holds T30, T31 and one part of T33. Question 2 (generated records) holds T34. Question 3 (interaction DSL) holds T35. Question 4 (Blazor package) holds T36. Question 5 (failed steps) holds T32. Question 6 (trace coverage) holds T33. T1 to T29 wait for none of them.
 - Verification: awaiting RR-machine-read-02
 - Coverage: partial (see coverage.md)
-- Delivery: incomplete
+- Delivery: partial
 - Correction not confirmed: 0
 - Not double-checked: 0
 - Verified RR-x-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-x-03
@@ -134,11 +134,11 @@
 - Verified RR-machine-emit-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-03
 - Verified RR-machine-emit-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-02
 - Verified RR-machine-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-01
-- Phase: recommendations
+- Phase: complete
 - Status: active
-- Next action: write recommendations.md and proposed-architecture.md from disposition.md. Use its corrected texts for Revise rows, carry its six questions for the owner over, and start any task for RR-machine-read-02 with a failing generator test. Then set the phase to complete, even with the questions open.
+- Next action: none
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-26 by claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51
+- Updated: 2026-12-26 by claude-opus-5-6 / c12438ed-9591-48c1-bb3e-418692557933
 
 ## Budgets
 | Budget | Limit | Used |
@@ -166,5 +166,6 @@
 - 2026-12-23 challenge round 2 parked, grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 -> challenge/round-2/unavailable.md
 - 2026-12-26 challenge round 2 done, gpt-6.3-astra (host receipts above) -> challenge/round-2/rr-*.md, 11 files
 - 2026-12-26 disposition done, claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51 -> disposition.md
+- 2026-12-26 recommendations done, claude-opus-5-6 / c12438ed-9591-48c1-bb3e-418692557933 -> recommendations.md, proposed-architecture.md
 
 ## Failures
