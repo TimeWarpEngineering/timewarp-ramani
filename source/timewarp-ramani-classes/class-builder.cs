@@ -5,6 +5,7 @@
 // Same shape as StateBuilder. The lambda form completes the class when the lambda returns, and Done
 // is not called inside it. The nested form returns this builder, and Done hands the class to the parent.
 // An attribute or invariant that never reaches the class is not in the model.
+// If a nested operation lacks Done(), completing the class or starting another nested operation throws CM010.
 // Complete copies the lists. Attribute and Invariant throw once the class is complete, so a later
 // call cannot change the class that was handed to the model.
 // Operation<T> takes the generated record of this class so its conditions are typed lambdas.
@@ -44,6 +45,7 @@ public sealed class ClassBuilder
   private readonly List<ClassInvariant> Invariants = [];
   private readonly List<ModelOperation> Operations = [];
   private readonly List<AppliedStereotype> Stereotypes = [];
+  private string? OpenOperationName;
   private bool Completed;
 
   internal ClassBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool isAbstract, bool configuredByLambda)
@@ -87,6 +89,8 @@ public sealed class ClassBuilder
   public OperationBuilder<T> Operation<T>(string name) where T : class, IModelRecord<T>
   {
     StartOperation<T>(name);
+    RequireFinishedOperation();
+    OpenOperationName = name;
     return new OperationBuilder<T>(this, name, configuredByLambda: false);
   }
 
@@ -141,11 +145,26 @@ public sealed class ClassBuilder
       throw new InvalidOperationException($"Class '{Name}' is already complete.");
     }
 
+    RequireFinishedOperation();
     Completed = true;
     return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray(), Stereotypes.ToArray());
   }
 
-  internal void AddOperation(ModelOperation modelOperation)
+  private void RequireFinishedOperation()
+  {
+    if (OpenOperationName is not null)
+    {
+      throw new InvalidOperationException($"CM010: Operation '{Name}.{OpenOperationName}' needs Done().");
+    }
+  }
+
+  internal void FinishOperation(ModelOperation modelOperation)
+  {
+    AddOperation(modelOperation);
+    OpenOperationName = null;
+  }
+
+  private void AddOperation(ModelOperation modelOperation)
   {
     RequireOpen();
     Operations.Add(modelOperation);

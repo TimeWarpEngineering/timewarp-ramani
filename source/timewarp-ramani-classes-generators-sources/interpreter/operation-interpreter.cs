@@ -37,7 +37,7 @@ internal static class OperationInterpreter
       return;
     }
 
-    openClass.CloseOperation();
+    openClass.RejectUnfinishedOperation();
     string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
     if (name is null)
     {
@@ -56,7 +56,7 @@ internal static class OperationInterpreter
       return;
     }
 
-    OpenOperation openOperation = new(name, isUntyped);
+    OpenOperation openOperation = new(name, isUntyped, LocationInfo.From(callInvocationExpressionSyntax));
     if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count < 2)
     {
       openClass.OpenOperation = openOperation;

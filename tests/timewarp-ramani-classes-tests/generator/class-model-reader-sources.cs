@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // The file set mirrors shared-reader.props: every .cs under the Sources project (bin and obj excluded) plus
-// csharp-names.cs and model-types.cs from the runtime project. The compilation references only the shared
+// csharp-names.cs, class-members.cs and model-types.cs from the runtime project. The compilation references only the shared
 // framework and Microsoft.CodeAnalysis, with no global usings of its own, so a file that leans on an emitter
 // type or on a using the package does not ship fails here. ClassModelGenerator compiles the same files, but
 // with the emitters beside them, so its build alone does not prove that. Warnings fail the test too, except
@@ -125,6 +125,7 @@ public class ClassModelReaderSources_Given_
     }
 
     yield return Path.Combine(root, "source", "timewarp-ramani-classes", "csharp-names.cs");
+    yield return Path.Combine(root, "source", "timewarp-ramani-classes", "class-members.cs");
     yield return Path.Combine(root, "source", "timewarp-ramani-classes", "model-types.cs");
   }
 }

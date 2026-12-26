@@ -12,8 +12,7 @@
 //
 // CM018 matches OperationRules: an untyped operation is legal only when the model's records are off.
 //
-// CheckInheritedName:
-// An operation named NameCore clashes too: the emitter writes NameCore beside it.
+// ClassMembers handles operation and NameCore clashes for both validators.
 //
 // Features:
 // An invariant is a member name (CM007, CM008) but not something a lambda can read (CM012). A non-navigable
@@ -39,20 +38,10 @@ internal static class GeneratorOperationValidator
     Dictionary<string, Dictionary<string, Feature>> features = Features(classModelModel, classes);
     foreach (ClassModelClass classModelClass in classes.Values)
     {
-      HashSet<string> own = new(StringComparer.Ordinal);
       foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
       {
         string where = classModelClass.Name + "." + classModelOperation.Name;
         RequireIdentifier(diagnostics, classModelModel, classModelOperation.Name, "operation");
-        if (!own.Add(classModelOperation.Name))
-        {
-          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, "'" + classModelClass.Name + "' declares operation '" + classModelOperation.Name + "' more than once. Ramani operations are not overloaded"));
-        }
-        else
-        {
-          CheckInheritedName(diagnostics, classModelModel, classModelClass.Name, classModelOperation, features, parent);
-        }
-
         CheckSignature(diagnostics, classModelModel, classModelOperation, where, classes, enumerations);
         if (classModelOperation.IsUntyped && classModelModel.ClassModelRecordEmission == ClassModelRecordEmission.On)
         {
@@ -73,41 +62,6 @@ internal static class GeneratorOperationValidator
             CheckPath(diagnostics, classModelModel, classModelClass.Name, where, classModelCondition, classModelMemberPath, features, classes, parent);
           }
         }
-      }
-    }
-  }
-
-  private static void CheckInheritedName
-  (
-    List<DiagnosticInfo> diagnostics,
-    ClassModelModel classModelModel,
-    string className,
-    ClassModelOperation classModelOperation,
-    Dictionary<string, Dictionary<string, Feature>> features,
-    Dictionary<string, string> parent
-  )
-  {
-    string where = className + "." + classModelOperation.Name;
-    foreach (string owner in Lineage(className, parent))
-    {
-      if (!features.TryGetValue(owner, out Dictionary<string, Feature>? members))
-      {
-        continue;
-      }
-
-      if (members.TryGetValue(classModelOperation.Name, out Feature? feature) && (!feature.IsOperation || owner != className))
-      {
-        string detail = feature.IsOperation
-          ? "operation '" + where + "' redeclares an operation of '" + owner + "'. Ramani operations are not overridden"
-          : "operation '" + where + "' reuses the name of a member of '" + owner + "'";
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, detail));
-        return;
-      }
-
-      if (members.ContainsKey(classModelOperation.Name + "Core"))
-      {
-        diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, "operation '" + where + "' is implemented by '" + classModelOperation.Name + "Core', which is a member of '" + owner + "'"));
-        return;
       }
     }
   }
@@ -208,7 +162,7 @@ internal static class GeneratorOperationValidator
     return null;
   }
 
-  private static List<string> Lineage(string className, Dictionary<string, string> parent)
+  internal static List<string> Lineage(string className, Dictionary<string, string> parent)
   {
     List<string> lineage = [];
     HashSet<string> seen = new(StringComparer.Ordinal);

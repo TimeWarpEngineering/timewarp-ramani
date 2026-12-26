@@ -14,6 +14,9 @@
 // Attributes:
 // The attributes of the class and its generals, by name.
 //
+// Members:
+// Collects attributes, invariants, operations and association roles by owner, name and kind for CM007 and CM008.
+//
 // FindEnd:
 // Finds the association end named role that the class or a general owns. The most specific owner
 // wins. CM007 keeps a role name unique across the lineage of a built model, so the order only
@@ -48,6 +51,36 @@ internal sealed class ClassHierarchy
   }
 
   public ClassModelDefinition ClassModelDefinition { get; }
+
+  public ClassMembers Members()
+  {
+    ClassMembers classMembers = new();
+    foreach (ModelClass modelClass in Classes.Values)
+    {
+      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
+      {
+        classMembers.Add(modelClass.Name, modelAttribute.Name, MemberKind.Attribute);
+      }
+
+      foreach (ClassInvariant classInvariant in modelClass.Invariants)
+      {
+        classMembers.Add(modelClass.Name, classInvariant.Name, MemberKind.Invariant);
+      }
+
+      foreach (ModelOperation modelOperation in modelClass.Operations)
+      {
+        classMembers.Add(modelClass.Name, modelOperation.Name, MemberKind.Operation);
+      }
+    }
+
+    foreach (Association association in ClassModelDefinition.Associations)
+    {
+      classMembers.Add(association.End1AssociationEnd.TypeName, association.End1AssociationEnd.Role, MemberKind.Role);
+      classMembers.Add(association.End2AssociationEnd.TypeName, association.End2AssociationEnd.Role, MemberKind.Role);
+    }
+
+    return classMembers;
+  }
 
   public ModelClass? Class(string name) => Classes.GetValueOrDefault(name);
 
