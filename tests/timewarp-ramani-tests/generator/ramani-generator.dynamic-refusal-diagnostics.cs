@@ -50,7 +50,7 @@ public class DynamicRefusalDiagnostics_Given_
     public sealed record Go : ISignal;
     public sealed record Stop : ISignal;
     public sealed record Ping : ISignal;
-    public sealed class Ctx { public bool IsOpen { get; set; } public string Id { get; set; } = "1"; }
+    public sealed class Ctx { public M Machine { get; set; } = null!; public bool IsOpen { get; set; } public string Id { get; set; } = "1"; }
 
     public sealed partial class M
     {
@@ -102,6 +102,26 @@ public class DynamicRefusalDiagnostics_Given_
     ramaniGeneratorRun.Errors.ShouldBeEmpty();
     string generated = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     generated.ShouldContain("BusyReason(MachineContext)");
+    await Task.CompletedTask;
+  }
+
+  public static async Task RefusalFactoryReadingGeneratedState_Should_GenerateAndCompile()
+  {
+    const string Chain = """
+      Machine.Named<S, Ctx>("m")
+            .Initial(S.Idle)
+            .State(S.Idle)
+              .On<Go>().GoTo(S.Idle).Done()
+              .Refuse<Stop>(static ctx => $"not in {ctx.Machine.State}")
+              .Done()
+            .Build();
+      """;
+    RamaniGeneratorRun ramaniGeneratorRun = Run(Chain);
+
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString().ShouldContain("ctx.Machine.State");
     await Task.CompletedTask;
   }
 
