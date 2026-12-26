@@ -24,6 +24,24 @@ public class ClassModelGeneratorUntypedOperations_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ClassModelGeneratorUntypedOperations_Given_>();
 
+  public static async Task Bounds_Should_DistinguishSingleOptionalAndCollection()
+  {
+    ClassModelMultiplicity requiredClassModelMultiplicity = ClassModelMultiplicity.Parse("01");
+    requiredClassModelMultiplicity.IsSingle.ShouldBeTrue();
+    requiredClassModelMultiplicity.IsOptional.ShouldBeFalse();
+    ClassModelMultiplicity optionalClassModelMultiplicity = ClassModelMultiplicity.Parse(" 0..1 ");
+    optionalClassModelMultiplicity.Text.ShouldBe(" 0..1 ");
+    optionalClassModelMultiplicity.IsSingle.ShouldBeTrue();
+    optionalClassModelMultiplicity.IsOptional.ShouldBeTrue();
+    ClassModelMultiplicity.Parse("0").IsOptional.ShouldBeFalse();
+    ClassModelMultiplicity.Parse("0..0").IsOptional.ShouldBeFalse();
+    ClassModelMultiplicity.Parse("2").IsCollection.ShouldBeTrue();
+    ClassModelMultiplicity.Parse("*").IsCollection.ShouldBeTrue();
+    ClassModelMultiplicity.Parse("1..*").Upper.ShouldBeNull();
+    ClassModelMultiplicity.Parse("2..1").IsValid.ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
   public static async Task RecordsOff_Should_ReadTheOperation()
   {
     ClassModelGeneratorRun classModelGeneratorRun = Run
@@ -48,12 +66,12 @@ public class ClassModelGeneratorUntypedOperations_Given_
     classModelOperation.ParametersEquatableArray.AsArray().ShouldBe
     (
       [
-        new ClassModelParameter("name", "string", "1"),
-        new ClassModelParameter("reason", "string?", "0..1"),
+        new ClassModelParameter("name", "string", ClassModelMultiplicity.OneClassModelMultiplicity),
+        new ClassModelParameter("reason", "string?", new ClassModelMultiplicity("0..1", 0, 1)),
       ]
     );
     classModelOperation.ReturnType.ShouldBe("Role");
-    classModelOperation.ReturnMultiplicity.ShouldBe("0..1");
+    classModelOperation.ReturnClassModelMultiplicity.Text.ShouldBe("0..1");
     classModelOperation.ConditionsEquatableArray.AsArray().ShouldBeEmpty();
     classModelOperation.IsGuarded.ShouldBeFalse();
     await Task.CompletedTask;

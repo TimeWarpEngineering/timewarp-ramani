@@ -427,8 +427,8 @@ public class ClassModelGeneratorDiagnostics_Given_
       {
         public static void Define() =>
           ClassModel.Named("amounts")
-            .Class("Base", static model => model.Attribute("Amount", "int").Invariant("NonNegative", "Amount >= 0"))
             .Class("Child", static model => model.Invariant("UnderLimit", "Amount <= 10"))
+            .Class("Base", static model => model.Attribute("Amount", "int").Invariant("NonNegative", "Amount >= 0"))
             .Generalization("Child", "Base")
             .Build();
 
@@ -450,9 +450,10 @@ public class ClassModelGeneratorDiagnostics_Given_
     string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
 
     classModelGeneratorRun.Exception.ShouldBeNull();
-    source.ShouldContain("public virtual IReadOnlyList<InvariantViolation> Violations()");
-    source.ShouldContain("public override IReadOnlyList<InvariantViolation> Violations()");
+    source.ShouldContain("public virtual global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Ramani.Classes.InvariantViolation> Violations()");
+    source.ShouldContain("public override global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Ramani.Classes.InvariantViolation> Violations()");
     source.ShouldContain("base.Violations()");
+    source.IndexOf("record Child", StringComparison.Ordinal).ShouldBeLessThan(source.IndexOf("record Base", StringComparison.Ordinal));
     ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "HierarchyProbe", "ThroughChild").ShouldBe(1);
     ClassModelGeneratorDriver.Invoke(classModelGeneratorRun, "HierarchyProbe", "ThroughBase").ShouldBe(1);
     await Task.CompletedTask;

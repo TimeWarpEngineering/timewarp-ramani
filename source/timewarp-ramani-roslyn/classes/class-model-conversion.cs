@@ -47,16 +47,16 @@ internal static class ClassModelConversion
     {
       Action<AssociationEndBuilder>? end1 = classModelAssociation.IsNavigable1 ? null : static associationEndBuilder => associationEndBuilder.NonNavigable();
       Action<AssociationEndBuilder>? end2 = classModelAssociation.IsNavigable2 ? null : static associationEndBuilder => associationEndBuilder.NonNavigable();
-      switch (classModelAssociation.Kind)
+      switch (classModelAssociation.ClassModelAssociationKind)
       {
-        case "Composite":
-          classModelBuilder.Composition(classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Multiplicity1, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Multiplicity2, end1, end2);
+        case ClassModelAssociationKind.Composite:
+          classModelBuilder.Composition(classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.FirstClassModelMultiplicity.Text, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.SecondClassModelMultiplicity.Text, end1, end2);
           break;
-        case "Shared":
-          classModelBuilder.Aggregation(classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Multiplicity1, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Multiplicity2, end1, end2);
+        case ClassModelAssociationKind.Shared:
+          classModelBuilder.Aggregation(classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.FirstClassModelMultiplicity.Text, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.SecondClassModelMultiplicity.Text, end1, end2);
           break;
         default:
-          classModelBuilder.Association(classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Multiplicity1, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Multiplicity2, end1, end2);
+          classModelBuilder.Association(classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.FirstClassModelMultiplicity.Text, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.SecondClassModelMultiplicity.Text, end1, end2);
           break;
       }
     }
@@ -89,8 +89,8 @@ internal static class ClassModelConversion
       {
         classDiagramFacts.Operations[(classModelClass.Name, classModelOperation.Name)] = new OperationFacts
         (
-          Conditions(classModelOperation, "Pre"),
-          Conditions(classModelOperation, "Post"),
+          Conditions(classModelOperation, ClassModelConditionKind.Pre),
+          Conditions(classModelOperation, ClassModelConditionKind.Post),
           classModelOperation.IsGuarded
         );
       }
@@ -102,15 +102,15 @@ internal static class ClassModelConversion
   private static string[] Names(EquatableArray<ClassModelStereotype> stereotypesEquatableArray) =>
     [.. stereotypesEquatableArray.Select(static classModelStereotype => classModelStereotype.Name)];
 
-  private static string[] Conditions(ClassModelOperation classModelOperation, string kind) =>
-    [.. classModelOperation.ConditionsEquatableArray.Where(classModelCondition => classModelCondition.Kind == kind).Select(static classModelCondition => classModelCondition.Name)];
+  private static string[] Conditions(ClassModelOperation classModelOperation, ClassModelConditionKind classModelConditionKind) =>
+    [.. classModelOperation.ConditionsEquatableArray.Where(classModelCondition => classModelCondition.ClassModelConditionKind == classModelConditionKind).Select(static classModelCondition => classModelCondition.Name)];
 
   private static void Configure(ClassBuilder classBuilder, ClassModelClass classModelClass)
   {
     foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
     {
       bool isDerived = classModelAttribute.IsDerived;
-      classBuilder.Attribute(classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.Multiplicity, attributeBuilder =>
+      classBuilder.Attribute(classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.ClassModelMultiplicity.Text, attributeBuilder =>
       {
         if (isDerived)
         {
@@ -130,12 +130,12 @@ internal static class ClassModelConversion
       {
         foreach (ClassModelParameter classModelParameter in classModelOperation.ParametersEquatableArray)
         {
-          operationSignatureBuilder.Parameter(classModelParameter.Name, classModelParameter.TypeName, classModelParameter.Multiplicity);
+          operationSignatureBuilder.Parameter(classModelParameter.Name, classModelParameter.TypeName, classModelParameter.ClassModelMultiplicity.Text);
         }
 
         if (classModelOperation.ReturnType is string returnType)
         {
-          operationSignatureBuilder.Returns(returnType, classModelOperation.ReturnMultiplicity);
+          operationSignatureBuilder.Returns(returnType, classModelOperation.ReturnClassModelMultiplicity.Text);
         }
       });
     }

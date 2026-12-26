@@ -258,10 +258,10 @@ internal sealed class ObjectModelChainReader
             sourceIsEnd1 ? target : sourceOpenInstance.Name,
             classModelAssociation.Role1,
             classModelAssociation.Role2,
-            classModelAssociation.Kind switch
+            classModelAssociation.ClassModelAssociationKind switch
             {
-              "Composite" => TimeWarp.Ramani.Classes.Uml.AggregationKind.Composite,
-              "Shared" => TimeWarp.Ramani.Classes.Uml.AggregationKind.Shared,
+              ClassModelAssociationKind.Composite => TimeWarp.Ramani.Classes.Uml.AggregationKind.Composite,
+              ClassModelAssociationKind.Shared => TimeWarp.Ramani.Classes.Uml.AggregationKind.Shared,
               _ => TimeWarp.Ramani.Classes.Uml.AggregationKind.None,
             }
           )

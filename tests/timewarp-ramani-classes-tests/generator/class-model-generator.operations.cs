@@ -131,10 +131,80 @@ public class ClassModelGeneratorOperations_Given_
     source.ShouldContain("Counter ramaniResult = StepCore();");
     source.ShouldContain("(this, ramaniResult), \"Counter\", \"Step\", \"Stepped\");");
     source.ShouldContain("public string Describe() => DescribeCore();");
-    source.ShouldContain("public void Reset(IReadOnlyList<Mode> modes) => ResetCore(modes);");
-    source.ShouldContain("private partial void ResetCore(IReadOnlyList<Mode> modes);");
+    source.ShouldContain("public void Reset(global::System.Collections.Generic.IReadOnlyList<Mode> modes) => ResetCore(modes);");
+    source.ShouldContain("private partial void ResetCore(global::System.Collections.Generic.IReadOnlyList<Mode> modes);");
     source.ShouldContain("public int Bump() => BumpCore();");
     classModelGeneratorRun.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task GuardedOperation_Should_ResolveImportsAndModelConstants()
+  {
+    const string Source = """
+      using System.Globalization;
+      using static System.Math;
+      namespace Probe;
+
+      public static class Model
+      {
+        public const int Minimum = 1;
+
+        public static void Define() =>
+          ClassModel.Named("limits")
+            .Class("Meter", static meter => meter
+              .Attribute("Count", "int")
+              .Operation<Meter>("Check", static check => check
+                .Pre("Enough", static m => m.Count >= Abs(Minimum))
+                .Post("Culture", static (before, after) => CultureInfo.CurrentCulture != null)
+                .Guarded()))
+            .Build();
+      }
+
+      public partial record Meter
+      {
+        private partial void CheckCore() { }
+      }
+      """;
+
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+    string source = classModelGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
+    source.ShouldContain("global::System.Math.Abs(global::Probe.Model.Minimum)");
+    source.ShouldContain("global::System.Globalization.CultureInfo.CurrentCulture");
+    classModelGeneratorRun.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
+
+    ClassModelGeneratorRun inaccessibleClassModelGeneratorRun = ClassModelGeneratorDriver.Run(Source.Replace("public const", "private const", StringComparison.Ordinal));
+    inaccessibleClassModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
+    inaccessibleClassModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task GuardedOperation_Should_ReportAnExtensionOutsideTheGeneratedImports()
+  {
+    const string Source = """
+      using Helpers;
+
+      namespace Helpers
+      {
+        public static class Rules
+        {
+          public static bool Allowed(this int value) => value > 0;
+        }
+      }
+
+      public static class Model
+      {
+        public static void Define() =>
+          ClassModel.Named("checks")
+            .Class("Meter", static meter => meter.Operation<Meter>("Check", static check => check
+              .Pre("Allowed", static m => 1.Allowed())
+              .Guarded()))
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
+    classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 

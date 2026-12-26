@@ -19,7 +19,7 @@
 // Resolves every extraction of a compilation, in file and position order.
 //
 // HasError:
-// True when a diagnostic other than CM004 or CM011 is present.
+// True when a descriptor declares an error.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -76,7 +76,7 @@ internal static class ClassModelResolver
   {
     foreach (DiagnosticInfo diagnosticInfo in diagnostics)
     {
-      if (diagnosticInfo.Id != "CM004" && diagnosticInfo.Id != "CM011")
+      if (diagnosticInfo.DiagnosticDescriptor.DefaultSeverity == DiagnosticSeverity.Error)
       {
         return true;
       }

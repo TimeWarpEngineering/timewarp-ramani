@@ -69,8 +69,10 @@ public sealed class DomainGenerator : IIncrementalGenerator
   validates each model. `ClassModelResult.ClassModelModel` is null when the model has an error.
   Use only a non-null model.
 - `ClassModelModel` holds the classes, enumerations, associations (navigability per end),
-  generalizations and applied profiles. Every record is equatable over `EquatableArray<T>`, so
-  the incremental pipeline caches a model until its chain changes.
+  generalizations and applied profiles. Extraction equality includes source locations on the
+  model, stereotypes and member paths. Moving a chain can invalidate its extraction even when
+  the model means the same thing. Ramani collects all extractions before resolution, so one
+  changed extraction can cause every model with records enabled to be emitted again.
 - A stereotype applied with `.Apply(new X(...))` is a `ClassModelStereotype` on that element: the
   stereotype's full type name, its name, its profile, and its tags as `ClassModelTag` values in
   constructor-parameter order. A tag is a constant. An enum tag holds the member name. Map the

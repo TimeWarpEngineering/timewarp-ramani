@@ -200,29 +200,6 @@ internal static class ClassModelDiagnostics
 
   public static Diagnostic Create(DiagnosticInfo diagnosticInfo, Compilation compilation)
   {
-    DiagnosticDescriptor diagnosticDescriptor = Descriptor(diagnosticInfo.Id);
-    return Diagnostic.Create(diagnosticDescriptor, diagnosticInfo.LocationInfo.ToLocation(compilation), diagnosticInfo.MessageArgumentsEquatableArray.AsArray().ToArray());
+    return Diagnostic.Create(diagnosticInfo.DiagnosticDescriptor, diagnosticInfo.LocationInfo.ToLocation(compilation), diagnosticInfo.MessageArgumentsEquatableArray.AsArray().ToArray());
   }
-
-  private static DiagnosticDescriptor Descriptor(string id) => id switch
-  {
-    "CM001" => MultiplicityDiagnosticDescriptor,
-    "CM002" => CompositeOwnerDiagnosticDescriptor,
-    "CM003" => GeneralizationCycleDiagnosticDescriptor,
-    "CM004" => AbstractLeafDiagnosticDescriptor,
-    "CM006" => MultipleGeneralsDiagnosticDescriptor,
-    "CM005" => UnknownClassifierDiagnosticDescriptor,
-    "CM007" => DuplicateMemberDiagnosticDescriptor,
-    "CM008" => DuplicateOperationDiagnosticDescriptor,
-    "CM009" => UnresolvedTypeDiagnosticDescriptor,
-    "CM012" => UndeclaredMemberDiagnosticDescriptor,
-    "CM011" => NotGeneratedDiagnosticDescriptor,
-    "CM013" => MetaclassDiagnosticDescriptor,
-    "CM014" => RequiredExtensionDiagnosticDescriptor,
-    "CM015" => TagDiagnosticDescriptor,
-    "CM016" => ProfileApplicationDiagnosticDescriptor,
-    "CM018" => UntypedOperationDiagnosticDescriptor,
-    "CM019" => ConstraintMethodDiagnosticDescriptor,
-    _ => UnreadableChainDiagnosticDescriptor,
-  };
 }
