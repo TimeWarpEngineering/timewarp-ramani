@@ -1,0 +1,1 @@
+- evidence/sequences.png route /sequences principal anonymous look at the PostJournalEntry selection and its sequence diagram.
