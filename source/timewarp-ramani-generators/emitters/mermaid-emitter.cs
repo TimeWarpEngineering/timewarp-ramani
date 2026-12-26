@@ -43,8 +43,8 @@
 // test-only parse check (tests/timewarp-ramani-tests/mermaid-parse) runs every emitted diagram through
 // mermaid.parse.
 //
-// Partial files: the Diagram writer, with the layout and the UML mapping, is in
-// mermaid-emitter.diagram.cs; the labels and escaping helpers are here.
+// mermaid-emitter.diagram.cs writes the Mermaid layout and UML mapping.
+// mermaid-emitter.pele.cs maps the same model to Pele statements. Both use the label helpers here.
 //
 // Literal:
 // The C# verbatim literal of the machine's Mermaid text.

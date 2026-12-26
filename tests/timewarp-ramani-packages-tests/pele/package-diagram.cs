@@ -96,21 +96,6 @@ public class RamaniPackageDiagram_Given_
     await Task.CompletedTask;
   }
 
-  public static async Task Observed_Should_MarkViolationsAndConformingEdges()
-  {
-    PackageDiagram packageDiagram = RamaniPackageDiagram.ToPackageDiagram(LayeredApplication.Definition(), LayeredApplication.Violating());
-
-    PackageEdge[] overlay = [.. packageDiagram.Edges.Where(static packageEdge => packageEdge.PackageEdgeStatus != PackageEdgeStatus.Allowed)];
-    overlay.Select(static packageEdge => packageEdge.FromId + "->" + packageEdge.ToId).ShouldBe(["Orders->Billing", "Domain->Infrastructure", "Orders->Infrastructure"]);
-    overlay.ShouldAllBe(static packageEdge => packageEdge.PackageEdgeStatus == PackageEdgeStatus.Violation);
-
-    PackageDiagram conformingPackageDiagram = RamaniPackageDiagram.ToPackageDiagram(LayeredApplication.Definition(), LayeredApplication.Conforming());
-    PackageEdge[] observed = [.. conformingPackageDiagram.Edges.Where(static packageEdge => packageEdge.PackageEdgeStatus != PackageEdgeStatus.Allowed)];
-    observed.Length.ShouldBe(7);
-    observed.ShouldAllBe(static packageEdge => packageEdge.PackageEdgeStatus == PackageEdgeStatus.Observed);
-    await Task.CompletedTask;
-  }
-
   public static async Task Render_Should_DrawTheSvg()
   {
     RenderResult renderResult = RamaniPackageDiagram.Render(LayeredApplication.Definition());
@@ -125,8 +110,6 @@ public class RamaniPackageDiagram_Given_
     renderResult.Width.ShouldBeGreaterThan(0);
     renderResult.Height.ShouldBeGreaterThan(0);
 
-    RenderResult overlayRenderResult = RamaniPackageDiagram.Render(LayeredApplication.Definition(), LayeredApplication.Violating());
-    overlayRenderResult.Svg.ShouldContain("pele-edge-violation");
     await Task.CompletedTask;
   }
 

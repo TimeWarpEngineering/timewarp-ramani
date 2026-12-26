@@ -4,25 +4,25 @@ state InProgress <default> "GcRequest / defer"
 state PrOpen <default> "PrOpen"
 state PrOpen <default> "GcRequest / defer"
 state Merged <default> "Merged"
-state Merged <default> "GcRequest […] / …"
+state Merged <default> "GcRequest [gcCtx.Foreign] / gcCtx.Log.Add("Skip foreign claim")"
 state Collecting <default> "Collecting" {
   [*] --> Releasing
   state Releasing <default> "Releasing"
-  state Releasing <default> "entry / …"
-  state Releasing <default> "inv OwnClaim {…}"
+  state Releasing <default> "entry / GcActions.ReleaseClaim"
+  state Releasing <default> "inv OwnClaim {GcInvariants.OwnClaim}"
   state Removing <default> "Removing"
-  state Removing <default> "entry / …"
+  state Removing <default> "entry / GcActions.RemoveWorktree"
   state DeletingBranch <default> "DeletingBranch"
-  state DeletingBranch <default> "entry / …"
+  state DeletingBranch <default> "entry / GcActions.DeleteLocalBranch"
 }
-note right of Collecting : inv NoReleaseWithoutProof {…} | inv ProofIsNotUnknown {…} | inv CleanTree {…}
+note right of Collecting : inv NoReleaseWithoutProof {GcInvariants.NoReleaseWithoutProof} | inv ProofIsNotUnknown {GcInvariants.ProofIsNotUnknown} | inv CleanTree {GcInvariants.CleanTree}
 state Collected <default> "Collected"
-state Collected <default> "entry / …"
-state Collected <default> "GcRequest / …"
-state Collected <default> "ProgressWrite / …"
-state Collected <default> "inv Collected {…}"
+state Collected <default> "entry / gcCtx.Log.Add("entry Collected")"
+state Collected <default> "GcRequest / gcCtx.Log.Add("already gone")"
+state Collected <default> "ProgressWrite / gcCtx.Log.Add(&#36;"dropped write under removed worktree&#58; {progressWrite.Path}")"
+state Collected <default> "inv Collected {GcInvariants.IsCollected}"
 state GcRefused <default> "GcRefused"
-state GcRefused <default> "entry / …"
+state GcRefused <default> "entry / gcCtx.Log.Add(&#36;"refused&#58; {gcCtx.Refusal}")"
 state Abandonable <default> "Abandonable"
 state Abandonable <default> "GcRequest / defer"
 state Archived <default> "Archived"
@@ -30,11 +30,11 @@ InProgress --> PrOpen : PrOpened
 PrOpen --> Merged : PrMerged
 PrOpen --> Abandonable : PrClosedUnmerged
 Merged --> Collecting : GcRequest [else]
-Releasing --> Removing : […]
+Releasing --> Removing : [gcCtx.PathPresent]
 Releasing --> DeletingBranch : [else]
 Removing --> DeletingBranch
 DeletingBranch --> Collected
-Collecting --> GcRefused : InvariantViolated / …
+Collecting --> GcRefused : InvariantViolated / GcActions.Refuse
 GcRefused --> Merged
 Abandonable --> Archived : AbandonRequest
 classDef final stroke-width:3px

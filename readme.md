@@ -21,11 +21,11 @@ Every package publishes to nuget.org. Restore needs no credential.
 | `TimeWarp.Ramani.UseCases` | Use case model DSL |
 | `TimeWarp.Ramani.Interactions` | Interaction (sequence) model DSL |
 | `TimeWarp.Ramani.Packages` | Package model DSL |
-| `TimeWarp.Ramani.Pele` | State machine diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.Pele` | State machine diagrams (SVG) from generated `Machine.Diagram` data with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Classes.Pele` | Class diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.UseCases.Pele` | Use case diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Interactions.Pele` | Sequence diagrams (SVG) with `TimeWarp.Pele` |
-| `TimeWarp.Ramani.Packages.Pele` | Package diagrams (SVG) with `TimeWarp.Pele`, with an observed-dependency overlay |
+| `TimeWarp.Ramani.Packages.Pele` | Package diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Blazor` | Blazor components that draw those diagrams |
 | `TimeWarp.Ramani.Roslyn` | Static Roslyn readers: every Ramani model chain in a `Compilation`, read without running it, with diagnostics, source spans and Pele diagrams |
 | `TimeWarp.Ramani.DevTools` | Diagrams provider for TimeWarp DevTools: draws every Ramani model kind in the DevTools Diagrams page (dev-only) |
@@ -35,6 +35,10 @@ dotnet add package TimeWarp.Ramani
 dotnet add package TimeWarp.Ramani.Classes
 dotnet add package TimeWarp.Ramani.Blazor
 ```
+
+For a Blazor app that embeds its own compiled machines, reference `TimeWarp.Ramani.Pele` (directly or through `TimeWarp.Ramani.Blazor`) in the project that defines the machine. Pass the generated `TaskPhaseMachine.Diagram` to `StateMachineDiagram` or `RamaniStateDiagram.Render` in place of `TaskPhaseMachine.Definition()`. The diagram includes guard and behavior text from source. Check that text before sharing the SVG.
+
+Package diagrams show declared relationships. Use `PackageConformance.Check` or `PackageModelReading.Check` to check observed dependencies separately.
 
 ## Demo
 

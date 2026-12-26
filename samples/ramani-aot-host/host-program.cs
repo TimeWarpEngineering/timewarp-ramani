@@ -147,7 +147,7 @@ public static class HostProgram
 
   private static bool DrawDiagram()
   {
-    string svg = TimeWarp.Ramani.Pele.RamaniStateDiagram.Render(TaskPhaseMachine.Definition()).Svg;
+    string svg = TimeWarp.Ramani.Pele.RamaniStateDiagram.Render(TaskPhaseMachine.Diagram).Svg;
     if (!svg.StartsWith("<svg", StringComparison.Ordinal) || !svg.Contains(">Backlog<", StringComparison.Ordinal))
     {
       Err("FAIL: the state diagram SVG does not show the machine.");

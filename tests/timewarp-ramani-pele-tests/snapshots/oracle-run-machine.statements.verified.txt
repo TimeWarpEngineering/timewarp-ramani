@@ -1,22 +1,22 @@
 [*] --> Implementing
 state Implementing <default> "Implementing"
-state Implementing <default> "entry / …"
-state Implementing <default> "do / …"
-state Implementing <default> "exit / …"
-state Implementing <default> "LivenessReport / …"
-state Implementing <default> "Heartbeat / …"
+state Implementing <default> "entry / OracleActions.WriteStartLine"
+state Implementing <default> "do / runCtx.ScriptedLauncher.RunAsync(runCtx.LogId, cancellationToken)"
+state Implementing <default> "exit / OracleActions.WriteEndLine"
+state Implementing <default> "LivenessReport / OracleActions.RecordLiveness"
+state Implementing <default> "Heartbeat / OracleActions.WriteHeartbeat"
 state ParkedBlocked <default> "ParkedBlocked"
-state ParkedBlocked <default> "entry / …"
+state ParkedBlocked <default> "entry / OracleActions.RecordBlocked"
 state Done <default> "Done"
 state Failed <default> "Failed"
 state Stopped <default> "Stopped"
-Implementing --> Done : […] / …
-Implementing --> ParkedBlocked : […]
-Implementing --> Implementing : […] / …
-Implementing --> Failed : [else] / …
-Implementing --> Failed : DoActivityFaulted(OracleMaxTurnsException) / …
-Implementing --> Failed : DoActivityFaulted(Exception) / …
-Implementing --> Stopped : StopRequested / …
+Implementing --> Done : [runCtx.OracleOutcome is OracleDone &amp;&amp; !OracleRules.IsHollow(runCtx.OracleOutcom…] / runCtx.Log.Add("ok")
+Implementing --> ParkedBlocked : [runCtx.OracleOutcome is OracleBlocked &amp;&amp; !OracleRules.IsHollow(runCtx.OracleOut…]
+Implementing --> Implementing : [OracleRules.IsHollow(runCtx.OracleOutcome) &amp;&amp; !runCtx.Retried] / runCtx.Retried = true
+Implementing --> Failed : [else] / runCtx.Log.Add("failed&#58; hollow twice")
+Implementing --> Failed : DoActivityFaulted(OracleMaxTurnsException) / OracleActions.WriteMaxTurns
+Implementing --> Failed : DoActivityFaulted(Exception) / OracleActions.WriteFailed
+Implementing --> Stopped : StopRequested / runCtx.Log.Add("stopped")
 ParkedBlocked --> Stopped : StopRequested
 classDef final stroke-width:3px
 class Done,Failed,Stopped final

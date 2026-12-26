@@ -6,7 +6,7 @@
 #endregion
 #region Design
 // Partial classes with a static Definition(), like the 060 examples, so the generator (an analyzer in this
-// project) accepts the chains. They are drawn from the run-time definition only.
+// project) accepts the chains. Draw each generated diagram from the same source.
 //
 // Wide:
 // A machine-wide RefuseOthers beside a state-level one, so the drawing shows one machine-level
@@ -103,5 +103,19 @@ public sealed partial class WideMachine
       .State(Wide.Shut, stateBuilder => stateBuilder
         .On<Flip>().GoTo(Wide.Open).Done()
         .RefuseOthers(static (_, _) => "shut"))
+      .Build();
+}
+
+public sealed partial class MarkupMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<Wide, OddCtx>("markup")
+      .Initial(Wide.Open)
+      .State(Wide.Open)
+        .Entry(static oddCtx => oddCtx.Last = "<b>x</b> & *y* _d_")
+        .Exit(static oddCtx => oddCtx.Last = "$$z$$ fa:fa-car \n ﬂ")
+        .On<Flip>().GoTo(Wide.Shut).Done()
+        .Done()
+      .Final(Wide.Shut)
       .Build();
 }

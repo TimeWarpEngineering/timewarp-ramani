@@ -3,6 +3,7 @@
 #endregion
 
 global using System.Text;
+global using System.Xml.Linq;
 global using TimeWarp.Pele;
 global using TimeWarp.Pele.Diagrams.State;
 global using TimeWarp.Ramani;

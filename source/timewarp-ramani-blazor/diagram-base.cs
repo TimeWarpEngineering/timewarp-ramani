@@ -2,6 +2,8 @@
 // Share the wrapper, redraw policy and Pele error handling across diagram components.
 #endregion
 #region Design
+// TimeWarp.Ramani.Blazor is for Blazor authors embedding diagrams of their own compiled
+// Ramani models, as in ramani-blazor-demo. DevTools reads source through Ramani.Roslyn.
 // Definitions and options are immutable inputs. Attribute changes update the wrapper without
 // redrawing the SVG.
 // AddMarkupContent emits the SVG unencoded because Pele escapes all text and drops unsafe links.
