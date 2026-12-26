@@ -3,6 +3,7 @@
 - Implementation: 01a2b3df-5882-7423-9a8a-ed7b8218259c (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:47:31Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:49:26Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f37d2382-bf33-4e01-86e2-f20cb9e64dc8, max-turns 200, artifacts verdict.json — 2026-12-26T19:51:16Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +22,10 @@ Replace six Blazor components with one base, and respect the caller's font
 - **Fix:** one generic record for the six classes, and move the shared page code into `DiagramStage`. In the CSS, one shared class on all six diagram components would replace the list of names.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
