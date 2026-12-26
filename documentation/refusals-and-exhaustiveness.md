@@ -12,7 +12,7 @@ discarded. Ramani keeps that rule. It does not throw by default.
 A discarded signal is now visible to the caller:
 
 - The step reports `MachineStepOutcome.Ignored`. Before task 008 this value was named `Discarded`.
-  The journal still writes it as `"Discarded"`, so rows written before the rename still read back.
+  The JSON wire name remains `"Discarded"` for compatibility with existing data.
 - The `OnUnhandled` partial hook runs, as before. A host can still implement it to log the signal or
   throw.
 - The generated machine raises `SignalIgnored` with an `IgnoredSignal<TContext>`: the signal, the
@@ -34,7 +34,6 @@ It is reported apart from `Ignored` in every place a result shows up:
 | `MachineStep.Reason` | null | the reason |
 | Event | `SignalIgnored` | `SignalRefused` (`RefusedSignal<TContext>.Reason`) |
 | `OnUnhandled` | runs | does not run |
-| Journal row | `"outcome":"Discarded"` | `"outcome":"Refused"`, `"reason":"..."` |
 
 A refusal fires no transition and runs no behavior.
 
@@ -85,7 +84,7 @@ keeps running, and a later send still runs. A signal a behavior queued in that s
 and its task faults too. When the throw happens inside a drain a host is awaiting, that host task
 faults as well.
 
-`IRestorableMachine<T>.Send` stays `void`. A journal calls that and reads the step from the observer.
+`IRestorableMachine<T>.Send` stays `void`. Hosts can read the step through an observer.
 The public `Send` (no do-activity) or `SendAsync` (do-activity) is what a caller awaits.
 
 In a submachine, the containing machine's `Send` returns the step. A refusal inside the submachine is
@@ -127,10 +126,10 @@ signal is refused, so a host can name a task id or the legal next command withou
 an internal transition. The factory is a static method, or a lambda that captures nothing, and takes the
 context only. It does not take the signal: a reason that needs the signal uses `.RefuseOthers`.
 
-Dispatch, events, the journal and diagrams treat it as an explicit `.Refuse<T>()`:
+Dispatch, events and diagrams treat it as an explicit `.Refuse<T>()`:
 
 - The step is `Refused`, and `MachineStep.Reason` is the factory's text. `SignalRefused` carries that
-  text. The journal writes `"outcome":"Refused"` and `"reason"` from the step. `OnUnhandled` does not run.
+  text. `OnUnhandled` does not run.
 - It has the same priority as a constant refusal: after the state's transitions, before its deferral,
   innermost first. A substate's dynamic refusal shadows a container's transition. A guarded transition
   falls back to it when every guard is false. The most specific refused type wins.
@@ -183,8 +182,8 @@ region contains every state.
 - **Order.** Ramani asks it last: after the whole active chain has no transition, explicit refusal or
   deferral for the signal, and after every state-level `RefuseOthers`. A state-level `RefuseOthers`
   therefore still takes precedence (the innermost declarer answers).
-- **Result.** The same as a state-level refusal: `MachineStepOutcome = Refused` with the reason, `SignalRefused`,
-  and a `"Refused"` journal row. `OnUnhandled` never runs, and no signal is ever `Ignored`.
+- **Result.** As with a state-level refusal, the step reports `Refused` with the reason and the machine raises `SignalRefused`.
+  `OnUnhandled` never runs, and no signal is ever `Ignored`.
 - **Factory.** `Func<TContext, TState, ISignal, string>`: the context, the innermost active state and
   the signal, so the reason can name the state. In an orthogonal machine the state is the first active
   leaf in configuration order (the leaf of the first region); the full configuration is on the

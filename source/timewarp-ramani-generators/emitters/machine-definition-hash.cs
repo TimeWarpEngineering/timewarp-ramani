@@ -4,7 +4,7 @@
 #region Design
 // 060-005, modelled on Taratibu's RoutineIrContentHash (canonical UTF-8 JSON, SHA-256, lowercase
 // hex). The generator emits the result as the machine's DefinitionHash constant; Restore refuses a
-// snapshot whose hash differs, and the journal adapter stores it on every step row.
+// snapshot whose hash differs.
 //
 // Canonical JSON: compact, UTF-8, object keys in ordinal order, arrays in declaration order. A
 // "scheme" member names this layout, so a later change to the layout changes every hash on

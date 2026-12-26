@@ -2,10 +2,10 @@
 // Receives each completed run-to-completion step of a generated machine.
 #endregion
 #region Design
-// Called synchronously, inside Start or Send, after each step completes and before the next signal
-// is taken from the event pool. A journal adapter buffers steps here and appends them after Send
-// returns (appending is asynchronous, a step is not). An observer that throws fails the step like a
-// behavior that throws: the event pool is cleared and the exception propagates.
+// The machine calls OnStep synchronously after each step completes and before it takes the
+// next signal from the event pool. A host can buffer steps here for asynchronous storage.
+// If the observer throws, the machine clears the event pool and propagates the exception,
+// just as it does when a behavior throws.
 #endregion
 
 namespace TimeWarp.Ramani;
