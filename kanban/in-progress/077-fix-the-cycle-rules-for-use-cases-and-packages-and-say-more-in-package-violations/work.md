@@ -19,6 +19,7 @@ Fix the cycle rules for use cases and packages, and say more in package violatio
 ## Session
 
 - Task 077 implementation in the claimed worktree, Codex, uncapped.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:08:35Z
 
 ## Notes
 
