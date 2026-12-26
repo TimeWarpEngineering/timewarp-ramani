@@ -25,7 +25,7 @@ Give only a release job the right to publish, and run CI for every packed file
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Confirmed the single privileged job and push allowlist against the current workflow and the three packed inputs in dev.jsonc. Pele uses a third job for invalid confirmation. Ramani fails that request as the first step of read-only CI to keep two jobs.
@@ -35,6 +35,8 @@ M1 — Updated the trusted publishing guide to distinguish read-only CI from the
 ## Results
 
 Pull requests, pushes and manual builds run with read-only contents access. Only the release job can request a NuGet token for a published release, confirmed manual release or login probe. The release guide now documents those permissions and triggers. Pushes to master and main now build for every change outside kanban, including packed root files.
+
+Review disposition: clean after 2 rounds (effort 1, general). M1 (suggestion) fixed; 0 open, 0 wontfix. See `review/review-framework.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
