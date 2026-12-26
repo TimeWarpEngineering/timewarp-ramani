@@ -1,5 +1,7 @@
 # Repository review state
 
+- Verification gaps: none
+- Resume gaps: none
 - Verified RR-uml-dsls-16 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-uml-dsls-16.md
 - Verified RR-uml-dsls-14 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-uml-dsls-14.md
 - Verified RR-static-readers-09 round 2: Revise gpt-6.3-astra challenge/round-2/rr-static-readers-09.md
@@ -132,9 +134,9 @@
 - Verified RR-machine-emit-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-03
 - Verified RR-machine-emit-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-02
 - Verified RR-machine-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-01
-- Phase: challenge
+- Phase: disposition
 - Status: active
-- Next action: a challenger other than grok-4.7 must write `challenge/round-2/<challenger>.md` for the round-1 Revise findings (RR-hosts-11, RR-static-readers-01, RR-static-readers-03, RR-static-readers-05, RR-static-readers-06, RR-static-readers-09, RR-machine-read-03, RR-class-generator-05, RR-machine-emit-03, RR-uml-dsls-14, RR-uml-dsls-16). Read the corrected claim in `challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md`. This session is grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 and recorded independence `unavailable` in `challenge/round-2/unavailable.md`. Unblock: set Status to `active` and resume with `--challenger-profile reviewer-claude` (or any profile whose model is not grok-4.7). Do not write `disposition.md` until that challenge file is checkpointed, or until a person says no independent reviewer will be available. No misses were raised. RR-machine-read-02 is Uncertain and is not in this round.
+- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
 - Updated: 2026-12-23 by grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7
 
