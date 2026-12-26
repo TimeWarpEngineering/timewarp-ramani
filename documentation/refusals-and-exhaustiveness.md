@@ -88,7 +88,8 @@ Only signals queued by the failed step are dropped, and their tasks fault. Synch
 throws and earlier signals run on the next drain. On a do-activity machine, an awaited drain
 runs retained signals before reporting the first failure to the `SendAsync` caller. If a posted
 signal or activity end fails without a waiting caller, the pump stops. `Completion` and all
-outstanding waiters fault.
+outstanding waiters fault. The machine cancels all running do-activities, even those whose
+states remain active after rollback. `WhenIdleAsync` waits for those activities to unwind.
 
 `IRestorableMachine<T>.Send` stays `void`. Hosts can read the step through an observer.
 The public `Send` (no do-activity) or `SendAsync` (do-activity) is what a caller awaits.

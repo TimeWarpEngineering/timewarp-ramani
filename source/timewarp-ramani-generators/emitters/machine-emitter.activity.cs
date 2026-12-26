@@ -137,7 +137,8 @@ internal static partial class MachineEmitter
     writer.Line("/// awaits fails (the pump stops), and is cancelled when <see cref=\"HostCancellation\"/> is cancelled.</summary>");
     writer.Line($"public {TaskType} Completion => PumpMailbox.Completion;");
     writer.Blank();
-    writer.Line("/// <summary>Waits until no signal or activity end is queued, no step runs, and every doActivity of an exited state has unwound.</summary>");
+    writer.Line("/// <summary>Waits until the queues are empty, no step runs, and every exited state's doActivity has unwound.");
+    writer.Line("/// If the pump fails, it cancels all running doActivities and this method waits for them to unwind.</summary>");
     writer.Line("/// <returns>A task that completes when the pump is idle.</returns>");
     writer.Line($"public {TaskType} WhenIdleAsync() => PumpMailbox.WhenIdleAsync();");
     writer.Blank();
