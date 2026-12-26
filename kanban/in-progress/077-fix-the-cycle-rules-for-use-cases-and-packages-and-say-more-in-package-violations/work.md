@@ -20,8 +20,16 @@ Fix the cycle rules for use cases and packages, and say more in package violatio
 
 - Task 077 implementation in the claimed worktree, Codex, uncapped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:08:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 584430b5-91d7-4a1e-a6aa-12a00e9cd6cd, max-turns 120, artifacts verdict.json — 2026-12-26T19:11:00Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:13:23Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
+
+- Addressed M1–M3 in the Design regions. UC002 follows playback, the builder rejects duplicate declarations, and PK005 uses the same isolation-aware allowances as conformance. No runtime behavior changed.
 
 - Verified the findings against the claimed tree. The explicit UC002 instruction keeps the visiting set and makes re-entry throw.
 - An extend repeats when its endpoints, ordered points and condition match. Trace scenario names resolve against the interaction and its collaborators.
@@ -40,4 +48,10 @@ UC002 now follows extensions in playback order. PK005 checks inherited allowance
 - `tests/timewarp-ramani-packages-tests/conformance/cycles.cs` — `--filter-class Cycles_Given_` passed 7. Expect PK005 unless all cycle edges are marked.
 - `tests/timewarp-ramani-roslyn-tests/reader/unreadable-arguments.cs` — `--filter-class UnreadableArguments_Given_` passed 6. Expect the named reason to survive replay.
 - `tests/timewarp-ramani-usecases-tests/conformance/include-extend-cycles.cs` — `--filter-class IncludeExtendCycles_Given_` passed 7. Expect UC002 for re-entry, two visits on independent branches and errors on duplicate relationships or unknown names.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- Smoke `tests/timewarp-ramani-usecases-tests/conformance/include-extend-cycles.cs` with `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests --filter-class IncludeExtendCycles_Given_`. All seven passed. Expect UC002 for the mixed include and extend cycle. The fixture has no standalone guard and CI runs the full suite.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
