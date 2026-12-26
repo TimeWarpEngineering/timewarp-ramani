@@ -138,7 +138,7 @@ public partial class SubmachineDiagnostics_Given_
     child.ShouldContain("public SubmachineResult EnterVia_in(global::Demo.Ctx context)");
     child.ShouldContain("public SubmachineResult DispatchAsSubmachine(global::TimeWarp.Ramani.ISignal signal)");
     string parent = GeneratedFor(ramaniGeneratorRun, "Demo.P.Ramani.g.cs");
-    parent.ShouldContain("private readonly global::Demo.C HoldSubmachine = new();");
+    parent.ShouldContain("private global::Demo.C HoldSubmachine = new();");
     parent.ShouldContain("enabled0 ? HoldSubmachine.EnterVia_in(MachineContext) : HoldSubmachine.EnterDefault(MachineContext)");
     parent.ShouldContain("if (DispatchSubmachine(State, signal, out string? submachineRefusal))");
     await Task.CompletedTask;
