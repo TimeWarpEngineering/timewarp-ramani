@@ -8,6 +8,7 @@
 - Review round 1: reviewer-claude (model claude-opus-5-6), effort 2, roster general, commit 24d8fb322 (2026-12-27)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f0bb5164-857a-45ae-b76c-212b6e510bf4, max-turns 120, artifacts verdict.json — 2026-12-26T23:39:49Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T23:43:46Z
+- Review round 2: reviewer-claude (model claude-opus-5-6), effort 2, roster general, commit 0ba38b2cb (2026-12-27)
 
 ## Goal (implementer restatement)
 
@@ -34,7 +35,7 @@ Clean up the class DSL's public surface
 ## Review
 
 - Round 1: Blocked — open M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Verify fix — Integrated origin/master at 87049c9be. Both builders use BuildErrors.ThrowIfAny. The helper now filters by severity alone because OM009 is a warning.
@@ -99,9 +100,17 @@ The class generator now reads named arguments before positional arguments even w
 
 ### Review
 
-- Round 1 (effort 2, roster general) reviewed 24d8fb322. Three findings are open and one is wontfix. No final disposition yet: a fix pass is needed.
-- M1 (nit, wontfix, constructed trigger): OM004 now rejects a correct value for an attribute typed with a nested System namespace, such as `System.Net.IPAddress`. No org model declares one.
-- M2 (suggestion, open): no test covers the OM004 prefix change.
-- M3 (suggestion, open): the record shows no passing run of the Generator, Profiles and Operations tests.
-- M4 (nit, open): one Design region and one documentation line still say the relationship configure lambda follows the strings.
-- Findings: `review/round-1/merged.md`. Framework: `review/review-framework.md`.
+- Round 1 (effort 2, roster general) reviewed 24d8fb322 and left M2, M3 and M4 open. Round 2 (same effort and roster) reviewed the fix pass at 0ba38b2cb and raised nothing new.
+- Disposition: accepted-exceptions. Zero findings are open.
+
+| Severity | open | fixed | wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 0 | 0 |
+| suggestion | 0 | 2 | 0 |
+| nit | 0 | 1 | 1 |
+
+- M1 (nit, wontfix, constructed trigger): OM004 now rejects a correct value for an attribute typed with a nested System namespace, such as `System.Net.IPAddress`. No org model declares one. Decided by the reviewer.
+- M2 (suggestion, fixed): `slot-conformance.cs` now covers a `global::System.DateOnly` slot with a correct and a wrong value.
+- M3 (suggestion, fixed): the record now has an unfiltered run of the class test project, 234 passed.
+- M4 (nit, fixed): the interpreter Design region and `documentation/class-model-profiles.md` now give the right lambda positions.
+- Findings: `review/round-1/merged.md` and `review/round-2/merged.md`. Framework: `review/review-framework.md`.
