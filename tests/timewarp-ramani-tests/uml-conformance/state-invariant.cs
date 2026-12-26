@@ -33,7 +33,7 @@
 //
 // UnhandledViolationOnEntry_Should_ThrowATypedException:
 // Ramani: an unhandled violation on entry throws a typed exception naming the state and invariant;
-// nothing is rolled back, and the state was not entered.
+// configuration and history are restored, while context and external effects remain.
 //
 // UnhandledViolationWhileActive_Should_ThrowATypedException:
 // Ramani: an unhandled violation of an active state throws at the next step, before dispatch.
@@ -196,6 +196,7 @@ public class StateInvariant_Given_
     MachineInvariantViolatedException violationMachineInvariantViolatedException = Should.Throw<MachineInvariantViolatedException>(() => guardedDeferMachine.Start(contextGuardedDeferCtx));
 
     violationMachineInvariantViolatedException.Message.ShouldContain("WaitOk");
+    violationMachineInvariantViolatedException.Message.ShouldContain("Configuration and history are restored. Context and external effects remain.");
     guardedDeferMachine.IsStarted.ShouldBeFalse();
     guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBeEmpty();
     contextGuardedDeferCtx.WaitOk = true;

@@ -33,6 +33,8 @@
 // Failures (decision). A step that throws reaches whoever can observe it: RunExclusive rethrows to its
 // caller, and PostAndWaitAsync faults the caller's task; the machine keeps running, as a synchronous
 // Send that throws does. The process function returns the step for a waited host signal.
+// The third process argument tells the generated pump whether to drain retained signals for
+// a waiting caller or fault their waiters when the mailbox stops.
 // For an activity end the return is unused and may be null (a dropped end, or no observer attached).
 // A step nobody awaits (a Post, an activity end) fails the machine:
 // the pump stops, Completion faults with the exception, items still queued are dropped (their waiters
@@ -111,7 +113,7 @@ public sealed class MachineMailbox
   private readonly Queue<PumpItem> Signals = new();
   private readonly List<Task> Unwinding = [];
   private readonly string MachineName;
-  private readonly Func<ISignal, bool, MachineStep?> Process;
+  private readonly Func<ISignal, bool, bool, MachineStep?> Process;
   private readonly TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private TaskCompletionSource? IdleTaskCompletionSource;
   private bool IsDraining;
@@ -120,6 +122,12 @@ public sealed class MachineMailbox
   private CancellationTokenRegistration HostCancellationTokenRegistration;
 
   public MachineMailbox(string machineName, Func<ISignal, bool, MachineStep?> process)
+    : this(machineName, (signal, isActivityEnd, _) => process(signal, isActivityEnd))
+  {
+    ArgumentNullException.ThrowIfNull(process);
+  }
+
+  public MachineMailbox(string machineName, Func<ISignal, bool, bool, MachineStep?> process)
   {
     ArgumentNullException.ThrowIfNull(machineName);
     ArgumentNullException.ThrowIfNull(process);
@@ -318,7 +326,7 @@ public sealed class MachineMailbox
 
       try
       {
-        MachineStep? machineStep = Process(pumpItem.Signal, pumpItem.IsActivityEnd);
+        MachineStep? machineStep = Process(pumpItem.Signal, pumpItem.IsActivityEnd, pumpItem.DoneTaskCompletionSource is not null);
         if (pumpItem.DoneTaskCompletionSource is not null)
         {
           if (machineStep is null)

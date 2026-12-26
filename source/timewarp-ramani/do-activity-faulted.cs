@@ -10,7 +10,8 @@
 // activity: its `.OnFault<TException>()` rows first, then each container's (14.2.3.9.4 priority).
 // Among one state's rows the most specific exception type that matches wins, and a guard that is
 // false falls through to the next, less specific type, like `catch (T) when (...)`. With no row
-// enabled the step throws MachineDoActivityFaultedException and nothing rolls back.
+// enabled the step throws MachineDoActivityFaultedException and restores configuration and history
+// without undoing context or external effects.
 // A cancellation the machine asked for (exit) or the host asked for (its token) is not a fault: the
 // activity posts nothing. Only an exception thrown while the activation's own token is not
 // cancelled is a fault, OperationCanceledException included (a timeout inside the activity).

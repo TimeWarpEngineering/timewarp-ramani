@@ -15,7 +15,7 @@
 //   the deferred queue plus released signals not yet dispatched) and violations, then, when the
 //   configuration changed, the deferred signals are released. One reported step per dispatched
 //   signal; completions never surface alone. Start uses SettleStepEnd for the initial transition, and
-//   clears IsStarted again when it fails with no state entered (HasEnteredState).
+//   returns to the empty configuration if initial entry, settling or observation fails.
 //
 // EmitPumpFields:
 // The phase-4 pump's state, emitted only for the features the machine uses.
@@ -78,28 +78,44 @@ internal static partial class MachineEmitter
         writer.Line($"private {state} ViolatedState;");
         writer.Line("private bool IsViolationOnEntry;");
       }
-
-      writer.Line("private bool HasEnteredState;");
     }
   }
 
-  private static void EmitAbortFinally(Writer writer, string? notStartedCondition = null, bool hasStepFlag = true)
+  private static void EmitAbortFinally(Writer writer, MachineModel machineModel)
   {
     writer.Line("catch when (starting)");
     writer.Open();
     writer.Line("AbortStep();");
-    if (notStartedCondition is not null)
+    writer.Line("IsStarted = false;");
+    writer.Line("MachineContext = default!;");
+    writer.Line(machineModel.HasOrthogonalStates ? "global::System.Array.Clear(ActiveIn);" : "State = default;");
+    foreach (StateModel stateModel in machineModel.StatesEquatableArray)
     {
-      writer.Line(notStartedCondition);
-      writer.Open();
-      writer.Line("IsStarted = false;");
-      writer.Close();
-      writer.Blank();
+      string name = stateModel.Name;
+      if (stateModel.HistoryModel is not null)
+      {
+        writer.Line($"{name}History = null;");
+      }
+
+      if (stateModel.IsSubmachineState)
+      {
+        writer.Line($"{name}Submachine = new();");
+        writer.Line($"{name}SubmachineResult = default;");
+      }
+
+      if (stateModel.DoActivityModel is not null)
+      {
+        writer.Line($"Abort{name}Activity();");
+        if (stateModel.IsComposite)
+        {
+          writer.Line($"{name}IsDoDone = false;");
+        }
+      }
     }
 
     writer.Line("throw;");
     writer.Close();
-    if (hasStepFlag)
+    if (!machineModel.HasDoActivities)
     {
       writer.Line("finally");
       writer.Open();

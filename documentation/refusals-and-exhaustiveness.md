@@ -80,10 +80,16 @@ complete, because the pool drains the queued signal before the outer step's call
 MachineStep ping = await ctx.Answer;
 ```
 
-A step that throws has no step. Synchronous `Send` throws. `SendAsync` faults its task. The machine
-keeps running, and a later send still runs. A signal a behavior queued in that same drain is dropped,
-and its task faults too. When the throw happens inside a drain a host is awaiting, that host task
-faults as well.
+A failed step produces no step record. The machine restores its configuration and history.
+Changes to the context and external systems remain. A failed initial step leaves the machine
+unstarted, so you can retry `Start`. If a released signal fails, the original exception identifies
+it in `Data["ReleasedSignal"]`.
+
+Only signals queued by the failed step are dropped, and their tasks fault. Synchronous `Send`
+throws and earlier signals run on the next drain. On a do-activity machine, an awaited drain
+runs retained signals before reporting the first failure to the `SendAsync` caller. If a posted
+signal or activity end fails without a waiting caller, the pump stops. `Completion` and all
+outstanding waiters fault.
 
 `IRestorableMachine<T>.Send` stays `void`. A journal calls that and reads the step from the observer.
 The public `Send` (no do-activity) or `SendAsync` (do-activity) is what a caller awaits.

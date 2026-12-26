@@ -58,10 +58,6 @@ internal static partial class MachineEmitter
       writer.Line("ThrowIfStarted();");
       writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
       writer.Line("PumpMailbox.RunExclusive(() => StartStep(context));");
-      writer.Line("if (IsCompleted)");
-      writer.Open();
-      writer.Line("PumpMailbox.Complete();");
-      writer.Close();
       writer.Close();
       writer.Blank();
       writer.Line($"private void StartStep({context} context)");
@@ -101,9 +97,9 @@ internal static partial class MachineEmitter
 
     writer.Line($"NotifyStep(null, {OutcomeType}.Started);");
     writer.Line("starting = false;");
-    writer.Line("DispatchEventPool();");
+    writer.Line(machineModel.HasDoActivities ? "DrainSignals(isWaited: true);" : "DispatchEventPool();");
     writer.Close();
-    EmitAbortFinally(writer, machineModel.HasInvariants ? "if (!HasEnteredState)" : null, hasStepFlag: !machineModel.HasDoActivities);
+    EmitAbortFinally(writer, machineModel);
     writer.Close();
     writer.Blank();
   }

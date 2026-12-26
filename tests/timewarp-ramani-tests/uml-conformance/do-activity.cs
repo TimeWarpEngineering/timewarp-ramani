@@ -67,7 +67,7 @@
 //
 // UnhandledFault_Should_FailTheMachineWithATypedException:
 // Ramani fault policy (060-007 violation policy): no enabled fault row fails the machine with a typed
-// exception on Completion; nothing rolls back and the state stays active.
+// exception on Completion. Configuration and history are restored while context and external effects remain.
 //
 // FailedStepSentWithSendAsync_Should_FaultTheCallerOnly:
 // Ramani (MachineMailbox): a step that throws reaches the SendAsync caller, and the machine keeps running.
@@ -366,6 +366,7 @@ public class DoActivity_Given_
     MachineDoActivityFaultedException failureMachineDoActivityFaultedException = await Should.ThrowAsync<MachineDoActivityFaultedException>(doFaultMachine.Completion.WaitAsync(Timeout));
 
     failureMachineDoActivityFaultedException.State.ShouldBe("Inner");
+    failureMachineDoActivityFaultedException.Message.ShouldContain("Configuration and history are restored. Context and external effects remain.");
     failureMachineDoActivityFaultedException.InnerException.ShouldBeOfType<ArgumentException>();
     doFaultMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "Inner"]);
     Should.Throw<InvalidOperationException>(() => doFaultMachine.Send(new BoxNext()));
@@ -421,5 +422,51 @@ public class DoActivity_Given_
     await doLogMachine.Completion.WaitAsync(Timeout);
     doLogMachine.State.ShouldBe(DoLog.Finished);
     contextDoLogCtx.SyncLog.Snapshot().ShouldBe(["exit Working", "completion Working result 3"]);
+  }
+
+  public static async Task FailedCompletion_Should_NotRelaunchFinishedActivity()
+  {
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    contextDoLogCtx.FailCompletion = true;
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    probeRun.ResultTaskCompletionSource.SetResult(42);
+    InvalidOperationException failureInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(doLogMachine.Completion.WaitAsync(Timeout));
+    failureInvalidOperationException.Message.ShouldBe("completion failed");
+    doLogMachine.ActivityStartCount.ShouldBe(1L);
+    doLogMachine.WorkingActivationId.ShouldBe(0L);
+  }
+
+  private static void QueueFailureThenPing(DoLogMachine doLogMachine, DoLogCtx doLogCtx)
+  {
+    doLogCtx.Raise = signal =>
+    {
+      doLogMachine.Send(new DoBoom());
+      doLogCtx.Raised = doLogMachine.SendAsync(signal);
+    };
+  }
+
+  public static async Task WaitedFailure_Should_DrainRetainedWaiters()
+  {
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
+    QueueFailureThenPing(doLogMachine, contextDoLogCtx);
+    InvalidOperationException failureInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(doLogMachine.SendAsync(new DoRaise()).WaitAsync(Timeout));
+    failureInvalidOperationException.Message.ShouldBe("boom");
+    MachineStep machineStep = await contextDoLogCtx.Raised!.WaitAsync(Timeout);
+    machineStep.Signal.ShouldBeOfType<DoPing>();
+    contextDoLogCtx.SyncLog.Snapshot().ShouldContain("ping");
+    await doLogMachine.SendAsync(new DoLeave()).WaitAsync(Timeout);
+  }
+
+  public static async Task PostedFailure_Should_FaultRetainedWaiters()
+  {
+    using CancellationTokenSource cancellationTokenSource = new();
+    (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started(cancellationTokenSource.Token);
+    QueueFailureThenPing(doLogMachine, contextDoLogCtx);
+    doLogMachine.Send(new DoRaise());
+    await Should.ThrowAsync<InvalidOperationException>(doLogMachine.Completion.WaitAsync(Timeout));
+    InvalidOperationException stoppedInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(contextDoLogCtx.Raised!.WaitAsync(Timeout));
+    stoppedInvalidOperationException.Message.ShouldContain("stopped after a step failed");
+    contextDoLogCtx.SyncLog.Snapshot().ShouldNotContain("ping");
+    await cancellationTokenSource.CancelAsync();
   }
 }

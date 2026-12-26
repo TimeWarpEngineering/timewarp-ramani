@@ -21,7 +21,7 @@
 // Exit, effect, enter for one enabled row. Internal: effect only. Junction: the target was selected
 // with the guards. Choice: the target is selected after exit and effect.
 // The signal is committed once its row is about to exit or run its effect.
-// A throw from here on does not park a released signal for a second run (nothing rolls back).
+// A throw from here on does not park a released signal for a second run (external effects remain).
 // Checked before anything is exited (see EmitSubmachineProtocol).
 //
 // EmitHierarchicalFireRow:

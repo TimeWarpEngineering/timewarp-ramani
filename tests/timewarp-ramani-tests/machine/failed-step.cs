@@ -70,4 +70,81 @@ public class FailedStep_Given_
     secondProbeRun.LogAtStart.ShouldBe(["entry Working", "exit Working"]);
     await doLogMachine.SendAsync(new DoLeave());
   }
+
+  public static async Task Flat_Should_RetryAfterFailedStart()
+  {
+    StepLogMachine stepLogMachine = new();
+    Should.Throw<InvalidOperationException>(() => stepLogMachine.Start(new StepLog { FailEntry = true })).Message.ShouldBe("entry failed");
+    stepLogMachine.IsStarted.ShouldBeFalse();
+    stepLogMachine.MachineConfiguration.ShouldBe(MachineConfiguration.EmptyMachineConfiguration);
+    stepLogMachine.Start(new StepLog());
+    stepLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["A"]);
+    await Task.CompletedTask;
+  }
+
+  public static async Task Composite_Should_RetryAfterFailedStart()
+  {
+    NestLogMachine nestLogMachine = new();
+    Should.Throw<InvalidOperationException>(() => nestLogMachine.Start(new NestLog { FailEntry = true })).Message.ShouldBe("entry failed");
+    nestLogMachine.IsStarted.ShouldBeFalse();
+    nestLogMachine.MachineConfiguration.ShouldBe(MachineConfiguration.EmptyMachineConfiguration);
+    nestLogMachine.Start(new NestLog());
+    nestLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "A", "A1"]);
+    await Task.CompletedTask;
+  }
+
+  public static async Task Orthogonal_Should_RetryAfterFailedStart()
+  {
+    OrthoNestMachine orthoNestMachine = new();
+    Should.Throw<InvalidOperationException>(() => orthoNestMachine.Start(new OrthoLog { FailEntry = true })).Message.ShouldBe("entry failed");
+    orthoNestMachine.IsStarted.ShouldBeFalse();
+    orthoNestMachine.MachineConfiguration.ShouldBe(MachineConfiguration.EmptyMachineConfiguration);
+    orthoNestMachine.Start(new OrthoLog());
+    orthoNestMachine.MachineConfiguration.ActiveStates.ShouldBe(["Top", "L1", "R1"]);
+    await Task.CompletedTask;
+  }
+
+  private sealed class ThrowingObserver : IMachineStepObserver
+  {
+    public void OnStep(MachineStep machineStep) => throw new InvalidOperationException("observer failed");
+  }
+
+  public static async Task FailedStartObserver_Should_CancelActivityBeforeRetry()
+  {
+    DoLogMachine doLogMachine = new() { MachineStepObserver = new ThrowingObserver() };
+    DoLogCtx doLogCtx = new();
+    Should.Throw<InvalidOperationException>(() => doLogMachine.Start(doLogCtx)).Message.ShouldBe("observer failed");
+    doLogMachine.IsStarted.ShouldBeFalse();
+    ProbeRun probeRun = await doLogCtx.ActivityProbe.RunAsync(0);
+    probeRun.CancellationToken.IsCancellationRequested.ShouldBeTrue();
+    doLogMachine.MachineStepObserver = null;
+    doLogMachine.Start(doLogCtx);
+    ProbeRun secondProbeRun = await doLogCtx.ActivityProbe.RunAsync(1);
+    secondProbeRun.CancellationToken.IsCancellationRequested.ShouldBeFalse();
+    await doLogMachine.SendAsync(new DoLeave());
+  }
+
+  public static async Task Submachine_Should_RestoreAfterHostExit()
+  {
+    HostLogMachine hostLogMachine = new();
+    SubCtx subCtx = new();
+    hostLogMachine.Start(subCtx);
+    hostLogMachine.Send(new SubGo());
+    MachineConfiguration beforeMachineConfiguration = hostLogMachine.MachineConfiguration;
+    hostLogMachine.MachineStepObserver = new ThrowingObserver();
+    Should.Throw<InvalidOperationException>(() => hostLogMachine.Send(new SubStop())).Message.ShouldBe("observer failed");
+    subCtx.Log.ShouldContain("entry Other");
+    hostLogMachine.MachineStepObserver = null;
+    MachineStep ignoredMachineStep = hostLogMachine.Send(new Finish())!;
+    ignoredMachineStep.MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
+    ignoredMachineStep.MachineConfiguration.ShouldBe(beforeMachineConfiguration);
+    HostLogMachine restoredHostLogMachine = new();
+    SubCtx restoredSubCtx = new();
+    restoredHostLogMachine.Restore(new MachineSnapshot(HostLogMachine.DefinitionHash, ignoredMachineStep.MachineConfiguration), restoredSubCtx);
+    hostLogMachine.Send(new SubShared());
+    restoredHostLogMachine.Send(new SubShared());
+    subCtx.Log.ShouldContain("inner SubShared");
+    restoredSubCtx.Log.ShouldContain("inner SubShared");
+    await Task.CompletedTask;
+  }
 }

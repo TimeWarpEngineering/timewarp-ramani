@@ -57,10 +57,6 @@ internal static partial class MachineEmitter
     }
 
     writer.Line($"State = {state}.{stateModel.Name};");
-    if (machineModel.HasInvariants)
-    {
-      writer.Line("HasEnteredState = true;");
-    }
 
     if (stateModel.EntryActivityModel is ActivityModel activityModel)
     {

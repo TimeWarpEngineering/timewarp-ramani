@@ -60,6 +60,8 @@ public sealed record OrthoReset : ISignal;
 
 public sealed class OrthoLog
 {
+  public bool FailEntry { get; init; }
+
   public List<string> Entries { get; } = [];
 }
 
@@ -218,7 +220,14 @@ public sealed partial class OrthoNestMachine
         .Region("right", rightRegionBuilder => rightRegionBuilder
           .Initial(OrthoNest.R1)
           .State(OrthoNest.R1, stateBuilder => stateBuilder
-            .Entry(static orthoLog => orthoLog.Entries.Add("enter R1"))
+            .Entry(static orthoLog =>
+            {
+              orthoLog.Entries.Add("enter R1");
+              if (orthoLog.FailEntry)
+              {
+                throw new InvalidOperationException("entry failed");
+              }
+            })
             .Exit(static orthoLog => orthoLog.Entries.Add("exit R1"))
             .On<OrthoStep>().GoTo(OrthoNest.R2).Done())
           .State(OrthoNest.R2, stateBuilder => stateBuilder

@@ -40,9 +40,9 @@
 //
 // Run-to-completion: a signal sent while a step runs (from an entry, exit or effect behavior) is
 // queued and dispatched after the current step completes, never re-entrantly. A behavior that throws
-// ends the step: the pool is cleared (its signals were sent from an aborted step), the exception
-// propagates, and State is the last state entered (14.2.3.4.5: the machine is "in" a state before its
-// entry behavior runs; 14.2.3.4.6: it "left" a state only after its exit behavior completes).
+// ends the step and propagates the exception. Configuration and history are restored. Context and
+// external effects remain. Only sends from that step are dropped. Older sends run on the next
+// drain unless the mailbox stops, in which case outstanding waiters fault.
 // Not thread-safe without a doActivity; a machine with one sends every signal through its event
 // pump (060-008, below).
 //

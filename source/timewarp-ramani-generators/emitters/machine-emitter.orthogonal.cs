@@ -154,7 +154,7 @@ internal static partial class MachineEmitter
     writer.Line("starting = false;");
     writer.Line("DispatchEventPool();");
     writer.Close();
-    EmitAbortFinally(writer, machineModel.HasInvariants ? "if (!HasEnteredState)" : null);
+    EmitAbortFinally(writer, machineModel);
     writer.Close();
     writer.Blank();
   }

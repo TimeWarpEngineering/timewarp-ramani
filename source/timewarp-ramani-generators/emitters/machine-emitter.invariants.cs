@@ -32,7 +32,7 @@ internal static partial class MachineEmitter
   {
     const string Violated = "global::TimeWarp.Ramani.InvariantViolated";
     writer.Line("// Handles invariant violations until every active state's invariants hold: one found on entry (the state");
-    writer.Line("// was not entered) or one of an active state, outermost first. Unhandled, it throws; nothing rolls back.");
+    writer.Line("// was not entered) or one of an active state, outermost first. Unhandled, it throws and restores configuration and history.");
     writer.Line("// isPendingOnly: only the violation found on entry, and any its handler finds on entry in turn.");
     writer.Line("private void ResolveViolations(bool isPendingOnly)");
     writer.Open();

@@ -7,7 +7,8 @@
 // stale results may still reach the mailbox. A child can have exited or changed its own
 // history, so restore its saved configuration into a fresh instance on failure.
 // A posted end consumes the activation even without an exit. Avoid relaunching an
-// unhandled fault when the mailbox is about to stop.
+// unhandled fault when the mailbox is about to stop. A waited drain keeps processing older
+// sends and reports the first failure after their waiters have settled.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -94,14 +95,18 @@ internal static partial class MachineEmitter
           writer.Line($"{name}IsDoDone = before{name}Done;");
         }
 
-        string exited = isActivityEnd ? $" && ({name}Cancellation is null || {name}Activation != 0)" : string.Empty;
-        writer.Line($"if ({name}Activation != before{name}Activation{exited})");
+        string newActivation = isActivityEnd ? $" && {name}Activation != 0" : string.Empty;
+        writer.Line($"if ({name}Activation != before{name}Activation{newActivation})");
         writer.Open();
         writer.Line($"Abort{name}Activity();");
-        writer.Line($"if (before{name}Activation != 0)");
-        writer.Open();
-        writer.Line($"Start{name}Activity();");
-        writer.Close();
+        if (!isActivityEnd)
+        {
+          writer.Line($"if (before{name}Activation != 0)");
+          writer.Open();
+          writer.Line($"Start{name}Activity();");
+          writer.Close();
+        }
+
         writer.Close();
       }
     }
@@ -121,5 +126,46 @@ internal static partial class MachineEmitter
 
     writer.Line("throw;");
     writer.Close();
+  }
+
+  private static void EmitActivityDrain(Writer writer, MachineModel machineModel)
+  {
+    writer.Line("// A waited drain reports its first failure after settling the remaining waiters.");
+    writer.Line($"private {StepType}? DrainSignals(bool isWaited)");
+    writer.Open();
+    writer.Line("global::System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;");
+    writer.Line($"{StepType}? step = null;");
+    writer.Line("do");
+    writer.Open();
+    writer.Line("try");
+    writer.Open();
+    writer.Line("step = DispatchEventPool();");
+    writer.Close();
+    writer.Line("catch (global::System.Exception exception) when (isWaited)");
+    writer.Open();
+    writer.Line("failure ??= global::System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);");
+    if (machineModel.HasDeferrals)
+    {
+      writer.Line("// A failed guard can park the same release again. Let retained sends run first.");
+      writer.Line("IsReleasePending = false;");
+    }
+
+    writer.Close();
+    writer.Close();
+    writer.Line("while (EventPool.Count > 0);");
+    if (machineModel.HasDeferrals)
+    {
+      writer.Line("if (failure is not null && DeferredPool.Count > 0) IsReleasePending = true;");
+    }
+
+    writer.Line("if (IsCompleted)");
+    writer.Open();
+    writer.Line("PumpMailbox.Complete();");
+    writer.Close();
+    writer.Blank();
+    writer.Line("failure?.Throw();");
+    writer.Line("return step;");
+    writer.Close();
+    writer.Blank();
   }
 }

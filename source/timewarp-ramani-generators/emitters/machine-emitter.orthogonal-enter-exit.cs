@@ -96,10 +96,6 @@ internal static partial class MachineEmitter
     }
 
     writer.Line($"ActiveIn[{orthogonalLayout.RegionIdOf(stateModel).ToString(System.Globalization.CultureInfo.InvariantCulture)}] = {state}.{stateModel.Name};");
-    if (machineModel.HasInvariants)
-    {
-      writer.Line("HasEnteredState = true;");
-    }
 
     if (stateModel.EntryActivityModel is ActivityModel activityModel)
     {

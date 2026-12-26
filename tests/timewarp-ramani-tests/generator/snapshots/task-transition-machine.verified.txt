@@ -154,6 +154,9 @@ stateDiagram-v2
     catch when (starting)
     {
       AbortStep();
+      IsStarted = false;
+      MachineContext = default!;
+      State = default;
       throw;
     }
     finally
