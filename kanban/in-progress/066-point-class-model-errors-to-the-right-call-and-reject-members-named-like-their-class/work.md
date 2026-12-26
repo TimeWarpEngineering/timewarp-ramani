@@ -17,6 +17,11 @@
 
 Implementing task 066 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:24:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session db666287-083e-4410-ba8a-85333d25bcc9, max-turns 120, artifacts verdict.json — 2026-12-26T22:29:33Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -35,3 +40,10 @@ Smoke the affected test classes with the Release test executables and the filter
 - `generator/class-model-generator.diagnostics.cs` — `timewarp-ramani-classes-tests --filter-class ClassModelGeneratorDiagnostics` passed 18/18.
 - `reader/diagram-readers.cs` covers the text fixture `door-class-model.cs` — `timewarp-ramani-devtools-tests --filter-class DiagramReaders` passed 15/15.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings.
+
+### Review
+
+- Round 1: effort 2, roster `general`, reviewed 1b668bd2b97d5c6835e60588cc156116036dba99.
+- Findings: 2 suggestions open (M1 stale Purpose and Design text, M2 untested operation and `Apply` paths), 1 nit wontfix (M3, constructed trigger). No bugs.
+- Disposition: pending a fix pass for M1 and M2. Files are under `review/round-1/`.
+- Follow-up outside this claim: 13 fixture models in timewarp-dev-tools still use the swapped roles and report CM007 when that repository takes the next Ramani version.
