@@ -12,16 +12,7 @@ on:
     branches: [ master, main ]
     # A kanban-only merge must not rebuild and upload packages. Pull requests do not use
     # this filter; dev workflow runs the shared PullRequestBuildClassifier instead.
-    paths:
-      - 'source/**'
-      - 'tests/**'
-      - 'samples/**'
-      - 'tools/**'
-      - '.github/workflows/**'
-      - 'Directory.Build.props'
-      - 'Directory.Packages.props'
-      - 'global.json'
-      - 'nuget.config'
+    paths-ignore: ['kanban/**']
   pull_request:
     # No paths filter: every pull request reports CI. dev workflow calls the shared
     # PullRequestBuildClassifier and skips build and test for non-build-only changes.
@@ -49,6 +40,111 @@ defaults:
 
 jobs:
   ci:
+    # Reject unconfirmed releases here so even the failure path has no OIDC permission.
+    if: >-
+      github.event_name == 'push' || github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' &&
+       (inputs.mode == 'merge' || (inputs.mode == 'release' && inputs.confirm != 'release')))
+    runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Validate break-glass confirmation
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm != 'release'
+        run: |
+          echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
+          exit 1
+
+      - name: Create job-local directories
+        run: |
+          $temp = $env:RUNNER_TEMP
+          $directories = @(
+            "$temp/home"
+            "$temp/nuget/packages"
+            "$temp/nuget/http-cache"
+            "$temp/dotnet-cli"
+            "$temp/xdg/config"
+            "$temp/xdg/cache"
+            "$temp/xdg/data"
+          )
+          foreach ($directory in $directories) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+          Set-Content -Path "$temp/gitconfig" -Value '' -NoNewline
+          @(
+            "HOME=$temp/home"
+            "NUGET_PACKAGES=$temp/nuget/packages"
+            "NUGET_HTTP_CACHE_PATH=$temp/nuget/http-cache"
+            "DOTNET_CLI_HOME=$temp/dotnet-cli"
+            "GIT_CONFIG_GLOBAL=$temp/gitconfig"
+            "XDG_CONFIG_HOME=$temp/xdg/config"
+            "XDG_CACHE_HOME=$temp/xdg/cache"
+            "XDG_DATA_HOME=$temp/xdg/data"
+          ) | Add-Content -Path $env:GITHUB_ENV
+          $shared = '/usr/share/dotnet'
+          $writable = $false
+          if (Test-Path -LiteralPath $shared -PathType Container) {
+            $probe = Join-Path $shared ".write-probe-$([guid]::NewGuid())"
+            try {
+              New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null
+              Remove-Item -LiteralPath $probe
+              $writable = $true
+            } catch {
+              $writable = $false
+            }
+          }
+          if (-not $writable) {
+            $dotnet = "$env:RUNNER_TOOL_CACHE/dotnet"
+            New-Item -ItemType Directory -Force -Path $dotnet | Out-Null
+            Add-Content -Path $env:GITHUB_ENV -Value "DOTNET_INSTALL_DIR=$dotnet"
+          }
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The GA 11.0 SDK that global.json pins (rollForward latestFeature accepts the newest 11.0.x).
+      # Every project targets net11.0 (task 028), so no 10.0.x runtime is needed.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Mermaid parse check
+        run: npm ci --no-audit --no-fund --prefix tests/mermaid-parse
+
+      - name: Run CI Pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMANI_REQUIRE_MERMAID: '1'
+        run: dotnet run --file tools/dev-cli/dev.cs -- workflow
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Packages-${{ github.run_number }}
+          path: artifacts/packages/*.nupkg
+          # A pull request the classifier skips packs nothing. Push stays strict.
+          if-no-files-found: ${{ github.event_name == 'pull_request' && 'ignore' || 'error' }}
+
+      - name: coverage
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: artifacts/coverage
+          if-no-files-found: warn
+
+  release:
+    # Promote an existing CI artifact or probe trusted publishing. Never run on PRs.
+    if: >-
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' &&
+       (inputs.mode == 'probe' || (inputs.mode == 'release' && inputs.confirm == 'release')))
     runs-on: ${{ (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
@@ -109,24 +205,7 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Setup Node
-        if: github.event_name != 'release' && (github.event_name != 'workflow_dispatch' || (inputs.mode != 'release' && inputs.mode != 'probe'))
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Install Mermaid parse check
-        if: github.event_name != 'release' && (github.event_name != 'workflow_dispatch' || (inputs.mode != 'release' && inputs.mode != 'probe'))
-        run: npm ci --no-audit --no-fund --prefix tests/mermaid-parse
-
-      - name: Validate break-glass confirmation
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm != 'release'
-        run: |
-          echo "::error::mode=release requires confirm=release. Refusing to run a break-glass release."
-          exit 1
-
       - name: NuGet login (OIDC Trusted Publishing)
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'probe')
         id: nuget-login
         uses: nuget/login@v1
         with:
@@ -136,40 +215,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
         run: echo "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml. (A failure of the NuGet login step above means the policy is missing or misconfigured on NuGet.org.)"
 
-      - name: Run CI Pipeline
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'probe'
+      - name: Run release pipeline
+        if: github.event_name == 'release' || inputs.mode == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          $isRelease = '${{ github.event_name }}' -eq 'release'
-          $isBreakGlass = '${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release' && inputs.confirm == 'release' }}' -eq 'true'
-          if ($isRelease -or $isBreakGlass) {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --nuget-api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}'
-          } else {
-            # The Mermaid parse check fails instead of skipping without Node or its install.
-            $env:RAMANI_REQUIRE_MERMAID = '1'
-            dotnet run --file tools/dev-cli/dev.cs -- workflow
-          }
-          exit $LASTEXITCODE
-
-      - name: Upload Artifacts
-        # Release promotes the already-uploaded merge artifact. Break-glass release
-        # skips upload so artifacts/packages from promote is not re-claimed.
-        if: >-
-          success() &&
-          github.event_name != 'release' &&
-          !(github.event_name == 'workflow_dispatch' && (inputs.mode == 'release' || inputs.mode == 'probe'))
-        uses: actions/upload-artifact@v4
-        with:
-          name: Packages-${{ github.run_number }}
-          path: artifacts/packages/*.nupkg
-          # A pull request the classifier skips packs nothing. Push stays strict.
-          if-no-files-found: ${{ github.event_name == 'pull_request' && 'ignore' || 'error' }}
-
-      - name: coverage
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage
-          path: artifacts/coverage
-          if-no-files-found: warn
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --nuget-api-key $env:NUGET_API_KEY
