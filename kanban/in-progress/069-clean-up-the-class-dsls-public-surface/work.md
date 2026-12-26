@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:34:46Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:37:00Z
 - Conflict: verify found origin/master (87049c9be) conflicting in source/timewarp-ramani-classes/object-model-builder.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T23:34:50Z
+- Review round 1: reviewer-claude (model claude-opus-5-6), effort 2, roster general, commit 24d8fb322 (2026-12-27)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f0bb5164-857a-45ae-b76c-212b6e510bf4, max-turns 120, artifacts verdict.json — 2026-12-26T23:39:49Z
 
 ## Goal (implementer restatement)
 
@@ -26,6 +28,10 @@ Clean up the class DSL's public surface
   - Correct the Design texts.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M2, M3, M4
 
 ## Notes
 
@@ -75,3 +81,12 @@ The class generator now reads named arguments before positional arguments even w
 - `tests/timewarp-ramani-classes-tests/objects/roster-materialize.cs` passed in the filtered run.
 - `tests/timewarp-ramani-classes-tests/objects/slot-conformance.cs` passed in the filtered run.
 - `ganda repo audit --fix` passed 48 checks with zero failures and two warnings (build-code-style and written-paths).
+
+### Review
+
+- Round 1 (effort 2, roster general) reviewed 24d8fb322. Three findings are open and one is wontfix. No final disposition yet: a fix pass is needed.
+- M1 (nit, wontfix, constructed trigger): OM004 now rejects a correct value for an attribute typed with a nested System namespace, such as `System.Net.IPAddress`. No org model declares one.
+- M2 (suggestion, open): no test covers the OM004 prefix change.
+- M3 (suggestion, open): the record shows no passing run of the Generator, Profiles and Operations tests.
+- M4 (nit, open): one Design region and one documentation line still say the relationship configure lambda follows the strings.
+- Findings: `review/round-1/merged.md`. Framework: `review/review-framework.md`.
