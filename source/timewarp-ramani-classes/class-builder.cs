@@ -5,6 +5,7 @@
 // Same shape as StateBuilder. The lambda form completes the class when the lambda returns, and Done
 // is not called inside it. The nested form returns this builder, and Done hands the class to the parent.
 // An attribute or invariant that never reaches the class is not in the model.
+// If a nested operation lacks Done(), completing the class or starting another nested operation throws CM010.
 // Complete copies the lists. Attribute and Invariant throw once the class is complete, so a later
 // call cannot change the class that was handed to the model.
 // Operation<T> takes the generated record of this class so its conditions are typed lambdas.

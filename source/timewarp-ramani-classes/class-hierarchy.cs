@@ -14,6 +14,9 @@
 // Attributes:
 // The attributes of the class and its generals, by name.
 //
+// Members:
+// Collects attributes, invariants, operations and association roles by owner, name and kind for CM007 and CM008.
+//
 // FindEnd:
 // Finds the association end named role that the class or a general owns. The most specific owner
 // wins. CM007 keeps a role name unique across the lineage of a built model, so the order only

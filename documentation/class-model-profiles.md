@@ -31,7 +31,7 @@ public abstract class DomainProfile : Profile
 - **Tag values are compile-time constants**: numbers, `bool`, `char`, `string`, enums, and their nullable forms. An array tag has no constant value, and the generator reports it as CM015.
 - **Extensions**: `[Extends(Metaclass.X)]` names a metaclass the stereotype extends: `Class`, `Property`, `Association`, `Operation`, `Enumeration` or `Generalization`. A stereotype may extend several metaclasses. `IsRequired = true` is UML `isRequired`: in a model that applies the profile, every element of that metaclass carries the stereotype or a specialization of it.
 - **Generalization**: record inheritance. A specific stereotype inherits its general's extensions and constraints. An abstract record is an abstract stereotype and cannot be applied.
-- **Constraints**: a public static `bool` method marked `[StereotypeConstraint("Name")]` that takes the extended element (`ModelClass`, `ModelAttribute`, `ModelEnumeration`, `Association`, `AssociationEnd`, `Generalization`, or `IStereotypedElement`). Only `Build()` runs constraints. A constraint that returns false becomes a CM017 warning on `ClassModelDefinition.Diagnostics`. The generator cannot run compiled code, so the model's own `Definition()` test is where a constraint fails.
+- **Constraints**: a public static `bool` method marked `[StereotypeConstraint("Name")]` that takes the extended element (`ModelClass`, `ModelAttribute`, `ModelEnumeration`, `Association`, `AssociationEnd`, `Generalization`, or `IStereotypedElement`). The generator reports CM019 if the method lacks either `public` or `static`. Only `Build()` runs constraints. A constraint that returns false becomes a CM017 warning on `ClassModelDefinition.Diagnostics`. The generator cannot run compiled code, so the model's own `Definition()` test is where a constraint fails.
 
 ## Apply a profile and its stereotypes
 
@@ -82,6 +82,7 @@ The class-model generator reads the same applications. For each `Apply`, it reco
 | CM015 | Error | Generator | A tag argument is missing, is not a constant, or has the wrong type. Also reported for an `Apply` argument that is not `new X(...)`, an object initializer, an abstract stereotype, or a tag type that cannot hold a constant. |
 | CM016 | Error | `Build()` and generator | The stereotype's profile is not applied to the model, or the record is not nested in a `Profile`. |
 | CM017 | Warning | `Build()` only | A `[StereotypeConstraint]` returned false. Constraints run only when the model has no errors. |
+| CM019 | Error | Generator | A `[StereotypeConstraint]` method must be `public static`. |
 
 ## Out of the first cut
 

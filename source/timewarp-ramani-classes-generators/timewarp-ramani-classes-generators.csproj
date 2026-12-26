@@ -30,8 +30,8 @@
 
   <!-- The reader (locator, interpreter, equatable model, resolver, validators) is the source the
        TimeWarp.Ramani.Classes.Generators.Sources package ships. This generator compiles the same files
-       (task 044), so there is one interpreter. That project lists what it ships, csharp-names.cs and
-       model-types.cs included; this project links that list. -->
+       (task 044), so there is one interpreter. That project lists the shared sources, including
+       csharp-names.cs, model-types.cs and class-members.cs. This project links that list. -->
   <Import Project="..\timewarp-ramani-classes-generators-sources\shared-reader.props" />
 
   <ItemGroup>
