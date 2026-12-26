@@ -25,16 +25,21 @@ Confirmed the array-wide output, the three duplicate model files and the repeate
 
 ## Results
 
-Compare 14 machine chains against both the runtime builder and SM023. Thirteen fail on both sides. The enum alias remains an explicit exception because the builder compares values and the generator compares names. Resolve cross-machine references together, then use SelectMany so Roslyn caches each source output independently. Share the three model files and consolidate trigger registration, expression unwrapping, constant names and connection point validation.
+Compare 48 machine chains against the runtime builder and generator. Both reject 47 chains. Each case checks the diagnostic ID and a rule-specific message fragment in its own source file. The enum alias remains an explicit exception because the builder compares values and the generator compares names. Resolve cross-machine references together, then use SelectMany so Roslyn caches each source output independently. Share the three model files and consolidate trigger registration, expression unwrapping, constant names and connection point validation.
 
 ### How to validate
 
 - Smoke — run `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class RamaniGeneratorTests` after the build. All 175 tests passed.
-- Expect — editing First changes its source output while Second stays cached. The parity table checks each syntax tree for an SM023 error and invokes its original chain independently of generated code.
+- Expect — editing First changes its source output while Second stays cached. The parity table expects SM007 for history on a leaf and SM023 for the other chains. Only the enum alias builds successfully.
 - `./bin/dev build` passed with 112 warnings and zero errors on the final incremental build.
-- `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. Both tests passed in the compiled suite.
+- `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. Fix pass 2 ran `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class MachineRules_Given_` and both tests passed.
 - `generator/ramani-generator-driver.cs` is shared test support with no standalone guard. The compiled suite exercised it. CI runs the full project.
 - `ganda repo audit --fix` passed 47 checks with no failures. Warnings covered build-code-style, pull-request-id-token and written-paths.
+
+### Fix pass 2
+
+- M1 added 34 cases for initial states, regions, history, builder completion, behaviors, choices, refusal and deferral, invariants, pump events and connection points. The Design region explains why the shared table uses a leaf state for SM007.
+- M2 updated the Design note for ReadName and ReadConstantName to describe the name kind in SM012.
 
 ### Review
 

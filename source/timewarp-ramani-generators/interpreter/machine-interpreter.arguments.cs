@@ -21,8 +21,8 @@
 // A reference to an outer local or parameter, a local function, `this`/`base`, or an instance
 // member through implicit `this` is a capture (SM012). File-local types are inaccessible in the generated file.
 //
-// ReadName:
-// A pseudostate name: a compile-time constant string.
+// ReadName, ReadConstantName:
+// Both require a non-empty compile-time constant string. The what argument names the kind of name in SM012.
 //
 // IdentifierOf:
 // "pr-state" -> "PrState"; null when the name has no letter or digit.
