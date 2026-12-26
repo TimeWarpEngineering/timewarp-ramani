@@ -291,4 +291,51 @@ public class Diagnostics_Given_
     noTargetRamaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }
+
+  public static async Task UncopyableBehaviors_Should_ReportSM012()
+  {
+    (string Entry, string Expected)[] cases =
+    [
+      ("Save", "async void"),
+      ("ctx => Log<int>(ctx)", "uses 'Log'"),
+      ("ctx => Local<int>(ctx)", "uses 'Local'"),
+      ("Helper.Save", "file-local"),
+      ("ctx => Helper.Save(ctx)", "file-local"),
+      ("ctx => ctx.Count = ctx is { Next.Count: limit } ? 1 : 0", "uses 'limit'"),
+    ];
+
+    foreach ((string entry, string expected) in cases)
+    {
+      string chain = Chain.Replace(".State(S.B)", $".State(S.B).Entry({entry})", StringComparison.Ordinal);
+      string source = Machine(chain, extra: "file static class Helper { public static void Save(Ctx ctx) { } }")
+        .Replace("public int Count", "public Ctx Next => this; public int Count", StringComparison.Ordinal)
+        .Replace("public static StateMachineDefinition Definition() =>", """
+          private static async void Save(Ctx ctx) => await System.Threading.Tasks.Task.Yield();
+          private void Log<T>(Ctx ctx) { }
+          public StateMachineDefinition Definition()
+          {
+            const int limit = 1;
+            static void Local<T>(Ctx ctx) { }
+            return
+          """, StringComparison.Ordinal)
+        .Replace(".Build();", ".Build(); }", StringComparison.Ordinal);
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+      ramaniGeneratorRun.SingleDiagnostic("SM012").GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain(expected);
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task ExtendedPropertyPattern_Should_CompileWithoutACapture()
+  {
+    string chain = Chain.Replace(".On<Go>()", ".On<Go>().When((ctx, _) => ctx is { Next.Count: > 0 })", StringComparison.Ordinal);
+    string source = Machine(chain).Replace("public int Count", "public Ctx Next => this; public int Count", StringComparison.Ordinal);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+    ramaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
 }

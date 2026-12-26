@@ -16,8 +16,8 @@
 // error: its generated code calls the submachine protocol (EnterVia_, DispatchAsSubmachine, ...), which
 // is only generated for an error-free submachine. It gets SM022 naming the failing submachine, so the
 // author sees the Ramani diagnostic on the child rather than CS0426/CS1061 in generated code (review
-// round 1, M1). A chain whose read failed (no model) counts as a failing submachine, not as SM017's
-// "no chain".
+// round 1, M1). A stopped read can leave a model with empty point lists. Skip checks against
+// that model and propagate the failure through ReportFailedSubmachines.
 //
 // Deep history over a submachine state is SM025 (review round 1, M2): the history slot remembers the
 // containing machine's leaf only, so restoring it would enter the submachine again instead of restoring
@@ -30,7 +30,7 @@
 //
 // ResolveSubmachines:
 // Cross-machine checks and the submachine data each containing machine needs.
-// A chain whose read failed has no model; a reference to it is reported by ReportFailedSubmachines.
+// An inactive submachine has no snapshot slot, so restore would lose its history (SM025).
 // SM026, a machine with orthogonal regions cannot be a submachine yet.
 // Submachines first: a containing machine copies its submachine's points and definition hash.
 //
@@ -100,6 +100,11 @@ public sealed partial class RamaniGenerator
         }
 
         used.Add(submachineModel.TypeName);
+        if (HasError(childResolved.Diagnostics))
+        {
+          continue;
+        }
+
         if (childMachineModel.ContextTypeName != machineModel.ContextTypeName)
         {
           entryResolved.Diagnostics.Add
@@ -185,6 +190,26 @@ public sealed partial class RamaniGenerator
         ReportScope(entryResolved, machineModel, machineModel.HasDeferrals, $"the machine {role} and defers signals; deferral inside a submachine is not supported yet");
         ReportScope(entryResolved, machineModel, machineModel.HasInvariants, $"the machine {role} and has state invariants; invariants inside a submachine are not supported yet");
         ReportScope(entryResolved, machineModel, machineModel.HasDoActivities, $"the machine {role} and has a doActivity; a doActivity inside a submachine is not supported yet");
+      }
+
+      if (machineModel.IsSubmachine)
+      {
+        foreach (StateModel stateModel in machineModel.StatesEquatableArray)
+        {
+          if (stateModel.HistoryModel is HistoryModel historyModel)
+          {
+            entryResolved.Diagnostics.Add
+            (
+              DiagnosticInfo.Create
+              (
+                RamaniDiagnostics.SubmachineScopeDiagnosticDescriptor,
+                historyModel.LocationInfo,
+                machineModel.MachineName,
+                $"state '{stateModel.Name}' declares history inside a submachine. Restoring a snapshot taken while the submachine is inactive would lose that history"
+              )
+            );
+          }
+        }
       }
 
       if (machineModel.IsSubmachine && machineModel.HasOrthogonalStates)

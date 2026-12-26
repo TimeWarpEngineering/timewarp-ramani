@@ -367,4 +367,46 @@ public class Phase4Diagnostics_Given_
     HashOf(With(".OnCompletion().GoTo(S.Group).Done()", ".OnCompletion().GoTo(S.Out).Done()")).ShouldNotBe(HashOf(Clean));
     await Task.CompletedTask;
   }
+
+  public static async Task OnInvariantViolated_Should_EmitTheSameHandlerAsOnViolation()
+  {
+    RamaniGeneratorRun explicitSignalRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(With(".OnViolation()", ".On<InvariantViolated>()")));
+    explicitSignalRamaniGeneratorRun.GeneratorDiagnostics.ShouldBeEmpty();
+    explicitSignalRamaniGeneratorRun.Errors.ShouldBeEmpty();
+    explicitSignalRamaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString()
+      .ShouldBe(RamaniGeneratorDriver.Run(Machine(Clean)).GeneratedSources.ShouldHaveSingleItem().SourceText.ToString());
+    await Task.CompletedTask;
+  }
+
+  public static async Task ViolationWithoutAnInvariantInTheSubtree_Should_WarnAndEmit()
+  {
+    string chain = With(".Invariant(static ctx => ctx.Count >= 0, \"NonNegative\")", string.Empty);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
+    Diagnostic diagnostic = ramaniGeneratorRun.SingleDiagnostic("SM032");
+    diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
+    Message(diagnostic).ShouldContain("state 'Busy'");
+    ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+
+    string nested = With(".OnViolation()", ".Initial(S.Inner).State(S.Inner, x => x.Invariant(static ctx => true, \"inner\")).OnViolation()")
+      .Replace(".Invariant(static ctx => ctx.Count >= 0, \"NonNegative\")", string.Empty, StringComparison.Ordinal);
+    RamaniGeneratorRun nestedRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(nested).Replace("Idle, Busy,", "Idle, Busy, Inner,", StringComparison.Ordinal));
+    nestedRamaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM032");
+    nestedRamaniGeneratorRun.Errors.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task ExitViaOnViolationOrFault_Should_ReportSM023()
+  {
+    foreach (string row in new[] { ".OnViolation()", ".On<InvariantViolated>()", ".OnFault()" })
+    {
+      string chain = With(".OnViolation().GoTo(S.Failed)", row + ".ExitVia(\"out\")")
+        .Replace(".Initial(S.Idle)", ".ExitPoint(\"out\").Initial(S.Idle)", StringComparison.Ordinal);
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(chain));
+      Message(ramaniGeneratorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "SM023")).ShouldContain("exit point");
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    }
+
+    await Task.CompletedTask;
+  }
 }

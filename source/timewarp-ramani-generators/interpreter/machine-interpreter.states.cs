@@ -7,7 +7,7 @@
 // configure lambda. The interpreter reads the lambda body as a chain rooted at the lambda's
 // parameter (an expression body, or a block of expression statements, each such a chain) and walks
 // it with the same Dispatch, after pushing the state cursor; the cursor is popped when the lambda's
-// chain ends. So nesting is a stack of cursors, and every call still binds to one of the four
+// chain ends. So nesting is a stack of cursors, and every call still binds to one of the
 // builder types. A configure argument that is not such a lambda is SM012. Inside the lambda:
 // - Initial, State, Final and History on the state builder declare the state's region;
 // - `.Done()` on the lambda's state builder is SM023 (the run-time builder throws: the lambda

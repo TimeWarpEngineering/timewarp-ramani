@@ -173,4 +173,34 @@ public partial class SubmachineDiagnostics_Given_
     GeneratedFor(ramaniGeneratorRun, "Demo.H.Ramani.g.cs").ShouldContain("private void EnterHistory_Box()");
     await Task.CompletedTask;
   }
+
+  public static async Task StoppedChildRead_Should_ReportSM022WithoutPointOrContextErrors()
+  {
+    string child = ChildWith(".Initial(CS.One)", ".Initial(CS.One).When(static _ => true)")
+      .Replace("CS, Ctx", "CS, OtherCtx", StringComparison.Ordinal);
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(Source(child, Parent));
+    Single(ramaniGeneratorRun, "SM005");
+    Single(ramaniGeneratorRun, "SM022");
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM017");
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM018");
+    ramaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM023");
+    ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task HistoryInsideASubmachine_Should_ReportSM025()
+  {
+    foreach (string kind in new[] { "Shallow", "Deep" })
+    {
+      string child = ChildWith(".State(CS.One, o => o", $".State(CS.One, o => o.Initial(CS.Inner).History(HistoryKind.{kind}, @default: CS.Inner).State(CS.Inner, i => i.On<Go>().GoTo(CS.Two).Done())");
+      string source = Source(child, Parent).Replace("One, Two,", "One, Inner, Two,", StringComparison.Ordinal);
+      RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+      Message(Single(ramaniGeneratorRun, "SM025")).ShouldContain("history inside a submachine");
+      Single(ramaniGeneratorRun, "SM022");
+      ramaniGeneratorRun.GeneratedSources.ShouldBeEmpty();
+      ramaniGeneratorRun.Errors.ShouldBeEmpty();
+    }
+
+    await Task.CompletedTask;
+  }
 }

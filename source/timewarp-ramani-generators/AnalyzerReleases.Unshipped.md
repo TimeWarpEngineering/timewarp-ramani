@@ -35,3 +35,4 @@ SM028 | TimeWarp.Ramani | Warning | A (state, signal) pair is undecided and the 
 SM029 | TimeWarp.Ramani | Info | RefuseOthers weakens the exhaustiveness proof
 SM030 | TimeWarp.Ramani | Warning | Refused signal is always handled by a transition
 SM031 | TimeWarp.Ramani | Warning | OnUnhandled can never run beside a machine-wide RefuseOthers
+SM032 | TimeWarp.Ramani | Warning | Violation transition on a state without an invariant

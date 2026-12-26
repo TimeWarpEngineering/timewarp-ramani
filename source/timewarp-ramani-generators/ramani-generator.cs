@@ -5,8 +5,8 @@
 // Pipeline (Nuru's shape: locate, interpret, model, validate, emit):
 //   1. Locate `Machine.Named<,>(...)...Build()` chains and check their placement (MachineChainLocator).
 //   2. Interpret the chain into an equatable MachineModel (MachineInterpreter), so incremental
-//      caching holds; read failures are SM012/SM023.
-//   3. Validate the model (MachineValidator: SM001, SM002, SM004, SM010).
+//      caching holds.
+//   3. Validate the model (MachineValidator) and resolve submachines across chains.
 //   4. Emit one partial half per machine type (MachineEmitter), only when steps 2-3 found no error,
 //      so the author sees the Ramani diagnostic rather than follow-on compiler errors. The emitted half
 //      includes the machine's Mermaid stateDiagram-v2 constant (MermaidEmitter).

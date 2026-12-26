@@ -11,9 +11,9 @@
 // does not track variables: it lists the invocations from `Named` out to `Build` and walks them in
 // order with a cursor (machine, state, transition or pseudostate builder), mirroring the run-time
 // builders in TimeWarp.Ramani (StateMachineBuilder, StateBuilder, TransitionBuilder,
-// PseudostateBuilder, and later CompletionTransitionBuilder and ExitTransitionBuilder).
+// PseudostateBuilder, CompletionTransitionBuilder, ExitTransitionBuilder and RegionBuilder).
 //
-// A call is recognized only when it binds to a member of one of those four builder types.
+// A call is recognized only when it binds to a member of one of those builder types.
 // Extension methods on the builders, or anything else in the chain, are SM012 (fail fast, the
 // parent draft rule: statements the interpreter does not recognize are errors).
 //
@@ -279,6 +279,7 @@ internal sealed partial class MachineInterpreter
     ReportDeadRefusals(transitions);
     ReportUndecidedPairs(byName, transitions);
     ReportUnraisedFaults(byName, transitions);
+    ReportUnraisedViolations(byName, transitions);
     return new InterpretedMachine
     (
       InitialState,
