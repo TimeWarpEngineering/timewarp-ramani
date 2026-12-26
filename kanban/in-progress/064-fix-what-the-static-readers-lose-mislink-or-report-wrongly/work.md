@@ -26,6 +26,7 @@ Implementer pass in the claimed task 064 worktree.
 
 Verified the findings against the current sources and task 057. The first Roslyn run exposed a missing JournalEntry element when generated records were unavailable. The filter now accepts an unresolved overload only when Roslyn supplies candidates and all are Ramani builder methods.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:16:31Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e35a392b-28d3-4258-a769-b62ca4f051ec, max-turns 120, artifacts verdict.json — 2026-12-26T22:21:00Z
 
 ## Results
 
@@ -45,3 +46,13 @@ Expect — Post has its guarded pre/post marker and condition names. Callback ca
 - `ganda repo audit --fix` passed with 48 checks, 0 failures and two advisories on build code style and the unmatched `_Imports.cs` editorconfig pattern.
 
 All three files lack the standalone JARIBU_MULTI guard. CI runs them as part of the full suite.
+
+### Review
+
+- Round 1 (effort 2, axis `general`) at ad3a2298: 1 bug open (M1), 1 nit open (M2). No disposition yet; a fix pass is needed.
+- The restated goal matches the card. No misread.
+- Findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
