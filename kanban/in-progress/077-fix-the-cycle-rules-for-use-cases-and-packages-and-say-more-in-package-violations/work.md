@@ -28,6 +28,8 @@ Fix the cycle rules for use cases and packages, and say more in package violatio
 
 ## Notes
 
+- Addressed M1–M3 in the Design regions. UC002 follows playback, the builder rejects duplicate declarations, and PK005 uses the same isolation-aware allowances as conformance. No runtime behavior changed.
+
 - Verified the findings against the claimed tree. The explicit UC002 instruction keeps the visiting set and makes re-entry throw.
 - An extend repeats when its endpoints, ordered points and condition match. Trace scenario names resolve against the interaction and its collaborators.
 - The first fixture run exposed two isolation failures. PK005 now excludes inherited edges blocked by PK012. The open sibling fixture explicitly allows its two-way cycle. The isolated fixture needs no marks.
@@ -45,4 +47,10 @@ UC002 now follows extensions in playback order. PK005 checks inherited allowance
 - `tests/timewarp-ramani-packages-tests/conformance/cycles.cs` — `--filter-class Cycles_Given_` passed 7. Expect PK005 unless all cycle edges are marked.
 - `tests/timewarp-ramani-roslyn-tests/reader/unreadable-arguments.cs` — `--filter-class UnreadableArguments_Given_` passed 6. Expect the named reason to survive replay.
 - `tests/timewarp-ramani-usecases-tests/conformance/include-extend-cycles.cs` — `--filter-class IncludeExtendCycles_Given_` passed 7. Expect UC002 for re-entry, two visits on independent branches and errors on duplicate relationships or unknown names.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- Smoke `tests/timewarp-ramani-usecases-tests/conformance/include-extend-cycles.cs` with `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests --filter-class IncludeExtendCycles_Given_`. All seven passed. Expect UC002 for the mixed include and extend cycle. The fixture has no standalone guard and CI runs the full suite.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).

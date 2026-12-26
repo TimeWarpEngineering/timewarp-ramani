@@ -13,6 +13,8 @@
 // IsolateChildren refuses an edge between different children of that parent, and between packages
 // nested under different children, unless the depending package itself declares a Depends, Import,
 // or Merge to the other. That check runs before the allow-list, so the refusal names PK012.
+// AllowedTargets excludes inherited allowances that cross an isolated boundary (PK012) and
+// keeps direct declarations. PK005 builds its cycle graph from the same allow set.
 // A SourcePackage edge conforms only when a merge makes one package claim both names. A Depends
 // or Import does not allow it, and the allowance is not inherited.
 // A name no package declares is unclaimed. An edge with an unclaimed end has no package pair, so
@@ -267,7 +269,6 @@ public static class PackageConformance
   )
   {
     Package clientPackage = package;
-    // PK012 blocks inherited allowances across an isolated boundary. Direct edges remain explicit.
     bool CanInherit(string target) =>
       package == clientPackage || !byName.TryGetValue(target, out Package? targetPackage)
       || IsolatedBoundary(packageModelDefinition, byName, clientPackage, targetPackage) is null;

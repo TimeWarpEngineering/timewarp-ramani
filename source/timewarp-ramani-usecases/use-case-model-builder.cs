@@ -10,8 +10,9 @@
 // does not parse. The list follows Pele 1.13.0 `diagrams/usecase/lexer.ts`; it matches by case
 // except `include` and `extend`, which that lexer matches without regard to case. Extension-point
 // names stay inside note text, so they are not ids and are not checked against the list.
-// Relationship ends are not resolved here. DefinitionValidator reports an unresolved end (UC001),
-// so a test can build any ill-formed shape and read the rule that refuses it.
+// The builder leaves relationship ends unresolved so tests can check UC001 in DefinitionValidator.
+// Declaring a repeated relationship throws immediately. An extend repeats when both ends,
+// the extension points in order, and the condition match.
 // Build copies the lists. The definition does not share the builder's storage. Build runs
 // DefinitionValidator and throws on the first error. Warnings stay on the definition.
 //
