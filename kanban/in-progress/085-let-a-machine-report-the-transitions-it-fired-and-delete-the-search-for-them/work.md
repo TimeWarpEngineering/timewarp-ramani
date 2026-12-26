@@ -33,6 +33,11 @@ Let a machine report the transitions it fired, and delete the search for them
 
 Implementing task 085 in its claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:24:23Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 11eb7613-9dba-43d1-8112-825ad959ea0e, max-turns 200, artifacts verdict.json — 2026-12-26T20:27:42Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -56,3 +61,11 @@ Generated machines report each fired transition in order while an observer is at
 - `generator/ramani-generator.branching-diagnostics.cs` passed with `--filter-class BranchingDiagnostics_Given_` (13 tests).
 - `generator/ramani-generator.emit.cs` passed with `--filter-class Emit_Given_` (23 tests including the updated snapshots).
 - `ganda repo audit --fix` passed with 46 checks, zero failures and four warnings.
+
+### Review disposition
+
+- Round 1, effort 3, roster `general`, reviewed at 0ad00600da1875ab8a3a23b550dae484c860256e.
+- Counts: 4 open (M1 bug, M2 suggestion, M3 nit, M4 nit), 0 fixed, 1 wontfix (M5 nit, constructed trigger).
+- Disposition: pending. M1 to M4 need a fix pass. M1 is the blocker: rows that leave through an exit point still count, and no trace can close them.
+- The restatement matches the task. No misread.
+- Files: `review/review-framework.md` and `review/round-1/`, written by the host.
