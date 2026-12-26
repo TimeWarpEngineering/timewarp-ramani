@@ -2,7 +2,7 @@
 // Top-level fluent builder: `PackageModel.Named(name) ... .Build()`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder IBuilder<PackageModelDefinition>. Package names share one space, so
+// Package names share one space, so
 // a second declaration throws here. A package name is an identifier. A bound name is a namespace
 // or an assembly name and may contain dots; uniqueness of bound names is PK003, so a test can
 // build the duplicate and read the rule. Relationship ends are not resolved here.
@@ -24,7 +24,7 @@
 
 namespace TimeWarp.Ramani.Packages;
 
-public sealed class PackageModelBuilder : IBuilder<PackageModelDefinition>
+public sealed class PackageModelBuilder
 {
   private readonly string Name;
   private readonly List<Package> Packages = [];

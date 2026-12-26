@@ -3,7 +3,7 @@
 // `.Choice(name).When(guard, target).Else(target).Done()`, the same for `.Junction(name)`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder INestedBuilder<StateMachineBuilder<TState, TContext>>. Each `When`
+// Each `When`
 // or `Else` declares one outgoing Transition of the pseudostate (14.2.3.7): a guard and a target
 // state. Done hands a PseudostateDeclaration to the machine builder, which rejects a name declared
 // twice and checks every target.
@@ -34,7 +34,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed class PseudostateBuilder<TState, TContext> : INestedBuilder<StateMachineBuilder<TState, TContext>>
+public sealed class PseudostateBuilder<TState, TContext>
   where TState : struct, Enum
 {
   private readonly StateMachineBuilder<TState, TContext> ParentStateMachineBuilder;

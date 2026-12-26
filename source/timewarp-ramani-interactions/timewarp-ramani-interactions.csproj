@@ -16,7 +16,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="TimeWarp.Builder" />
     <ProjectReference Include="../timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
   </ItemGroup>
 

@@ -93,7 +93,6 @@ internal static class ClassModelGeneratorDriver
     }
 
     paths.Add(typeof(ClassModel).Assembly.Location);
-    paths.Add(typeof(TimeWarp.Builder.IBuilder<>).Assembly.Location);
 
     CSharpCompilation cSharpCompilation = CSharpCompilation.Create
     (

@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // Pattern from timewarp-nuru/tests/timewarp-nuru-tests/generator: parse the source, reference every
-// trusted platform assembly plus TimeWarp.Ramani and TimeWarp.Builder, run a CSharpGeneratorDriver.
+// trusted platform assembly plus TimeWarp.Ramani, run a CSharpGeneratorDriver.
 // The result keeps the generator run result (generated sources, generator diagnostics, exceptions)
 // and the compiler diagnostics of the updated compilation, so a test can assert that the generated
 // code compiles together with the author's code. OutputCompilation is the updated compilation, so a
@@ -119,7 +119,6 @@ internal static class RamaniGeneratorDriver
     }
 
     paths.Add(typeof(Machine).Assembly.Location);
-    paths.Add(typeof(TimeWarp.Builder.IBuilder<>).Assembly.Location);
 
     CSharpCompilation cSharpCompilation = CSharpCompilation.Create
     (

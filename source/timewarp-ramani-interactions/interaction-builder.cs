@@ -2,7 +2,7 @@
 // Top-level fluent builder: `Interaction.Named(name) ... .Build()`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder IBuilder<InteractionDefinition>. Nested fragment and operand builders
+// Nested fragment and operand builders
 // throw once their lambda returns, so a later message cannot change the fragment that was closed.
 // Build copies the lists and derives occurrences and executions. The definition does not share the
 // builder's storage. Build runs DefinitionValidator. An error throws.
@@ -44,7 +44,7 @@ using TimeWarp.Ramani.Classes;
 
 namespace TimeWarp.Ramani.Interactions;
 
-public sealed partial class InteractionBuilder : IBuilder<InteractionDefinition>
+public sealed partial class InteractionBuilder
 {
   private readonly string Name;
   private readonly bool Collaborator;

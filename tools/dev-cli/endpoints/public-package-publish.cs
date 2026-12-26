@@ -7,7 +7,7 @@
 // packable project fails pack until it is added here with its nupkg rules.
 //
 // A public package may depend only on packages that are themselves on nuget.org:
-// TimeWarp.Builder, TimeWarp.Pele, TimeWarp.Taratibu, Microsoft.AspNetCore.Components.Web,
+// TimeWarp.Pele, TimeWarp.Taratibu, Microsoft.AspNetCore.Components.Web,
 // Microsoft.CodeAnalysis.CSharp (TimeWarp.Ramani.Roslyn, task 048), TimeWarp.DevTools.Diagrams
 // (TimeWarp.Ramani.DevTools, task 049), and the other TimeWarp.Ramani packages in this list. TimeWarp.Ramani.Classes.Generators.Sources is
 // a source-only package with no dependency at all.
@@ -53,7 +53,6 @@ internal static class PublicPackagePublish
 
   private static readonly string[] ExternalDependencyIds =
   [
-    "TimeWarp.Builder",
     "TimeWarp.Pele",
     "TimeWarp.Taratibu",
     "Microsoft.AspNetCore.Components.Web",
@@ -206,10 +205,8 @@ internal static class PublicPackagePublish
       throw new InvalidOperationException($"{packageId} nuspec names the GitHub Packages feed.");
     }
 
-    int dependencyCount = 0;
     foreach (XElement dependencyXElement in xDocument.Descendants(nsXNamespace + "dependency"))
     {
-      dependencyCount++;
       string dependencyId = dependencyXElement.Attribute("id")?.Value ?? "";
       if (isSourceOnly)
       {
@@ -223,11 +220,6 @@ internal static class PublicPackagePublish
           $"{packageId} depends on '{dependencyId}'. A public package may depend only on " +
           $"{string.Join(", ", ExternalDependencyIds)}, or another TimeWarp.Ramani package in the release set.");
       }
-    }
-
-    if (!isSourceOnly && dependencyCount == 0)
-    {
-      throw new InvalidOperationException($"{packageId} has no package dependency. Expected at least TimeWarp.Builder or a TimeWarp.Ramani package.");
     }
   }
 

@@ -2,7 +2,7 @@
 // Top-level fluent builder: `ObjectModel.Of(classModel).Instance<T>(...) ... .Build()`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder IBuilder<ObjectModelDefinition>. Instance<T> takes the generated record
+// Instance<T> takes the generated record
 // as T and captures its IModelRecord statics, so the class name is the one the generator emitted and
 // the runtime can build and check the record without reflection.
 // Build resolves each link's association, then runs ObjectModelValidator. A structural error
@@ -21,7 +21,7 @@
 
 namespace TimeWarp.Ramani.Classes;
 
-public sealed class ObjectModelBuilder : IBuilder<ObjectModelDefinition>
+public sealed class ObjectModelBuilder
 {
   private readonly ClassModelDefinition ModelClassModelDefinition;
   private readonly List<InstanceSpecification> Instances = [];
