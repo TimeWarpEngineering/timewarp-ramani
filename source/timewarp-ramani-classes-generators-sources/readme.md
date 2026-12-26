@@ -22,7 +22,7 @@ reference your generator.
 
 Your generator needs the .NET 11 SDK compiler, the same as Ramani's generators. The files are in
 the `TimeWarp.Ramani.Classes.Generators` and `TimeWarp.Ramani.Classes` namespaces. The package
-also ships a `global-usings.cs` with the usings the files need (`System`, `System.Linq`,
+ships generated `.g.cs` copies with `#nullable enable`, including `global-usings.g.cs` with the usings the files need (`System`, `System.Linq`,
 `System.Collections.Immutable`, `Microsoft.CodeAnalysis` and its `CSharp`, `CSharp.Syntax`,
 `Text` and `Operations` namespaces, and the rest). A global using that your project already
 declares is not a conflict.
