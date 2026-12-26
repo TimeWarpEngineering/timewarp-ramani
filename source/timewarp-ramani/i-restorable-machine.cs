@@ -1,6 +1,6 @@
 #region Purpose
-// The surface every generated machine implements so a host (or a journal adapter) can observe its
-// steps, take a snapshot, and restore it, without knowing the machine's state enum.
+// A host can observe steps, take snapshots and restore any generated machine through this
+// interface without knowing the machine's state enum.
 #endregion
 #region Design
 // 060-005. The generator adds this interface to the machine's partial class. Start, Send and
@@ -21,7 +21,7 @@
 // Restore checks no invariant and generates no completion event: nothing is entered.
 // It does not migrate and does not fall back to the initial state.
 // Contravariant in TContext, like a behavior parameter.
-// Send stays void here. A journal calls this and reads steps from the observer. The generated public
+// Send stays void here. A host can observe steps through MachineStepObserver. The generated public
 // Send returns the MachineStep on a machine with no do-activity (null when a behavior queued the
 // signal). A machine with a do-activity implements this with its public void Send; SendAsync returns
 // the step.

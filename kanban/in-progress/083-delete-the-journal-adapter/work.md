@@ -15,6 +15,7 @@
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
 - Ganda uses a published version, so this does not have to wait for the change there.
+- M1: Correct the JSON shape and describe how hosts observe and store steps. Ramani leaves StepNumber null. Comments only.
 
 ## Review
 
@@ -36,9 +37,13 @@ Removed the unused TimeWarp.Ramani.Taratibu journal adapter and its tests, inclu
 - Expect — all 14 remaining packages pass package validation. No adapter package or dependency appears in the release set.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three advisories on build code style, workflow OIDC scope and the unmatched _Imports.cs pattern.
 
-### Review
+#- M1: Correct the JSON shape and describe how hosts observe and store steps. Ramani leaves StepNumber null. Comments only.
+
+## Review
 
 - Round 1, roster general, reviewed 28a068e. No bugs. The adapter, its tests, its package entry and its dependency are gone, and no org source uses its types.
 - M1 (suggestion, open): some core Design comments still describe the deleted adapter, and the reworded JSON shape line in `machine-configuration.cs` contradicts the sentence after it.
 - M2 (suggestion, wontfix): `MachineDefinitionChangedException.StepNumber` and two JSON name attributes have no user left in this repo. The card limits the change to what it names, so this is a follow-up.
 - Disposition: pending the M1 fix pass. Findings are under `review/round-1/`.
+
+- Fix pass 2 addressed M1 in all six files. M2 remains outside the card.

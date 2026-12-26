@@ -20,20 +20,20 @@
 // 060-007 revised the plan to put the deferred queue here: it holds signal objects, which need the
 // host's payload contract to store and rebuild, so it travels beside the configuration
 // (MachineStep.Deferred, MachineSnapshot.Deferred) and this record stays state names only.
-// The original JSON shape was { activeStates, history }. A row written before
-// 060-006 has no `history` member and reads back with an empty History.
-// Value equality compares both lists element by element (a record over IReadOnlyList would compare
+// The original JSON contained only activeStates. Task 060-006 added history. Older data
+// without history reads back with an empty History list.
+// Value equality compares the lists element by element (a record over IReadOnlyList would compare
 // the lists by reference), so "configuration after restore equals configuration before" is a plain
 // Equals. The constructor copies the lists, so a caller cannot change a configuration after the fact.
-// Rejected: a list of enum values typed TState. It makes the snapshot generic, so a journal adapter
-// could not read a row without knowing the machine's enum, and numbers drift on reorder.
+// Rejected: a list of enum values typed TState. It makes the snapshot generic, so a host would
+// need the machine's enum to read a snapshot, and numbers drift on reorder.
 // 060-010 kept the order planned above: the orthogonal state, then its first region's states (depth
 // first), then the next region's. Restore reads the list back in that order, one state per active
 // region, so no new member is needed and the JSON shape is unchanged.
 // 060-009: Submachines holds one MachineSubmachineSlot per active submachine state, with the nested
-// configuration of the submachine it holds (see machine-submachine-slot.cs). It is null, not empty,
-// when the machine has no active submachine, so a configuration without one serializes (and its
-// journal row hashes) exactly as before.
+// configuration of the submachine it holds (see machine-submachine-slot.cs). When no submachine
+// is active, Submachines is null. Hosts that omit nulls write submachines only when one is
+// active, preserving the JSON shape of existing data.
 //
 // EmptyMachineConfiguration:
 // Gets the configuration of a machine that is not started: no active state.

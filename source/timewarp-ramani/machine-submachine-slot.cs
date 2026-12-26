@@ -18,8 +18,8 @@
 // State:
 // Gets the submachine state's enum member name in the containing machine.
 //
-// MachineConfiguration keeps the JSON name configuration, so journal rows written before the
-// property took its type name still read back.
+// MachineConfiguration keeps the JSON name "configuration" so hosts can read data stored
+// before the property was renamed.
 #endregion
 
 namespace TimeWarp.Ramani;
