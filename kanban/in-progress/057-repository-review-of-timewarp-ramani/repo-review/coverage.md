@@ -35,3 +35,11 @@ Challenge round 1 re-read the cited lines of the 102 open findings. It did not o
 ## Challenge round 2
 
 This session did not re-read the cited lines. It is grok-4.7, the model that revised the eleven findings, so it recorded independence `unavailable` in `challenge/round-2/unavailable.md` and did not mark any area examined.
+
+## Challenge round 2, completed 2026-12-26
+
+gpt-6.3-astra re-read the cited lines of the eleven findings that round 1 revised (`challenge/round-2/rr-*.md`). This replaces the `unavailable` record above. No new area was examined.
+
+## Disposition
+
+The disposition session read cited lines again for part of the findings, as listed in `disposition.md` under Method. No area changes status, and coverage stays partial.

@@ -15,8 +15,8 @@
 - Challenge replies this run: 6
 - Challenge calls this run: 6 of 192
 - Verified RR-machine-emit-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-machine-emit-03.md
-- Decisions: unknown
-- Verification: awaiting RR-machine-emit-01, RR-machine-emit-02, RR-machine-emit-03, RR-machine-emit-04, RR-machine-emit-05, RR-machine-emit-06, RR-machine-emit-07, RR-machine-emit-08, RR-machine-emit-09, RR-machine-read-01, RR-machine-read-02, RR-machine-read-03, RR-machine-read-04, RR-machine-read-05, RR-machine-read-06, RR-machine-read-07, RR-machine-read-08, RR-machine-read-09, RR-machine-dsl-01, RR-machine-dsl-02, RR-machine-dsl-03, RR-machine-dsl-04, RR-machine-dsl-05, RR-machine-dsl-06, RR-machine-dsl-07, RR-machine-dsl-08, RR-machine-dsl-09, RR-machine-dsl-10, RR-class-generator-01, RR-class-generator-02, RR-class-generator-03, RR-class-generator-04, RR-class-generator-05, RR-class-generator-06, RR-class-generator-07, RR-class-generator-08, RR-class-generator-09, RR-class-generator-10, RR-class-generator-11, RR-class-dsl-01, RR-class-dsl-02, RR-class-dsl-03, RR-class-dsl-04, RR-class-dsl-05, RR-class-dsl-06, RR-class-dsl-07, RR-class-dsl-08, RR-class-dsl-09, RR-class-dsl-10, RR-class-dsl-11, RR-class-dsl-12, RR-hosts-01, RR-hosts-02, RR-hosts-03, RR-hosts-04, RR-hosts-05, RR-hosts-06, RR-hosts-07, RR-hosts-08, RR-hosts-09, RR-hosts-10, RR-hosts-11, RR-static-readers-01, RR-static-readers-02, RR-static-readers-03, RR-static-readers-04, RR-static-readers-05, RR-static-readers-06, RR-static-readers-07, RR-static-readers-08, RR-static-readers-09, RR-static-readers-10, RR-uml-dsls-01, RR-uml-dsls-02, RR-uml-dsls-03, RR-uml-dsls-04, RR-uml-dsls-05, RR-uml-dsls-06, RR-uml-dsls-07, RR-uml-dsls-08, RR-uml-dsls-09, RR-uml-dsls-10, RR-uml-dsls-11, RR-uml-dsls-12, RR-uml-dsls-14, RR-uml-dsls-15, RR-uml-dsls-16, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05, RR-diagrams-06, RR-diagrams-07, RR-diagrams-08, RR-diagrams-09, RR-diagrams-10, RR-diagrams-11, RR-diagrams-12, RR-x-01, RR-x-02, RR-x-03
+- Decisions: 6 open, listed under "Questions for the owner" in disposition.md. Questions 1 to 4 (who uses the journal adapter, the generated records, the interaction DSL and the Blazor package) leave RR-hosts-06, RR-class-generator-08, RR-uml-dsls-15 and RR-diagrams-10 escalated. Question 5 (failed steps) holds the fixes of RR-x-01, RR-machine-emit-01 and RR-machine-emit-05. Question 6 (trace coverage) holds the fixes of RR-machine-dsl-01 to RR-machine-dsl-06. None of them blocks recommendations.
+- Verification: awaiting RR-machine-read-02
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
 - Correction not confirmed: 0
@@ -134,18 +134,18 @@
 - Verified RR-machine-emit-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-03
 - Verified RR-machine-emit-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-02
 - Verified RR-machine-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-01
-- Phase: disposition
+- Phase: recommendations
 - Status: active
-- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
+- Next action: write recommendations.md and proposed-architecture.md from disposition.md. Use its corrected texts for Revise rows, carry its six questions for the owner over, and start any task for RR-machine-read-02 with a failing generator test. Then set the phase to complete, even with the questions open.
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7
+- Updated: 2026-12-26 by claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 9 | 9 |
 | Files per boundary reviewer | 70 | - |
-| Challenge rounds | 2 | 1 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -164,5 +164,7 @@
 - 2026-12-23 synthesis done, claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 -> synthesis.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e -> challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md
 - 2026-12-23 challenge round 2 parked, grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 -> challenge/round-2/unavailable.md
+- 2026-12-26 challenge round 2 done, gpt-6.3-astra (host receipts above) -> challenge/round-2/rr-*.md, 11 files
+- 2026-12-26 disposition done, claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51 -> disposition.md
 
 ## Failures
