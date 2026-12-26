@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 067 (2026-12-26)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:53:58Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e3d2bee4-3a4f-4b33-9a7f-eb74a3f1c47a, max-turns 200, artifacts verdict.json — 2026-12-26T22:56:47Z
 
 ## Goal (implementer restatement)
 
@@ -25,6 +26,10 @@ Make `Build()` and the class generator apply the same rules
 - **Fix:** give `ClassHierarchy` one list of members with their kind and owner, and let CM007 and CM008 read it. This removes roughly 60 lines.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
