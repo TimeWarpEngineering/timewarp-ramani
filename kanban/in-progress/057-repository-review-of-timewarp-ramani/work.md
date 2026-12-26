@@ -15,7 +15,47 @@
 - Repository review, synthesis unit: claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 (2026-12-23) -> `repo-review/synthesis.md`
 - Repository review, challenge round 1: grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e (2026-12-23) -> `repo-review/challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md`
 - Repository review, challenge round 2: grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 (2026-12-23) -> `repo-review/challenge/round-2/unavailable.md` (parked; same model as the round 1 reviser)
+- Repository review, disposition unit: claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51 (2026-12-26) -> `repo-review/disposition.md`
+- Repository review, recommendations unit: claude-opus-5-6 / c12438ed-9591-48c1-bb3e-418692557933 (2026-12-26) -> `repo-review/recommendations.md`, `repo-review/proposed-architecture.md`
 
-## Review running
+## Owner questions
 
-twe-002
+### Owner question
+
+| 1 | Is any product going to use the journal adapter, `TimeWarp.Ramani.Taratibu`? | No. Delete it. ganda references it but uses none of its types. | T30, T31, and one part of T33 |
+
+Answer:
+
+### Owner question
+
+| 2 | Is a product going to use the generated class records and object models? | Keep them and write down the intended use. Until there is a user, make only the small fixes. | T34 |
+
+Answer:
+
+### Owner question
+
+| 3 | Is a product going to use the interaction DSL, `TimeWarp.Ramani.Interactions`? | Keep it and write down the intended use. Until there is a user, only delete code. | T35 |
+
+Answer:
+
+### Owner question
+
+| 4 | Who is `TimeWarp.Ramani.Blazor` for, and should the overlay of observed package edges stay? | Write down the intended user. Delete the overlay, unless Muundo's page will use it. | T36 |
+
+Answer:
+
+### Owner question
+
+| 5 | When a step fails, should the machine go back to the configuration it had before the step? | Yes. A flat machine already does. Exit behaviors that have already run are not undone. | T32 |
+
+Answer:
+
+### Owner question
+
+| 6 | Should a machine report which transitions it fired, so that `TraceCoverage` no longer has to work them out? | Yes, but only while an observer is attached. Five defects come from working them out. | T33 |
+
+Answer:
+
+## Blocked
+
+waiting on Steven: 36 recommendations to decide

@@ -1,17 +1,151 @@
 # Repository review state
 
-- Phase: challenge
-- Status: parked
-- Next action: a challenger other than grok-4.7 must write `challenge/round-2/<challenger>.md` for the round-1 Revise findings (RR-hosts-11, RR-static-readers-01, RR-static-readers-03, RR-static-readers-05, RR-static-readers-06, RR-static-readers-09, RR-machine-read-03, RR-class-generator-05, RR-machine-emit-03, RR-uml-dsls-14, RR-uml-dsls-16). Read the corrected claim in `challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md`. This session is grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 and recorded independence `unavailable` in `challenge/round-2/unavailable.md`. Unblock: set Status to `active` and resume with `--challenger-profile reviewer-claude` (or any profile whose model is not grok-4.7). Do not write `disposition.md` until that challenge file is checkpointed, or until a person says no independent reviewer will be available. No misses were raised. RR-machine-read-02 is Uncertain and is not in this round.
+- Verification gaps: RR-machine-read-02
+- Resume gaps: none
+- Verified RR-uml-dsls-16 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-uml-dsls-16.md
+- Verified RR-uml-dsls-14 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-uml-dsls-14.md
+- Verified RR-static-readers-09 round 2: Revise gpt-6.3-astra challenge/round-2/rr-static-readers-09.md
+- Verified RR-static-readers-06 round 2: Revise gpt-6.3-astra challenge/round-2/rr-static-readers-06.md
+- Verified RR-static-readers-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-static-readers-05.md
+- Verified RR-static-readers-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-static-readers-03.md
+- Verified RR-static-readers-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-static-readers-01.md
+- Verified RR-hosts-11 round 2: Revise gpt-6.3-astra challenge/round-2/rr-hosts-11.md
+- Verified RR-class-generator-05 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-class-generator-05.md
+- Verified RR-machine-read-03 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-machine-read-03.md
+- Challenge replies this run: 6
+- Challenge calls this run: 6 of 192
+- Verified RR-machine-emit-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-machine-emit-03.md
+- Decisions: 6 open, listed under "Questions for the owner" in recommendations.md. Question 1 (journal adapter) holds T30, T31 and one part of T33. Question 2 (generated records) holds T34. Question 3 (interaction DSL) holds T35. Question 4 (Blazor package) holds T36. Question 5 (failed steps) holds T32. Question 6 (trace coverage) holds T33. T1 to T29 wait for none of them.
+- Verification: awaiting RR-machine-read-02
+- Coverage: partial (see coverage.md)
+- Delivery: partial
+- Correction not confirmed: 0
+- Not double-checked: 0
+- Verified RR-x-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-x-03
+- Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-x-02
+- Verified RR-x-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-x-01
+- Verified RR-diagrams-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-12
+- Verified RR-diagrams-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-11
+- Verified RR-diagrams-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-10
+- Verified RR-diagrams-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-09
+- Verified RR-diagrams-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-08
+- Verified RR-diagrams-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-07
+- Verified RR-diagrams-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-06
+- Verified RR-diagrams-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-05
+- Verified RR-diagrams-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-04
+- Verified RR-diagrams-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-03
+- Verified RR-diagrams-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-02
+- Verified RR-diagrams-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-diagrams-01
+- Revised RR-uml-dsls-16: grok-4.7
+- Verified RR-uml-dsls-16 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-16
+- Verified RR-uml-dsls-15 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-15
+- Revised RR-uml-dsls-14: grok-4.7
+- Verified RR-uml-dsls-14 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-14
+- Verified RR-uml-dsls-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-12
+- Verified RR-uml-dsls-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-11
+- Verified RR-uml-dsls-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-10
+- Verified RR-uml-dsls-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-09
+- Verified RR-uml-dsls-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-08
+- Verified RR-uml-dsls-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-07
+- Verified RR-uml-dsls-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-06
+- Verified RR-uml-dsls-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-05
+- Verified RR-uml-dsls-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-04
+- Verified RR-uml-dsls-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-03
+- Verified RR-uml-dsls-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-02
+- Verified RR-uml-dsls-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-uml-dsls-01
+- Verified RR-static-readers-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-10
+- Revised RR-static-readers-09: grok-4.7
+- Verified RR-static-readers-09 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-09
+- Verified RR-static-readers-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-08
+- Verified RR-static-readers-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-07
+- Revised RR-static-readers-06: grok-4.7
+- Verified RR-static-readers-06 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-06
+- Revised RR-static-readers-05: grok-4.7
+- Verified RR-static-readers-05 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-05
+- Verified RR-static-readers-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-04
+- Revised RR-static-readers-03: grok-4.7
+- Verified RR-static-readers-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-03
+- Verified RR-static-readers-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-02
+- Revised RR-static-readers-01: grok-4.7
+- Verified RR-static-readers-01 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-static-readers-01
+- Revised RR-hosts-11: grok-4.7
+- Verified RR-hosts-11 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-11
+- Verified RR-hosts-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-10
+- Verified RR-hosts-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-09
+- Verified RR-hosts-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-08
+- Verified RR-hosts-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-07
+- Verified RR-hosts-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-06
+- Verified RR-hosts-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-05
+- Verified RR-hosts-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-04
+- Verified RR-hosts-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-03
+- Verified RR-hosts-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-02
+- Verified RR-hosts-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-hosts-01
+- Verified RR-class-dsl-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-12
+- Verified RR-class-dsl-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-11
+- Verified RR-class-dsl-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-10
+- Verified RR-class-dsl-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-09
+- Verified RR-class-dsl-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-08
+- Verified RR-class-dsl-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-07
+- Verified RR-class-dsl-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-06
+- Verified RR-class-dsl-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-05
+- Verified RR-class-dsl-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-04
+- Verified RR-class-dsl-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-03
+- Verified RR-class-dsl-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-02
+- Verified RR-class-dsl-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-dsl-01
+- Verified RR-class-generator-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-11
+- Verified RR-class-generator-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-10
+- Verified RR-class-generator-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-09
+- Verified RR-class-generator-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-08
+- Verified RR-class-generator-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-07
+- Verified RR-class-generator-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-06
+- Revised RR-class-generator-05: grok-4.7
+- Verified RR-class-generator-05 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-05
+- Verified RR-class-generator-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-04
+- Verified RR-class-generator-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-03
+- Verified RR-class-generator-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-02
+- Verified RR-class-generator-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-class-generator-01
+- Verified RR-machine-dsl-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-10
+- Verified RR-machine-dsl-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-09
+- Verified RR-machine-dsl-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-08
+- Verified RR-machine-dsl-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-07
+- Verified RR-machine-dsl-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-06
+- Verified RR-machine-dsl-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-05
+- Verified RR-machine-dsl-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-04
+- Verified RR-machine-dsl-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-03
+- Verified RR-machine-dsl-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-02
+- Verified RR-machine-dsl-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-dsl-01
+- Verified RR-machine-read-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-09
+- Verified RR-machine-read-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-08
+- Verified RR-machine-read-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-07
+- Verified RR-machine-read-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-06
+- Verified RR-machine-read-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-05
+- Verified RR-machine-read-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-04
+- Revised RR-machine-read-03: grok-4.7
+- Verified RR-machine-read-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-03
+- Verified RR-machine-read-02 round 1: Uncertain grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-02
+- Verified RR-machine-read-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-read-01
+- Verified RR-machine-emit-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-09
+- Verified RR-machine-emit-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-08
+- Verified RR-machine-emit-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-07
+- Verified RR-machine-emit-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-06
+- Verified RR-machine-emit-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-05
+- Verified RR-machine-emit-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-04
+- Revised RR-machine-emit-03: grok-4.7
+- Verified RR-machine-emit-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-03
+- Verified RR-machine-emit-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-02
+- Verified RR-machine-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md#RR-machine-emit-01
+- Phase: complete
+- Status: active
+- Next action: none
 - Snapshot: b4d8a17c8 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7
+- Updated: 2026-12-26 by claude-opus-5-6 / c12438ed-9591-48c1-bb3e-418692557933
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 9 | 9 |
 | Files per boundary reviewer | 70 | - |
-| Challenge rounds | 2 | 1 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -30,5 +164,8 @@
 - 2026-12-23 synthesis done, claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 -> synthesis.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e -> challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md
 - 2026-12-23 challenge round 2 parked, grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 -> challenge/round-2/unavailable.md
+- 2026-12-26 challenge round 2 done, gpt-6.3-astra (host receipts above) -> challenge/round-2/rr-*.md, 11 files
+- 2026-12-26 disposition done, claude-opus-5-6 / 7699a2dd-eaf1-4f66-a911-fd734df08b51 -> disposition.md
+- 2026-12-26 recommendations done, claude-opus-5-6 / c12438ed-9591-48c1-bb3e-418692557933 -> recommendations.md, proposed-architecture.md
 
 ## Failures
