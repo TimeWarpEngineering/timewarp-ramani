@@ -12,6 +12,20 @@ public class References_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<References_Given_>();
 
+  public static async Task TwoUnknownSuppliers_Should_ReportBothErrorsOnSeparateLines()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Pair().Depends("A", "Missing").Depends("B", "Absent").Build()
+    );
+
+    string[] lines = invalidOperationException.Message.Split(Environment.NewLine);
+    lines.Length.ShouldBe(2);
+    lines[0].ShouldContain("'Missing'");
+    lines[1].ShouldContain("'Absent'");
+    await Task.CompletedTask;
+  }
+
   public static async Task UnknownParent_Should_FailPk001()
   {
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>

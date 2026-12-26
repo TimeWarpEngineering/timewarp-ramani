@@ -14,9 +14,9 @@
 //   on (RMR001), and otherwise stops the chain (RMR002);
 // - a call that does not bind (RMR003), a call Dispatch does not know (RMR004) or a lambda that is not a chain on
 //   its parameter (RMR005) stops the chain;
-// - a builder exception (InvalidOperationException, ArgumentException) stops the chain with the validator's own
-//   rule id when the message starts with one (ReaderDiagnostics.FromBuilder).
-// A stop is a ReplayAbortException carrying the diagnostic, caught once in ReadModel.
+// - a builder exception (InvalidOperationException, ArgumentException) stops the chain with one diagnostic
+//   per validation error in builder order (ReaderDiagnostics.FromBuilder).
+// ReplayAbortException carries all diagnostics from the failed call to the reader that owns the chain.
 //
 // ReadModel:
 // Reads the root `Named(name)`, replays the calls between it and Build, then calls Build. Warnings the builder
@@ -69,7 +69,7 @@ internal sealed class ChainReplayer
       InvocationExpressionSyntax buildInvocationExpressionSyntax = chainContext.Calls[^1];
       if (receiver is not TBuilder finalBuilder)
       {
-        throw new ReplayAbortException
+        throw Abort
         (
           ReaderDiagnostics.Error(ReaderDiagnostics.UnknownCall, $"Build is called on {receiver.GetType().Name}, not on {typeof(TBuilder).Name}; close the nested builder with Done() first.", ChainSyntax.CallSpan(buildInvocationExpressionSyntax))
         );
@@ -81,7 +81,7 @@ internal sealed class ChainReplayer
     }
     catch (ReplayAbortException replayAbortException)
     {
-      chainReplayer.Diagnostics.Add(replayAbortException.RamaniReadDiagnostic);
+      chainReplayer.Diagnostics.AddRange(replayAbortException.Diagnostics);
     }
     catch (UnresolvedArgumentException unresolvedArgumentException)
     {
@@ -176,7 +176,7 @@ internal sealed class ChainReplayer
   public StaticArgument Argument(ReplayCall replayCall, int index) =>
     index < replayCall.Arguments.Count ? replayCall.Arguments[index] : throw Abort(ReaderDiagnostics.Error(ReaderDiagnostics.UnknownCall, $"{replayCall.Name} has no argument {index}.", replayCall.RamaniSourceSpan));
 
-  public static ReplayAbortException Abort(RamaniReadDiagnostic ramaniReadDiagnostic) => new(ramaniReadDiagnostic);
+  public static ReplayAbortException Abort(RamaniReadDiagnostic ramaniReadDiagnostic) => new([ramaniReadDiagnostic]);
 
   internal T Invoke<T>(ReplayCall replayCall, Func<T> call)
   {
@@ -186,11 +186,11 @@ internal sealed class ChainReplayer
     }
     catch (InvalidOperationException invalidOperationException)
     {
-      throw Abort(ReaderDiagnostics.FromBuilder(invalidOperationException, replayCall.RamaniSourceSpan));
+      throw new ReplayAbortException(ReaderDiagnostics.FromBuilder(invalidOperationException, replayCall.RamaniSourceSpan));
     }
     catch (ArgumentException argumentException)
     {
-      throw Abort(ReaderDiagnostics.FromBuilder(argumentException, replayCall.RamaniSourceSpan));
+      throw new ReplayAbortException(ReaderDiagnostics.FromBuilder(argumentException, replayCall.RamaniSourceSpan));
     }
   }
 
@@ -339,12 +339,12 @@ internal sealed record ChainContext
 
 internal sealed class ReplayAbortException : Exception
 {
-  public ReplayAbortException(RamaniReadDiagnostic ramaniReadDiagnostic) : base(ramaniReadDiagnostic.Message)
+  public ReplayAbortException(IReadOnlyList<RamaniReadDiagnostic> diagnostics) : base(diagnostics[0].Message)
   {
-    RamaniReadDiagnostic = ramaniReadDiagnostic;
+    Diagnostics = diagnostics;
   }
 
-  public RamaniReadDiagnostic RamaniReadDiagnostic { get; }
+  public IReadOnlyList<RamaniReadDiagnostic> Diagnostics { get; }
 }
 
 internal sealed class UnresolvedArgumentException : Exception

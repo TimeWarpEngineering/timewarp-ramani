@@ -162,10 +162,15 @@ public sealed partial class InteractionBuilder
 
     InteractionDefinition interactionDefinition = Materialize(collaborators);
     Dictionary<string, InteractionDefinition> catalog = interactionDefinition.CreateCatalog();
-    ValidateOrThrow(interactionDefinition, catalog);
+    List<ConformanceDiagnostic> diagnostics = [.. DefinitionValidator.Validate(interactionDefinition, catalog)];
     foreach (InteractionDefinition collaboratorInteractionDefinition in collaborators)
     {
-      ValidateOrThrow(collaboratorInteractionDefinition, catalog);
+      diagnostics.AddRange(DefinitionValidator.Validate(collaboratorInteractionDefinition, catalog));
+    }
+
+    if (diagnostics.Count > 0)
+    {
+      throw new InvalidOperationException(string.Join(Environment.NewLine, diagnostics));
     }
 
     return interactionDefinition;
@@ -228,7 +233,7 @@ public sealed partial class InteractionBuilder
   internal static void RequireIdentifier(string name, string role)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    if (!IsIdentifier(name))
+    if (!AsciiIdentifier.IsValid(name))
     {
       throw new ArgumentException($"The {role} name '{name}' must be an identifier.", nameof(name));
     }
@@ -327,39 +332,11 @@ public sealed partial class InteractionBuilder
     return executions.ToArray();
   }
 
-  private static void ValidateOrThrow(InteractionDefinition interactionDefinition, IReadOnlyDictionary<string, InteractionDefinition> catalog)
-  {
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(interactionDefinition, catalog);
-    if (diagnostics.Count > 0)
-    {
-      throw new InvalidOperationException(diagnostics[0].Message);
-    }
-  }
-
   private void RequireOpen()
   {
     if (Completed)
     {
       throw new InvalidOperationException($"Interaction '{Name}' is already complete.");
     }
-  }
-
-  private static bool IsIdentifier(string name)
-  {
-    if (name.Length == 0 || (!char.IsAsciiLetter(name[0]) && name[0] != '_'))
-    {
-      return false;
-    }
-
-    for (int index = 1; index < name.Length; index++)
-    {
-      char character = name[index];
-      if (!char.IsAsciiLetterOrDigit(character) && character != '_')
-      {
-        return false;
-      }
-    }
-
-    return true;
   }
 }

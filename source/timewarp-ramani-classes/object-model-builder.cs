@@ -54,13 +54,7 @@ public sealed class ObjectModelBuilder
     IReadOnlyList<InstanceLink> links = ResolveLinks(instances);
     ObjectModelDefinition draftObjectModelDefinition = new(ModelClassModelDefinition, instances, links, []);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = ObjectModelValidator.Validate(draftObjectModelDefinition);
-    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
-    {
-      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error && conformanceDiagnostic.Id != ObjectModelValidator.InvariantId)
-      {
-        throw new InvalidOperationException(conformanceDiagnostic.Message);
-      }
-    }
+    BuildErrors.ThrowIfAny(diagnostics, ObjectModelValidator.InvariantId);
 
     return new ObjectModelDefinition(ModelClassModelDefinition, instances, links, diagnostics.ToArray());
   }

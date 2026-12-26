@@ -7,7 +7,7 @@
 // or an assembly name and may contain dots; uniqueness of bound names is PK003, so a test can
 // build the duplicate and read the rule. Relationship ends are not resolved here.
 // DefinitionValidator reports an unresolved name (PK001). Build copies the lists. The definition
-// does not share the builder's storage. Build throws on the first error.
+// does not share the builder's storage. Build reports all errors.
 //
 // Package:
 // Starts a package. Call PackageBuilder.Done to add it to the model.
@@ -106,7 +106,7 @@ public sealed class PackageModelBuilder
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(packageModelDefinition);
     if (diagnostics.Count > 0)
     {
-      throw new InvalidOperationException(diagnostics[0].Message);
+      throw new InvalidOperationException(string.Join(Environment.NewLine, diagnostics));
     }
 
     return packageModelDefinition;
@@ -117,28 +117,9 @@ public sealed class PackageModelBuilder
   private static void RequireIdentifier(string name, string kind)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    if (!IsIdentifier(name))
+    if (!AsciiIdentifier.IsValid(name))
     {
       throw new ArgumentException($"The {kind} name '{name}' is not an identifier (a letter or _, then letters, digits, or _).", nameof(name));
     }
-  }
-
-  private static bool IsIdentifier(string name)
-  {
-    if (!char.IsAsciiLetter(name[0]) && name[0] != '_')
-    {
-      return false;
-    }
-
-    for (int index = 1; index < name.Length; index++)
-    {
-      char character = name[index];
-      if (!char.IsAsciiLetterOrDigit(character) && character != '_')
-      {
-        return false;
-      }
-    }
-
-    return true;
   }
 }

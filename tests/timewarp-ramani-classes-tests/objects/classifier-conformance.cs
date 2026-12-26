@@ -18,6 +18,23 @@ public class ClassifierConformance_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ClassifierConformance_Given_>();
 
+  public static async Task TwoUnknownClassifiers_Should_ReportBothErrorsOnSeparateLines()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
+    (
+      static () => ObjectModel.Of(LedgerModel.Definition())
+        .Instance<Team>("blues").Done()
+        .Instance<Stray>("side").Done()
+        .Build()
+    );
+
+    string[] lines = invalidOperationException.Message.Split(Environment.NewLine);
+    lines.Length.ShouldBe(2);
+    lines[0].ShouldContain("'blues'");
+    lines[1].ShouldContain("'side'");
+    await Task.CompletedTask;
+  }
+
   public static async Task RecordOfAnotherModel_Should_FailOm001()
   {
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>

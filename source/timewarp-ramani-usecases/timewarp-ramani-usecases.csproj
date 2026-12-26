@@ -16,6 +16,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../shared/ascii-identifier.cs" Link="linked/ascii-identifier.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="timewarp-ramani-usecases-tests" />
   </ItemGroup>
 

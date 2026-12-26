@@ -14,7 +14,7 @@
 // Declaring a repeated relationship throws immediately. An extend repeats when both ends,
 // the extension points in order, and the condition match.
 // Build copies the lists. The definition does not share the builder's storage. Build runs
-// DefinitionValidator and throws on the first error. Warnings stay on the definition.
+// DefinitionValidator and reports all errors. Warnings stay on the definition.
 //
 // Subject:
 // Declares a subject, drawn as a system boundary.
@@ -171,12 +171,14 @@ public sealed class UseCaseModelBuilder
     Generalization[] generalizations = Generalizations.ToArray();
     UseCaseModelDefinition draftUseCaseModelDefinition = new(Name, actors, subjects, useCases, associations, includes, extends, generalizations, []);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftUseCaseModelDefinition);
-    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
+    string errors = string.Join
+    (
+      Environment.NewLine,
+      diagnostics.Where(static conformanceDiagnostic => conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
+    );
+    if (errors.Length > 0)
     {
-      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
-      {
-        throw new InvalidOperationException(conformanceDiagnostic.Message);
-      }
+      throw new InvalidOperationException(errors);
     }
 
     return new UseCaseModelDefinition
@@ -198,7 +200,7 @@ public sealed class UseCaseModelBuilder
   internal static void RequireIdentifier(string name, string kind)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    if (!IsIdentifier(name))
+    if (!AsciiIdentifier.IsValid(name))
     {
       throw new ArgumentException($"The {kind} name '{name}' is not an identifier (a letter or _, then letters, digits, or _).", nameof(name));
     }
@@ -216,24 +218,5 @@ public sealed class UseCaseModelBuilder
     {
       throw new InvalidOperationException($"The name '{name}' is already declared in use case model '{Name}'.");
     }
-  }
-
-  private static bool IsIdentifier(string name)
-  {
-    if (!char.IsAsciiLetter(name[0]) && name[0] != '_')
-    {
-      return false;
-    }
-
-    for (int index = 1; index < name.Length; index++)
-    {
-      char character = name[index];
-      if (!char.IsAsciiLetterOrDigit(character) && character != '_')
-      {
-        return false;
-      }
-    }
-
-    return true;
   }
 }
