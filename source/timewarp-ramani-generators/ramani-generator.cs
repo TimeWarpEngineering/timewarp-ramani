@@ -29,8 +29,8 @@
 // Initialize:
 // Resolve references across the whole compilation, then compare each result by value.
 // Diagnostics are reported against the real syntax trees, so #pragma warning and .editorconfig
-// severity apply to them. Only this output depends on the compilation; the source output above
-// stays cached on the equatable results.
+// severity apply to them. Source emission depends on the machine result and whether the compilation
+// references Pele. Track their combined value so cache tests can identify the source output.
 #endregion
 
 namespace TimeWarp.Ramani.Generators;
@@ -50,13 +50,16 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
       .Select(static (machineExtraction, _) => machineExtraction!);
 
     IncrementalValuesProvider<MachineResult> resultsIncrementalValuesProvider = machinesIncrementalValuesProvider.Collect()
-      .SelectMany(static (extractions, _) => Resolve(extractions))
-      .WithTrackingName("MachineResult");
+      .SelectMany(static (extractions, _) => Resolve(extractions));
 
     IncrementalValueProvider<bool> drawDiagramsIncrementalValueProvider = context.CompilationProvider.Select(static (compilation, _) =>
       compilation.GetTypeByMetadataName("TimeWarp.Ramani.Pele.StateDiagramDefinition") is not null);
 
-    context.RegisterSourceOutput(resultsIncrementalValuesProvider.Combine(drawDiagramsIncrementalValueProvider), static (sourceProductionContext, input) =>
+    IncrementalValuesProvider<(MachineResult Left, bool Right)> sourceIncrementalValuesProvider = resultsIncrementalValuesProvider
+      .Combine(drawDiagramsIncrementalValueProvider)
+      .WithTrackingName("MachineResult");
+
+    context.RegisterSourceOutput(sourceIncrementalValuesProvider, static (sourceProductionContext, input) =>
     {
       if (input.Left.MachineModel is MachineModel machineModel)
       {

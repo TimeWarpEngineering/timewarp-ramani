@@ -1,5 +1,6 @@
 ## Session
 
+- Fix pass 3, Codex, task 088 (2026-12-27). Added source output tracking after the Pele availability check for CI run 52007729918.
 - Fix pass 2, Codex, task 088 (2026-12-27).
 
 - Implementation: Codex, task 088 (2026-12-27)
@@ -58,7 +59,8 @@ Blazor authors can embed their compiled machines using the generated Diagram pro
 
 - Smoke with `./bin/dev run` at `/`. Select each machine, select ReviewLoopMachine, show the output-limit error and restore the drawing.
 - Expect all 11 drawings to render and the restored SVG to include ReviewGuards.FixPassLeft and ReviewActions.LaunchReview. Playwright verified both labels and the 10-character alert. Only favicon.ico returned 404.
-- `./bin/dev build` passed on the final fix with 24 warnings and 0 errors.
+- `./bin/dev build` passed on fix pass 3 with 86 warnings and 0 errors.
+- `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests --filter-class MachineRules_Given_` passed both tests. Editing the first chain produced Modified for its output and Cached for the second.
 - The changed test sources have no standalone JARIBU_MULTI guard. CI runs them as projects. Ran the Release test executables sequentially with these filters.
 - `adapter/example-diagrams.cs` passed 12 tests with `timewarp-ramani-pele-tests --filter-tag Adapter`.
 - `adapter/generated-diagram.cs` passed 12 tests in the same Adapter run, including both mapping snapshots, label escaping and reference identity. Expect 24 Adapter tests to pass in total.
