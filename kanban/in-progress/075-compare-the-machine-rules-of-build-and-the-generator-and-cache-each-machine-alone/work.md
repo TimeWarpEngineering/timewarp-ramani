@@ -20,6 +20,7 @@
 Task 075 implementation in the claimed worktree.
 
 Confirmed the array-wide output, the three duplicate model files and the repeated trigger, receiver, name and connection point helpers on the claimed branch. Task 074 is in its history. The Roslyn reader already imports the canonical models through shared-reader.props. Removing the machine copies leaves one definition of each.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:20:43Z
 
 ## Results
 
