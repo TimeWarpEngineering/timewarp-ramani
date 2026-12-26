@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-generator-08:** Evidence gap: no org product uses the generated records yet.
+- [x] **RR-class-generator-08:** Evidence gap: no org product uses the generated records yet.
 - [ ] **RR-class-generator-10:** Constructed: pasted conditions and unqualified type names can fail to compile in the generated file.
 - [ ] **RR-class-dsl-03:** Constructed: an invariant that reads a back-reference is checked against incomplete data.
 - [ ] **RR-class-dsl-04:** Constructed: object models compare types by simple name.

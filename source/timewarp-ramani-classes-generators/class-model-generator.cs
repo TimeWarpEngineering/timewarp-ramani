@@ -2,6 +2,14 @@
 // Incremental source generator for TimeWarp.Ramani class models.
 #endregion
 #region Design
+// The records are for teams that want their class model to define their C# domain types.
+// Operation<T> uses the generated record to type-check operation conditions. With ObjectModel.Of
+// and Instance<T>, authors can describe linked examples, check them against the model and
+// materialize them as records for tests. The same examples document the model as object diagrams.
+// Task 001 proposed timewarp-financial's journal entries as the first use case. The task 057
+// review found no product using the records yet. Keep this path for model authors and limit
+// changes to small fixes until a product uses it.
+//
 // Pipeline, the same shape as TimeWarp.Ramani.Generators: locate the chain, interpret it into an
 // equatable model, validate, then emit. One chain per containing type. A later chain in that type
 // is CM011 and is not emitted. Errors suppress the records so the author sees the class-model
