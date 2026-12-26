@@ -170,7 +170,8 @@ internal static partial class MachineEmitter
 
     MachineHierarchy? machineHierarchy = machineModel.IsHierarchical ? new MachineHierarchy(machineModel) : null;
     StateModel[] histories = states.Where(static stateModel => stateModel.HistoryModel is not null).ToArray();
-    writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter, bool ReturnsStep);");
+    string waiter = machineModel.HasDoActivities ? $", global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter = null" : string.Empty;
+    writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, bool ReturnsStep{waiter});");
     writer.Line(machineModel.HasDeferrals
       ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
       : "private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();");

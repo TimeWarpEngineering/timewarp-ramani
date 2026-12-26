@@ -79,7 +79,7 @@ stateDiagram-v2
   private static readonly global::System.Type[] CollectedHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.GcRequest), typeof(global::RamaniExamples.ProgressWrite) };
   private static readonly global::System.Type[] AbandonableHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.AbandonRequest) };
 
-  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep>? Waiter, bool ReturnsStep);
+  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, bool ReturnsStep);
   private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();
   private global::RamaniExamples.GcCtx MachineContext = default!;
   private bool IsInStep;
@@ -358,11 +358,11 @@ stateDiagram-v2
 
     if (IsInStep)
     {
-      EventPool.AddLast(new PooledSignal(signal, null, false));
+      EventPool.AddLast(new PooledSignal(signal, false));
       return null;
     }
 
-    EventPool.AddLast(new PooledSignal(signal, null, true));
+    EventPool.AddLast(new PooledSignal(signal, true));
     IsInStep = true;
     try
     {
@@ -430,44 +430,32 @@ stateDiagram-v2
   private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled, bool isReleased)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
-    try
+    // A full deferred queue refuses the signal before any behavior runs (MachineLimits).
+    if (DeferredPool.Count >= global::TimeWarp.Ramani.MachineLimits.DeferredQueueCapacity && WouldDefer(signal, out global::RamaniExamples.GcState deferring))
     {
-      // A full deferred queue refuses the signal before any behavior runs (MachineLimits).
-      if (DeferredPool.Count >= global::TimeWarp.Ramani.MachineLimits.DeferredQueueCapacity && WouldDefer(signal, out global::RamaniExamples.GcState deferring))
-      {
-        throw DeferredQueueFull(signal, deferring);
-      }
-
-      global::RamaniExamples.GcState before = State;
-      StepViolations.Clear();
-      SettleStepStart();
-      global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
-      ReleasedInFlight = null;
-      SettleStepEnd();
-      bool isChanged = State != before;
-      if (isReleased && outcome == global::TimeWarp.Ramani.MachineStepOutcome.Deferred && !isChanged && StepViolations.Count == 0)
-      {
-        // A released signal deferred again: nothing changed, so no new step is reported.
-        return null;
-      }
-
-      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);
-      if (pooled.Waiter is global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep> waiter)
-      {
-        waiter.TrySetResult(step!);
-      }
-      if (isChanged && DeferredPool.Count > 0)
-      {
-        // The active configuration changed: deferred signals go back to the front of the pool (14.2.3.4.4).
-        IsReleasePending = true;
-      }
-      return step;
+      throw DeferredQueueFull(signal, deferring);
     }
-    catch (global::System.Exception exception)
+
+    global::RamaniExamples.GcState before = State;
+    StepViolations.Clear();
+    SettleStepStart();
+    global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
+    ReleasedInFlight = null;
+    SettleStepEnd();
+    bool isChanged = State != before;
+    if (isReleased && outcome == global::TimeWarp.Ramani.MachineStepOutcome.Deferred && !isChanged && StepViolations.Count == 0)
     {
-      pooled.Waiter?.TrySetException(exception);
-      throw;
+      // A released signal deferred again: nothing changed, so no new step is reported.
+      return null;
     }
+
+    global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
+    if (isChanged && DeferredPool.Count > 0)
+    {
+      // The active configuration changed: deferred signals go back to the front of the pool (14.2.3.4.4).
+      IsReleasePending = true;
+    }
+    return step;
   }
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
@@ -500,12 +488,7 @@ stateDiagram-v2
     }
 
     IsReleasePending = DeferredPool.Count > 0;
-    while (EventPool.First is not null)
-    {
-      PooledSignal dropped = EventPool.First!.Value;
-      EventPool.RemoveFirst();
-      dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
-    }
+    EventPool.Clear();
     CompletionPool.Clear();
     PendingViolation = null;
     IsViolationOnEntry = false;
@@ -782,7 +765,7 @@ stateDiagram-v2
   {
     for (global::System.Collections.Generic.LinkedListNode<global::TimeWarp.Ramani.ISignal>? node = DeferredPool.Last; node is not null; node = node.Previous)
     {
-      EventPool.AddFirst(new PooledSignal(node.Value, null, false));
+      EventPool.AddFirst(new PooledSignal(node.Value, false));
     }
 
     ReleasedCount += DeferredPool.Count;

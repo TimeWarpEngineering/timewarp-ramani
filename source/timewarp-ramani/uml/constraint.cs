@@ -15,9 +15,6 @@
 // 060-007: the same metaclass in its state invariant role (14.5.9 stateInvariant). Specification is
 // the author's Func<TContext, bool> and Name the invariant's declared name; a guard has no Name.
 //
-// ElseName:
-// The name UML gives the predefined else guard (14.2.3.7).
-//
 // SpecificationDelegate:
 // Gets the guard delegate, or null for the else guard.
 //
@@ -32,8 +29,6 @@ namespace TimeWarp.Ramani.Uml;
 
 public sealed class Constraint
 {
-  public const string ElseName = "else";
-
   internal Constraint(Delegate? specificationDelegate, bool isElse, string? name = null)
   {
     Name = name;

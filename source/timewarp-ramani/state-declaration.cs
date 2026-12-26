@@ -5,21 +5,10 @@
 #region Design
 // Generic records keep the author's TState and Action<TContext> typed until Build lowers them into
 // the non-generic UML model. Internal: not part of the authoring surface.
-// 060-006: Substates are the states of the state's one region (a composite state has at least one).
-// Initial is that region's initial target, History its history pseudostate (null when none) and
-// HistoryDefault the target of the history's default transition (null when none). Build checks them
-// together, because a state's region is only complete when its builder is.
-// 060-007: Deferred is the state's deferrable triggers (signal types, declaration order) and
-// Invariants its state invariants (declaration order); both empty for a FinalState.
-// 060-008: DoActivity is the state's `.Do(...)` (null when none): the activity delegate, its result
-// type (null for a Task-returning activity) and the result behavior that applies the result on the pump.
-// 060-009: Submachine is the type of a submachine state's machine (null for any other state), Entries
-// its `.ViaEntry(...)` references (name and optional guard, declaration order) and ExitBindings its
-// `.ViaExit(...)` transitions, each a TransitionDeclaration with ViaExitName set.
-// 060-010: Regions are the state's named regions (`.Region(name, r => ...)`, declaration order), each a
-// RegionDeclaration with its own initial target and states. A state with named regions has no Substates
-// or Initial of its own (Build refuses the mix); RegionsOf gives both forms as one list of regions, the
-// implicit region named after its state.
+// Substates and Initial describe an implicit region. Named regions each have their own initial
+// target and states. Build rejects a mix of the two forms and checks history defaults.
+// Entries holds the entry references of a submachine state. Its exit bindings are in Transitions,
+// where ViaExitName identifies the exit point they leave.
 //
 // RegionsOf:
 // The state's regions: its named regions, or its implicit region when it has substates.

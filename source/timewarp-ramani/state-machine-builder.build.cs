@@ -220,26 +220,33 @@ public sealed partial class StateMachineBuilder<TState, TContext>
       foreach (TransitionDeclaration<TState> transitionDeclaration in stateDeclaration.Transitions)
       {
         string from = $"state '{stateDeclaration.Id}' on {transitionDeclaration.TriggerName}";
-        Vertex targetVertex = transitionDeclaration switch
+        TransitionTarget<TState> transitionTarget = transitionDeclaration.TransitionTarget;
+        Vertex targetVertex = transitionTarget switch
         {
-          { ExitPointName: string exitPoint } => ResolveExitPoint(exitPoints, exitPoint, from),
-          { IsInternal: true } => sourceState,
-          { PseudostateName: string name } => ResolvePseudostate(pseudostates, name, transitionDeclaration.PseudostateKind!.Value, from),
-          { IsHistory: true } => ResolveHistory(histories, transitionDeclaration.Target!.Value, from),
-          { IsLocal: true } => ResolveLocal(states, parents, stateDeclaration.Id, transitionDeclaration.Target!.Value, from),
-          _ => Resolve(states, transitionDeclaration.Target!.Value, from),
+          TransitionTarget<TState>.ExitPoint exitPoint => ResolveExitPoint(exitPoints, exitPoint.Name, from),
+          TransitionTarget<TState>.Internal => sourceState,
+          TransitionTarget<TState>.Choice choice => ResolvePseudostate(pseudostates, choice.Name, PseudostateKind.Choice, from),
+          TransitionTarget<TState>.Junction junction => ResolvePseudostate(pseudostates, junction.Name, PseudostateKind.Junction, from),
+          TransitionTarget<TState>.History history => ResolveHistory(histories, history.Id, from),
+          TransitionTarget<TState>.Local local => ResolveLocal(states, parents, stateDeclaration.Id, local.Id, from),
+          TransitionTarget<TState>.External external => Resolve(states, external.Id, from),
         };
-        if (transitionDeclaration.PseudostateName is string enteredName)
+        if (transitionTarget is TransitionTarget<TState>.Branch branch)
         {
-          entered.Add(enteredName);
+          entered.Add(branch.Name);
         }
 
-        if (transitionDeclaration.Target is TState stateTarget && !transitionDeclaration.IsInternal)
+        if (transitionTarget is TransitionTarget<TState>.StateTarget stateTarget)
         {
-          ThrowIfCrossRegion(parents, regionIndexes, stateDeclaration.Id, stateTarget, from);
+          ThrowIfCrossRegion(parents, regionIndexes, stateDeclaration.Id, stateTarget.Id, from);
         }
 
-        TransitionKind transitionKind = transitionDeclaration.IsInternal ? TransitionKind.Internal : transitionDeclaration.IsLocal ? TransitionKind.Local : TransitionKind.External;
+        TransitionKind transitionKind = transitionTarget switch
+        {
+          TransitionTarget<TState>.Internal => TransitionKind.Internal,
+          TransitionTarget<TState>.Local => TransitionKind.Local,
+          _ => TransitionKind.External,
+        };
         Trigger[] triggers = transitionDeclaration.SignalType is Type signalType ? [new Trigger(signalType)] : [];
         Vertex originVertex = transitionDeclaration.ViaExitName is string viaExit ? exitReferences[(stateDeclaration.Id, viaExit)] : sourceState;
         owner.Add(new Transition(originVertex, targetVertex, transitionKind, triggers, transitionDeclaration.EffectDelegate, GuardOf(transitionDeclaration.GuardDelegate, transitionDeclaration.IsElse)) { FaultType = transitionDeclaration.FaultType });

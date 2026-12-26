@@ -126,7 +126,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"for (global::System.Collections.Generic.LinkedListNode<{SignalType}>? node = DeferredPool.Last; node is not null; node = node.Previous)");
     writer.Open();
-    writer.Line("EventPool.AddFirst(new PooledSignal(node.Value, null, false));");
+    writer.Line("EventPool.AddFirst(new PooledSignal(node.Value, false));");
     writer.Close();
     writer.Blank();
     writer.Line("ReleasedCount += DeferredPool.Count;");

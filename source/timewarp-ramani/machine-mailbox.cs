@@ -64,9 +64,6 @@
 // QueuedCount:
 // Gets the number of queued items (activity ends and host signals) not yet taken by the consumer.
 //
-// MaxConcurrentStepCount:
-// Gets the most steps that ever ran at once. One unless the mailbox is broken; a test reads it.
-//
 // ObserveHostCancellation:
 // Cancels Completion when hostCancellation is cancelled.
 //
@@ -120,8 +117,6 @@ public sealed class MachineMailbox
   private bool IsDraining;
   private int ConsumerThreadId;
   private Exception? FailureException;
-  private int MaxConcurrentSteps;
-  private int RunningSteps;
   private CancellationTokenRegistration HostCancellationTokenRegistration;
 
   public MachineMailbox(string machineName, Func<ISignal, bool, MachineStep?> process)
@@ -145,7 +140,7 @@ public sealed class MachineMailbox
     }
   }
 
-  public int QueuedCount
+  internal int QueuedCount
   {
     get
     {
@@ -155,8 +150,6 @@ public sealed class MachineMailbox
       }
     }
   }
-
-  public int MaxConcurrentStepCount => Volatile.Read(ref MaxConcurrentSteps);
 
   public void ObserveHostCancellation(CancellationToken hostCancellationToken)
   {
@@ -209,7 +202,7 @@ public sealed class MachineMailbox
 
     try
     {
-      RunStep(action);
+      action();
     }
     finally
     {
@@ -325,7 +318,7 @@ public sealed class MachineMailbox
 
       try
       {
-        MachineStep? machineStep = RunStep(() => Process(pumpItem.Signal, pumpItem.IsActivityEnd));
+        MachineStep? machineStep = Process(pumpItem.Signal, pumpItem.IsActivityEnd);
         if (pumpItem.DoneTaskCompletionSource is not null)
         {
           if (machineStep is null)
@@ -349,48 +342,6 @@ public sealed class MachineMailbox
     }
 
     ReleaseConsumer();
-  }
-
-  private void EnterRunningStep()
-  {
-    int running = Interlocked.Increment(ref RunningSteps);
-    int max = Volatile.Read(ref MaxConcurrentSteps);
-    while (running > max)
-    {
-      int seen = Interlocked.CompareExchange(ref MaxConcurrentSteps, running, max);
-      if (seen == max)
-      {
-        break;
-      }
-
-      max = seen;
-    }
-  }
-
-  private void RunStep(Action step)
-  {
-    EnterRunningStep();
-    try
-    {
-      step();
-    }
-    finally
-    {
-      Interlocked.Decrement(ref RunningSteps);
-    }
-  }
-
-  private T RunStep<T>(Func<T> step)
-  {
-    EnterRunningStep();
-    try
-    {
-      return step();
-    }
-    finally
-    {
-      Interlocked.Decrement(ref RunningSteps);
-    }
   }
 
   private void ReleaseConsumer()

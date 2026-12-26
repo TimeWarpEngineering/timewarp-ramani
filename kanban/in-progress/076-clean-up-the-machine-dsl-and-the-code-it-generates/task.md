@@ -6,11 +6,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-machine-emit-08:** Waiter code is emitted for machines that can never have a waiter.
-- [ ] **RR-machine-emit-09:** `MachineMailbox` has public members that only tests use.
-- [ ] **RR-machine-dsl-07:** A transition's target is seven loose fields, repeated across three builders.
-- [ ] **RR-machine-dsl-09:** A few public members have no reader.
-- [ ] **RR-machine-dsl-10:** Documentation drift: Design regions describe earlier versions of the code.
+- [x] **RR-machine-emit-08:** Waiter code is emitted for machines that can never have a waiter.
+- [x] **RR-machine-emit-09:** `MachineMailbox` has public members that only tests use.
+- [x] **RR-machine-dsl-07:** A transition's target is seven loose fields, repeated across three builders.
+- [x] **RR-machine-dsl-09:** A few public members have no reader.
+- [x] **RR-machine-dsl-10:** Documentation drift: Design regions describe earlier versions of the code.
 
 ## What to do
 

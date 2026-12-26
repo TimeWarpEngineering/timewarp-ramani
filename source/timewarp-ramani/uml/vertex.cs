@@ -2,8 +2,8 @@
 // UML 2.5.1 Vertex metaclass: an abstract node in a Region graph.
 #endregion
 #region Design
-// 14.2.3.3 and 14.5.13: Vertex is the common base of State, Pseudostate (and, later,
-// ConnectionPointReference). The model is immutable and built only by the Ramani builders, so
+// 14.2.3.3 and 14.5.13: Vertex is the common base of State, Pseudostate and
+// ConnectionPointReference. The model is immutable and built only by the Ramani builders, so
 // constructors are internal. Name is the NamedElement name: the enum member name for a State,
 // null for an unnamed Pseudostate such as initial.
 // Incoming and outgoing (derived ends in Figure 14.1) are queries on the owning Region, not

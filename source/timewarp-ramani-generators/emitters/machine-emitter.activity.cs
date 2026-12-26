@@ -67,7 +67,7 @@ internal static partial class MachineEmitter
     EmitStartedCheck(writer, nameText);
     writer.Line("if (PumpMailbox.IsConsumerThread)");
     writer.Open();
-    EmitEnqueuePooled(writer, linked, "signal", "null", "false");
+    EmitEnqueuePooled(writer, linked, "signal", "false");
     writer.Line("return;");
     writer.Close();
     writer.Blank();
@@ -90,7 +90,7 @@ internal static partial class MachineEmitter
     writer.Line("if (PumpMailbox.IsConsumerThread)");
     writer.Open();
     writer.Line($"global::System.Threading.Tasks.TaskCompletionSource<{StepType}> done = new(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);");
-    EmitEnqueuePooled(writer, linked, "signal", "done", "false");
+    EmitEnqueuePooled(writer, linked, "signal", "false", "done");
     writer.Line("return done.Task;");
     writer.Close();
     writer.Blank();
@@ -172,7 +172,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Line("else");
     writer.Open();
-    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "item", "null", "true");
+    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "item", "true");
     writer.Line("step = DispatchEventPool();");
     writer.Close();
     writer.Close();

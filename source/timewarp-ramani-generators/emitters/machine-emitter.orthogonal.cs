@@ -65,7 +65,7 @@ internal static partial class MachineEmitter
     }
 
     writer.Blank();
-    writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter, bool ReturnsStep);");
+    writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, bool ReturnsStep);");
     writer.Line("private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();");
     writer.Line($"private readonly {state}?[] ActiveIn = new {state}?[RegionCount];");
     writer.Line($"private {context} MachineContext = default!;");
