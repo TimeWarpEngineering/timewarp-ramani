@@ -14,6 +14,9 @@
 // decides Ping for its substate Inner. Runs keep SM028 (keepUndecidedPairs), which the driver drops by
 // default.
 //
+// RefusalExample_Should_CompileWithTheSampleDoorMachine:
+// Compile the caller straight from the guide against the generated Send method.
+//
 // ExhaustiveMachine_WhenEveryPairIsDecided_Should_GenerateAndCompile:
 // Every pair of the universe is decided, by the state or by a container (Group decides Ping
 // for Inner), so the exhaustive machine generates and compiles. The only diagnostic is the SM029 note.
@@ -128,6 +131,32 @@ public class ExhaustiveDiagnostics_Given_
   }
 
   private static RamaniGeneratorRun Run(string chain) => RamaniGeneratorDriver.Run(Machine(chain), keepUndecidedPairs: true);
+
+  public static async Task RefusalExample_Should_CompileWithTheSampleDoorMachine()
+  {
+    string root = RamaniGeneratorDriver.FindRepoRoot();
+    string guide = await File.ReadAllTextAsync(Path.Combine(root, "documentation/refusals-and-exhaustiveness.md"));
+    string section = guide.ReplaceLineEndings("\n").Split("## The caller reads the step")[1].Split("\n## ")[0];
+    string example = section.Split("```csharp\n")[1].Split("\n```")[0];
+    example.ShouldContain("machine.Send(new CloseDoor())");
+
+    string door = await File.ReadAllTextAsync(Path.Combine(root, "samples/ramani-aot-host/door-machine.cs"));
+    string source = $$"""
+      using System.Collections.Generic;
+      using TimeWarp.Ramani;
+      {{door}}
+      public static class Caller
+      {
+        public static void Close(DoorMachine machine, System.IO.TextWriter log)
+        {
+          {{example}}
+        }
+      }
+      """;
+    RamaniGeneratorRun ramaniGeneratorRun = RamaniGeneratorDriver.Run(source);
+    ramaniGeneratorRun.Exception.ShouldBeNull();
+    ramaniGeneratorRun.Errors.ShouldBeEmpty();
+  }
 
   public static async Task ExhaustiveMachine_WhenEveryPairIsDecided_Should_GenerateAndCompile()
   {

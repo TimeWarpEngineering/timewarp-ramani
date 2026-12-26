@@ -3,8 +3,8 @@
 
 @*
   Purpose: the shared list and drawing stage for a demo diagram page.
-  Design: Home, ClassModels, UseCases, and Sequences each pass the diagram as a
-  fragment, so a page does not copy this markup or this CSS. Selection,
+  Design: Each demo page passes its diagram as a fragment so the pages share
+  this markup and CSS. Selection,
   the output-limit toggle, and the error boundary stay here. They are page-local
   UI state, the same choice task 015 recorded for the demo. The canvas rules name
   the state, class, use case, and sequence wrapper classes. A new diagram kind

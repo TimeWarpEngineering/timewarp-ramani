@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-11:** Documentation drift: a sample that does not compile, and comments that describe earlier code.
+- [x] **RR-hosts-11:** Documentation drift: a sample that does not compile, and comments that describe earlier code.
 
 ## What to do
 
