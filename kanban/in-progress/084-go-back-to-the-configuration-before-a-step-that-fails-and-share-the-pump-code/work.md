@@ -7,8 +7,11 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:32:28Z
 - Conflict: verify found origin/master (d21798ade) conflicting in source/timewarp-ramani/i-machine-step-observer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T20:28:57Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:22:25Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T21:34:18Z
 
 ## Goal (implementer restatement)
+
+- Fix pass 4 addresses CI run 52010898526, where Clean_Should_GenerateBothMachinesAndCompile expected a readonly child field.
 
 - Go back to the configuration before a step that fails, and share the pump code
 - When a step fails, the machine goes back to the configuration it had before the step.
@@ -123,4 +126,10 @@ Integrated origin/master at e670a84. The shared dispatch path starts transition 
   - `uml-conformance/step-log-machine.cs` exercised flat rollback.
 - `coverage/trace-coverage.cs` — `--filter-class TraceCoverage_Given_` passed 25 on repeat. The first run passed 24 and missed two ignored signals in the concurrent OracleRun example. Arrival order can vary against completion.
 - `coverage/example-trace-coverage.cs` — `--filter-class ExampleTraceCoverage_Given_` passed 9 in isolation, including OracleRun.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+
+### Fix pass 4 validation
+
+- `./bin/dev build` passed with 45 warnings and zero errors.
+- Smoke for `generator/ramani-generator.submachine-diagnostics.cs` (no standalone guard, also run by CI) used `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests --filter-class SubmachineDiagnostics_Given_`. All 26 passed. Expect both machines to compile and the parent to allow replacement of HoldSubmachine during rollback.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).
