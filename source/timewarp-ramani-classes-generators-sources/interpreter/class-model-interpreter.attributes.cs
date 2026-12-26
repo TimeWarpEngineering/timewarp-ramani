@@ -16,7 +16,6 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     OpenClass? openClass,
     CancellationToken cancellationToken
@@ -28,8 +27,8 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? typeName = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? typeName = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
     if (name is null || typeName is null)
     {
       return;
@@ -65,7 +64,7 @@ internal static partial class ClassModelInterpreter
         continue;
       }
 
-      multiplicity = RequiredString(semanticModel, callInvocationExpressionSyntax, parameterKeyValuePair.Value, locationInfo, diagnostics, cancellationToken) ?? "1";
+      multiplicity = RequiredString(semanticModel, callInvocationExpressionSyntax, parameterKeyValuePair.Value, diagnostics, cancellationToken) ?? "1";
     }
 
     openClass.Attributes.Add(new ClassModelAttribute(name, typeName, multiplicity, isDerived, new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray())));

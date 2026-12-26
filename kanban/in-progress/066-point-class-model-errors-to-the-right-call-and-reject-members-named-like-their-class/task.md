@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-generator-01:** A role or attribute named like its own class passes validation, and the generated record does not compile.
-- [ ] **RR-class-generator-02:** Diagnostics for a call point to the start of the chain, not to the call.
+- [x] **RR-class-generator-01:** A role or attribute named like its own class passes validation, and the generated record does not compile.
+- [x] **RR-class-generator-02:** Diagnostics for a call point to the start of the chain, not to the call.
 
 ## What to do
 

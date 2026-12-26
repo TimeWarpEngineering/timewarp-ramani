@@ -17,6 +17,22 @@ internal static class CSharpNames
     "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
   };
 
+  public static string? MemberConflict(string owner, string member, bool hasInvariants)
+  {
+    if (member == owner)
+    {
+      return $"Member '{member}' cannot have the same name as its class. An association role belongs to the class beside it.";
+    }
+
+    if (member is "Clone" or "EqualityContract" or "ToString" or "Equals" or "GetHashCode" or "PrintMembers"
+      || (hasInvariants && member == "Violations"))
+    {
+      return $"Member '{member}' on '{owner}' conflicts with a reserved record member.";
+    }
+
+    return null;
+  }
+
   public static bool IsIdentifier(string name)
   {
     if (string.IsNullOrEmpty(name) || Keywords.Contains(name))

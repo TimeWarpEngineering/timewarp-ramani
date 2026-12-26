@@ -43,7 +43,7 @@ public sealed class EnumerationBuilder
 
     if (Literals.Contains(name))
     {
-      throw new InvalidOperationException($"Enumeration '{Name}' already has a literal '{name}'.");
+      throw new InvalidOperationException($"CM007: Enumeration '{Name}' already has a literal '{name}'.");
     }
 
     Literals.Add(name);

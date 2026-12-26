@@ -40,6 +40,15 @@ internal static class GeneratorModelValidator
       {
         diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "enumeration '" + enumerationClassModelEnum.Name + "' reuses a classifier name"));
       }
+
+      HashSet<string> literals = new(StringComparer.Ordinal);
+      foreach (string literal in enumerationClassModelEnum.LiteralsEquatableArray)
+      {
+        if (!literals.Add(literal))
+        {
+          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, $"Enumeration '{enumerationClassModelEnum.Name}' already has a literal '{literal}'."));
+        }
+      }
     }
 
     foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
@@ -111,6 +120,18 @@ internal static class GeneratorModelValidator
 
         parts.TryGetValue(classModelAssociation.Type2, out int count);
         parts[classModelAssociation.Type2] = count + 1;
+      }
+    }
+
+    foreach (ClassModelClass classModelClass in classes.Values)
+    {
+      IEnumerable<string> operations = classModelClass.OperationsEquatableArray.Select(static classModelOperation => classModelOperation.Name);
+      foreach (string member in members[classModelClass.Name].Concat(operations))
+      {
+        if (CSharpNames.MemberConflict(classModelClass.Name, member, classModelClass.InvariantsEquatableArray.Length > 0) is string conflict)
+        {
+          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, conflict));
+        }
       }
     }
 

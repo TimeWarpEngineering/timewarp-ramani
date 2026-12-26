@@ -79,6 +79,15 @@ public static class DefinitionValidator
       {
         diagnostics.Add(Error("CM007", $"Enumeration '{modelEnumeration.Name}' reuses a classifier name."));
       }
+
+      HashSet<string> literals = new(StringComparer.Ordinal);
+      foreach (string literal in modelEnumeration.Literals)
+      {
+        if (!literals.Add(literal))
+        {
+          diagnostics.Add(Error("CM007", $"Enumeration '{modelEnumeration.Name}' already has a literal '{literal}'."));
+        }
+      }
     }
 
     return names;
@@ -143,6 +152,18 @@ public static class DefinitionValidator
     {
       AddRole(diagnostics, members, association.End1AssociationEnd);
       AddRole(diagnostics, members, association.End2AssociationEnd);
+    }
+
+    foreach (ModelClass modelClass in classes.Values)
+    {
+      IEnumerable<string> operations = modelClass.Operations.Select(static modelOperation => modelOperation.Name);
+      foreach (string member in members[modelClass.Name].Concat(operations))
+      {
+        if (CSharpNames.MemberConflict(modelClass.Name, member, modelClass.Invariants.Count > 0) is string conflict)
+        {
+          diagnostics.Add(Error("CM007", conflict));
+        }
+      }
     }
   }
 

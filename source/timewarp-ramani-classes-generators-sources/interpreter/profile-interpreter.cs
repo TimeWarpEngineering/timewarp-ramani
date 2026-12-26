@@ -44,9 +44,12 @@ internal static class ProfileInterpreter
     CancellationToken cancellationToken
   )
   {
-    if (callInvocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax genericNameSyntax }
-      || genericNameSyntax.TypeArgumentList.Arguments.Count != 1
-      || semanticModel.GetTypeInfo(genericNameSyntax.TypeArgumentList.Arguments[0], cancellationToken).Type is not INamedTypeSymbol profileNamedTypeSymbol
+    TypeSyntax? profileTypeSyntax = callInvocationExpressionSyntax.Expression is MemberAccessExpressionSyntax { Name: GenericNameSyntax genericNameSyntax }
+      && genericNameSyntax.TypeArgumentList.Arguments.Count == 1
+        ? genericNameSyntax.TypeArgumentList.Arguments[0]
+        : null;
+    if (profileTypeSyntax is null
+      || semanticModel.GetTypeInfo(profileTypeSyntax, cancellationToken).Type is not INamedTypeSymbol profileNamedTypeSymbol
       || profileNamedTypeSymbol.TypeKind == TypeKind.Error
       || !DerivesFrom(profileNamedTypeSymbol, "Profile"))
     {
@@ -55,7 +58,7 @@ internal static class ProfileInterpreter
         DiagnosticInfo.Create
         (
           ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
-          LocationInfo.From(callInvocationExpressionSyntax),
+          LocationInfo.From((SyntaxNode?)profileTypeSyntax ?? callInvocationExpressionSyntax),
           "ApplyProfile needs one type argument that derives TimeWarp.Ramani.Classes.Profile"
         )
       );
@@ -100,16 +103,19 @@ internal static class ProfileInterpreter
   )
   {
     LocationInfo locationInfo = LocationInfo.From(callInvocationExpressionSyntax);
+    LocationInfo argumentLocationInfo = callInvocationExpressionSyntax.ArgumentList.Arguments.Count == 1
+      ? LocationInfo.From(callInvocationExpressionSyntax.ArgumentList.Arguments[0])
+      : locationInfo;
     if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1
       || Unwrap(callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression) is not ObjectCreationExpressionSyntax objectCreationExpressionSyntax)
     {
-      Report(diagnostics, locationInfo, "Apply takes one `new X(...)` argument, so the generator can read the tags");
+      Report(diagnostics, argumentLocationInfo, "Apply takes one `new X(...)` argument, so the generator can read the tags");
       return null;
     }
 
     if (objectCreationExpressionSyntax.Initializer is not null)
     {
-      Report(diagnostics, locationInfo, "an object initializer on a stereotype is not read; pass every tag as a constructor argument");
+      Report(diagnostics, argumentLocationInfo, "an object initializer on a stereotype is not read; pass every tag as a constructor argument");
       return null;
     }
 
@@ -117,20 +123,20 @@ internal static class ProfileInterpreter
       || stereotypeNamedTypeSymbol.TypeKind == TypeKind.Error
       || !DerivesFrom(stereotypeNamedTypeSymbol, "Stereotype"))
     {
-      Report(diagnostics, locationInfo, "'" + objectCreationExpressionSyntax.Type + "' is not a record that derives TimeWarp.Ramani.Classes.Stereotype");
+      Report(diagnostics, argumentLocationInfo, "'" + objectCreationExpressionSyntax.Type + "' is not a record that derives TimeWarp.Ramani.Classes.Stereotype");
       return null;
     }
 
     string stereotypeName = stereotypeNamedTypeSymbol.Name;
     if (stereotypeNamedTypeSymbol.IsAbstract)
     {
-      Report(diagnostics, locationInfo, "«" + stereotypeName + "» is abstract; apply one of its specializations");
+      Report(diagnostics, argumentLocationInfo, "«" + stereotypeName + "» is abstract; apply one of its specializations");
       return null;
     }
 
     if (semanticModel.GetOperation(objectCreationExpressionSyntax, cancellationToken) is not IObjectCreationOperation { Constructor: IMethodSymbol } objectCreationOperation)
     {
-      Report(diagnostics, locationInfo, Unbound(stereotypeNamedTypeSymbol, objectCreationExpressionSyntax));
+      Report(diagnostics, argumentLocationInfo, Unbound(stereotypeNamedTypeSymbol, objectCreationExpressionSyntax));
       return null;
     }
 
@@ -138,7 +144,7 @@ internal static class ProfileInterpreter
     bool readable = true;
     foreach (IArgumentOperation argumentOperation in objectCreationOperation.Arguments.OrderBy(static argumentOperation => argumentOperation.Parameter?.Ordinal ?? int.MaxValue))
     {
-      if (ReadTag(argumentOperation, stereotypeName, locationInfo, diagnostics) is ClassModelTag classModelTag)
+      if (ReadTag(argumentOperation, stereotypeName, LocationInfo.From(argumentOperation.Syntax.GetLocation()), diagnostics) is ClassModelTag classModelTag)
       {
         tags.Add(classModelTag);
       }

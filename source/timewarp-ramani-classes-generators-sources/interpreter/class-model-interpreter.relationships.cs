@@ -22,18 +22,17 @@ internal static partial class ClassModelInterpreter
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
     string kind,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     List<ClassModelAssociation> associations,
     CancellationToken cancellationToken
   )
   {
-    string? type1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? role1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
-    string? multiplicity1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 2, locationInfo, diagnostics, cancellationToken);
-    string? type2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 3, locationInfo, diagnostics, cancellationToken);
-    string? role2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 4, locationInfo, diagnostics, cancellationToken);
-    string? multiplicity2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 5, locationInfo, diagnostics, cancellationToken);
+    string? type1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? role1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
+    string? multiplicity1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 2, diagnostics, cancellationToken);
+    string? type2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 3, diagnostics, cancellationToken);
+    string? role2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 4, diagnostics, cancellationToken);
+    string? multiplicity2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 5, diagnostics, cancellationToken);
     if (type1 is null || role1 is null || multiplicity1 is null || type2 is null || role2 is null || multiplicity2 is null)
     {
       return;
@@ -126,14 +125,13 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     List<ClassModelGeneralization> generalizations,
     CancellationToken cancellationToken
   )
   {
-    string? specific = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? general = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
+    string? specific = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? general = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
     if (specific is null || general is null)
     {
       return;
