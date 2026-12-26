@@ -41,7 +41,7 @@ Implementing task 085 in its claimed worktree.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 The claim still contained the configuration search and journal-style Record entry point. There was no separate journal adapter project left. The generated machine now supplies row identities, so the alternative search fixes in findings 01 through 04 are unnecessary. Initial rows are reported but excluded from coverage. Rows from entry points or to exit points are excluded because they only run under a host. Refusals with an active child receive no host credit.
@@ -77,8 +77,12 @@ Generated machines report each fired transition in order while an observer is at
 
 - Round 1, effort 3, roster `general`, reviewed at 0ad00600da1875ab8a3a23b550dae484c860256e.
 - Counts: 4 open (M1 bug, M2 suggestion, M3 nit, M4 nit), 0 fixed, 1 wontfix (M5 nit, constructed trigger).
-- Disposition: pending. M1 to M4 need a fix pass. M1 is the blocker: rows that leave through an exit point still count, and no trace can close them.
+- Round 1 outcome: M1 to M4 needed a fix pass. M1 was the blocker: rows that leave through an exit point still counted, and no trace could close them.
 - The restatement matches the task. No misread.
-- Files: `review/review-framework.md` and `review/round-1/`, written by the host.
 
 Fix pass 2 addressed M1 through M4 with the standalone counting rule, regression tests, updated guide and Design text, and a single AddUnmatched destination. M5 remains as recorded by round 1.
+
+- Round 2, effort 2, roster `general`, reviewed the fix delta at d0f90c447bc1fc4183a0c82159a0b4f8d610cac1. No new findings.
+- Final counts: 0 open, 4 fixed (M1 bug, M2 suggestion, M3 nit, M4 nit), 1 wontfix (M5 nit).
+- Disposition: accepted-exceptions. M5 is a constructed trigger: a refusal declared on a submachine state gets no credit, and no machine found in this repository declares one.
+- Files: `review/review-framework.md`, `review/round-1/` and `review/round-2/`, written by the host.
