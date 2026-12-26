@@ -123,28 +123,7 @@ public sealed partial class WorkflowCommand
       string nugetApiKey
     )
     {
-      string source = PublicPackagePublish.NuGetOrgSource;
       string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
-
-      HashSet<string> expectedNupkgFileNames = [.. packages.Select(project => $"{project.PackageId}.{version}.nupkg")];
-      string[] actualNupkgFiles = Directory.Exists(artifactsDir)
-        ? Directory.GetFiles(artifactsDir, "*.nupkg")
-        : [];
-
-      List<string> unexpectedNupkgFileNames = [];
-      foreach (string filePath in actualNupkgFiles)
-      {
-        string fileName = Path.GetFileName(filePath);
-        if (!expectedNupkgFileNames.Contains(fileName))
-        {
-          unexpectedNupkgFileNames.Add(fileName);
-        }
-      }
-
-      if (unexpectedNupkgFileNames.Count > 0)
-      {
-        throw new InvalidOperationException($"Unexpected package(s) in {artifactsDir} not in the release set: {string.Join(", ", unexpectedNupkgFileNames)}");
-      }
 
       foreach (PackableProject packableProject in packages)
       {
@@ -159,14 +138,12 @@ public sealed partial class WorkflowCommand
 
       foreach (PackableProject packableProject in packages)
       {
-        PublicPackagePublish.AssertNuGetOrgPush(packableProject.PackageId, source);
-
         string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
         Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg to NuGet.org...");
 
         int exitCode = await DotNet.NuGet()
           .Push(nupkgPath)
-          .WithSource(source)
+          .WithSource(PublicPackagePublish.NuGetOrgSource)
           .WithApiKey(nugetApiKey)
           .WithSkipDuplicate()
           .WithNoValidation()

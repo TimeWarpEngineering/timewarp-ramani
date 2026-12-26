@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-03:** A failed version lookup stops the release with "version already released".
-- [ ] **RR-hosts-08:** The release job checks the same package facts more than once.
-- [ ] **RR-hosts-09:** Two committed files have no use.
+- [x] **RR-hosts-03:** A failed version lookup stops the release with "version already released".
+- [x] **RR-hosts-08:** The release job checks the same package facts more than once.
+- [x] **RR-hosts-09:** Two committed files have no use.
 
 ## What to do
 
