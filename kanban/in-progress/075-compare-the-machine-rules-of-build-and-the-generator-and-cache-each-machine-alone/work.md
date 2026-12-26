@@ -52,8 +52,10 @@ Compare 76 machine chains against the runtime builder and generator. Both reject
 
 - Round 1, roster general, effort 2, at 5ffab842. Two findings open: M1 suggestion (the parity table leaves out most of the duplicated rules), M2 nit (the `ReadName` Design note is out of date). No disposition yet.
 - Round 2, roster general, effort 2, at a864bd54. M1 and M2 fixed. Two new findings open: M3 suggestion (shared rules that round 1 did not list still have no parity row), M4 nit (two rows cannot detect removal of their `Build()` rule). No disposition yet.
+- Round 3, roster general, effort 2, at 669e88f2. M3 and M4 fixed, no new findings. Final counts: 0 open, 4 fixed (2 suggestions, 2 nits), 0 wontfix. Disposition: clean. The rounds are under `review/round-N/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3, M4
+- Round 3: Done
