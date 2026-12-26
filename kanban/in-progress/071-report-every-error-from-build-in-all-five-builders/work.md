@@ -1,0 +1,41 @@
+## Goal (implementer restatement)
+
+- Report every error from `Build()`, in all five builders
+- **RR-class-dsl-07:** `Build()` finds every error and reports only the first.
+- **RR-uml-dsls-14:** Small types and helpers are copied into each package.
+- **Change:** put every error message in the exception, one per line.
+- **Also:** link one internal file with the ASCII identifier check into the interaction, use case and package projects. `csharp-names.cs` is not a replacement, because it rejects C# keywords.
+- **Done when:** a model with two errors reports both, in each builder.
+- **Where:** `C/class-model-builder.cs:254-268`; `C/object-model-builder.cs:56-63`.
+- **Fix:** put every error message in the exception, one per line, through one helper that both builders use.
+- **Where:** `I/interaction-builder.cs:371`; `U/use-case-model-builder.cs:200`; `P/package-model-builder.cs:135`.
+- **Fix:** link one internal source file with the ASCII check into the three projects. The four public diagnostic records stay where they are.
+- Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation: 01a2b4a0-0151-7fe0-8bae-5a480c63916d (2026-12-27)
+
+## Notes
+
+The five builders still reported just the first blocking diagnostic. The interaction builder also stopped before checking remaining collaborators. All four diagnostic records already return Message from ToString(), so joining the records preserves their text.
+
+## Results
+
+All five builders now report every blocking validation error in one exception, one message per line in validator order. Class and object models share a helper that preserves warnings and nonblocking object invariant violations (OM009). Interaction validation includes the root and all referred interactions. Interaction, use case and package builders share one linked ASCII identifier check that permits C# keywords.
+
+### How to validate
+
+- Smoke by building a model with two invalid entries in each builder. For interactions, put one invalid receiver in the root and one in a referred interaction.
+- Expect one InvalidOperationException with both messages on separate lines. A single error keeps its original message.
+- `./bin/dev build` passed with 113 warnings and zero errors after fixing the new naming warnings.
+
+The test command has no files parameter. None of the five edited files has a `#if !JARIBU_MULTI` guard. CI runs them as part of the suite. The compiled test classes also ran individually in sequence from the worktree root.
+
+- `tests/timewarp-ramani-classes-tests/conformance/multiplicity.cs` passed 4 tests with `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests --filter-class Multiplicity_Given_`.
+- `tests/timewarp-ramani-classes-tests/objects/classifier-conformance.cs` passed 5 tests with `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests --filter-class ClassifierConformance_Given_`.
+- `tests/timewarp-ramani-interactions-tests/conformance/endpoints.cs` passed 4 tests with `tests/timewarp-ramani-interactions-tests/bin/Release/net11.0/timewarp-ramani-interactions-tests --filter-class Endpoints_Given_`.
+- `tests/timewarp-ramani-packages-tests/conformance/references.cs` passed 6 tests with `tests/timewarp-ramani-packages-tests/bin/Release/net11.0/timewarp-ramani-packages-tests --filter-class References_Given_`.
+- `tests/timewarp-ramani-usecases-tests/conformance/references.cs` passed 6 tests with `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests --filter-class References_Given_`.
+- `ganda repo audit --fix` passed 48 checks with zero failures. The two advisory warnings concern build code style and the unmatched `_Imports.cs` pattern in .editorconfig.

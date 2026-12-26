@@ -12,6 +12,20 @@ public class References_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<References_Given_>();
 
+  public static async Task TwoUnknownActors_Should_ReportBothErrorsOnSeparateLines()
+  {
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
+    (
+      static () => SampleModel.Start().Associate("ghost", "a").Associate("stranger", "b").Build()
+    );
+
+    string[] lines = invalidOperationException.Message.Split(Environment.NewLine);
+    lines.Length.ShouldBe(2);
+    lines[0].ShouldContain("'ghost'");
+    lines[1].ShouldContain("'stranger'");
+    await Task.CompletedTask;
+  }
+
   public static async Task AssociationToUnknownActor_Should_FailUc001()
   {
     InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
