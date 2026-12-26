@@ -16,6 +16,7 @@ Confirm, then fix, the rejected refusal factory
 Confirmed the arity-only fallback, dispatch rejection and the two one-argument Refuse overloads in the claimed worktree.
 
 The original generator reported SM012 on Refuse<Stop> in both the nested Clean fixture and the isolated flat regression. After disambiguation, the nested fixture exposed a separate failure on the next State call. Roslyn returned no symbol and no candidates for that call after the invalid outer configuration lambda. Recovering calls without candidates is outside this card. The committed regression uses the flat builder and checks the emitted member access and compilation.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:35:54Z
 
 ## Results
 
