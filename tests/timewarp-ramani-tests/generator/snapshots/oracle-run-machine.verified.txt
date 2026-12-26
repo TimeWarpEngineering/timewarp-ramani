@@ -144,7 +144,14 @@ stateDiagram-v2
     State = state;
     IsStarted = true;
     PumpMailbox.ObserveHostCancellation(HostCancellation);
-    ResumeActivities();
+    if (IsCompleted)
+    {
+      PumpMailbox.Complete();
+    }
+    else
+    {
+      ResumeActivities();
+    }
   }
 
   /// <summary>
@@ -188,7 +195,14 @@ stateDiagram-v2
     State = state;
     IsStarted = true;
     PumpMailbox.ObserveHostCancellation(HostCancellation);
-    ResumeActivities();
+    if (IsCompleted)
+    {
+      PumpMailbox.Complete();
+    }
+    else
+    {
+      ResumeActivities();
+    }
   }
 
   private static string StateNameOf(global::RamaniExamples.OracleState state) => state switch
@@ -430,7 +444,8 @@ stateDiagram-v2
   /// awaits fails (the pump stops), and is cancelled when <see cref="HostCancellation"/> is cancelled.</summary>
   public global::System.Threading.Tasks.Task Completion => PumpMailbox.Completion;
 
-  /// <summary>Waits until no signal or activity end is queued, no step runs, and every doActivity of an exited state has unwound.</summary>
+  /// <summary>Waits until the queues are empty, no step runs, and every exited state's doActivity has unwound.
+  /// If the pump fails, it cancels all running doActivities and this method waits for them to unwind.</summary>
   /// <returns>A task that completes when the pump is idle.</returns>
   public global::System.Threading.Tasks.Task WhenIdleAsync() => PumpMailbox.WhenIdleAsync();
 
@@ -475,6 +490,7 @@ stateDiagram-v2
         pooled.Waiter?.TrySetException(stopped);
       }
       EventPool.Clear();
+      AbortImplementingActivity();
       throw;
     }
   }

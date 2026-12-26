@@ -47,9 +47,9 @@
 // cancelled. A host shutdown is not a fault: activities linked to the token end without posting
 // anything (example.md, "Cancel from outside the machine is a distinct event").
 //
-// WhenIdleAsync waits until both lanes are empty, no step runs, and every activity of an exited state
-// has finished unwinding (TrackUnwinding), so a test or a host shutdown can observe a quiet machine.
-// An activity of an active state is not waited for: it may run for as long as its state is active.
+// WhenIdleAsync waits until both lanes are empty, no step runs, and activities of exited states
+// have unwound (TrackUnwinding). Normally an active state's activity can keep running. If the pump
+// fails, the generated machine cancels all running activities and WhenIdleAsync waits for them too.
 //
 // MachineMailbox:
 // The event pump of a machine with a doActivity: thread-safe producers, one consumer at a time.
@@ -87,14 +87,13 @@
 // run after it, on the thread pool. An exception propagates to the caller.
 //
 // TrackUnwinding:
-// Tells the mailbox about the task of a doActivity whose state was exited, so WhenIdleAsync waits
-// for it to unwind.
+// Tracks a doActivity until it unwinds after state exit or pump failure.
 //
 // Complete:
 // Completes Completion: the machine reached a final state of its top region.
 //
 // WhenIdleAsync:
-// Waits until no item is queued, no step runs and every exited state's doActivity has unwound.
+// Waits until no item is queued, no step runs and all tracked activities have unwound.
 // An activity task never faults (the generated wrapper posts its exception), but stay safe.
 //
 // TryEnqueue:
@@ -119,7 +118,7 @@ public sealed class MachineMailbox
   private bool IsDraining;
   private int ConsumerThreadId;
   private Exception? FailureException;
-  private CancellationTokenRegistration HostCancellationTokenRegistration;
+  internal CancellationTokenRegistration HostCancellationTokenRegistration { get; private set; }
 
   public MachineMailbox(string machineName, Func<ISignal, bool, MachineStep?> process)
     : this(machineName, (signal, isActivityEnd, _) => process(signal, isActivityEnd))
@@ -231,7 +230,11 @@ public sealed class MachineMailbox
     }
   }
 
-  public void Complete() => TaskCompletionSource.TrySetResult();
+  public void Complete()
+  {
+    HostCancellationTokenRegistration.Dispose();
+    TaskCompletionSource.TrySetResult();
+  }
 
   public async Task WhenIdleAsync()
   {
@@ -421,6 +424,7 @@ public sealed class MachineMailbox
       doneTaskCompletionSource.TrySetException(stoppedInvalidOperationException);
     }
 
+    HostCancellationTokenRegistration.Dispose();
     TaskCompletionSource.TrySetException(exception);
   }
 

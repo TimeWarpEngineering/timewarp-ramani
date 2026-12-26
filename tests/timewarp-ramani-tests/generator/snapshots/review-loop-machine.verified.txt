@@ -746,7 +746,10 @@ stateDiagram-v2
   private void Exit_Reviewing(global::RamaniExamples.ReviewState leaf)
   {
     ReviewingExitBehavior(MachineContext);
-    ReviewingHistory = leaf;
+    if (!IsComposite(leaf))
+    {
+      ReviewingHistory = leaf;
+    }
   }
 
   private void Enter_ReviewRound()

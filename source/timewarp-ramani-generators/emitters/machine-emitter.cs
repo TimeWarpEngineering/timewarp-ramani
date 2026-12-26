@@ -268,7 +268,7 @@ internal static partial class MachineEmitter
       EmitEnter(writer, machineModel, stateModel, state);
       if (!stateModel.IsFinal || stateModel.Parent is not null)
       {
-        EmitExit(writer, machineModel, stateModel, state, machineHierarchy);
+        EmitExit(writer, stateModel, state, machineHierarchy);
       }
     }
 
