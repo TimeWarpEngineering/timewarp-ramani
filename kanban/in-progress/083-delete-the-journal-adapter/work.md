@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The current MachineJournal still buffers observer steps and flushes after Send. Deletion removes that path and all three J/ comments. The other RR-hosts-11 rows already use MachineStepOutcome, list the direct Pele consumers, acknowledge the generated Task record and describe DiagramStage without a fixed page count. Ganda's package references belong to its separate repository.
@@ -38,13 +38,13 @@ Removed the unused TimeWarp.Ramani.Taratibu journal adapter and its tests, inclu
 - Expect — all 14 remaining packages pass package validation. No adapter package or dependency appears in the release set.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three advisories on build code style, workflow OIDC scope and the unmatched _Imports.cs pattern.
 
-#- M1: Correct the JSON shape and describe how hosts observe and store steps. Ramani leaves StepNumber null. Comments only.
-
-## Review
+### Review
 
 - Round 1, roster general, reviewed 28a068e. No bugs. The adapter, its tests, its package entry and its dependency are gone, and no org source uses its types.
 - M1 (suggestion, open): some core Design comments still describe the deleted adapter, and the reworded JSON shape line in `machine-configuration.cs` contradicts the sentence after it.
 - M2 (suggestion, wontfix): `MachineDefinitionChangedException.StepNumber` and two JSON name attributes have no user left in this repo. The card limits the change to what it names, so this is a follow-up.
-- Disposition: pending the M1 fix pass. Findings are under `review/round-1/`.
-
 - Fix pass 2 addressed M1 in all six files. M2 remains outside the card.
+- Round 2, roster general, effort 1, reviewed a98244b. M1 is fixed: the delta changes comments only, and each reworded place matches the code. No new findings.
+- Final counts: 0 open, 1 fixed (M1, suggestion), 1 wontfix (M2, suggestion).
+- Disposition: accepted-exceptions. M2 is unused core API that the card does not name. It needs a follow-up task, which is not filed yet.
+- Findings are under `review/round-1/` and `review/round-2/`.
