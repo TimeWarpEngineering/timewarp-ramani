@@ -1,0 +1,34 @@
+## Goal (implementer restatement)
+
+Test that the static readers keep up with the builders and the other writers
+- **RR-static-readers-07:** Three writers hold the same state diagram mapping, and no test compares the static one.
+- **RR-static-readers-08:** Nothing checks that the replay tables cover every builder method.
+- **First test:** compare the state diagram statements of the three writers, with behavior text left out.
+- **Second test:** use reflection to check that every public builder method has a case in the replay tables, except `Build`.
+- **Fix:** a test that draws the example machines from source and from the built definition, and compares the statements. Behavior text differs by design, so pass the same text through `DescribeBehavior` or leave labels out.
+- **Fix:** a test that lists the public methods of the seven builder types and checks that each name has a case. Reflection is fine in a test.
+- Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- 2026-12-27, implement task 065 in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:39:58Z
+
+## Notes
+
+The reviewed runtime statement writer and DescribeBehavior are gone. MachinePeleWriter now derives from the generator's PeleWriter, and the runtime adapter uses the generated factory. Compare all three public paths after SetRootDoc resolves initial and final pseudostate IDs. Omit labels, as the card permits. The seven builder dispatch tables still use name switches, with InteractionBuilder dispatched in a separate method. The test checks names per receiver, so overloads share coverage.
+
+## Results
+
+Added two Roslyn regression tests. One compares the structure of Pele statements from source, generated diagrams and the runtime adapter across ten example machines. The other reflects over seven builders and checks each public method name except Build against its receiver's replay cases.
+
+### How to validate
+
+- Smoke — Run the two class filters below against the Release build. Neither test file has a standalone Jaribu guard. CI runs both in the test project.
+- Expect — All ten diagrams agree on statement order, nesting, endpoints and styles. No public builder method name is missing from its replay table.
+- `./bin/dev build` passed with five warnings and zero errors.
+- `reader/machine-statements.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class MachineStatements` passed (1/1).
+- `reader/replay-coverage.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class ReplayCoverage` passed (1/1).
+- `global-usings.cs` is shared test support compiled by the build, with no standalone test.
+- `ganda repo audit --fix` passed with 47 checks, zero failures and three warnings.
