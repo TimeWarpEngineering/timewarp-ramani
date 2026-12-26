@@ -185,7 +185,7 @@ public sealed partial class StateMachineBuilder<TState, TContext>
   private void AddConnectionPoint(string name, TState? target)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    if (!IsConnectionPointName(name))
+    if (!ConnectionPointNames.IsConnectionPointName(name))
     {
       throw new ArgumentException
       (
@@ -208,24 +208,6 @@ public sealed partial class StateMachineBuilder<TState, TContext>
     }
 
     ConnectionPointDeclarations.Add((name, target));
-  }
-
-  internal static bool IsConnectionPointName(string name)
-  {
-    if (name.Length == 0 || !char.IsLetter(name[0]))
-    {
-      return false;
-    }
-
-    foreach (char c in name)
-    {
-      if (!char.IsLetterOrDigit(c) && c != '_')
-      {
-        return false;
-      }
-    }
-
-    return true;
   }
 
   internal void AddPseudostate(PseudostateDeclaration<TState> pseudostateDeclaration)

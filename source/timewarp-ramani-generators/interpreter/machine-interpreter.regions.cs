@@ -41,7 +41,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "the region name");
+    string? name = ReadConstantName(argumentsSeparatedSyntaxList[0].Expression, "region name");
     if (name is not null && pendingState.Regions.Any(regionPendingRegion => regionPendingRegion.Name == name))
     {
       IllFormed

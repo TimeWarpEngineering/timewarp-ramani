@@ -27,7 +27,7 @@
 // chain.
 //
 // Initialize:
-// Registers the locate, interpret, validate and emit pipeline.
+// Resolve references across the whole compilation, then compare each result by value.
 // Diagnostics are reported against the real syntax trees, so #pragma warning and .editorconfig
 // severity apply to them. Only this output depends on the compilation; the source output above
 // stays cached on the equatable results.
@@ -49,28 +49,23 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
       .Where(static machineExtraction => machineExtraction is not null)
       .Select(static (machineExtraction, _) => machineExtraction!);
 
-    IncrementalValueProvider<ImmutableArray<MachineResult>> resultsIncrementalValueProvider = machinesIncrementalValuesProvider.Collect().Select(static (extractions, _) => Resolve(extractions));
+    IncrementalValuesProvider<MachineResult> resultsIncrementalValuesProvider = machinesIncrementalValuesProvider.Collect()
+      .SelectMany(static (extractions, _) => Resolve(extractions))
+      .WithTrackingName("MachineResult");
 
-    context.RegisterSourceOutput(resultsIncrementalValueProvider, static (sourceProductionContext, machineResults) =>
+    context.RegisterSourceOutput(resultsIncrementalValuesProvider, static (sourceProductionContext, machineResult) =>
     {
-      foreach (MachineResult machineResult in machineResults)
+      if (machineResult.MachineModel is MachineModel machineModel)
       {
-        if (machineResult.MachineModel is MachineModel machineModel)
-        {
-          sourceProductionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel));
-        }
+        sourceProductionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel));
       }
     });
 
-    context.RegisterSourceOutput(resultsIncrementalValueProvider.Combine(context.CompilationProvider), static (sourceProductionContext, input) =>
+    context.RegisterSourceOutput(resultsIncrementalValuesProvider.Combine(context.CompilationProvider), static (sourceProductionContext, input) =>
     {
-      (ImmutableArray<MachineResult> machineResults, Compilation compilation) = input;
-      foreach (MachineResult machineResult in machineResults)
+      foreach (DiagnosticInfo diagnosticInfo in input.Left.DiagnosticsEquatableArray)
       {
-        foreach (DiagnosticInfo diagnosticInfo in machineResult.DiagnosticsEquatableArray)
-        {
-          sourceProductionContext.ReportDiagnostic(RamaniDiagnostics.Create(diagnosticInfo, compilation));
-        }
+        sourceProductionContext.ReportDiagnostic(RamaniDiagnostics.Create(diagnosticInfo, input.Right));
       }
     });
   }

@@ -38,8 +38,6 @@
 // `x.Count`, `x?.Count` and `new X { Count = 1 }` name a member of another object.
 #endregion
 
-using Microsoft.CodeAnalysis.Text;
-
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
@@ -86,19 +84,19 @@ internal sealed partial class MachineInterpreter
     return callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
   }
 
-  private string? ReadName(InvocationExpressionSyntax callInvocationExpressionSyntax)
-  {
-    if (ReadSingleArgument(callInvocationExpressionSyntax) is not ExpressionSyntax argumentExpressionSyntax)
-    {
-      return null;
-    }
+  private string? ReadName(InvocationExpressionSyntax callInvocationExpressionSyntax, string what = "pseudostate name") =>
+    ReadSingleArgument(callInvocationExpressionSyntax) is ExpressionSyntax argumentExpressionSyntax
+      ? ReadConstantName(argumentExpressionSyntax, what)
+      : null;
 
+  private string? ReadConstantName(ExpressionSyntax argumentExpressionSyntax, string what)
+  {
     if (SemanticModel.GetConstantValue(argumentExpressionSyntax, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
     {
       return name;
     }
 
-    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the pseudostate name '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
+    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
     return null;
   }
 

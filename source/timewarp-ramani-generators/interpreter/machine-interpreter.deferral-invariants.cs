@@ -51,12 +51,7 @@ internal sealed partial class MachineInterpreter
     ReportOpenTransition();
     PendingState pendingState = CurrentPendingState ?? PendingState.Unreadable(locationInfo);
     ITypeSymbol signalTypeSymbol = ((INamedTypeSymbol)methodSymbol.ReturnType).TypeArguments[2];
-    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
-    if (triggerId < 0)
-    {
-      triggerId = TriggerTypes.Count;
-      TriggerTypes.Add(signalTypeSymbol);
-    }
+    int triggerId = GetOrAddTriggerId(signalTypeSymbol);
 
     CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {

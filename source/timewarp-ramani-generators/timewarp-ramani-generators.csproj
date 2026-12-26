@@ -34,4 +34,11 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../timewarp-ramani/connection-point-names.cs" Link="linked/machines/connection-point-names.cs" />
+    <Compile Include="../timewarp-ramani-classes-generators-sources/models/diagnostic-info.cs" Link="models/diagnostic-info.cs" />
+    <Compile Include="../timewarp-ramani-classes-generators-sources/models/location-info.cs" Link="models/location-info.cs" />
+    <Compile Include="../timewarp-ramani-classes-generators-sources/models/equatable-array.cs" Link="models/equatable-array.cs" />
+  </ItemGroup>
+
 </Project>

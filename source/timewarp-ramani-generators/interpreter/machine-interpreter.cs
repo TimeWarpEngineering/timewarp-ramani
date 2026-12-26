@@ -53,8 +53,6 @@
 // The machine-wide RefuseOthers reason factory and where it is declared, or null.
 #endregion
 
-using Microsoft.CodeAnalysis.Text;
-
 namespace TimeWarp.Ramani.Generators;
 
 internal sealed partial class MachineInterpreter
