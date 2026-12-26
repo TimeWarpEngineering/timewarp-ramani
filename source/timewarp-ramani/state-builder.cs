@@ -7,7 +7,7 @@
 // `.RefuseOthers(reason)` (decisions in state-builder.refusals.cs).
 #endregion
 #region Design
-// Implements TimeWarp.Builder INestedBuilder<StateMachineBuilder<TState, TContext>>. Done() builds a
+// Done() builds a
 // StateDeclaration, adds it to the parent (which rejects a duplicate id) and returns the parent.
 // Entry and exit are each 0..1 on a State (Figure 14.1); a second call throws instead of silently
 // replacing the first. Behaviors are Action<TContext>: synchronous and void. Only `.Do(...)` is
@@ -89,7 +89,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed partial class StateBuilder<TState, TContext> : INestedBuilder<StateMachineBuilder<TState, TContext>>
+public sealed partial class StateBuilder<TState, TContext>
   where TState : struct, Enum
 {
   private readonly StateMachineBuilder<TState, TContext> ParentStateMachineBuilder;

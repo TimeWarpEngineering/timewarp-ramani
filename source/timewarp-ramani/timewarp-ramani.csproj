@@ -18,10 +18,6 @@
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="TimeWarp.Builder" />
-  </ItemGroup>
-
   <!-- The generator runs in consumers of this package. It builds first (ReferenceOutputAssembly=false)
        and its DLL is packed under analyzers/dotnet/cs. Ramani does not reference Taratibu. -->
   <ItemGroup>

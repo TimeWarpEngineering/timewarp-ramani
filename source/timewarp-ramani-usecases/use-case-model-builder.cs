@@ -2,7 +2,7 @@
 // Top-level fluent builder: `UseCaseModel.Named(name) ... .Build()`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder IBuilder<UseCaseModelDefinition>. Actors, subjects, and use cases
+// Actors, subjects, and use cases
 // share one name space because Mermaid gives them one id space, so a second declaration of any
 // name throws here. A name is an identifier so Mermaid can use it as an id. Labels are free text
 // and are escaped at export. An element name is also not a usecase-beta keyword: Pele's usecase
@@ -34,7 +34,7 @@
 
 namespace TimeWarp.Ramani.UseCases;
 
-public sealed class UseCaseModelBuilder : IBuilder<UseCaseModelDefinition>
+public sealed class UseCaseModelBuilder
 {
   private readonly string Name;
   private readonly List<Actor> Actors = [];

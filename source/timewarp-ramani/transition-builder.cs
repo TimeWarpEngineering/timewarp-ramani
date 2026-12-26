@@ -5,7 +5,7 @@
 // `.GoToLocal(state)`, `.GoToHistory(state)` in place of the target.
 #endregion
 #region Design
-// Implements TimeWarp.Builder INestedBuilder<StateBuilder<TState, TContext>>. Every method returns
+// Every method returns
 // this builder, so `.When(...)` may come before or after the target and `.Effect(...)` after it, as
 // the parent draft writes them. Done hands a TransitionDeclaration to the state builder.
 //
@@ -103,7 +103,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed class TransitionBuilder<TState, TContext, TSignal> : INestedBuilder<StateBuilder<TState, TContext>>
+public sealed class TransitionBuilder<TState, TContext, TSignal>
   where TState : struct, Enum
   where TSignal : ISignal
 {

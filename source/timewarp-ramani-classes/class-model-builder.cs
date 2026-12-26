@@ -2,7 +2,7 @@
 // Top-level fluent builder: `ClassModel.Named(name) ... .Build()`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder IBuilder<ClassModelDefinition>. Nested builders return the parent from Done.
+// Nested builders return the parent from Done.
 // A class or enumeration that never reaches Done, and was not opened with a lambda, is not in the model.
 // Association, Aggregation and Composition take the two ends as (owning type, role, multiplicity). The role
 // is the navigation on that type. For Aggregation and Composition the first type is the whole and the
@@ -58,7 +58,7 @@
 
 namespace TimeWarp.Ramani.Classes;
 
-public sealed class ClassModelBuilder : IBuilder<ClassModelDefinition>
+public sealed class ClassModelBuilder
 {
   private readonly string Name;
   private readonly List<ModelClass> Classes = [];

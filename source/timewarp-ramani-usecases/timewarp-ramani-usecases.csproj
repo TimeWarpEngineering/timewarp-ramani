@@ -16,10 +16,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="TimeWarp.Builder" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="timewarp-ramani-usecases-tests" />
   </ItemGroup>
 

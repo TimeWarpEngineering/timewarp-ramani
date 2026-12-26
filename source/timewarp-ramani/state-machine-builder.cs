@@ -2,7 +2,7 @@
 // Top-level fluent builder: `Machine.Named<TState, TContext>(name) ... .Build()`.
 #endregion
 #region Design
-// Implements TimeWarp.Builder IBuilder<StateMachineDefinition>. Nested builders (StateBuilder,
+// Nested builders (StateBuilder,
 // TransitionBuilder) follow the Nuru pattern: `.Done()` builds the nested part, hands it to the
 // parent and returns the parent. A state or transition that never reaches `.Done()` is not part of
 // the machine; the chain types make that hard, since Build exists only on this builder.
@@ -102,7 +102,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed partial class StateMachineBuilder<TState, TContext> : IBuilder<StateMachineDefinition>
+public sealed partial class StateMachineBuilder<TState, TContext>
   where TState : struct, Enum
 {
   private readonly string Name;

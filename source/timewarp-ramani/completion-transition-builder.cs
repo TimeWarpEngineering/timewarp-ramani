@@ -52,7 +52,7 @@
 
 namespace TimeWarp.Ramani;
 
-public sealed class CompletionTransitionBuilder<TState, TContext> : INestedBuilder<StateBuilder<TState, TContext>>
+public sealed class CompletionTransitionBuilder<TState, TContext>
   where TState : struct, Enum
 {
   private readonly StateBuilder<TState, TContext> ParentStateBuilder;
