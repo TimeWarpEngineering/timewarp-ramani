@@ -14,9 +14,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-05:** A machine drawn at run time hides every guard and behavior.
-- [ ] **RR-diagrams-10:** Evidence gap: only the demo uses the Blazor package, and nothing uses the observed overlay.
-- [ ] **RR-hosts-10:** The demo writes the same class and page code six times.
+- [x] **RR-diagrams-05:** A machine drawn at run time hides every guard and behavior.
+- [x] **RR-diagrams-10:** Evidence gap: only the demo uses the Blazor package, and nothing uses the observed overlay.
+- [x] **RR-hosts-10:** The demo writes the same class and page code six times.
 
 ## What to do
 

@@ -2,21 +2,21 @@
 state Running <default> "Running" {
   [*] --> Claiming
   state Claiming <default> "Claiming"
-  state Claiming <default> "entry / …"
+  state Claiming <default> "entry / TaskWorkActions.Claim"
   state Implementing <default> "Implementing"
-  state Implementing <default> "entry / …"
+  state Implementing <default> "entry / TaskWorkActions.Implement"
   state Reviewing <default> "Reviewing"
-  state Reviewing <default> "entry / …"
+  state Reviewing <default> "entry / TaskWorkActions.Review"
   state OpeningPr <default> "OpeningPr"
-  state OpeningPr <default> "entry / …"
+  state OpeningPr <default> "entry / TaskWorkActions.OpenPr"
   state AwaitingMerge <default> "AwaitingMerge"
-  state AwaitingMerge <default> "entry / …"
+  state AwaitingMerge <default> "entry / TaskWorkActions.HumanMergeGate"
   state Merging <default> "Merging"
-  state Merging <default> "entry / …"
+  state Merging <default> "entry / TaskWorkActions.Merge"
   state MarkingDone <default> "MarkingDone"
-  state MarkingDone <default> "entry / …"
+  state MarkingDone <default> "entry / TaskWorkActions.MarkDone"
   state Collecting <default> "Collecting"
-  state Collecting <default> "entry / …"
+  state Collecting <default> "entry / TaskWorkActions.Collect"
 }
 state claim <default> "claim"
 state claim <default> "«entryPoint»"
@@ -32,18 +32,18 @@ state failed <default> "failed"
 state failed <default> "«exitPoint»"
 claim --> Claiming
 resume --> Implementing
-Claiming --> Implementing : / …
-Implementing --> Reviewing : Answer […]
-Implementing --> blocked : Answer […]
-Reviewing --> OpeningPr : Answer […]
-Reviewing --> blocked : Answer […]
+Claiming --> Implementing : / TaskWorkActions.LandClaim
+Implementing --> Reviewing : Answer [TaskWorkGuards.IsDone]
+Implementing --> blocked : Answer [TaskWorkGuards.IsBlocked]
+Reviewing --> OpeningPr : Answer [TaskWorkGuards.IsDone]
+Reviewing --> blocked : Answer [TaskWorkGuards.IsBlocked]
 OpeningPr --> AwaitingMerge
 AwaitingMerge --> Merging : MergeApproved
 AwaitingMerge --> parked : MergeWithheld
 Merging --> MarkingDone
 MarkingDone --> Collecting
 Collecting --> done
-Running --> failed : NodeFailed / …
+Running --> failed : NodeFailed / TaskWorkActions.RecordFailure
 classDef entryPoint fill:white,stroke-dasharray:2 2
 class claim,resume entryPoint
 classDef exitPoint fill:white,stroke-dasharray:2 2

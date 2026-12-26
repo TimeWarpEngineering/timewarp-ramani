@@ -4,10 +4,10 @@
 #region Design
 // The chain is replayed into the run-time PackageModelBuilder (PackageReplay), so Build runs the package
 // DefinitionValidator (PK001 to PK005). PK010 to PK012 judge observed dependencies, which source alone does not
-// have: Check runs PackageConformance against the edges a host observed, and ToPackageDiagram overlays them.
+// have: Check runs PackageConformance against the edges a host observed.
 //
 // ToPackageDiagram:
-// The definition as a Pele PackageDiagram, through RamaniPackageDiagram, with or without observed edges.
+// The definition as a Pele PackageDiagram, through RamaniPackageDiagram.
 //
 // Check:
 // PackageConformance.Check of the definition against observed.
@@ -37,12 +37,6 @@ public sealed class PackageModelReading : RamaniModelReading
   {
     RequireModel();
     return RamaniPackageDiagram.ToPackageDiagram(PackageModelDefinition!, packageDiagramOptions);
-  }
-
-  public TimeWarp.Pele.Diagrams.Package.PackageDiagram ToPackageDiagram(IReadOnlyList<ObservedDependency> observed, PackageDiagramOptions? packageDiagramOptions = null)
-  {
-    RequireModel();
-    return RamaniPackageDiagram.ToPackageDiagram(PackageModelDefinition!, observed, packageDiagramOptions);
   }
 
   public PackageConformanceResult Check(IReadOnlyList<ObservedDependency> observed)

@@ -5,14 +5,12 @@
 // Fill a Pele PackageDiagram from the definition (see PackageDiagramWriter) and call PeleRenderer.RenderPackage,
 // which Pele 1.0.0-beta.4 added. Same shape as RamaniUseCaseDiagram: ToPackageDiagram maps, Render maps and
 // draws, and the font is pinned to Arial, the family Pele's measurer describes.
-// The observed overloads overlay the dependencies a code scan found on the declared ones, styled Observed or
-// Violation by PackageConformance.Check, so one drawing shows the rules and where the code breaks them.
 //
 // FontFamily:
 // The font family the diagram is drawn in. The widths match Pele's default text measurer.
 //
 // ToPackageDiagram:
-// Maps definition (and the observed edges, when given) to a new Pele PackageDiagram.
+// Maps definition to a new Pele PackageDiagram.
 #endregion
 
 namespace TimeWarp.Ramani.Packages.Pele;
@@ -24,19 +22,7 @@ public static class RamaniPackageDiagram
   public static PackageDiagram ToPackageDiagram(PackageModelDefinition packageModelDefinition, PackageDiagramOptions? packageDiagramOptions = null)
   {
     ArgumentNullException.ThrowIfNull(packageModelDefinition);
-    return new PackageDiagramWriter(packageModelDefinition).Write(packageDiagramOptions ?? new PackageDiagramOptions(), observed: null);
-  }
-
-  public static PackageDiagram ToPackageDiagram
-  (
-    PackageModelDefinition packageModelDefinition,
-    IReadOnlyList<ObservedDependency> observed,
-    PackageDiagramOptions? packageDiagramOptions = null
-  )
-  {
-    ArgumentNullException.ThrowIfNull(packageModelDefinition);
-    ArgumentNullException.ThrowIfNull(observed);
-    return new PackageDiagramWriter(packageModelDefinition).Write(packageDiagramOptions ?? new PackageDiagramOptions(), observed);
+    return new PackageDiagramWriter(packageModelDefinition).Write(packageDiagramOptions ?? new PackageDiagramOptions());
   }
 
   public static RenderResult Render
@@ -46,15 +32,6 @@ public static class RamaniPackageDiagram
     RenderOptions? renderOptions = null
   ) =>
     PeleRenderer.RenderPackage(ToPackageDiagram(packageModelDefinition, packageDiagramOptions), PinFont(renderOptions));
-
-  public static RenderResult Render
-  (
-    PackageModelDefinition packageModelDefinition,
-    IReadOnlyList<ObservedDependency> observed,
-    PackageDiagramOptions? packageDiagramOptions = null,
-    RenderOptions? renderOptions = null
-  ) =>
-    PeleRenderer.RenderPackage(ToPackageDiagram(packageModelDefinition, observed, packageDiagramOptions), PinFont(renderOptions));
 
   internal static RenderOptions PinFont(RenderOptions? renderOptions)
   {

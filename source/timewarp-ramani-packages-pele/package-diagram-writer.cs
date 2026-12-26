@@ -13,9 +13,6 @@
 //   12.4.4 draws a private package import with the keyword access.
 // - Merge runs from the receiving package to the merged package, the direction Pele expects.
 // - Every declared edge has status Allowed: the model lists what is allowed.
-// - The observed overlay maps each observed edge's bound names to packages. An edge between two claimed
-//   packages is Observed, or Violation when PackageConformance refuses it. An edge inside one package, or with
-//   an end no package claims, has no package pair to draw and is left out. Each pair is drawn once.
 #endregion
 
 namespace TimeWarp.Ramani.Packages.Pele;
@@ -32,7 +29,7 @@ internal sealed class PackageDiagramWriter
     PackageModelDefinition = packageModelDefinition;
   }
 
-  public PackageDiagram Write(PackageDiagramOptions packageDiagramOptions, IReadOnlyList<ObservedDependency>? observed)
+  public PackageDiagram Write(PackageDiagramOptions packageDiagramOptions)
   {
     PackageDiagram packageDiagram = new();
     if (packageDiagramOptions.Direction.Length > 0)
@@ -88,11 +85,6 @@ internal sealed class PackageDiagramWriter
       });
     }
 
-    if (observed is not null)
-    {
-      AddObserved(packageDiagram, observed);
-    }
-
     return packageDiagram;
   }
 
@@ -105,41 +97,4 @@ internal sealed class PackageDiagramWriter
 
     return isolated.Contains(name) ? IsolatedStereotype : null;
   }
-
-  private void AddObserved(PackageDiagram packageDiagram, IReadOnlyList<ObservedDependency> observed)
-  {
-    PackageConformanceResult packageConformanceResult = PackageConformance.Check(PackageModelDefinition, observed);
-    HashSet<string> refused = new(StringComparer.Ordinal);
-    foreach (PackageViolation packageViolation in packageConformanceResult.Violations)
-    {
-      refused.Add(Key(packageViolation.FromPackage, packageViolation.ToPackage));
-    }
-
-    HashSet<string> drawn = new(StringComparer.Ordinal);
-    foreach (ObservedDependency observedDependency in observed)
-    {
-      Package? fromPackage = PackageModelDefinition.FindPackageByBoundName(observedDependency.From);
-      Package? toPackage = PackageModelDefinition.FindPackageByBoundName(observedDependency.To);
-      if (fromPackage is null || toPackage is null || fromPackage.Name == toPackage.Name)
-      {
-        continue;
-      }
-
-      string key = Key(fromPackage.Name, toPackage.Name);
-      if (!drawn.Add(key))
-      {
-        continue;
-      }
-
-      packageDiagram.Edges.Add(new PackageEdge
-      {
-        FromId = fromPackage.Name,
-        ToId = toPackage.Name,
-        PackageEdgeKind = PackageEdgeKind.Dependency,
-        PackageEdgeStatus = refused.Contains(key) ? PackageEdgeStatus.Violation : PackageEdgeStatus.Observed,
-      });
-    }
-  }
-
-  private static string Key(string from, string to) => from + "\u001f" + to;
 }

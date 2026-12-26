@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Ramani machine → Pele state diagram (task 064-009): maps a StateMachineDefinition to Pele statements and
+  <!-- Ramani machine → Pele state diagram (task 064-009): uses generated Pele statements and
        renders the SVG with the C# Pele port. No Blazor dependency, so a CLI can write SVG files too.
        TimeWarp.Pele is a package from the timewarp-pele repo (067), restored from nuget.org. -->
   <PropertyGroup>

@@ -6,7 +6,7 @@
 #endregion
 #region Design
 // Partial classes with a static Definition(), like the 060 examples, so the generator (an analyzer in this
-// project) accepts the chains. They are drawn from the run-time definition only.
+// project) accepts the chains. Draw each generated diagram from the same source.
 //
 // Wide:
 // A machine-wide RefuseOthers beside a state-level one, so the drawing shows one machine-level

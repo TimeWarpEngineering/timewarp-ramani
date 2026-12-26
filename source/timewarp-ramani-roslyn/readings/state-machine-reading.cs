@@ -39,10 +39,16 @@ public sealed class StateMachineReading : RamaniModelReading
   {
     RequireModel();
     StateDb stateDb = new();
-    stateDb.SetRootDoc(new TimeWarp.Ramani.Generators.MermaidEmitter.PeleWriter(MachineModel!, stateDb).Write(direction));
+    List<Stmt> statements = new MachinePeleWriter(MachineModel!, stateDb).Write();
+    if (direction is not null)
+    {
+      statements.Insert(0, new DirectionStmt(direction));
+    }
+
+    stateDb.SetRootDoc(statements);
     if (showTitle)
     {
-      stateDb.Title = PeleText.Text(MachineModel!.MachineName);
+      stateDb.Title = TimeWarp.Ramani.Generators.MermaidEmitter.PeleLabel(MachineModel!.MachineName);
     }
 
     return stateDb;

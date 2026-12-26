@@ -53,11 +53,14 @@ public sealed partial class RamaniGenerator : IIncrementalGenerator
       .SelectMany(static (extractions, _) => Resolve(extractions))
       .WithTrackingName("MachineResult");
 
-    context.RegisterSourceOutput(resultsIncrementalValuesProvider, static (sourceProductionContext, machineResult) =>
+    IncrementalValueProvider<bool> drawDiagramsIncrementalValueProvider = context.CompilationProvider.Select(static (compilation, _) =>
+      compilation.GetTypeByMetadataName("TimeWarp.Ramani.Pele.StateDiagramDefinition") is not null);
+
+    context.RegisterSourceOutput(resultsIncrementalValuesProvider.Combine(drawDiagramsIncrementalValueProvider), static (sourceProductionContext, input) =>
     {
-      if (machineResult.MachineModel is MachineModel machineModel)
+      if (input.Left.MachineModel is MachineModel machineModel)
       {
-        sourceProductionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel));
+        sourceProductionContext.AddSource(machineModel.HintName, MachineEmitter.Emit(machineModel, input.Right));
       }
     });
 
