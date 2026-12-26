@@ -55,6 +55,13 @@ The generator now skips point and context checks against a failed child, rejects
 - `generator/ramani-generator.phase4-diagnostics.cs` has no standalone guard. `"$runner" --filter-class RamaniGeneratorTests.Phase4Diagnostics_Given_` passed 19/19. Expect a nested invariant to allow emission without SM032.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
 
+### Review disposition
+
+- Clean after 2 rounds, one `general` reviewer (effort 2, then effort 1).
+- Fixed: 2 suggestions (M1, M2) and 2 nits (M3, M4). No bugs, no `wontfix`, 0 open.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done
