@@ -7,7 +7,7 @@
 // a name the runtime rejects is CM007 here and emission stops.
 // CM002 checks the part-to-whole upper bound and the stricter one-composition rule.
 // CM003 reports each cycle once. CM006 is a class with more than one general.
-// CM007 also rejects a specific class that reuses an attribute or role name its general declares, so
+// ClassMembers checks CM007 and CM008 for local and inherited names across all member kinds, so
 // Materialize never initializes a name twice and no generated property hides an inherited one.
 // Both validators use CSharpNames.MemberConflict for CM007 when a member has its class's name,
 // a reserved record name, or the name Violations on a class with invariants. CM007 also rejects
@@ -66,19 +66,22 @@ internal static class GeneratorModelValidator
     }
 
     Dictionary<string, int> parts = new(StringComparer.Ordinal);
-    Dictionary<string, HashSet<string>> members = new(StringComparer.Ordinal);
+    ClassMembers classMembers = new();
     foreach (ClassModelClass classModelClass in classes.Values)
     {
-      HashSet<string> names = new(StringComparer.Ordinal);
-      members[classModelClass.Name] = names;
       foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        AddMember(diagnostics, classModelModel, names, classModelClass.Name, classModelAttribute.Name);
+        classMembers.Add(classModelClass.Name, classModelAttribute.Name, MemberKind.Attribute);
       }
 
       foreach (ClassModelInvariant classModelInvariant in classModelClass.InvariantsEquatableArray)
       {
-        AddMember(diagnostics, classModelModel, names, classModelClass.Name, classModelInvariant.Name);
+        classMembers.Add(classModelClass.Name, classModelInvariant.Name, MemberKind.Invariant);
+      }
+
+      foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
+      {
+        classMembers.Add(classModelClass.Name, classModelOperation.Name, MemberKind.Operation);
       }
     }
 
@@ -96,16 +99,8 @@ internal static class GeneratorModelValidator
 
       RequireClass(diagnostics, classModelModel, classes, enumerations, classModelAssociation.Type1);
       RequireClass(diagnostics, classModelModel, classes, enumerations, classModelAssociation.Type2);
-      if (members.TryGetValue(classModelAssociation.Type1, out HashSet<string>? first))
-      {
-        AddMember(diagnostics, classModelModel, first, classModelAssociation.Type1, classModelAssociation.Role1);
-      }
-
-      if (members.TryGetValue(classModelAssociation.Type2, out HashSet<string>? second))
-      {
-        AddMember(diagnostics, classModelModel, second, classModelAssociation.Type2, classModelAssociation.Role2);
-      }
-
+      classMembers.Add(classModelAssociation.Type1, classModelAssociation.Role1, MemberKind.Role);
+      classMembers.Add(classModelAssociation.Type2, classModelAssociation.Role2, MemberKind.Role);
       if (classModelAssociation.Kind == "Composite")
       {
         if (IsMultiplicity(classModelAssociation.Multiplicity2) && OwnerEndAllowsMany(classModelAssociation.Multiplicity2))
@@ -123,34 +118,6 @@ internal static class GeneratorModelValidator
 
         parts.TryGetValue(classModelAssociation.Type2, out int count);
         parts[classModelAssociation.Type2] = count + 1;
-      }
-    }
-
-    foreach (ClassModelClass classModelClass in classes.Values)
-    {
-      IEnumerable<string> operations = classModelClass.OperationsEquatableArray.Select(static classModelOperation => classModelOperation.Name);
-      foreach (string member in members[classModelClass.Name].Concat(operations))
-      {
-        if (CSharpNames.MemberConflict(classModelClass.Name, member, classModelClass.InvariantsEquatableArray.Length > 0) is string conflict)
-        {
-          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, conflict));
-        }
-      }
-    }
-
-    foreach (KeyValuePair<string, int> partKeyValuePair in parts)
-    {
-      if (partKeyValuePair.Value > 1)
-      {
-        diagnostics.Add
-        (
-          Detail
-          (
-            ClassModelDiagnostics.CompositeOwnerDiagnosticDescriptor,
-            classModelModel,
-            "'" + partKeyValuePair.Key + "' is the part of " + partKeyValuePair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1"
-          )
-        );
       }
     }
 
@@ -173,7 +140,31 @@ internal static class GeneratorModelValidator
     }
 
     ReportCycles(diagnostics, classModelModel, parent);
-    ReportInheritedMembers(diagnostics, classModelModel, classes, parent);
+    foreach (string part in parts.Keys)
+    {
+      int count = GeneratorOperationValidator.Lineage(part, parent).Sum(owner => parts.GetValueOrDefault(owner));
+      if (count > 1)
+      {
+        diagnostics.Add
+        (
+          Detail
+          (
+            ClassModelDiagnostics.CompositeOwnerDiagnosticDescriptor,
+            classModelModel,
+            "'" + part + "' is the part of " + count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " compositions. Ramani allows a part type in at most one composition, which is stricter than UML 2.5.1"
+          )
+        );
+      }
+    }
+
+    foreach (string owner in classes.Keys)
+    {
+      foreach ((string id, string message) in classMembers.Conflicts(GeneratorOperationValidator.Lineage(owner, parent)))
+      {
+        diagnostics.Add(Detail(id == "CM007" ? ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor : ClassModelDiagnostics.DuplicateOperationDiagnosticDescriptor, classModelModel, message));
+      }
+    }
+
     GeneratorOperationValidator.Validate(diagnostics, classModelModel, classes, enumerations, parent);
     GeneratorProfileValidator.Validate(classModelModel, diagnostics);
 
@@ -194,65 +185,6 @@ internal static class GeneratorModelValidator
     return diagnostics;
   }
 
-  private static void ReportInheritedMembers
-  (
-    List<DiagnosticInfo> diagnostics,
-    ClassModelModel classModelModel,
-    Dictionary<string, ClassModelClass> classes,
-    Dictionary<string, string> parent
-  )
-  {
-    Dictionary<string, List<string>> features = new(StringComparer.Ordinal);
-    foreach (ClassModelClass classModelClass in classes.Values)
-    {
-      List<string> names = [];
-      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
-      {
-        names.Add(classModelAttribute.Name);
-      }
-
-      features[classModelClass.Name] = names;
-    }
-
-    foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
-    {
-      if (features.TryGetValue(classModelAssociation.Type1, out List<string>? first))
-      {
-        first.Add(classModelAssociation.Role1);
-      }
-
-      if (features.TryGetValue(classModelAssociation.Type2, out List<string>? second))
-      {
-        second.Add(classModelAssociation.Role2);
-      }
-    }
-
-    foreach (KeyValuePair<string, List<string>> ownerKeyValuePair in features)
-    {
-      HashSet<string> reported = new(StringComparer.Ordinal);
-      foreach (string member in ownerKeyValuePair.Value)
-      {
-        if (!reported.Add(member))
-        {
-          continue;
-        }
-
-        HashSet<string> seen = new(StringComparer.Ordinal) { ownerKeyValuePair.Key };
-        string current = ownerKeyValuePair.Key;
-        while (parent.TryGetValue(current, out string? general) && seen.Add(general))
-        {
-          if (features.TryGetValue(general, out List<string>? inherited) && inherited.Contains(member))
-          {
-            diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "'" + ownerKeyValuePair.Key + "' redeclares '" + member + "', which it inherits from '" + general + "'. Inherited members must stay distinguishable (UML 2.5.1 7.8.10)"));
-            break;
-          }
-
-          current = general;
-        }
-      }
-    }
-  }
-
   private static void RequireClass
   (
     List<DiagnosticInfo> diagnostics,
@@ -269,21 +201,6 @@ internal static class GeneratorModelValidator
 
     string kind = enumerations.Contains(typeName) ? "an enumeration" : "not a declared class";
     diagnostics.Add(Detail(ClassModelDiagnostics.UnknownClassifierDiagnosticDescriptor, classModelModel, "association end '" + typeName + "' is " + kind));
-  }
-
-  private static void AddMember
-  (
-    List<DiagnosticInfo> diagnostics,
-    ClassModelModel classModelModel,
-    HashSet<string> names,
-    string owner,
-    string member
-  )
-  {
-    if (!names.Add(member))
-    {
-      diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "'" + owner + "' already has a member named '" + member + "'"));
-    }
   }
 
   private static DiagnosticInfo Multiplicity(ClassModelModel classModelModel, string multiplicity, string owner) =>

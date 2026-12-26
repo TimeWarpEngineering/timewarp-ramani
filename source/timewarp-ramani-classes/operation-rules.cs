@@ -2,7 +2,7 @@
 // DefinitionValidator's operation rules (UML 2.5.1 9.6): unique names, resolvable types, multiplicities.
 #endregion
 #region Design
-// CM008: an operation name is unique in its class. It may not repeat another operation of the class or a
+// ClassMembers handles CM008 for operation names. An operation name is unique in its class. It may not repeat another operation of the class or a
 // general (Ramani has no overriding or overloading), an attribute, a role or an invariant of the class
 // or a general, and its NameCore implementation method may not repeat a member either, an operation
 // included, because the emitter writes NameCore beside the operation's public method. Parameter names
@@ -21,60 +21,16 @@ namespace TimeWarp.Ramani.Classes;
 
 internal static class OperationRules
 {
-  public static void Check(ClassModelDefinition classModelDefinition, List<ConformanceDiagnostic> diagnostics)
+  public static void Check(ClassHierarchy classHierarchy, List<ConformanceDiagnostic> diagnostics)
   {
-    ClassHierarchy classHierarchy = new(classModelDefinition);
-    Dictionary<string, HashSet<string>> members = Members(classModelDefinition);
+    ClassModelDefinition classModelDefinition = classHierarchy.ClassModelDefinition;
     foreach (ModelClass modelClass in classModelDefinition.Classes)
     {
-      HashSet<string> own = new(StringComparer.Ordinal);
       foreach (ModelOperation modelOperation in modelClass.Operations)
       {
-        CheckName(modelClass, modelOperation, own, classHierarchy, members, diagnostics);
         CheckSignature(modelClass, modelOperation, classHierarchy, diagnostics);
         CheckConditions(modelClass, modelOperation, diagnostics);
         CheckUntyped(classModelDefinition, modelClass, modelOperation, diagnostics);
-      }
-    }
-  }
-
-  private static void CheckName
-  (
-    ModelClass modelClass,
-    ModelOperation modelOperation,
-    HashSet<string> own,
-    ClassHierarchy classHierarchy,
-    Dictionary<string, HashSet<string>> members,
-    List<ConformanceDiagnostic> diagnostics
-  )
-  {
-    string where = $"{modelClass.Name}.{modelOperation.Name}";
-    if (!own.Add(modelOperation.Name))
-    {
-      diagnostics.Add(Error($"'{modelClass.Name}' declares operation '{modelOperation.Name}' more than once. Ramani operations are not overloaded."));
-      return;
-    }
-
-    foreach (string owner in classHierarchy.Ancestry(modelClass.Name))
-    {
-      HashSet<string> names = members.GetValueOrDefault(owner) ?? [];
-      if (names.Contains(modelOperation.Name))
-      {
-        diagnostics.Add(Error($"operation '{where}' reuses the name of a member of '{owner}'."));
-        return;
-      }
-
-      string core = modelOperation.Name + "Core";
-      if (names.Contains(core) || classHierarchy.Class(owner)?.Operations.Any(otherModelOperation => otherModelOperation.Name == core) == true)
-      {
-        diagnostics.Add(Error($"operation '{where}' is implemented by '{modelOperation.Name}Core', which is a member of '{owner}'."));
-        return;
-      }
-
-      if (owner != modelClass.Name && classHierarchy.Class(owner)?.Operations.Any(inheritedModelOperation => inheritedModelOperation.Name == modelOperation.Name) == true)
-      {
-        diagnostics.Add(Error($"operation '{where}' redeclares an operation of '{owner}'. Ramani operations are not overridden."));
-        return;
       }
     }
   }
@@ -176,34 +132,6 @@ internal static class OperationRules
         )
       );
     }
-  }
-
-  private static Dictionary<string, HashSet<string>> Members(ClassModelDefinition classModelDefinition)
-  {
-    Dictionary<string, HashSet<string>> members = new(StringComparer.Ordinal);
-    foreach (ModelClass modelClass in classModelDefinition.Classes)
-    {
-      HashSet<string> names = new(StringComparer.Ordinal);
-      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
-      {
-        names.Add(modelAttribute.Name);
-      }
-
-      foreach (ClassInvariant classInvariant in modelClass.Invariants)
-      {
-        names.Add(classInvariant.Name);
-      }
-
-      members.TryAdd(modelClass.Name, names);
-    }
-
-    foreach (Association association in classModelDefinition.Associations)
-    {
-      members.GetValueOrDefault(association.End1AssociationEnd.TypeName)?.Add(association.End1AssociationEnd.Role);
-      members.GetValueOrDefault(association.End2AssociationEnd.TypeName)?.Add(association.End2AssociationEnd.Role);
-    }
-
-    return members;
   }
 
   private static ConformanceDiagnostic Error(string message) =>

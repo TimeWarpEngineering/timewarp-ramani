@@ -6,11 +6,14 @@ namespace TimeWarp.Ramani.Classes.Generators;
 
 internal sealed class OpenOperation
 {
-  public OpenOperation(string name, bool isUntyped)
+  public OpenOperation(string name, bool isUntyped, LocationInfo locationInfo)
   {
+    LocationInfo = locationInfo;
     Name = name;
     IsUntyped = isUntyped;
   }
+
+  public LocationInfo LocationInfo { get; }
 
   public string Name { get; }
 

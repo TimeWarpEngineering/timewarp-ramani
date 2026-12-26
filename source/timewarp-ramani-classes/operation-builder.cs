@@ -115,7 +115,7 @@ public sealed class OperationBuilder<T> where T : class, IModelRecord<T>
       );
     }
 
-    ParentClassBuilder.AddOperation(Complete());
+    ParentClassBuilder.FinishOperation(Complete());
     return ParentClassBuilder;
   }
 

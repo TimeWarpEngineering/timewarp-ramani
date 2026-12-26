@@ -10,11 +10,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-generator-04:** The class-model rules are written twice, and nothing compares the two.
-- [ ] **RR-class-dsl-01:** Constructed: an operation that never reaches `Done()` is missing from the definition, but the generator emits it.
-- [ ] **RR-class-dsl-02:** Constructed: a part that inherits a second composition passes CM002, and then no instance of it can be right.
-- [ ] **RR-class-dsl-05:** Constructed: a `[StereotypeConstraint]` method that is not public and static is ignored without an error.
-- [ ] **RR-class-dsl-09:** A class's member names are collected three times, and the three lists differ.
+- [x] **RR-class-generator-04:** The class-model rules are written twice, and nothing compares the two.
+- [x] **RR-class-dsl-01:** Constructed: an operation that never reaches `Done()` is missing from the definition, but the generator emits it.
+- [x] **RR-class-dsl-02:** Constructed: a part that inherits a second composition passes CM002, and then no instance of it can be right.
+- [x] **RR-class-dsl-05:** Constructed: a `[StereotypeConstraint]` method that is not public and static is ignored without an error.
+- [x] **RR-class-dsl-09:** A class's member names are collected three times, and the three lists differ.
 
 ## What to do
 

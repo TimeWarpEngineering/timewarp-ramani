@@ -44,6 +44,7 @@ public sealed class ClassBuilder
   private readonly List<ClassInvariant> Invariants = [];
   private readonly List<ModelOperation> Operations = [];
   private readonly List<AppliedStereotype> Stereotypes = [];
+  private string? OpenOperationName;
   private bool Completed;
 
   internal ClassBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool isAbstract, bool configuredByLambda)
@@ -87,6 +88,8 @@ public sealed class ClassBuilder
   public OperationBuilder<T> Operation<T>(string name) where T : class, IModelRecord<T>
   {
     StartOperation<T>(name);
+    RequireFinishedOperation();
+    OpenOperationName = name;
     return new OperationBuilder<T>(this, name, configuredByLambda: false);
   }
 
@@ -141,11 +144,26 @@ public sealed class ClassBuilder
       throw new InvalidOperationException($"Class '{Name}' is already complete.");
     }
 
+    RequireFinishedOperation();
     Completed = true;
     return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray(), Stereotypes.ToArray());
   }
 
-  internal void AddOperation(ModelOperation modelOperation)
+  private void RequireFinishedOperation()
+  {
+    if (OpenOperationName is not null)
+    {
+      throw new InvalidOperationException($"CM010: Operation '{Name}.{OpenOperationName}' needs Done().");
+    }
+  }
+
+  internal void FinishOperation(ModelOperation modelOperation)
+  {
+    AddOperation(modelOperation);
+    OpenOperationName = null;
+  }
+
+  private void AddOperation(ModelOperation modelOperation)
   {
     RequireOpen();
     Operations.Add(modelOperation);

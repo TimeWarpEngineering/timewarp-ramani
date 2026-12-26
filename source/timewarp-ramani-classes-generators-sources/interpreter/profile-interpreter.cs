@@ -2,6 +2,7 @@
 // Reads `ApplyProfile<T>()` and `.Apply(new X(...))` into the equatable profile model.
 #endregion
 #region Design
+// ApplyProfile and each Apply can reach the same constraint, so CM019 is reported once per declaration.
 // The generator cannot run the stereotype record, so it reads the expression. The argument of Apply must
 // be an object creation, `new X(...)`, with no initializer. Its arguments come from the bound
 // IObjectCreationOperation, which resolves positional and named arguments to parameters and marks an
@@ -85,6 +86,7 @@ internal static class ProfileInterpreter
         continue;
       }
 
+      CheckConstraints(stereotypeNamedTypeSymbol, diagnostics);
       foreach ((string metaclass, bool isRequired) in Extends(stereotypeNamedTypeSymbol))
       {
         extensions.Add(new ClassModelExtension(stereotypeNamedTypeSymbol.ToDisplayString(), stereotypeNamedTypeSymbol.Name, metaclass, isRequired));
@@ -167,6 +169,7 @@ internal static class ProfileInterpreter
     List<string> generals = [];
     for (INamedTypeSymbol? namedTypeSymbol = stereotypeNamedTypeSymbol; namedTypeSymbol is not null && !IsRamaniType(namedTypeSymbol, "Stereotype"); namedTypeSymbol = namedTypeSymbol.BaseType)
     {
+      CheckConstraints(namedTypeSymbol, diagnostics);
       generals.Add(namedTypeSymbol.ToDisplayString());
       foreach ((string metaclass, bool _) in Extends(namedTypeSymbol))
       {
@@ -384,6 +387,29 @@ internal static class ProfileInterpreter
       }
 
       yield return (metaclass, isRequired);
+    }
+  }
+
+  private static void CheckConstraints(INamedTypeSymbol stereotypeNamedTypeSymbol, List<DiagnosticInfo> diagnostics)
+  {
+    foreach (IMethodSymbol methodSymbol in stereotypeNamedTypeSymbol.GetMembers().OfType<IMethodSymbol>())
+    {
+      if ((methodSymbol.IsStatic && methodSymbol.DeclaredAccessibility == Accessibility.Public)
+        || !methodSymbol.GetAttributes().Any(static attributeData => IsRamaniType(attributeData.AttributeClass, "StereotypeConstraintAttribute")))
+      {
+        continue;
+      }
+
+      DiagnosticInfo diagnosticInfo = DiagnosticInfo.Create
+      (
+        ClassModelDiagnostics.ConstraintMethodDiagnosticDescriptor,
+        LocationInfo.From(methodSymbol.Locations.FirstOrDefault() ?? Location.None),
+        methodSymbol.ToDisplayString()
+      );
+      if (!diagnostics.Contains(diagnosticInfo))
+      {
+        diagnostics.Add(diagnosticInfo);
+      }
     }
   }
 

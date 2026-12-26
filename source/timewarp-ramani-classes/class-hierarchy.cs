@@ -49,6 +49,36 @@ internal sealed class ClassHierarchy
 
   public ClassModelDefinition ClassModelDefinition { get; }
 
+  public ClassMembers Members()
+  {
+    ClassMembers classMembers = new();
+    foreach (ModelClass modelClass in Classes.Values)
+    {
+      foreach (ModelAttribute modelAttribute in modelClass.Attributes)
+      {
+        classMembers.Add(modelClass.Name, modelAttribute.Name, MemberKind.Attribute);
+      }
+
+      foreach (ClassInvariant classInvariant in modelClass.Invariants)
+      {
+        classMembers.Add(modelClass.Name, classInvariant.Name, MemberKind.Invariant);
+      }
+
+      foreach (ModelOperation modelOperation in modelClass.Operations)
+      {
+        classMembers.Add(modelClass.Name, modelOperation.Name, MemberKind.Operation);
+      }
+    }
+
+    foreach (Association association in ClassModelDefinition.Associations)
+    {
+      classMembers.Add(association.End1AssociationEnd.TypeName, association.End1AssociationEnd.Role, MemberKind.Role);
+      classMembers.Add(association.End2AssociationEnd.TypeName, association.End2AssociationEnd.Role, MemberKind.Role);
+    }
+
+    return classMembers;
+  }
+
   public ModelClass? Class(string name) => Classes.GetValueOrDefault(name);
 
   public ModelEnumeration? Enumeration(string name) => Enumerations.GetValueOrDefault(name);

@@ -2,16 +2,19 @@
 // A class that is still open while the interpreter reads its attributes, invariants and operations.
 #endregion
 #region Design
-// Operation("Name") without a lambda leaves the operation open until Done(). Closing the class closes
-// an open operation too, so a chain that ends inside one still reads every call it made.
+// Operation("Name") without a lambda leaves the operation open until Done(). Only Done() commits it.
+// Starting another operation or closing the class with one still open is CM010.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
 
 internal sealed class OpenClass
 {
-  public OpenClass(string name, bool isAbstract)
+  private readonly List<DiagnosticInfo> Diagnostics;
+
+  public OpenClass(string name, bool isAbstract, List<DiagnosticInfo> diagnostics)
   {
+    Diagnostics = diagnostics;
     Name = name;
     IsAbstract = isAbstract;
   }
@@ -39,9 +42,18 @@ internal sealed class OpenClass
     }
   }
 
+  public void RejectUnfinishedOperation()
+  {
+    if (OpenOperation is not null)
+    {
+      Diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, OpenOperation.LocationInfo, $"Operation '{Name}.{OpenOperation.Name}' needs Done()."));
+      OpenOperation = null;
+    }
+  }
+
   public ClassModelClass ToModel()
   {
-    CloseOperation();
+    RejectUnfinishedOperation();
     return new
     (
       Name,

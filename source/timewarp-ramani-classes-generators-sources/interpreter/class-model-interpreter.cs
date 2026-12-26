@@ -211,7 +211,7 @@ internal static partial class ClassModelInterpreter
         return;
       }
 
-      OpenClass draftedOpenClass = new(name, isAbstract);
+      OpenClass draftedOpenClass = new(name, isAbstract, diagnostics);
       foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
       {
         switch (ClassModelSyntax.MethodName(invocationExpressionSyntax))
@@ -255,7 +255,7 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    openClass = new OpenClass(name, isAbstract);
+    openClass = new OpenClass(name, isAbstract, diagnostics);
   }
 
   private static void ReadEnumeration

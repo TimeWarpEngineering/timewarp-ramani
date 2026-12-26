@@ -4,7 +4,7 @@
 // operation rules, and CM012 (a condition reads an undeclared member) is generator only.
 // CM013, CM014 and CM016 match the profile rules of DefinitionValidator. CM015 (a tag the generator cannot
 // read) is generator only, and CM017 (a failed stereotype constraint) is run time only. CM018 (an untyped
-// operation on a records-on model) matches OperationRules.
+// operation on a records-on model) matches OperationRules. CM019 checks constraint methods in source.
 #endregion
 
 // RS2008 (analyzer release tracking): these descriptors are not a numbered analyzer release. The suppression
@@ -168,6 +168,16 @@ internal static class ClassModelDiagnostics
     isEnabledByDefault: true
   );
 
+  public static readonly DiagnosticDescriptor ConstraintMethodDiagnosticDescriptor = new
+  (
+    id: "CM019",
+    title: "Invalid stereotype constraint method",
+    messageFormat: "Stereotype constraint '{0}' must be public static",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Error,
+    isEnabledByDefault: true
+  );
+
   public static readonly DiagnosticDescriptor UnreadableChainDiagnosticDescriptor = new
   (
     id: "CM010",
@@ -212,6 +222,7 @@ internal static class ClassModelDiagnostics
     "CM015" => TagDiagnosticDescriptor,
     "CM016" => ProfileApplicationDiagnosticDescriptor,
     "CM018" => UntypedOperationDiagnosticDescriptor,
+    "CM019" => ConstraintMethodDiagnosticDescriptor,
     _ => UnreadableChainDiagnosticDescriptor,
   };
 }
