@@ -47,7 +47,11 @@ internal sealed class ObjectModelChainReader
       : ClassModelArgument.Follow(classModelExpressionSyntax, ChainContext.SemanticModel, ChainContext.CancellationToken);
     ClassModelModel? classModelModel = classModelChainResult?.ClassModelModel;
     FollowedClassModelModel = classModelModel;
-    if (classModelModel is null)
+    if (ClassModelArgument.FirstError(classModelChainResult) is RamaniReadDiagnostic firstRamaniReadDiagnostic)
+    {
+      Diagnostics.Add(firstRamaniReadDiagnostic);
+    }
+    else if (classModelModel is null)
     {
       Diagnostics.Add
       (
@@ -87,7 +91,7 @@ internal sealed class ObjectModelChainReader
 
     List<ObjectDiagramInstance> instances = [.. Instances.Select(static openInstance => new ObjectDiagramInstance(openInstance.Name, openInstance.ClassName, openInstance.Slots))];
     List<ObjectDiagramLink> links = isRead ? Links(classModelModel) : [];
-    return new ObjectModelReading(name, ChainContext.RamaniSourceSpan, elements, Diagnostics, classModelModel?.Name, instances, links, isRead);
+    return new ObjectModelReading(name, ChainContext.RamaniSourceSpan, elements, Diagnostics, classModelModel?.Name, instances, links, isRead && !Diagnostics.Any(static ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error));
   }
 
   private OpenInstance? ReadModelCall(InvocationExpressionSyntax callInvocationExpressionSyntax, OpenInstance? currentOpenInstance)
@@ -137,25 +141,40 @@ internal sealed class ObjectModelChainReader
       ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 1 } parenthesizedLambdaExpressionSyntax => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.ValueText,
       _ => null,
     };
-    List<ExpressionSyntax> bodies = lambdaExpressionSyntax.ExpressionBody is ExpressionSyntax bodyExpressionSyntax
-      ? [bodyExpressionSyntax]
-      : [.. lambdaExpressionSyntax.Block?.Statements.Select(static statementSyntax => statementSyntax is ExpressionStatementSyntax expressionStatementSyntax ? expressionStatementSyntax.Expression : null).OfType<ExpressionSyntax>() ?? []];
-    if (parameterName is null || bodies.Count == 0)
+    if (parameterName is null)
     {
       throw ChainReplayer.Abort(UnreadableLambda(lambdaExpressionSyntax));
     }
 
-    foreach (ExpressionSyntax statementExpressionSyntax in bodies)
+    if (lambdaExpressionSyntax.ExpressionBody is ExpressionSyntax bodyExpressionSyntax)
     {
-      if (ChainSyntax.Unwrap(statementExpressionSyntax) is not InvocationExpressionSyntax lastInvocationExpressionSyntax)
+      ReadStatement(bodyExpressionSyntax, bodyExpressionSyntax);
+    }
+    else if (lambdaExpressionSyntax.Block is { Statements.Count: > 0 } blockSyntax)
+    {
+      foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
       {
-        throw ChainReplayer.Abort(UnreadableLambda(statementExpressionSyntax));
+        ReadStatement(statementSyntax, (statementSyntax as ExpressionStatementSyntax)?.Expression);
+      }
+    }
+    else
+    {
+      throw ChainReplayer.Abort(UnreadableLambda(lambdaExpressionSyntax));
+    }
+
+    void ReadStatement(SyntaxNode ownerSyntaxNode, ExpressionSyntax? statementExpressionSyntax)
+    {
+      if (statementExpressionSyntax is null || ChainSyntax.Unwrap(statementExpressionSyntax) is not InvocationExpressionSyntax lastInvocationExpressionSyntax)
+      {
+        Diagnostics.Add(UnreadableLambda(ownerSyntaxNode));
+        return;
       }
 
       List<InvocationExpressionSyntax> calls = ChainSyntax.Calls(lastInvocationExpressionSyntax);
       if (ChainSyntax.ReceiverOf(calls[0]) is not IdentifierNameSyntax { Identifier.ValueText: string receiverName } || receiverName != parameterName)
       {
-        throw ChainReplayer.Abort(UnreadableLambda(statementExpressionSyntax));
+        Diagnostics.Add(UnreadableLambda(ownerSyntaxNode));
+        return;
       }
 
       foreach (InvocationExpressionSyntax callInvocationExpressionSyntax in calls)

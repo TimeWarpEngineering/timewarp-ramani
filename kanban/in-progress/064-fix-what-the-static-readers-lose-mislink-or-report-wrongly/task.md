@@ -6,13 +6,13 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-static-readers-02:** A class diagram read from source loses the `{pre, post, guarded}` marker.
-- [ ] **RR-static-readers-03:** `Elements` lists calls that declare nothing, and DevTools can link a state to the wrong line.
-- [ ] **RR-static-readers-04:** A class model with an error is reported as one the reader cannot follow.
-- [ ] **RR-static-readers-05:** Constructed: the object reader drops statements it cannot read, without a diagnostic.
-- [ ] **RR-static-readers-06:** Constructed: the reader follows three helper members, not the documented four.
-- [ ] **RR-static-readers-10:** Documentation drift: a rename changed words in comments, and two readmes promise too much.
-- [ ] **RR-x-03:** Documentation drift: the static reader says it reports the build's diagnostics, but it skips the rules that compare machines.
+- [x] **RR-static-readers-02:** A class diagram read from source loses the `{pre, post, guarded}` marker.
+- [x] **RR-static-readers-03:** `Elements` lists calls that declare nothing, and DevTools can link a state to the wrong line.
+- [x] **RR-static-readers-04:** A class model with an error is reported as one the reader cannot follow.
+- [x] **RR-static-readers-05:** Constructed: the object reader drops statements it cannot read, without a diagnostic.
+- [x] **RR-static-readers-06:** Constructed: the reader follows three helper members, not the documented four.
+- [x] **RR-static-readers-10:** Documentation drift: a rename changed words in comments, and two readmes promise too much.
+- [x] **RR-x-03:** Documentation drift: the static reader says it reports the build's diagnostics, but it skips the rules that compare machines.
 
 ## What to do
 

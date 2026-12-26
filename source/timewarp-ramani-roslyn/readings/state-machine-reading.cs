@@ -3,7 +3,8 @@
 #endregion
 #region Design
 // The model is the generator's MachineModel, read by the generator's own MachineChainLocator and interpreter and
-// checked by its MachineValidator, so the diagnostics are the SM ones the build reports. The reader passes
+// checked by MachineValidator one chain at a time. The reader skips ResolveSubmachines and its cross-machine
+// checks (including SM017, SM018, SM021 and SM025). The reader passes
 // requirePlacement false: a chain outside a partial class still draws (the generator reports SM022 for it).
 // The diagram is the generator's Mermaid mapping written as Pele statements (MermaidEmitter.PeleWriter).
 //

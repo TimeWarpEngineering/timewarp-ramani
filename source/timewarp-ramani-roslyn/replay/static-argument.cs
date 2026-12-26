@@ -1,9 +1,9 @@
 #region Purpose
 // One argument of a chain call as the reader can know it without running code: a compile-time value, a lambda,
-// an array of argumentsSeparatedSyntaxList, or an expression it cannot evaluate.
+// an array of arguments, or an expression it cannot evaluate.
 #endregion
 #region Design
-// Bind reads the bound IInvocationOperation, so named argumentsSeparatedSyntaxList, defaults and params arrays line up with the
+// Bind reads the bound IInvocationOperation, so named arguments, defaults and params arrays line up with the
 // method's parameters the way the compiler lined them up. Evaluate takes a constant (GetConstantValue, which also
 // folds `nameof`, const fields and string concatenation of constants), an enum member (its underlying value, and
 // its name for display), a lambda, or an array or collection expression of those. Anything else is Unresolved,

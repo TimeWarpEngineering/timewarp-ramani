@@ -35,14 +35,14 @@ foreach (RamaniModelReading reading in readings)
 Each reading has:
 - `Name`;
 - `RamaniSourceSpan` (file, 1-based start and end line and column);
-- `Elements`: every state, class, actor, lifeline, package or instance call, with its own span;
+- `Elements`: named Ramani builder calls in source order, each with its own span. These include references such as `Link` and `Message`. Names come from a constant string or enum member in the first argument. Refusal reasons are excluded;
 - `Diagnostics`.
 
 `HasErrors` is true when a diagnostic is an error. `CanRender` is true when the reader has a model it can draw.
 
 ## How it reads without running code
 
-- **State machines and class models** are read by the generators' own locator, interpreter and validator, compiled into this package. A chain therefore reads exactly as the build reads it, and its diagnostics are the build's SM and CM ones.
+- **State machines and class models** are read by the generators' own locator, interpreter and validator, compiled into this package. Validation runs per chain. The reader allows machines outside partial classes and skips the cross-machine checks listed under Limits.
 - **Use case, interaction and package chains** are replayed call by call into the run-time builders:
   - every argument is evaluated at compile time (constants, `nameof`, enum members, arrays and collection expressions);
   - configure lambdas are replayed as chains on their parameter;
@@ -65,10 +65,10 @@ A call the reader cannot evaluate becomes a diagnostic with a span. It never thr
 | RMR008 | Warning | An object link names a role no association end has, or a target no instance has. |
 | RMR009 | Error | A builder refused a call, and its message carries no rule id. |
 
-`BoundTo(x)` and `ObjectModel.Of(x)` follow `x` to a `ClassModel` chain through up to four parameterless methods, properties or fields whose body is one expression. These can be in another file of the same compilation.
+`BoundTo(x)` and `ObjectModel.Of(x)` follow `x` to a `ClassModel` chain through up to three parameterless methods, properties or fields whose body is one expression. These can be in another file of the same compilation.
 
 ## Limits
 
-- Submachine references are not resolved across machines.
+- The reader skips submachine resolution, including SM017, SM018, SM021, SM025, the context comparison in SM023, the submachine-use check in SM026 and propagation of child errors through SM022.
 - Object model rules (OM001 to OM009) need the generated records, so they are not run.
 - Roslyn is not AOT-compatible, so neither is this package.

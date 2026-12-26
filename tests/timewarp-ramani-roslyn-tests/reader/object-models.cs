@@ -44,6 +44,60 @@ public class ObjectModels_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task BrokenClassModel_Should_ReportItsFirstErrorAtTheDeclarationForBothConsumers()
+  {
+    const string source = """
+      using TimeWarp.Ramani.Classes;
+      using TimeWarp.Ramani.Interactions;
+
+      public static class Models
+      {
+        public static ClassModelDefinition Broken() =>
+          ClassModel.Named("broken").Class("A").Done().Class("A").Done().Build();
+        public static ObjectModelDefinition Objects() => ObjectModel.Of(Broken()).Build();
+        public static InteractionDefinition Flow() => Interaction.Named("flow").BoundTo(Broken()).Build();
+      }
+      """;
+
+    IReadOnlyList<RamaniModelReading> readings = SourceCompilation.Read(SourceCompilation.FromSource(source));
+    RamaniReadDiagnostic firstRamaniReadDiagnostic = readings.OfType<ClassModelReading>().Single().Diagnostics.First(static ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
+    RamaniModelReading[] consumers = [readings.OfType<ObjectModelReading>().Single(), readings.OfType<InteractionReading>().Single()];
+    foreach (RamaniModelReading ramaniModelReading in consumers)
+    {
+      RamaniReadDiagnostic ramaniReadDiagnostic = ramaniModelReading.Diagnostics.ShouldHaveSingleItem();
+      ramaniReadDiagnostic.Id.ShouldBe(firstRamaniReadDiagnostic.Id);
+      ramaniReadDiagnostic.Message.ShouldContain(firstRamaniReadDiagnostic.Message);
+      ramaniReadDiagnostic.RamaniSourceSpan.ShouldBe(firstRamaniReadDiagnostic.RamaniSourceSpan);
+    }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task MixedLambda_Should_ReportEachNonCallAndKeepSlots()
+  {
+    const string source = """
+      using TimeWarp.Ramani.Classes;
+
+      public static class Objects
+      {
+        public static ObjectModelDefinition Definition(ClassModelDefinition model) =>
+          ObjectModel.Of(model).Instance<Order>("one", order =>
+          {
+            int count = 0;
+            order.Slot("Total", 10);
+            if (count > 0) order.Link("Lines", "two");
+            order.Slot("Tax", 1);
+          }).Build();
+      }
+      """;
+
+    ObjectModelReading objectModelReading = SourceCompilation.Read(SourceCompilation.FromSource(source)).OfType<ObjectModelReading>().Single();
+    objectModelReading.Diagnostics.Where(static ramaniReadDiagnostic => ramaniReadDiagnostic.Id == "RMR005").Select(static ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniSourceSpan!.StartLine).ShouldBe([8, 10]);
+    objectModelReading.Instances.Single().Slots.Count.ShouldBe(2);
+    objectModelReading.CanRender.ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
   public static async Task UnfollowableClassModel_Should_DrawLinksByRole()
   {
     const string source = """

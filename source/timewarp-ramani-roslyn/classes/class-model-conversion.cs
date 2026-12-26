@@ -6,11 +6,9 @@
 // no generated records: every operation becomes an untyped operation (name, parameters, return), which records
 // off allows (CM018 applies only with records on). Classes, abstract classes, enumerations, attributes
 // (derived or not), invariants, associations, aggregations and compositions with their navigability, and
-// generalizations carry over. What needs the target's types does not: applied stereotypesEquatableArray and profiles (a
+// generalizations carry over. What needs the target's types does not: applied stereotypes and profiles (a
 // stereotype is a record in the target assembly) and operation conditions (lambdas over generated records).
-// ToClassDb draws the definition with RamaniClassDiagram, then puts back what the diagram shows of the rest:
-// each applied stereotype of a class, an enumeration or an attribute as its annotation or member stereotype,
-// and each operation's `pre Op.Name` and `post Op.Name` lines, in the order ClassDiagramWriter writes them.
+// ToClassDb supplies stereotype names and operation conditions to the writer alongside the replayed definition.
 // Stereotypes on associations and generalizations, and tagged values, are not drawn from source.
 #endregion
 
@@ -73,40 +71,39 @@ internal static class ClassModelConversion
 
   public static ClassDb ToClassDb(ClassModelDefinition classModelDefinition, ClassModelModel classModelModel, ClassDiagramOptions? classDiagramOptions)
   {
-    ClassDb classDb = RamaniClassDiagram.ToClassDb(classModelDefinition, classDiagramOptions);
+    ClassDiagramFacts classDiagramFacts = new();
     foreach (ClassModelEnum classModelEnum in classModelModel.EnumerationsEquatableArray)
     {
-      if (classDb.ClassesOrderedDictionary.TryGetValue(classModelEnum.Name, out ClassNode? enumClassNode))
-      {
-        AddAnnotations(enumClassNode, classModelEnum.StereotypesEquatableArray);
-      }
+      classDiagramFacts.Stereotypes[(classModelEnum.Name, null)] = Names(classModelEnum.StereotypesEquatableArray);
     }
 
     foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      if (!classDb.ClassesOrderedDictionary.TryGetValue(classModelClass.Name, out ClassNode? classNode))
+      classDiagramFacts.Stereotypes[(classModelClass.Name, null)] = Names(classModelClass.StereotypesEquatableArray);
+      foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        continue;
-      }
-
-      AddAnnotations(classNode, classModelClass.StereotypesEquatableArray);
-      for (int index = 0; index < classModelClass.AttributesEquatableArray.Length && index < classNode.Members.Count; index++)
-      {
-        foreach (ClassModelStereotype classModelStereotype in classModelClass.AttributesEquatableArray[index].StereotypesEquatableArray)
-        {
-          classNode.Members[index].Stereotypes.Add(classModelStereotype.Name);
-        }
+        classDiagramFacts.Stereotypes[(classModelClass.Name, classModelAttribute.Name)] = Names(classModelAttribute.StereotypesEquatableArray);
       }
 
       foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
       {
-        AddConditions(classNode, classModelOperation, "Pre", "pre ");
-        AddConditions(classNode, classModelOperation, "Post", "post ");
+        classDiagramFacts.Operations[(classModelClass.Name, classModelOperation.Name)] = new OperationFacts
+        (
+          Conditions(classModelOperation, "Pre"),
+          Conditions(classModelOperation, "Post"),
+          classModelOperation.IsGuarded
+        );
       }
     }
 
-    return classDb;
+    return RamaniClassDiagram.ToClassDb(classModelDefinition, classDiagramOptions, classDiagramFacts);
   }
+
+  private static string[] Names(EquatableArray<ClassModelStereotype> stereotypesEquatableArray) =>
+    [.. stereotypesEquatableArray.Select(static classModelStereotype => classModelStereotype.Name)];
+
+  private static string[] Conditions(ClassModelOperation classModelOperation, string kind) =>
+    [.. classModelOperation.ConditionsEquatableArray.Where(classModelCondition => classModelCondition.Kind == kind).Select(static classModelCondition => classModelCondition.Name)];
 
   private static void Configure(ClassBuilder classBuilder, ClassModelClass classModelClass)
   {
@@ -141,25 +138,6 @@ internal static class ClassModelConversion
           operationSignatureBuilder.Returns(returnType, classModelOperation.ReturnMultiplicity);
         }
       });
-    }
-  }
-
-  private static void AddAnnotations(ClassNode classNode, EquatableArray<ClassModelStereotype> stereotypesEquatableArray)
-  {
-    foreach (ClassModelStereotype classModelStereotype in stereotypesEquatableArray)
-    {
-      classNode.Annotations.Add(classModelStereotype.Name);
-    }
-  }
-
-  private static void AddConditions(ClassNode classNode, ClassModelOperation classModelOperation, string kind, string prefix)
-  {
-    foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
-    {
-      if (classModelCondition.Kind == kind)
-      {
-        classNode.Methods.Add(new ClassMember("", "attribute") { Id = prefix + classModelOperation.Name + "." + classModelCondition.Name });
-      }
     }
   }
 }

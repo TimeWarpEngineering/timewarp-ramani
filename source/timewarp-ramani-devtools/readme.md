@@ -1,6 +1,6 @@
 # TimeWarp.Ramani.DevTools
 
-The Ramani provider for the [TimeWarp DevTools](https://timewarp.software/projects/timewarp-dev-tools/) Diagrams plugin (`TimeWarp.DevTools.Diagrams`). A DevTools host that adds the Diagrams plugin and this provider lists and draws every Ramani model in the repository it opens, and redraws a model when its file changes.
+The Ramani provider for the [TimeWarp DevTools](https://timewarp.software/projects/timewarp-dev-tools/) Diagrams plugin (`TimeWarp.DevTools.Diagrams`). A DevTools host that adds the Diagrams plugin and this provider finds supported models written as single builder chains and redraws them when their files change. Models assembled in loops are outside its scope.
 
 Dev-only. It reads source; it never compiles, restores or runs the repository's code.
 
@@ -32,7 +32,7 @@ Clicking a drawn state, class, actor, lifeline, package or instance copies a ref
 
 ## How it reads one file
 
-The Diagrams catalog hands a reader one `.cs` file at a time. The reader builds a Roslyn `Compilation` from that file alone, with the framework and the Ramani assemblies as references and the Ramani namespaces as global usings, and reads it with `TimeWarp.Ramani.Roslyn`. So a model reads the way the build reads it, with the same SM, CM, UC, IA and PK rules.
+The Diagrams catalog hands a reader one `.cs` file at a time. The reader builds a Roslyn `Compilation` from that file alone, with the framework and the Ramani assemblies as references and the Ramani namespaces as global usings, and reads it with `TimeWarp.Ramani.Roslyn`. Validation runs per chain, so the reader skips checks that compare machines.
 
 A state machine's state enum and signal types often live in another file. When a name inside a `Machine.Named` chain does not bind, the reader stubs it from the file's own syntax: the `TState` name becomes an enum of every `TState.Member` the file writes, and any other missing type becomes an empty signal class.
 

@@ -41,6 +41,26 @@ public class DiagramReaders_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task Submachine_Should_LinkToDeclarationAfterInitialReference()
+  {
+    ModelReading modelReading = new RamaniStateMachineReader().Read(FixtureFiles.Inline("""
+      enum S { Walking }
+      class Child { }
+      class C { }
+      static class M
+      {
+        static object D() =>
+          Machine.Named<S, C>("parent")
+            .Initial(S.Walking)
+            .Submachine<Child>(S.Walking, static state => { })
+            .Build();
+      }
+      """)).ShouldHaveSingleItem();
+
+    modelReading.Elements["Walking"].ShouldBe("inline.cs:9 — Walking");
+    await Task.CompletedTask;
+  }
+
   public static async Task FixtureMachine_Should_HaveMermaidText()
   {
     string mermaid = new RamaniStateMachineReader().Read(FixtureFiles.Fixture(MachinePath)).ShouldHaveSingleItem().Mermaid.ShouldNotBeNull();

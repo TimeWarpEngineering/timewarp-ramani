@@ -12,7 +12,7 @@
 //
 // Definition:
 // The followed model's run-time definition, or an UnresolvedArgumentException so the replay skips the call with
-// RMR001.
+// RMR001. A chain with errors stops replay at its first error, preserving the original location.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
@@ -23,13 +23,21 @@ internal static class ClassModelArgument
 
   public static ClassModelDefinition Definition(StaticArgument staticArgument, ChainContext chainContext)
   {
-    if (staticArgument.ExpressionSyntax is ExpressionSyntax expressionSyntax
-      && Follow(expressionSyntax, chainContext.SemanticModel, chainContext.CancellationToken) is { ClassModelDefinition: ClassModelDefinition classModelDefinition })
+    ClassModelChainResult? classModelChainResult = staticArgument.ExpressionSyntax is ExpressionSyntax expressionSyntax
+      ? Follow(expressionSyntax, chainContext.SemanticModel, chainContext.CancellationToken)
+      : null;
+    if (FirstError(classModelChainResult) is RamaniReadDiagnostic firstRamaniReadDiagnostic)
     {
-      return classModelDefinition;
+      throw ChainReplayer.Abort(firstRamaniReadDiagnostic);
     }
 
-    throw new UnresolvedArgumentException(staticArgument);
+    return classModelChainResult?.ClassModelDefinition ?? throw new UnresolvedArgumentException(staticArgument);
+  }
+
+  public static RamaniReadDiagnostic? FirstError(ClassModelChainResult? classModelChainResult)
+  {
+    RamaniReadDiagnostic? firstRamaniReadDiagnostic = classModelChainResult?.Diagnostics.FirstOrDefault(static ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
+    return firstRamaniReadDiagnostic is null ? null : firstRamaniReadDiagnostic with { Message = $"Class model '{classModelChainResult?.Name}' has errors. {firstRamaniReadDiagnostic.Message}" };
   }
 
   public static ClassModelChainResult? Follow(ExpressionSyntax expressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)

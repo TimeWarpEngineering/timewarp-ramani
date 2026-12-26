@@ -4,7 +4,7 @@
 #endregion
 #region Design
 // Only Ramani's builders run here; the target assembly is never loaded. Each call is bound with the semantic
-// model, its argumentsSeparatedSyntaxList are evaluated statically (StaticArgument), and a per-kind Dispatch calls the builder
+// model, its arguments are evaluated statically (StaticArgument), and a per-kind Dispatch calls the builder
 // method of the same name on the current receiver. A configure lambda becomes an Action that replays the lambda
 // body (a chain of calls on its parameter, or a block of such statements) on the builder the method passes in,
 // so nested builders run in the same order as at run time.

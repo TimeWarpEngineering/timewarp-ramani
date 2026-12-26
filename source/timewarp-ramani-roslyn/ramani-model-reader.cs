@@ -14,7 +14,7 @@
 // use case, interaction and package chains are replayed call by call into the run-time builders, with every
 // argument evaluated at compile time; object models are read from syntax. A call the reader cannot read becomes
 // a diagnostic on the reading, never an exception (see ReaderDiagnostics). A chain nested inside another chain's
-// argumentsSeparatedSyntaxList (a ClassModel chain passed straight to ObjectModel.Of) is read on its own as well.
+// arguments (a ClassModel chain passed straight to ObjectModel.Of) is read on its own as well.
 //
 // The machine reader does not resolve submachine references across machines (the generator's resolve step), so a
 // machine that embeds another draws the reference as its state.

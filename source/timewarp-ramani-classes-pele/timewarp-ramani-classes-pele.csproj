@@ -16,6 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="TimeWarp.Ramani.Roslyn" />
     <ProjectReference Include="../timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
     <PackageReference Include="TimeWarp.Pele" />
   </ItemGroup>

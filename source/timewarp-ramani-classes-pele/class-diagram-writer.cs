@@ -35,6 +35,8 @@
 //   on its role line. An end's stereotypes also prefix its relation end label, `«Owned» Permissions 0..*`.
 //   An association or generalization shows its stereotypes as the relation label, `«A» «B»`.
 //
+// Source readers have names and condition kinds without the target assembly's records or delegates.
+//
 // TaggedValueLines:
 // The tagged-value compartment lines for one element.
 //
@@ -49,12 +51,22 @@
 
 namespace TimeWarp.Ramani.Classes.Pele;
 
+internal sealed class ClassDiagramFacts
+{
+  public Dictionary<(string Owner, string? Attribute), string[]> Stereotypes { get; } = [];
+  public Dictionary<(string Owner, string Operation), OperationFacts> Operations { get; } = [];
+}
+
+internal sealed record OperationFacts(string[] Preconditions, string[] Postconditions, bool IsGuarded);
+
 internal sealed class ClassDiagramWriter
 {
+  private readonly ClassDiagramFacts? ClassDiagramFacts;
   private readonly ClassModelDefinition ClassModelDefinition;
 
-  public ClassDiagramWriter(ClassModelDefinition classModelDefinition)
+  public ClassDiagramWriter(ClassModelDefinition classModelDefinition, ClassDiagramFacts? classDiagramFacts)
   {
+    ClassDiagramFacts = classDiagramFacts;
     ClassModelDefinition = classModelDefinition;
   }
 
@@ -71,6 +83,7 @@ internal sealed class ClassDiagramWriter
       ClassNode classNode = Declare(classDb, modelEnumeration.Name);
       classNode.Annotations.Add("enumeration");
       AddStereotypes(classNode, modelEnumeration);
+      classNode.Annotations.AddRange(ClassDiagramFacts?.Stereotypes.GetValueOrDefault((modelEnumeration.Name, null)) ?? []);
       foreach (string literal in modelEnumeration.Literals)
       {
         classNode.Members.Add(Line(literal));
@@ -86,6 +99,7 @@ internal sealed class ClassDiagramWriter
       }
 
       AddStereotypes(classNode, modelClass);
+      classNode.Annotations.AddRange(ClassDiagramFacts?.Stereotypes.GetValueOrDefault((modelClass.Name, null)) ?? []);
 
       foreach (ModelAttribute modelAttribute in modelClass.Attributes)
       {
@@ -95,6 +109,7 @@ internal sealed class ClassDiagramWriter
           attributeClassMember.Stereotypes.Add(appliedStereotype.Name);
         }
 
+        attributeClassMember.Stereotypes.AddRange(ClassDiagramFacts?.Stereotypes.GetValueOrDefault((modelClass.Name, modelAttribute.Name)) ?? []);
         classNode.Members.Add(attributeClassMember);
       }
 
@@ -111,9 +126,26 @@ internal sealed class ClassDiagramWriter
         }
       }
 
+      List<ClassMember> conditionLines = [];
       foreach (ModelOperation modelOperation in modelClass.Operations)
       {
-        classNode.Methods.Add(Line(Signature(modelOperation)));
+        OperationFacts operationFacts = ClassDiagramFacts?.Operations.GetValueOrDefault((modelClass.Name, modelOperation.Name))
+          ?? new OperationFacts
+          (
+            [.. modelOperation.Preconditions.Select(static operationCondition => operationCondition.Name)],
+            [.. modelOperation.Postconditions.Select(static operationCondition => operationCondition.Name)],
+            modelOperation.IsGuarded
+          );
+        classNode.Methods.Add(Line(Signature(modelOperation, operationFacts)));
+        foreach (string name in operationFacts.Preconditions)
+        {
+          conditionLines.Add(Line("pre " + modelOperation.Name + "." + name));
+        }
+
+        foreach (string name in operationFacts.Postconditions)
+        {
+          conditionLines.Add(Line("post " + modelOperation.Name + "." + name));
+        }
       }
 
       foreach (ClassInvariant classInvariant in modelClass.Invariants)
@@ -121,18 +153,7 @@ internal sealed class ClassDiagramWriter
         classNode.Methods.Add(Line("inv " + classInvariant.Name));
       }
 
-      foreach (ModelOperation modelOperation in modelClass.Operations)
-      {
-        foreach (OperationCondition operationCondition in modelOperation.Preconditions)
-        {
-          classNode.Methods.Add(Line("pre " + modelOperation.Name + "." + operationCondition.Name));
-        }
-
-        foreach (OperationCondition operationCondition in modelOperation.Postconditions)
-        {
-          classNode.Methods.Add(Line("post " + modelOperation.Name + "." + operationCondition.Name));
-        }
-      }
+      classNode.Methods.AddRange(conditionLines);
     }
 
     foreach (Generalization generalization in ClassModelDefinition.Generalizations)
@@ -197,7 +218,7 @@ internal sealed class ClassDiagramWriter
     return classDb;
   }
 
-  internal static string Signature(ModelOperation modelOperation)
+  private static string Signature(ModelOperation modelOperation, OperationFacts operationFacts)
   {
     StringBuilder stringBuilder = new();
     stringBuilder.Append(modelOperation.Name).Append('(');
@@ -209,17 +230,17 @@ internal sealed class ClassDiagramWriter
     }
 
     List<string> marker = [];
-    if (modelOperation.Preconditions.Count > 0)
+    if (operationFacts.Preconditions.Length > 0)
     {
       marker.Add("pre");
     }
 
-    if (modelOperation.Postconditions.Count > 0)
+    if (operationFacts.Postconditions.Length > 0)
     {
       marker.Add("post");
     }
 
-    if (modelOperation.IsGuarded && marker.Count > 0)
+    if (operationFacts.IsGuarded && marker.Count > 0)
     {
       marker.Add("guarded");
     }

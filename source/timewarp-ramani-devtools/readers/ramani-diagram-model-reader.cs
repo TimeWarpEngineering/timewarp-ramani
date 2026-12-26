@@ -36,8 +36,8 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
 {
   private static readonly HashSet<string> DeclaringKinds = new(StringComparer.Ordinal)
   {
-    "State", "Final", "Choice", "Junction", "Fork", "Join", "History",
-    "Class", "Enumeration", "Interface",
+    "State", "Submachine", "Final", "Choice", "Junction", "EntryPoint", "ExitPoint",
+    "Class", "Abstract", "Enumeration",
     "Actor", "UseCase", "Subject",
     "Participant", "Lifeline",
     "Package",

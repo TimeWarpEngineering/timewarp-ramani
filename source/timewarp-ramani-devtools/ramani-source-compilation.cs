@@ -33,7 +33,8 @@ namespace TimeWarp.Ramani.DevTools;
 internal static class RamaniSourceCompilation
 {
   private const string UsingsText =
-    "global using System; global using System.Collections.Generic; global using System.Linq; global using System.Threading.Tasks; " +
+    "global using System; global using System.Collections.Generic; global using System.Linq; " +
+    "global using System.IO; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks; " +
     "global using TimeWarp.Ramani; global using TimeWarp.Ramani.Classes; global using TimeWarp.Ramani.UseCases; " +
     "global using TimeWarp.Ramani.Interactions; global using TimeWarp.Ramani.Packages;";
 

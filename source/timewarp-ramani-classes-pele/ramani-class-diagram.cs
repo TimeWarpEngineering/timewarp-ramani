@@ -20,11 +20,14 @@ public static class RamaniClassDiagram
 {
   public const string FontFamily = "Arial, Liberation Sans, sans-serif";
 
-  public static ClassDb ToClassDb(ClassModelDefinition classModelDefinition, ClassDiagramOptions? classDiagramOptions = null)
+  public static ClassDb ToClassDb(ClassModelDefinition classModelDefinition, ClassDiagramOptions? classDiagramOptions = null) =>
+    ToClassDb(classModelDefinition, classDiagramOptions, null);
+
+  internal static ClassDb ToClassDb(ClassModelDefinition classModelDefinition, ClassDiagramOptions? classDiagramOptions, ClassDiagramFacts? classDiagramFacts)
   {
     ArgumentNullException.ThrowIfNull(classModelDefinition);
     classDiagramOptions ??= new ClassDiagramOptions();
-    ClassDb classDb = new ClassDiagramWriter(classModelDefinition).Write(classDiagramOptions);
+    ClassDb classDb = new ClassDiagramWriter(classModelDefinition, classDiagramFacts).Write(classDiagramOptions);
     if (classDiagramOptions.ShowTitle)
     {
       classDb.Title = PeleStatements.Text(classModelDefinition.Name);
