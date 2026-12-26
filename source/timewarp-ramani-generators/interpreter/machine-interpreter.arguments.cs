@@ -19,7 +19,7 @@
 // Capture check for lambdas: the generated behavior is a private static method of the machine
 // class, so a lambda body may use only its own parameters and locals, static members, and types.
 // A reference to an outer local or parameter, a local function, `this`/`base`, or an instance
-// member through implicit `this` is a capture (SM012). `static` lambdas pass by construction.
+// member through implicit `this` is a capture (SM012). File-local types are inaccessible in the generated file.
 //
 // ReadName:
 // A pseudostate name: a compile-time constant string.
@@ -160,7 +160,14 @@ internal sealed partial class MachineInterpreter
       }
     }
 
-    if (FindCapture(lambdaExpressionSyntax) is string capture)
+    string? capture = FindCapture(lambdaExpressionSyntax, out bool usesFileLocalType);
+    if (usesFileLocalType)
+    {
+      Unreadable(LocationInfo.From(lambdaExpressionSyntax), "the lambda uses a file-local type inaccessible to generated code");
+      return null;
+    }
+
+    if (capture is not null)
     {
       if (activityRole == ActivityRole.Invariant)
       {
@@ -252,6 +259,18 @@ internal sealed partial class MachineInterpreter
       return null;
     }
 
+    if (methodSymbol.IsAsync && methodSymbol.ReturnsVoid)
+    {
+      Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' is async void and cannot run to completion inside a step");
+      return null;
+    }
+
+    if (ReferencesFileLocalType(methodSymbol))
+    {
+      Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' uses a file-local type inaccessible to generated code");
+      return null;
+    }
+
     string typeArguments = methodSymbol.IsGenericMethod
       ? "<" + string.Join(", ", methodSymbol.TypeArguments.Select(static typeSymbol => typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))) + ">"
       : string.Empty;
@@ -259,8 +278,19 @@ internal sealed partial class MachineInterpreter
     return new ActivityModel(ActivityForm.MethodGroup, name, default, null, IsExpressionBody: false);
   }
 
-  private string? FindCapture(LambdaExpressionSyntax lambdaExpressionSyntax)
+  private static bool ReferencesFileLocalType(ISymbol? symbol) => symbol switch
   {
+    INamedTypeSymbol namedTypeSymbol => namedTypeSymbol.IsFileLocal || ReferencesFileLocalType(namedTypeSymbol.ContainingType)
+      || namedTypeSymbol.TypeArguments.Any(ReferencesFileLocalType),
+    IArrayTypeSymbol arrayTypeSymbol => ReferencesFileLocalType(arrayTypeSymbol.ElementType),
+    IMethodSymbol methodSymbol => ReferencesFileLocalType(methodSymbol.ContainingType) || methodSymbol.TypeArguments.Any(ReferencesFileLocalType),
+    ITypeParameterSymbol or null => false,
+    _ => ReferencesFileLocalType(symbol.ContainingType),
+  };
+
+  private string? FindCapture(LambdaExpressionSyntax lambdaExpressionSyntax, out bool usesFileLocalType)
+  {
+    usesFileLocalType = false;
     TextSpan insideTextSpan = lambdaExpressionSyntax.Span;
     foreach (SyntaxNode syntaxNode in lambdaExpressionSyntax.Body.DescendantNodesAndSelf())
     {
@@ -270,11 +300,17 @@ internal sealed partial class MachineInterpreter
           return "this";
         case BaseExpressionSyntax:
           return "base";
-        case IdentifierNameSyntax identifierNameSyntax:
-          ISymbol? symbol = SemanticModel.GetSymbolInfo(identifierNameSyntax, CancellationToken).Symbol;
-          if (IsCapture(symbol, identifierNameSyntax, insideTextSpan))
+        case SimpleNameSyntax simpleNameSyntax:
+          ISymbol? symbol = SemanticModel.GetSymbolInfo(simpleNameSyntax, CancellationToken).Symbol;
+          if (ReferencesFileLocalType(symbol))
           {
-            return identifierNameSyntax.Identifier.ValueText;
+            usesFileLocalType = true;
+            return null;
+          }
+
+          if (IsCapture(symbol, simpleNameSyntax, insideTextSpan))
+          {
+            return simpleNameSyntax.Identifier.ValueText;
           }
 
           break;
@@ -284,9 +320,9 @@ internal sealed partial class MachineInterpreter
     return null;
   }
 
-  private static bool IsCapture(ISymbol? symbol, IdentifierNameSyntax identifierNameSyntax, TextSpan insideTextSpan)
+  private static bool IsCapture(ISymbol? symbol, SimpleNameSyntax simpleNameSyntax, TextSpan insideTextSpan)
   {
-    if (identifierNameSyntax.Parent is NameColonSyntax { Parent: ArgumentSyntax })
+    if (simpleNameSyntax.Parent is NameColonSyntax { Parent: ArgumentSyntax })
     {
       return false;
     }
@@ -297,18 +333,30 @@ internal sealed partial class MachineInterpreter
       case IMethodSymbol { MethodKind: MethodKind.LocalFunction }:
         return !symbol.DeclaringSyntaxReferences.Any(syntaxReference => insideTextSpan.Contains(syntaxReference.Span));
       case IFieldSymbol or IPropertySymbol or IMethodSymbol or IEventSymbol when !symbol.IsStatic:
-        return IsImplicitThis(identifierNameSyntax);
+        return IsImplicitThis(simpleNameSyntax);
       default:
         return false;
     }
   }
 
-  private static bool IsImplicitThis(IdentifierNameSyntax identifierNameSyntax) => identifierNameSyntax.Parent switch
+  private static bool IsImplicitThis(SimpleNameSyntax simpleNameSyntax) => simpleNameSyntax.Parent switch
   {
-    MemberAccessExpressionSyntax memberAccessExpressionSyntax when memberAccessExpressionSyntax.Name == identifierNameSyntax => false,
+    MemberAccessExpressionSyntax memberAccessExpressionSyntax when memberAccessExpressionSyntax.Name == simpleNameSyntax => false,
+    MemberAccessExpressionSyntax when IsMatchedPath(simpleNameSyntax) => false,
     MemberBindingExpressionSyntax => false,
-    AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignmentExpressionSyntax when assignmentExpressionSyntax.Left == identifierNameSyntax => false,
+    AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignmentExpressionSyntax when assignmentExpressionSyntax.Left == simpleNameSyntax => false,
     NameColonSyntax or NameEqualsSyntax => false,
     _ => true,
   };
+
+  private static bool IsMatchedPath(SimpleNameSyntax simpleNameSyntax)
+  {
+    SyntaxNode pathSyntaxNode = simpleNameSyntax;
+    while (pathSyntaxNode.Parent is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
+    {
+      pathSyntaxNode = memberAccessExpressionSyntax;
+    }
+
+    return pathSyntaxNode.Parent is ExpressionColonSyntax { Parent: SubpatternSyntax };
+  }
 }

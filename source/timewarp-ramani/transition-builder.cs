@@ -47,7 +47,7 @@
 // 060-007: `.OnViolation()` on a state returns this builder with TSignal = InvariantViolated. Such
 // a transition must leave the violated state (GoTo or GoToHistory): when the invariant fails on
 // entry, the state was never entered, so an internal, local or pseudostate target has no meaning;
-// Done throws for them (SM023 at compile time).
+// Done throws for them (SM023 at compile time). Neither violation nor fault rows can exit via a point.
 //
 // 060-008: `.OnFault<TException>()` returns this builder with TSignal = DoActivityFaulted and the
 // exception type kept as FaultType. The type is a filter in front of the guard; rows of one state are
@@ -192,6 +192,12 @@ public sealed class TransitionBuilder<TState, TContext, TSignal>
         $"The transition on {typeof(TSignal).Name} has no target. Call .GoTo(state), .GoToLocal(state), .GoToHistory(state), " +
         ".Internal(), .GoToChoice(name), .GoToJunction(name) or .ExitVia(name) (UML 2.5.1 14.2.3.8: a Transition terminates on a single target Vertex)."
       );
+    }
+
+    if (TransitionDraft.TransitionTarget is TransitionTarget<TState>.ExitPoint && (typeof(TSignal) == typeof(InvariantViolated) || FaultType is not null))
+    {
+      string kind = FaultType is null ? "violation" : "fault";
+      throw new InvalidOperationException($"A {kind} transition cannot target an exit point with .ExitVia(name).");
     }
 
     if (typeof(TSignal) == typeof(InvariantViolated) && TransitionDraft.TransitionTarget is TransitionTarget<TState>.Internal or TransitionTarget<TState>.Local or TransitionTarget<TState>.Branch)

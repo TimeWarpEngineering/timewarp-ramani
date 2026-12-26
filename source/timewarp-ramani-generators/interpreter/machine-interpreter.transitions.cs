@@ -66,6 +66,8 @@ internal sealed partial class MachineInterpreter
     CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {
       IsReadable = pendingState.Name is not null,
+      IsViolation = signalTypeSymbol is INamedTypeSymbol { MetadataName: "InvariantViolated", ContainingType: null }
+        && signalTypeSymbol.ContainingNamespace?.ToDisplayString() == RamaniNamespace,
     };
   }
 
@@ -256,6 +258,13 @@ internal sealed partial class MachineInterpreter
         $"the transition on {pendingTransition.TriggerName} has no target; call .GoTo(state), .GoToLocal(state), .GoToHistory(state), " +
         ".Internal(), .GoToChoice(name) or .GoToJunction(name) (UML 2.5.1 14.2.3.8: a Transition terminates on a single target Vertex)"
       );
+      return;
+    }
+
+    if (pendingTransition.TransitionTargetKind == TransitionTargetKind.ExitPoint && (pendingTransition.IsViolation || pendingTransition.FaultTypeSymbol is not null))
+    {
+      string kind = pendingTransition.IsViolation ? "violation" : "fault";
+      IllFormed(locationInfo, $"the {kind} transition of state '{pendingTransition.Source}' cannot target an exit point with .ExitVia(name) (Build throws)");
       return;
     }
 

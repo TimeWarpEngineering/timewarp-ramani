@@ -72,7 +72,10 @@
 // released by a configuration change inside it, an activity end posted to the right instance); a later
 // child lifts them. Deep history of a composite that can remember a submachine state is SM025 too: the
 // history slot stores the containing machine's leaf only, so restoring it would enter the submachine
-// again instead of restoring its configuration (14.2.3.4.5, 14.2.3.4.7); shallow history is allowed.
+// again instead of restoring its configuration (14.2.3.4.5, 14.2.3.4.7). The containing machine may
+// use shallow history over a submachine state. Inside a machine used as a submachine, both shallow
+// and deep history trigger SM025. An inactive submachine has no snapshot slot, so restoring the
+// snapshot would lose that history.
 // A region on a submachine state is UML-ill-formed (14.5.9.8 submachine_or_regions).
 //
 // Submachine:

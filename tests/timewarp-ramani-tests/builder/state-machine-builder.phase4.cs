@@ -193,4 +193,12 @@ public class Phase4_Given_
     violationTransition.TargetVertex.ShouldBeSameAs(StateOf(stateMachineDefinition, Ph4State.Failed));
     await Task.CompletedTask;
   }
+
+  public static async Task ExitViaOnViolationOrFault_Should_ThrowAtDone()
+  {
+    StateBuilder<Ph4State, Ph4Ctx> stateBuilder = Machine.Named<Ph4State, Ph4Ctx>("exit").ExitPoint("out").State(Ph4State.Busy);
+    Should.Throw<InvalidOperationException>(() => stateBuilder.OnViolation().ExitVia("out").Done()).Message.ShouldContain("exit point");
+    Should.Throw<InvalidOperationException>(() => stateBuilder.OnFault().ExitVia("out").Done()).Message.ShouldContain("exit point");
+    await Task.CompletedTask;
+  }
 }

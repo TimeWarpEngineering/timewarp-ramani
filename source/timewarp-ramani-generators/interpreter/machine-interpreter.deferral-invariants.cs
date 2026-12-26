@@ -6,13 +6,17 @@
 // Phase 4: `.Defer<T>()` (a concrete signal type per state; a second one of a type is
 // SM023), `.Invariant(condition, name)` (the condition read like a guard but reported as SM020; the
 // name a constant, unique in the state, else SM023), `.OnViolation()` (a transition on
-// InvariantViolated, IsViolation; an internal, local, choice or junction target is SM023) and
+// InvariantViolated, IsViolation; an internal, local, choice, junction or exit point target is SM023) and
 // `.OnCompletion()` (a transition with no trigger, TriggerId -1, read through the fifth builder type,
 // CompletionTransitionBuilder). Like SM005, calls that do not bind name the UML rule: `.On<T>()` on a
 // completion builder and a two-parameter completion guard are SM015, `.Invariant` after a
 // machine-level Initial or Final or on a choice or junction builder is SM019. SM014 (a deferral that
 // an always-enabled transition group of the same state on that type or a supertype makes dead) needs
 // signal-type conversions, so it is reported here at the end of the chain.
+//
+// ReportUnraisedViolations:
+// Warn once per source when neither the state nor its descendants declare an invariant.
+// Skip incomplete models because an unreadable invariant would make a live handler look dead.
 //
 // DispatchOnViolation:
 // `.OnViolation()` is a transition on InvariantViolated, raised by the machine itself.
@@ -59,6 +63,32 @@ internal sealed partial class MachineInterpreter
       IsReadable = pendingState.Name is not null,
       IsViolation = true,
     };
+  }
+
+  private void ReportUnraisedViolations(Dictionary<string, StateModel> byName, List<TransitionModel> transitions)
+  {
+    if (Diagnostics.Any(static diagnosticInfo => RamaniDiagnostics.SeverityOf(diagnosticInfo) == DiagnosticSeverity.Error))
+    {
+      return;
+    }
+
+    HashSet<string> checkedSources = new(StringComparer.Ordinal);
+    foreach (TransitionModel transitionModel in transitions)
+    {
+      if (!transitionModel.IsViolation || !checkedSources.Add(transitionModel.Source))
+      {
+        continue;
+      }
+
+      bool canViolate = byName.Values.Any
+      (
+        stateModel => stateModel.InvariantsEquatableArray.Length > 0 && (stateModel.Name == transitionModel.Source || IsInside(byName, stateModel.Name, transitionModel.Source))
+      );
+      if (!canViolate)
+      {
+        Diagnostics.Add(DiagnosticInfo.Create(RamaniDiagnostics.ViolationNeverRaisedDiagnosticDescriptor, transitionModel.LocationInfo, MachineName, transitionModel.Source));
+      }
+    }
   }
 
   private void DispatchDefer(IMethodSymbol methodSymbol, LocationInfo locationInfo)

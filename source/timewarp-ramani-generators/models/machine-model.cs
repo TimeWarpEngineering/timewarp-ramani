@@ -6,14 +6,13 @@
 // are the `partial` declaration headers from the outermost containing type down to the machine
 // type, so nested and generic containers re-open correctly.
 //
-// The UML part follows the draft's metamodel mapping, trimmed to phase 1 (one top region, so no
-// RegionModel yet): States (State and FinalState), Transitions, Triggers (deduplicated by signal
+// The UML part follows the draft's metamodel mapping: States (State and FinalState), Transitions, Triggers (deduplicated by signal
 // type, as the metamodel's GetEnsuredSignalTrigger does), and InitialState, the target of the
 // region's initial pseudostate (null when the chain has no `.Initial`, reported as SM004).
 // Pseudostates are the region's choice and junction vertices with their branches.
 // 060-006: States is every state of every region, in declaration order (a composite before its
 // substates); each StateModel names its Parent, so the hierarchy is a parent table rather than a
-// RegionModel tree (one region per composite until then). IsHierarchical is true when any state
+// RegionModel tree. RegionIndex identifies the named region within the parent. IsHierarchical is true when any state
 // has a parent; the emitter keeps the flat dispatch code for machines where it is false.
 //
 // 060-007: HasDeferrals, HasInvariants and HasCompletions select the phase-4 event pump in the

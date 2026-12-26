@@ -1,7 +1,5 @@
 #region Purpose
-// Diagnostic descriptors for the Ramani generator (SM001, SM002, SM003, SM004, SM005, SM006, SM007,
-// SM008, SM010, SM012, SM013, SM014, SM015, SM016, SM017, SM018, SM019, SM020, SM021, SM022, SM023,
-// SM024, SM025, SM011, SM026, SM027, SM028, SM029, SM030).
+// Diagnostic descriptors for the Ramani generator.
 #endregion
 #region Design
 // Ids follow the parent draft's table (SM001-SM021). Phase 1 implements:
@@ -29,6 +27,7 @@
 //                  Rejected: choosing by arm or declaration order, or `.Priority(n)` (an arbitrary
 //                  pick the diagram cannot show).
 //   SM004 Error    no initial pseudostate (14.2.3.2 default activation; Ramani deems it ill defined).
+//                  This includes the region of a composite state.
 //   SM005 Error    the initial transition has a guard or a trigger (14.5.6.7 outgoing_from_initial).
 //                  The builder gives the initial transition no When/Else/On, so such a chain does not
 //                  compile; SM005 names the UML rule (see machine-interpreter.cs). 060-004.
@@ -39,8 +38,6 @@
 //                  transition would silently not be enabled. Error for both, as in the draft: the
 //                  author states the fallback. Rejected: Warning for junctions (a discard the author
 //                  did not write down). 060-004.
-//                  060-006: also a composite state whose region has no initial pseudostate ({1}
-//                  names the region), for the same reason as the top region.
 //   SM007 Error a history pseudostate outside a composite state: `.History(...)` on the
 //                  machine builder (the call does not bind, like SM005, and the interpreter names the
 //                  rule) or on a state that has no substates. UML 2.5.1 14.2.3.7: "can only be defined
@@ -63,7 +60,7 @@
 //                  generator cannot treat it as the pure condition UML requires (14.2.3.8).
 // Phase 4, ids from the draft's table:
 //   SM014 Error    a state defers a signal type that it also handles with a transition group that is
-//                  always enabled (an unguarded row, or an Else not into a junction), on that type or a
+//                  always enabled (an unguarded row, or an Else, including one into a junction), on that type or a
 //                  supertype. Dispatch fires an enabled transition of a state before it consults the
 //                  state's deferral (UML 2.5.1 14.2.3.4.4 Deferred Events: a transition "whose source
 //                  is the deferring State" overrides the deferral), so the deferral is dead. With only
@@ -101,7 +98,8 @@
 //                  differs from its machine's is SM023 (Build throws). Also SM025: deep history of a
 //                  composite that can remember a submachine state, because the history slot would enter
 //                  the submachine again instead of restoring its configuration (14.2.3.4.5, 14.2.3.4.7).
-//                  Shallow history matches the spec and is allowed.
+//                  Shallow history over a submachine state is allowed. History inside a submachine
+//                  is lost when restoring an inactive submachine, so both kinds are rejected there.
 //   SM019 Error    an invariant attached to a pseudostate (initial, choice, junction) or a final state.
 //                  A Pseudostate is not a State and owns no stateInvariant (14.5.9); a FinalState has no
 //                  behaviors (14.5.2.5) and no outgoing transition, so no violation could be handled.
@@ -121,6 +119,9 @@
 //   SM024 Warning a `.OnFault()` transition on a state where no doActivity can fault: neither
 //                  the state nor any state inside it declares `.Do(...)`. The row can never fire.
 //                  Warning, like SM016: the machine still runs.
+//   SM032 Warning  a `.OnViolation()` or `.On<InvariantViolated>()` row can never fire if neither
+//                  its source state nor any state inside it declares an invariant. Like SM024,
+//                  this is a warning because the machine still runs.
 // 060-010, orthogonal regions:
 //   SM011 Error    a transition whose source and target are in two different regions of one orthogonal
 //                  state (the draft's id and wording: "transition targets a state in a different
@@ -132,9 +133,9 @@
 //                  fork is later work. Reported at the transition.
 //   SM026 Error    a feature 060-010 does not combine with orthogonal regions yet, in a machine that
 //                  has an orthogonal state: history pseudostates, choice and junction, doActivity and
-//                  fault rows, submachine states, entry and exit points (or use as a submachine), and
-//                  local transitions from an orthogonal state. The model is legal UML; the orthogonal
-//                  emitter does not generate those parts (060-010 Results lists why), and SM025 set
+//                  fault rows, submachine states, entry and exit points (or use as a submachine).
+//                  The model is legal UML. The orthogonal emitter does not generate those parts.
+//                  See 060-010 Results for the reasons. SM025 set
 //                  the precedent for a scope diagnostic.
 // Task 008, refusals and pair exhaustiveness, descriptors in refusal-diagnostics.cs (decisions in TimeWarp.Ramani's
 // state-machine-builder.exhaustive.cs and state-builder.refusals.cs; reported by
@@ -369,6 +370,17 @@ internal static class RamaniDiagnostics
     isEnabledByDefault: true
   );
 
+  public static readonly DiagnosticDescriptor ViolationNeverRaisedDiagnosticDescriptor = new
+  (
+    id: "SM032",
+    title: "Violation transition on a state without an invariant",
+    messageFormat: "Machine '{0}': state '{1}' has a violation transition, but neither it nor any state inside it declares an invariant. " +
+      "Add .Invariant(...) or remove the violation transition.",
+    category: Category,
+    defaultSeverity: DiagnosticSeverity.Warning,
+    isEnabledByDefault: true
+  );
+
   public static readonly DiagnosticDescriptor UnknownConnectionPointDiagnosticDescriptor = new
   (
     id: "SM017",
@@ -444,6 +456,7 @@ internal static class RamaniDiagnostics
     SubmachineRecursionDiagnosticDescriptor,
     SubmachineScopeDiagnosticDescriptor,
     FaultNeverRaisedDiagnosticDescriptor,
+    ViolationNeverRaisedDiagnosticDescriptor,
     UnreachableStateDiagnosticDescriptor,
     DuplicateTransitionDiagnosticDescriptor,
     NondeterministicTransitionDiagnosticDescriptor,
