@@ -6,13 +6,13 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-machine-read-01:** A submachine chain that cannot be read causes false SM017 errors on the machine that contains it.
-- [ ] **RR-machine-read-03:** Constructed: the behavior check accepts code the generator cannot copy, and rejects one legal pattern.
-- [ ] **RR-machine-read-04:** Constructed: `.On<InvariantViolated>()` is a violation handler at run time and a dead row in generated code.
-- [ ] **RR-machine-read-08:** Documentation drift: Design regions describe earlier versions of the code.
-- [ ] **RR-machine-read-09:** Evidence gap: a violation row that can never fire is not reported.
-- [ ] **RR-machine-dsl-08:** Constructed: `.OnViolation().ExitVia(name)` is accepted, and it can never work.
-- [ ] **RR-machine-emit-03:** An inactive submachine's history is lost on restore.
+- [x] **RR-machine-read-01:** A submachine chain that cannot be read causes false SM017 errors on the machine that contains it.
+- [x] **RR-machine-read-03:** Constructed: the behavior check accepts code the generator cannot copy, and rejects one legal pattern.
+- [x] **RR-machine-read-04:** Constructed: `.On<InvariantViolated>()` is a violation handler at run time and a dead row in generated code.
+- [x] **RR-machine-read-08:** Documentation drift: Design regions describe earlier versions of the code.
+- [x] **RR-machine-read-09:** Evidence gap: a violation row that can never fire is not reported.
+- [x] **RR-machine-dsl-08:** Constructed: `.OnViolation().ExitVia(name)` is accepted, and it can never work.
+- [x] **RR-machine-emit-03:** An inactive submachine's history is lost on restore.
 
 ## What to do
 
