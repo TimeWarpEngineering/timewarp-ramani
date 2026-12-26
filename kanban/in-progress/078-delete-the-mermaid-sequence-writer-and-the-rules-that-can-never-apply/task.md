@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-uml-dsls-07:** Constructed: The public `Validate` reports a false IN008 for an interaction with collaborators.
-- [ ] **RR-uml-dsls-08:** The Mermaid sequence writer has no user, and repeats the Pele writer.
-- [ ] **RR-uml-dsls-10:** Some rules, properties and guards can never have an effect.
-- [ ] **RR-uml-dsls-16:** Documentation drift: three Design regions do not match the code.
+- [x] **RR-uml-dsls-07:** Constructed: The public `Validate` reports a false IN008 for an interaction with collaborators.
+- [x] **RR-uml-dsls-08:** The Mermaid sequence writer has no user, and repeats the Pele writer.
+- [x] **RR-uml-dsls-10:** Some rules, properties and guards can never have an effect.
+- [x] **RR-uml-dsls-16:** Documentation drift: three Design regions do not match the code.
 
 ## What to do
 
