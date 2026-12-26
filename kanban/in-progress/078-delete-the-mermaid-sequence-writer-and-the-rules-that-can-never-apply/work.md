@@ -1,0 +1,58 @@
+## Goal (implementer restatement)
+
+Delete the Mermaid sequence writer and the rules that can never apply
+- **RR-uml-dsls-07:** Constructed: The public `Validate` reports a false IN008 for an interaction with collaborators.
+- **RR-uml-dsls-08:** The Mermaid sequence writer has no user, and repeats the Pele writer.
+- **RR-uml-dsls-10:** Some rules, properties and guards can never have an effect.
+- **RR-uml-dsls-16:** Documentation drift: three Design regions do not match the code.
+- **First step:** move the activation tests to the Pele writer. Then delete `SequenceDiagram`.
+- **Also delete:** IN005, and the unused severities in Interactions and Packages. Use cases keep theirs.
+- **Smaller changes:** add collaborators to the default catalog of `Validate`, and correct the `break` comment.
+- **Where:** `I/definition-validator.cs:27-40`.
+- **Fix:** make the three `Validate` methods internal and remove the default catalog. The test projects already have access to internals. The two org tests drop that line.
+- **Where:** `I/sequence-diagram.cs` (494 lines); `IPELE/sequence-diagram-writer.cs` and `sequence-diagram-writer.bars.cs`.
+- **Fix:** delete `SequenceDiagram`, its fixtures and its tests, and update the glossary entry "Execution specification". The activation tests check useful rules, so move them to the Pele writer first.
+- **Fix:** delete them. `UseCases` has a warning rule (UC008), so its severity and `Diagnostics` stay.
+- **Fix:** correct the first two. The third is corrected together with RR-uml-dsls-01.
+- Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation: Codex, task 078, 2026-12-26.
+
+## Spec corrections
+
+- “make the three `Validate` methods internal and remove the default catalog” conflicts with What to do. Task 057’s final disposition for RR-uml-dsls-07 explicitly retains public validation and adds collaborators to the default catalog. Follow that accepted fix.
+
+## Notes
+
+- The existing InteractionOperator.Break comment already states that the rest of the enclosing operand is replaced and a surrounding loop continues. The UseCases trace correction belongs to RR-uml-dsls-01.
+- PK005 walks inherited allowances during validation, before Build can throw for PK002. Skip that walk when nesting is cyclic so the parent traversal can safely omit its visited sets.
+- InteractionBuilder still propagates each newly declared message to ancestor operands. Only the test-only path for sharing an existing message was removed.
+
+## Results
+
+Pele now checks callback and operand activation order directly against the sequence model. Removed the duplicate Mermaid sequence writer, its fixtures and the unreachable IN005 rule. Build, Play and public Validate share the same collaborator catalog, preventing false IN008 errors. Interactions and Packages now report errors without empty diagnostics properties or unused severities. UseCases retains its warning support.
+
+### How to validate
+
+- Smoke — Run the three Release test executables below sequentially. Check Pele activation order, public validation with Also, cyclic package parents and Roslyn replay.
+- Expect — Nested callbacks stack bars. Seq, strict and par preserve a bar through the reply. Alt and critical restore the entry count before the next operand. A declared collaborator validates, missing targets still fail IN008, and cyclic parents fail PK002 without hanging.
+- `./bin/dev build` passed with 296 warnings and 0 errors.
+- `./bin/dev --capabilities` lists no test files parameter. The C# files below have no `#if !JARIBU_MULTI` guard. CI runs them as project tests. Local smoke used the compiled projects.
+- `tests/timewarp-ramani-interactions-tests/bin/Release/net11.0/timewarp-ramani-interactions-tests` passed 32/32.
+  - `pele/activations.cs` passed, including all five operand operators and the callback.
+  - `conformance/create.cs` passed.
+  - `conformance/destruction.cs` passed.
+  - `conformance/operands.cs` passed.
+  - `conformance/uses.cs` passed, including default validation of a collaborator.
+  - `traces/posting.traces.cs` passed.
+  - `examples/operator-coverage.cs` is shared example data exercised by the passing Pele snapshot.
+- `tests/timewarp-ramani-packages-tests/bin/Release/net11.0/timewarp-ramani-packages-tests` passed 48/48.
+  - `builder/immutability.cs` passed.
+  - `conformance/cycles.cs` passed.
+  - `conformance/nesting.cs` passed both PK002 cases.
+- `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` passed 20/20.
+- `node --check tests/mermaid-parse/parse-mermaid.mjs` passed. After `npm ci --prefix tests/mermaid-parse --no-audit --no-fund --prefer-offline --fetch-retries=1`, `node tests/mermaid-parse/parse-mermaid.mjs tests/timewarp-ramani-tests/generator/snapshots` passed 12/12.
+- `ganda repo audit --fix` passed with 46 checks passed, 0 failures and 4 advisories covering build style, another live task, CI token scope and the existing _Imports.cs pattern.

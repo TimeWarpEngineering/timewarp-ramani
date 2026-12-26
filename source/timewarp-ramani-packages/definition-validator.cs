@@ -28,15 +28,20 @@ public static class DefinitionValidator
     ArgumentNullException.ThrowIfNull(packageModelDefinition);
     List<ConformanceDiagnostic> diagnostics = [];
     CheckReferences(packageModelDefinition, diagnostics);
-    CheckNesting(packageModelDefinition, diagnostics);
+    bool acyclic = CheckNesting(packageModelDefinition, diagnostics);
     CheckBoundNames(packageModelDefinition, diagnostics);
     CheckSelfRelationships(packageModelDefinition, diagnostics);
-    CheckDependencyCycles(packageModelDefinition, diagnostics);
+    // Inherited allowances require an acyclic parent chain.
+    if (acyclic)
+    {
+      CheckDependencyCycles(packageModelDefinition, diagnostics);
+    }
+
     return diagnostics;
   }
 
   private static ConformanceDiagnostic Error(string id, string text) =>
-    new(id, ConformanceSeverity.Error, id + ": " + text);
+    new(id, id + ": " + text);
 
   private static void CheckReferences(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
@@ -83,8 +88,9 @@ public static class DefinitionValidator
     }
   }
 
-  private static void CheckNesting(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
+  private static bool CheckNesting(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
+    int before = diagnostics.Count;
     foreach (Package startPackage in packageModelDefinition.Packages)
     {
       List<string> path = [startPackage.Name];
@@ -108,6 +114,8 @@ public static class DefinitionValidator
         currentPackage = parentPackage;
       }
     }
+
+    return diagnostics.Count == before;
   }
 
   private static void CheckBoundNames(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)

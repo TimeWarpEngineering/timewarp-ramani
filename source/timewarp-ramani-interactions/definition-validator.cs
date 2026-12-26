@@ -10,7 +10,6 @@
 // IN004: the receive of a create message is the first event on the created lifeline.
 // Events in different operands of the same alt are mutually exclusive, so IN003 and IN004
 // do not compare them. An event outside that alt still orders against both operands.
-// IN005: operands that share a message must be nested, one inside the other.
 // IN006: every alt, opt, and break operand has a guard. The text "else" is a guard.
 // IN007: a loop minimum is zero or more, and a maximum is absent or at least the minimum.
 // IN008: an InteractionUse names an interaction in the catalog, and the use graph has no cycle.
@@ -32,20 +31,13 @@ public static partial class DefinitionValidator
   )
   {
     ArgumentNullException.ThrowIfNull(interactionDefinition);
-    if (catalog is null)
-    {
-      catalog = new Dictionary<string, InteractionDefinition>(StringComparer.Ordinal)
-      {
-        [interactionDefinition.Name] = interactionDefinition,
-      };
-    }
+    catalog ??= interactionDefinition.CreateCatalog();
 
     List<ConformanceDiagnostic> diagnostics = [];
     CheckEndpoints(interactionDefinition, diagnostics);
     CheckReplies(interactionDefinition, diagnostics);
     CheckDestruction(interactionDefinition, diagnostics);
     CheckCreates(interactionDefinition, diagnostics);
-    CheckOperands(interactionDefinition, diagnostics);
     CheckGuards(interactionDefinition, diagnostics);
     CheckLoops(interactionDefinition, diagnostics);
     CheckUses(interactionDefinition, catalog, diagnostics);
@@ -54,7 +46,7 @@ public static partial class DefinitionValidator
   }
 
   internal static ConformanceDiagnostic Error(string id, string text) =>
-    new(id, ConformanceSeverity.Error, id + ": " + text);
+    new(id, id + ": " + text);
 
   private static Message? FindMessage(InteractionDefinition interactionDefinition, string? name)
   {

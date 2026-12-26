@@ -15,7 +15,7 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Message | One communication in an interaction: a synchronous call, an asynchronous signal, a reply, a create, a delete, or a found or lost message. |
 | Combined fragment | A region of an interaction under one operator (`alt`, `opt`, `loop`, `par`, `break`, `critical`, `neg`, `ref`, `seq`, `strict`, `ignore`, `consider`) and one or more operands. An operand may carry a guard. |
 | Interaction use | A reference from one interaction to another interaction in the same model. The use graph is acyclic. |
-| Execution specification | The activation of a lifeline between a synchronous call and its reply. `SequenceDiagram.Emit` writes it as `activate` and `deactivate`. |
+| Execution specification | The activation of a lifeline between a synchronous call and its reply. Pele draws it as a bar on the receiving lifeline. |
 | Gate | The named end of a found or lost message that is not a lifeline of this interaction. |
 | Use case model | A UML 2.5.1 use case model (chapter 18): actors, subjects, use cases, extension points, include, extend, and generalization, authored with `UseCaseModel.Named` in `TimeWarp.Ramani.UseCases`. `DefinitionValidator` checks it with rules UC001 to UC008. |
 | Profile | A UML 2.5.1 profile (clause 12.3): an abstract class deriving `Profile` that owns stereotypes as nested records. A class model applies it with `ApplyProfile<T>()` (the ProfileApplication). |

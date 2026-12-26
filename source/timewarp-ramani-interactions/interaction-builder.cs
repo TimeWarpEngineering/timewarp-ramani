@@ -8,8 +8,7 @@
 // builder's storage. Build runs DefinitionValidator. An error throws.
 // Also registers a collaborator interaction an InteractionUse can name. Collaborators are declared
 // on the root builder. A collaborator that calls Also throws.
-// A lifeline name is an identifier so Mermaid can use it as a participant id. Guards and note text
-// are free text and are escaped at export.
+// Lifeline names are identifiers. Guards and note text are free text.
 //
 // BoundTo:
 // Binds a class model. A typed lifeline must name a class in this model.
@@ -24,7 +23,7 @@
 // Declares a lifeline drawn as a participant.
 //
 // Note:
-// Declares a state invariant. Mermaid draws it as a note on the lifeline.
+// Declares a state invariant. Pele draws it as a note on the lifeline.
 //
 // Gate:
 // Declares a gate. A lost or found message with this message name uses the gate as its missing
@@ -155,33 +154,21 @@ public sealed partial class InteractionBuilder
   public InteractionDefinition Build()
   {
     RequireOpen();
-    Dictionary<string, InteractionDefinition> catalog = new(StringComparer.Ordinal);
-    InteractionDefinition[] bareCollaborators = new InteractionDefinition[Collaborators.Count];
-    for (int index = 0; index < Collaborators.Count; index++)
-    {
-      bareCollaborators[index] = Collaborators[index].Materialize([], []);
-      catalog.Add(bareCollaborators[index].Name, bareCollaborators[index]);
-    }
-
-    InteractionDefinition bareSelfInteractionDefinition = Materialize([], []);
-    catalog.Add(bareSelfInteractionDefinition.Name, bareSelfInteractionDefinition);
-
-    IReadOnlyList<ConformanceDiagnostic> selfDiagnostics = DefinitionValidator.Validate(bareSelfInteractionDefinition, catalog);
-    ConformanceDiagnostic? errorConformanceDiagnostic = FirstError(selfDiagnostics);
     InteractionDefinition[] collaborators = new InteractionDefinition[Collaborators.Count];
     for (int index = 0; index < Collaborators.Count; index++)
     {
-      IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(bareCollaborators[index], catalog);
-      errorConformanceDiagnostic ??= FirstError(diagnostics);
-      collaborators[index] = Collaborators[index].Materialize([], diagnostics);
+      collaborators[index] = Collaborators[index].Materialize([]);
     }
 
-    if (errorConformanceDiagnostic is not null)
+    InteractionDefinition interactionDefinition = Materialize(collaborators);
+    Dictionary<string, InteractionDefinition> catalog = interactionDefinition.CreateCatalog();
+    ValidateOrThrow(interactionDefinition, catalog);
+    foreach (InteractionDefinition collaboratorInteractionDefinition in collaborators)
     {
-      throw new InvalidOperationException(errorConformanceDiagnostic.Message);
+      ValidateOrThrow(collaboratorInteractionDefinition, catalog);
     }
 
-    return Materialize(collaborators, selfDiagnostics);
+    return interactionDefinition;
   }
 
   internal InteractionBuilder AddNote(string name, string lifeline, string constraint, string? enclosingOperand)
@@ -219,7 +206,7 @@ public sealed partial class InteractionBuilder
     return this;
   }
 
-  internal void Cover(string operandName, string messageName)
+  private void Cover(string operandName, string messageName)
   {
     string? current = operandName;
     while (current is not null)
@@ -238,8 +225,6 @@ public sealed partial class InteractionBuilder
     }
   }
 
-  internal bool HasMessage(string messageName) => MessageNames.Contains(messageName);
-
   internal static void RequireIdentifier(string name, string role)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
@@ -249,11 +234,7 @@ public sealed partial class InteractionBuilder
     }
   }
 
-  private InteractionDefinition Materialize
-  (
-    IReadOnlyList<InteractionDefinition> collaborators,
-    IReadOnlyList<ConformanceDiagnostic> diagnostics
-  )
+  private InteractionDefinition Materialize(IReadOnlyList<InteractionDefinition> collaborators)
   {
     Message[] messages = Messages.ToArray();
     CombinedFragment[] fragments = new CombinedFragment[Fragments.Count];
@@ -291,8 +272,7 @@ public sealed partial class InteractionBuilder
       Uses.ToArray(),
       Invariants.ToArray(),
       Gates.ToArray(),
-      collaborators.ToArray(),
-      diagnostics.ToArray()
+      collaborators
     );
   }
 
@@ -347,17 +327,13 @@ public sealed partial class InteractionBuilder
     return executions.ToArray();
   }
 
-  private static ConformanceDiagnostic? FirstError(IReadOnlyList<ConformanceDiagnostic> diagnostics)
+  private static void ValidateOrThrow(InteractionDefinition interactionDefinition, IReadOnlyDictionary<string, InteractionDefinition> catalog)
   {
-    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(interactionDefinition, catalog);
+    if (diagnostics.Count > 0)
     {
-      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
-      {
-        return conformanceDiagnostic;
-      }
+      throw new InvalidOperationException(diagnostics[0].Message);
     }
-
-    return null;
   }
 
   private void RequireOpen()

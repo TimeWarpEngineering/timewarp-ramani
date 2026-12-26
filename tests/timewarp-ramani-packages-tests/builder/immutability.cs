@@ -24,7 +24,6 @@ public class Immutability_Given_
     packageModelDefinition.Imports.ShouldBeEmpty();
     packageModelDefinition.Merges.ShouldBeEmpty();
     packageModelDefinition.IsolatedParents.ShouldBeEmpty();
-    packageModelDefinition.Diagnostics.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 

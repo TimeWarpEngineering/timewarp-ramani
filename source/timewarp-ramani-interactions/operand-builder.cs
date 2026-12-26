@@ -2,9 +2,7 @@
 // Nested builder for the messages and nested fragments of one operand.
 #endregion
 #region Design
-// Messages declared here are covered by this operand and by each ancestor operand. Cover is
-// internal: it adds an already declared message so the IN005 test can share one message across
-// two operands. UML gives each message one enclosing operand, so Cover is not an authoring method.
+// Messages declared here are covered by this operand and by each ancestor operand.
 // The lambda form completes the operand when the lambda returns.
 //
 // Call:
@@ -27,9 +25,6 @@
 //
 // Found:
 // Declares a found message in this operand.
-//
-// Cover:
-// Adds an already declared message to this operand's coverage.
 //
 // Note:
 // Declares a note in this operand.
@@ -72,19 +67,6 @@ public sealed class OperandBuilder
 
   public OperandBuilder Found(string name, string receiver) =>
     Message(name, sender: null, receiver, MessageSort.AsynchronousSignal, MessageKind.Found, replyTo: null);
-
-  internal OperandBuilder Cover(string messageName)
-  {
-    InteractionBuilder.RequireIdentifier(messageName, "message");
-    RequireOpen();
-    if (!ParentInteractionBuilder.HasMessage(messageName))
-    {
-      throw new InvalidOperationException($"Message '{messageName}' is not declared.");
-    }
-
-    ParentInteractionBuilder.Cover(Name, messageName);
-    return this;
-  }
 
   public OperandBuilder Note(string name, string lifeline, string constraint)
   {

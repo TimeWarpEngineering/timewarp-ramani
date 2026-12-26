@@ -1,5 +1,5 @@
 #region Purpose
-// The built package model: packages, relationships, isolation rules, and conformance findings.
+// The built package model: packages, relationships, and isolation rules.
 #endregion
 #region Design
 // Ends are names rather than object references so an ill-formed model can still be handed to
@@ -23,9 +23,6 @@
 // IsolatedParents:
 // Gets the packages whose children are isolated, in declaration order.
 //
-// Diagnostics:
-// Gets the conformance findings. Errors never appear here: PackageModelBuilder.Build throws first.
-//
 // FindPackageByBoundName:
 // Finds the package that declares a bound name.
 #endregion
@@ -41,8 +38,7 @@ public sealed class PackageModelDefinition
     IReadOnlyList<PackageImport> imports,
     IReadOnlyList<PackageMerge> merges,
     IReadOnlyList<Dependency> dependencies,
-    IReadOnlyList<string> isolatedParents,
-    IReadOnlyList<ConformanceDiagnostic> diagnostics
+    IReadOnlyList<string> isolatedParents
   )
   {
     Name = name;
@@ -51,7 +47,6 @@ public sealed class PackageModelDefinition
     Merges = merges;
     Dependencies = dependencies;
     IsolatedParents = isolatedParents;
-    Diagnostics = diagnostics;
   }
 
   public string Name { get; }
@@ -65,8 +60,6 @@ public sealed class PackageModelDefinition
   public IReadOnlyList<Dependency> Dependencies { get; }
 
   public IReadOnlyList<string> IsolatedParents { get; }
-
-  public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
 
   public Package? FindPackage(string name)
   {

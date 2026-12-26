@@ -37,15 +37,7 @@ public static class InteractionTrace
   {
     ArgumentNullException.ThrowIfNull(interactionDefinition);
     ArgumentNullException.ThrowIfNull(traceScenario);
-    Dictionary<string, InteractionDefinition> catalog = new(StringComparer.Ordinal)
-    {
-      [interactionDefinition.Name] = interactionDefinition,
-    };
-    foreach (InteractionDefinition collaboratorInteractionDefinition in interactionDefinition.Collaborators)
-    {
-      catalog[collaboratorInteractionDefinition.Name] = collaboratorInteractionDefinition;
-    }
-
+    Dictionary<string, InteractionDefinition> catalog = interactionDefinition.CreateCatalog();
     traceScenario.ValidateNames(catalog.Values);
     HashSet<string> stack = new(StringComparer.Ordinal);
     return PlayScope(interactionDefinition, enclosing: null, traceScenario, catalog, stack).Messages;

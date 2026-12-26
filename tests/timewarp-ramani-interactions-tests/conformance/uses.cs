@@ -49,6 +49,7 @@ public class Uses_Given_
 
     IReadOnlyList<string> trace = InteractionTrace.Play(interactionDefinition, new TraceScenario());
 
+    DefinitionValidator.Validate(interactionDefinition).ShouldBeEmpty();
     trace.ShouldBe(["look"]);
     await Task.CompletedTask;
   }

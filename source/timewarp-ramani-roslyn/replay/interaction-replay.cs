@@ -25,10 +25,7 @@ internal static class InteractionReplay
       static name => Interaction.Named(name),
       (chainReplayer, receiver, replayCall) => Dispatch(chainContext, chainReplayer, receiver, replayCall),
       static interactionBuilder => interactionBuilder.Build(),
-      interactionDefinition => interactionDefinition.Diagnostics.Select
-      (
-        conformanceDiagnostic => ReaderDiagnostics.FromConformance(conformanceDiagnostic.Id, conformanceDiagnostic.ConformanceSeverity == TimeWarp.Ramani.Interactions.ConformanceSeverity.Error, conformanceDiagnostic.Message, chainContext.RamaniSourceSpan)
-      )
+      static _ => []
     );
     return new InteractionReading(name, chainContext.RamaniSourceSpan, elements, diagnostics, interactionDefinition);
   }

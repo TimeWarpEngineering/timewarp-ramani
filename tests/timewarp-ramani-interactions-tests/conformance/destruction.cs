@@ -34,7 +34,7 @@ public class Destruction_Given_
         .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Signal("ping", "a", "b")))
       .Build();
 
-    interactionDefinition.Diagnostics.ShouldBeEmpty();
+    interactionDefinition.Messages.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
 
