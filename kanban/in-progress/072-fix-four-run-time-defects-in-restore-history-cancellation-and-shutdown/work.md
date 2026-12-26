@@ -16,6 +16,7 @@ Fix four run-time defects in restore, history, cancellation and shutdown
 - Implementation on 2026-12-27 in the task 072 claim worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:35:37Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2d67f2b2-740c-447f-82ed-f6db9c442fa9, max-turns 80, artifacts verdict.json — 2026-12-26T23:37:54Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T23:43:08Z
 
 ## Review
 
