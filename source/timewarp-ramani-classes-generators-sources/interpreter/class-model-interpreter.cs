@@ -16,8 +16,9 @@
 // and neither can two keys that differ only by letter case.
 // ApplyProfile<T>() and Apply(new X(...)) go to ProfileInterpreter. A second ApplyProfile<T>() of the same
 // profile is CM010 and is skipped, because ClassModelBuilder.ApplyProfile throws on it. Apply in the chain
-// belongs to the open class or enumeration. Association, Aggregation, Composition and Generalization read
-// Apply calls from their configure lambda, the argument after the strings.
+// belongs to the open class or enumeration. Generalization reads Apply from the lambda after its two strings.
+// Association, Aggregation and Composition read relationship Apply calls from configure: after the
+// two optional end lambdas. The first positional lambda after the strings configures the first end.
 // Attribute may end with a configure lambda that calls Apply and Derived. Association, Aggregation and
 // Composition may also take one lambda per end (end1 and end2, or wholeEnd and partEnd) that calls Apply
 // and NonNavigable. Named arguments are resolved before positional ones, including on unbound chains.

@@ -1,5 +1,6 @@
 ## Session
 
+- Fix pass 2 (2026-12-27) — Cover OM004 prefix handling, verify the class test project and clarify relationship configuration (M2–M4).
 - Implementation: Codex task 069 (2026-12-26)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:34:46Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:37:00Z
@@ -43,7 +44,7 @@ The card limits OM004 to prefix normalization. Runtime type identity is still na
 
 ## Results
 
-The class generator now reads named arguments before positional arguments even when generated records prevent binding. The three association methods each have one signature, and builders share stereotype storage and completion checks. OM009 is a warning, so structural errors alone reject an object model. OM004 handles global System type names. The validators are internal, unused API members and an unreachable shell check are gone, and the glossary describes the back-reference limit.
+The class generator now reads named arguments before positional arguments even when generated records prevent binding. The three association methods each have one signature, and builders share stereotype storage and completion checks. OM009 is a warning, so structural errors alone reject an object model. OM004 accepts a DateOnly value for `global::System.DateOnly` and rejects a string. The validators are internal, unused API members and an unreachable shell check are gone, and the glossary describes the back-reference limit.
 
 ### How to validate
 
@@ -81,6 +82,19 @@ The class generator now reads named arguments before positional arguments even w
 - `tests/timewarp-ramani-classes-tests/objects/roster-materialize.cs` passed in the filtered run.
 - `tests/timewarp-ramani-classes-tests/objects/slot-conformance.cs` passed in the filtered run.
 - `ganda repo audit --fix` passed 48 checks with zero failures and two warnings (build-code-style and written-paths).
+
+#### Round 1 fixes (M2–M4)
+
+- Smoke — Run the class test project without a filter. Supply a DateOnly and then a date string to a `global::System.DateOnly` slot. Compare the positional seventh lambda with the documented `configure:` example.
+- Expect — The date materializes unchanged with no diagnostics. The string fails with OM004. The positional lambda configures the first end and `configure:` applies the stereotype to the relationship. Generalization takes its lambda after two strings.
+- `./bin/dev build` passed with 165 warnings and zero errors.
+- `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests` passed all 234 tests with zero failures and zero skips, including Generator, Profiles and Operations. These files have no standalone `#if !JARIBU_MULTI` guard and run with the project in CI.
+- `tests/timewarp-ramani-classes-tests/objects/slot-conformance.cs` passed, including GloballyQualifiedDateOnly_Should_AcceptADateAndRejectAString.
+- `tests/timewarp-ramani-classes-tests/generator/class-model-generator.navigability.cs` passed, including ReorderedArgumentsAndPositionalFirstEnd_Should_MatchTheBuilder.
+- `tests/timewarp-ramani-classes-tests/generator/class-model-generator.profiles.cs` passed.
+- `tests/timewarp-ramani-classes-tests/profiles/property-configure.cs` passed.
+- `tests/timewarp-ramani-classes-tests/operations/journal-entry-post.cs` passed.
+- `ganda repo audit --fix` reported 47 passed, zero failed and three warnings (build-code-style, kanban-landed for the active task 072 walk, and written-paths).
 
 ### Review
 
