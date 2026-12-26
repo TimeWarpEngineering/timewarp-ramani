@@ -23,7 +23,7 @@ internal sealed class OpenOperation
 
   public string? ReturnType { get; set; }
 
-  public string ReturnMultiplicity { get; set; } = "1";
+  public ClassModelMultiplicity ReturnClassModelMultiplicity { get; set; } = ClassModelMultiplicity.OneClassModelMultiplicity;
 
   public List<ClassModelCondition> Conditions { get; } = [];
 
@@ -35,7 +35,7 @@ internal sealed class OpenOperation
       Name,
       new EquatableArray<ClassModelParameter>(Parameters.ToImmutableArray()),
       ReturnType,
-      ReturnMultiplicity,
+      ReturnClassModelMultiplicity,
       new EquatableArray<ClassModelCondition>(Conditions.ToImmutableArray()),
       IsGuarded,
       IsUntyped

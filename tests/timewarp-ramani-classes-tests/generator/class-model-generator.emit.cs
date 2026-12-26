@@ -32,6 +32,28 @@ public class ClassModelGenerator_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task RuntimeNames_Should_CompileWhenModelClassesShareTheirNames()
+  {
+    const string Source = """
+      public static class Names
+      {
+        public static void Define() =>
+          ClassModel.Named("names")
+            .Class("List").Done()
+            .Class("IReadOnlyList").Done()
+            .Class("InvariantViolation", static model => model
+              .Attribute("Items", "int", "*")
+              .Invariant("HasItems", "Items.Count > 0"))
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+    classModelGeneratorRun.GeneratedSources.Length.ShouldBe(1);
+    classModelGeneratorRun.CompilationDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
   public static async Task IllFormedMultiplicity_Should_ReportCm001AndEmitNothing()
   {
     const string Source = """
@@ -48,6 +70,7 @@ public class ClassModelGenerator_Given_
 
     classModelGeneratorRun.Exception.ShouldBeNull();
     classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM001");
+    classModelGeneratorRun.GeneratorDiagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("*..1");
     classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
     await Task.CompletedTask;
   }

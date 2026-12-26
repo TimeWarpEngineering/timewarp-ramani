@@ -67,6 +67,6 @@ internal static partial class ClassModelInterpreter
       multiplicity = RequiredString(semanticModel, callInvocationExpressionSyntax, parameterKeyValuePair.Value, diagnostics, cancellationToken) ?? "1";
     }
 
-    openClass.Attributes.Add(new ClassModelAttribute(name, typeName, multiplicity, isDerived, new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray())));
+    openClass.Attributes.Add(new ClassModelAttribute(name, typeName, ClassModelMultiplicity.Parse(multiplicity), isDerived, new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray())));
   }
 }

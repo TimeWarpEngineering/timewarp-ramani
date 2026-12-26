@@ -54,22 +54,23 @@ internal sealed record ClassModelAttribute
 (
   string Name,
   string TypeName,
-  string Multiplicity,
+  ClassModelMultiplicity ClassModelMultiplicity,
   bool IsDerived,
   EquatableArray<ClassModelStereotype> StereotypesEquatableArray
 ) : IEquatable<ClassModelAttribute>;
 
 internal sealed record ClassModelInvariant(string Name, string Predicate) : IEquatable<ClassModelInvariant>;
 
-internal sealed record ClassModelParameter(string Name, string TypeName, string Multiplicity) : IEquatable<ClassModelParameter>;
+internal sealed record ClassModelParameter(string Name, string TypeName, ClassModelMultiplicity ClassModelMultiplicity) : IEquatable<ClassModelParameter>;
 
 internal sealed record ClassModelMemberPath(string Parameter, EquatableArray<string> MembersEquatableArray, LocationInfo LocationInfo) : IEquatable<ClassModelMemberPath>;
 
 internal sealed record ClassModelCondition
 (
-  string Kind,
+  ClassModelConditionKind ClassModelConditionKind,
   string Name,
   string Lambda,
+  DiagnosticInfo? GuardDiagnosticInfo,
   EquatableArray<ClassModelMemberPath> ReferencesEquatableArray
 ) : IEquatable<ClassModelCondition>;
 
@@ -78,7 +79,7 @@ internal sealed record ClassModelOperation
   string Name,
   EquatableArray<ClassModelParameter> ParametersEquatableArray,
   string? ReturnType,
-  string ReturnMultiplicity,
+  ClassModelMultiplicity ReturnClassModelMultiplicity,
   EquatableArray<ClassModelCondition> ConditionsEquatableArray,
   bool IsGuarded,
   bool IsUntyped
@@ -125,13 +126,13 @@ internal sealed record ClassModelEnum
 
 internal sealed record ClassModelAssociation
 (
-  string Kind,
+  ClassModelAssociationKind ClassModelAssociationKind,
   string Type1,
   string Role1,
-  string Multiplicity1,
+  ClassModelMultiplicity FirstClassModelMultiplicity,
   string Type2,
   string Role2,
-  string Multiplicity2,
+  ClassModelMultiplicity SecondClassModelMultiplicity,
   EquatableArray<ClassModelStereotype> StereotypesEquatableArray,
   bool IsNavigable1,
   EquatableArray<ClassModelStereotype> Stereotypes1EquatableArray,
@@ -159,6 +160,19 @@ internal sealed record ClassModelModel
   ClassModelRecordEmission ClassModelRecordEmission,
   LocationInfo LocationInfo
 ) : IEquatable<ClassModelModel>;
+
+internal enum ClassModelConditionKind
+{
+  Pre,
+  Post,
+}
+
+internal enum ClassModelAssociationKind
+{
+  None,
+  Shared,
+  Composite,
+}
 
 internal enum ClassModelRecordEmission
 {

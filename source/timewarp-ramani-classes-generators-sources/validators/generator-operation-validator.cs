@@ -17,9 +17,6 @@
 // Features:
 // An invariant is a member name (CM007, CM008) but not something a lambda can read (CM012). A non-navigable
 // end's role is the same: it names the end, but the generated record has no property for it.
-//
-// IsSingle:
-// Single when the upper bound is 1, as Multiplicity parses it: 1, 1..1, 0..1, and digit spellings such as 01.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
@@ -51,6 +48,12 @@ internal static class GeneratorOperationValidator
         HashSet<string> conditionNames = new(StringComparer.Ordinal);
         foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
         {
+          if (classModelOperation.IsGuarded && classModelModel.ClassModelRecordEmission == ClassModelRecordEmission.On
+            && classModelCondition.GuardDiagnosticInfo is DiagnosticInfo diagnosticInfo)
+          {
+            diagnostics.Add(diagnosticInfo);
+          }
+
           RequireIdentifier(diagnostics, classModelModel, classModelCondition.Name, "condition");
           if (!conditionNames.Add(classModelCondition.Name))
           {
@@ -87,9 +90,9 @@ internal static class GeneratorOperationValidator
       }
 
       RequireType(diagnostics, classModelModel, classModelParameter.TypeName, owner, classes, enumerations);
-      if (!GeneratorModelValidator.IsMultiplicity(classModelParameter.Multiplicity))
+      if (!classModelParameter.ClassModelMultiplicity.IsValid)
       {
-        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelParameter.Multiplicity, owner));
+        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelParameter.ClassModelMultiplicity.Text, owner));
       }
     }
 
@@ -97,9 +100,9 @@ internal static class GeneratorOperationValidator
     {
       string owner = "the return of '" + where + "'";
       RequireType(diagnostics, classModelModel, returnType, owner, classes, enumerations);
-      if (!GeneratorModelValidator.IsMultiplicity(classModelOperation.ReturnMultiplicity))
+      if (!classModelOperation.ReturnClassModelMultiplicity.IsValid)
       {
-        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelOperation.ReturnMultiplicity, owner));
+        diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelOperation.ReturnClassModelMultiplicity.Text, owner));
       }
     }
   }
@@ -125,7 +128,7 @@ internal static class GeneratorOperationValidator
       Feature? feature = Find(current, member, features, parent);
       if (feature is null || feature.IsInvariant || feature.IsNonNavigable)
       {
-        string kind = classModelCondition.Kind == "Pre" ? "precondition" : "postcondition";
+        string kind = classModelCondition.ClassModelConditionKind == ClassModelConditionKind.Pre ? "precondition" : "postcondition";
         diagnostics.Add
         (
           DiagnosticInfo.Create
@@ -184,7 +187,7 @@ internal static class GeneratorOperationValidator
       Dictionary<string, Feature> members = new(StringComparer.Ordinal);
       foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        members[classModelAttribute.Name] = new Feature(classModelAttribute.TypeName, IsSingle(classModelAttribute.Multiplicity), IsOperation: false);
+        members[classModelAttribute.Name] = new Feature(classModelAttribute.TypeName, classModelAttribute.ClassModelMultiplicity.IsSingle, IsOperation: false);
       }
 
       foreach (ClassModelInvariant classModelInvariant in classModelClass.InvariantsEquatableArray)
@@ -196,7 +199,7 @@ internal static class GeneratorOperationValidator
       {
         if (!members.ContainsKey(classModelOperation.Name))
         {
-          members[classModelOperation.Name] = new Feature(classModelOperation.ReturnType, IsSingle(classModelOperation.ReturnMultiplicity), IsOperation: true);
+          members[classModelOperation.Name] = new Feature(classModelOperation.ReturnType, classModelOperation.ReturnClassModelMultiplicity.IsSingle, IsOperation: true);
         }
       }
 
@@ -207,30 +210,16 @@ internal static class GeneratorOperationValidator
     {
       if (features.TryGetValue(classModelAssociation.Type1, out Dictionary<string, Feature>? first))
       {
-        first[classModelAssociation.Role1] = new Feature(classModelAssociation.Type2, IsSingle(classModelAssociation.Multiplicity1), IsOperation: false, IsNonNavigable: !classModelAssociation.IsNavigable1);
+        first[classModelAssociation.Role1] = new Feature(classModelAssociation.Type2, classModelAssociation.FirstClassModelMultiplicity.IsSingle, IsOperation: false, IsNonNavigable: !classModelAssociation.IsNavigable1);
       }
 
       if (features.TryGetValue(classModelAssociation.Type2, out Dictionary<string, Feature>? second))
       {
-        second[classModelAssociation.Role2] = new Feature(classModelAssociation.Type1, IsSingle(classModelAssociation.Multiplicity2), IsOperation: false, IsNonNavigable: !classModelAssociation.IsNavigable2);
+        second[classModelAssociation.Role2] = new Feature(classModelAssociation.Type1, classModelAssociation.SecondClassModelMultiplicity.IsSingle, IsOperation: false, IsNonNavigable: !classModelAssociation.IsNavigable2);
       }
     }
 
     return features;
-  }
-
-  private static bool IsSingle(string multiplicity)
-  {
-    if (!GeneratorModelValidator.IsMultiplicity(multiplicity))
-    {
-      return false;
-    }
-
-    string trimmed = multiplicity.Trim();
-    int separator = trimmed.IndexOf("..", StringComparison.Ordinal);
-    string upper = separator < 0 ? trimmed : trimmed.Substring(separator + 2);
-    return int.TryParse(upper, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int bound)
-      && bound == 1;
   }
 
   private static void RequireType

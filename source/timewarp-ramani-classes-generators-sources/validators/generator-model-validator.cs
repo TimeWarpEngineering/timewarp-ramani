@@ -58,9 +58,9 @@ internal static class GeneratorModelValidator
     {
       foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
-        if (!IsMultiplicity(classModelAttribute.Multiplicity))
+        if (!classModelAttribute.ClassModelMultiplicity.IsValid)
         {
-          diagnostics.Add(Multiplicity(classModelModel, classModelAttribute.Multiplicity, classModelClass.Name + "." + classModelAttribute.Name));
+          diagnostics.Add(Multiplicity(classModelModel, classModelAttribute.ClassModelMultiplicity, classModelClass.Name + "." + classModelAttribute.Name));
         }
       }
     }
@@ -87,23 +87,23 @@ internal static class GeneratorModelValidator
 
     foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
     {
-      if (!IsMultiplicity(classModelAssociation.Multiplicity1))
+      if (!classModelAssociation.FirstClassModelMultiplicity.IsValid)
       {
-        diagnostics.Add(Multiplicity(classModelModel, classModelAssociation.Multiplicity1, classModelAssociation.Type1 + "." + classModelAssociation.Role1));
+        diagnostics.Add(Multiplicity(classModelModel, classModelAssociation.FirstClassModelMultiplicity, classModelAssociation.Type1 + "." + classModelAssociation.Role1));
       }
 
-      if (!IsMultiplicity(classModelAssociation.Multiplicity2))
+      if (!classModelAssociation.SecondClassModelMultiplicity.IsValid)
       {
-        diagnostics.Add(Multiplicity(classModelModel, classModelAssociation.Multiplicity2, classModelAssociation.Type2 + "." + classModelAssociation.Role2));
+        diagnostics.Add(Multiplicity(classModelModel, classModelAssociation.SecondClassModelMultiplicity, classModelAssociation.Type2 + "." + classModelAssociation.Role2));
       }
 
       RequireClass(diagnostics, classModelModel, classes, enumerations, classModelAssociation.Type1);
       RequireClass(diagnostics, classModelModel, classes, enumerations, classModelAssociation.Type2);
       classMembers.Add(classModelAssociation.Type1, classModelAssociation.Role1, MemberKind.Role);
       classMembers.Add(classModelAssociation.Type2, classModelAssociation.Role2, MemberKind.Role);
-      if (classModelAssociation.Kind == "Composite")
+      if (classModelAssociation.ClassModelAssociationKind == ClassModelAssociationKind.Composite)
       {
-        if (IsMultiplicity(classModelAssociation.Multiplicity2) && OwnerEndAllowsMany(classModelAssociation.Multiplicity2))
+        if (classModelAssociation.SecondClassModelMultiplicity.IsCollection)
         {
           diagnostics.Add
           (
@@ -111,7 +111,7 @@ internal static class GeneratorModelValidator
             (
               ClassModelDiagnostics.CompositeOwnerDiagnosticDescriptor,
               classModelModel,
-              "the part-to-whole end '" + classModelAssociation.Type2 + "." + classModelAssociation.Role2 + "' has multiplicity '" + classModelAssociation.Multiplicity2 + "'. Its upper bound must be at most 1 (UML 2.5.1 Property::multiplicity_of_composite)"
+              "the part-to-whole end '" + classModelAssociation.Type2 + "." + classModelAssociation.Role2 + "' has multiplicity '" + classModelAssociation.SecondClassModelMultiplicity.Text + "'. Its upper bound must be at most 1 (UML 2.5.1 Property::multiplicity_of_composite)"
             )
           );
         }
@@ -203,68 +203,11 @@ internal static class GeneratorModelValidator
     diagnostics.Add(Detail(ClassModelDiagnostics.UnknownClassifierDiagnosticDescriptor, classModelModel, "association end '" + typeName + "' is " + kind));
   }
 
-  private static DiagnosticInfo Multiplicity(ClassModelModel classModelModel, string multiplicity, string owner) =>
-    DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, multiplicity, owner);
+  private static DiagnosticInfo Multiplicity(ClassModelModel classModelModel, ClassModelMultiplicity classModelMultiplicity, string owner) =>
+    DiagnosticInfo.Create(ClassModelDiagnostics.MultiplicityDiagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, classModelMultiplicity.Text, owner);
 
   private static DiagnosticInfo Detail(DiagnosticDescriptor diagnosticDescriptor, ClassModelModel classModelModel, string detail) =>
     DiagnosticInfo.Create(diagnosticDescriptor, classModelModel.LocationInfo, classModelModel.Name, detail);
-
-  internal static bool IsMultiplicity(string text)
-  {
-    if (string.IsNullOrWhiteSpace(text))
-    {
-      return false;
-    }
-
-    string trimmed = text.Trim();
-    if (trimmed == "*")
-    {
-      return true;
-    }
-
-    int separator = trimmed.IndexOf("..", StringComparison.Ordinal);
-    if (separator < 0)
-    {
-      return IsBound(trimmed);
-    }
-
-    if (trimmed.IndexOf("..", separator + 2, StringComparison.Ordinal) >= 0)
-    {
-      return false;
-    }
-
-    string lowerText = trimmed.Substring(0, separator);
-    string upperText = trimmed.Substring(separator + 2);
-    if (!IsBound(lowerText))
-    {
-      return false;
-    }
-
-    if (upperText == "*")
-    {
-      return true;
-    }
-
-    return IsBound(upperText) && int.Parse(lowerText, System.Globalization.CultureInfo.InvariantCulture) <= int.Parse(upperText, System.Globalization.CultureInfo.InvariantCulture);
-  }
-
-  private static bool IsBound(string text)
-  {
-    if (text.Length == 0)
-    {
-      return false;
-    }
-
-    foreach (char character in text)
-    {
-      if (character < '0' || character > '9')
-      {
-        return false;
-      }
-    }
-
-    return int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _);
-  }
 
   private static void CheckNames(ClassModelModel classModelModel, List<DiagnosticInfo> diagnostics)
   {
@@ -312,29 +255,6 @@ internal static class GeneratorModelValidator
     }
 
     diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, kind + " '" + name + "' is not a C# identifier"));
-  }
-
-  private static bool OwnerEndAllowsMany(string text)
-  {
-    string trimmed = text.Trim();
-    if (trimmed == "*")
-    {
-      return true;
-    }
-
-    int separator = trimmed.IndexOf("..", StringComparison.Ordinal);
-    if (separator < 0)
-    {
-      return int.Parse(trimmed, System.Globalization.CultureInfo.InvariantCulture) > 1;
-    }
-
-    string upperText = trimmed.Substring(separator + 2);
-    if (upperText == "*")
-    {
-      return true;
-    }
-
-    return int.Parse(upperText, System.Globalization.CultureInfo.InvariantCulture) > 1;
   }
 
   private static void ReportCycles

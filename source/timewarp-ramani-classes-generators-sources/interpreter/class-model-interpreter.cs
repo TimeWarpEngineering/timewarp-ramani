@@ -142,15 +142,15 @@ internal static partial class ClassModelInterpreter
           break;
         case "Association":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "None", diagnostics, associations, cancellationToken);
+          ReadAssociation(semanticModel, callInvocationExpressionSyntax, ClassModelAssociationKind.None, diagnostics, associations, cancellationToken);
           break;
         case "Aggregation":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "Shared", diagnostics, associations, cancellationToken);
+          ReadAssociation(semanticModel, callInvocationExpressionSyntax, ClassModelAssociationKind.Shared, diagnostics, associations, cancellationToken);
           break;
         case "Composition":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "Composite", diagnostics, associations, cancellationToken);
+          ReadAssociation(semanticModel, callInvocationExpressionSyntax, ClassModelAssociationKind.Composite, diagnostics, associations, cancellationToken);
           break;
         case "Generalization":
           Close(classes, enumerations, ref openClass, ref openEnum);

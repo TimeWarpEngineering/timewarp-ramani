@@ -32,19 +32,11 @@ internal static class ClassModelEmitter
   public static string Emit(ClassModelModel classModelModel)
   {
     Dictionary<string, string> parent = new(StringComparer.Ordinal);
-    Dictionary<string, List<string>> children = new(StringComparer.Ordinal);
     HashSet<string> generals = new(StringComparer.Ordinal);
     foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)
     {
       parent[classModelGeneralization.Specific] = classModelGeneralization.General;
       generals.Add(classModelGeneralization.General);
-      if (!children.TryGetValue(classModelGeneralization.General, out List<string>? specifics))
-      {
-        specifics = [];
-        children[classModelGeneralization.General] = specifics;
-      }
-
-      specifics.Add(classModelGeneralization.Specific);
     }
 
     Dictionary<string, List<Navigation>> navigations = new(StringComparer.Ordinal);
@@ -52,12 +44,12 @@ internal static class ClassModelEmitter
     {
       if (classModelAssociation.IsNavigable1)
       {
-        AddNavigation(navigations, classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Type2, classModelAssociation.Multiplicity1);
+        AddNavigation(navigations, classModelAssociation.Type1, classModelAssociation.Role1, classModelAssociation.Type2, classModelAssociation.FirstClassModelMultiplicity);
       }
 
       if (classModelAssociation.IsNavigable2)
       {
-        AddNavigation(navigations, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Type1, classModelAssociation.Multiplicity2);
+        AddNavigation(navigations, classModelAssociation.Type2, classModelAssociation.Role2, classModelAssociation.Type1, classModelAssociation.SecondClassModelMultiplicity);
       }
     }
 
@@ -65,6 +57,15 @@ internal static class ClassModelEmitter
     foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
       byName[classModelClass.Name] = classModelClass;
+    }
+
+    HashSet<string> invariantAncestors = new(StringComparer.Ordinal);
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
+    {
+      if (classModelClass.InvariantsEquatableArray.Length > 0)
+      {
+        invariantAncestors.UnionWith(Lineage(classModelClass.Name, parent).Skip(1));
+      }
     }
 
     StringBuilder codeStringBuilder = new();
@@ -91,9 +92,9 @@ internal static class ClassModelEmitter
       codeStringBuilder.Append("}\n\n");
     }
 
-    foreach (ClassModelClass classModelClass in Order(classModelModel, parent, byName))
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      AppendClass(codeStringBuilder, classModelClass, parent, children, generals, navigations, byName);
+      AppendClass(codeStringBuilder, classModelClass, parent, invariantAncestors, generals, navigations, byName);
     }
 
     return codeStringBuilder.ToString();
@@ -104,7 +105,7 @@ internal static class ClassModelEmitter
     StringBuilder codeStringBuilder,
     ClassModelClass classModelClass,
     Dictionary<string, string> parent,
-    Dictionary<string, List<string>> children,
+    HashSet<string> invariantAncestors,
     HashSet<string> generals,
     Dictionary<string, List<Navigation>> navigations,
     Dictionary<string, ClassModelClass> byName
@@ -141,31 +142,32 @@ internal static class ClassModelEmitter
         continue;
       }
 
-      AppendProperty(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.Multiplicity);
+      AppendProperty(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.ClassModelMultiplicity);
     }
 
     if (navigations.TryGetValue(classModelClass.Name, out List<Navigation>? owned))
     {
       foreach (Navigation navigation in owned)
       {
-        AppendProperty(codeStringBuilder, navigation.Role, navigation.TypeName, navigation.Multiplicity);
+        AppendProperty(codeStringBuilder, navigation.Role, navigation.TypeName, navigation.ClassModelMultiplicity);
       }
     }
 
+    List<string> lineage = [.. Lineage(classModelClass.Name, parent)];
+    bool ancestorHasInvariant = lineage.Skip(1).Any(name => byName[name].InvariantsEquatableArray.Length > 0);
     if (classModelClass.InvariantsEquatableArray.Length > 0)
     {
-      bool ancestorHasInvariant = AncestorHasInvariant(classModelClass.Name, parent, byName);
       codeStringBuilder.Append("  public ");
       if (ancestorHasInvariant)
       {
         codeStringBuilder.Append("override ");
       }
-      else if (DescendantHasInvariant(classModelClass.Name, children, byName))
+      else if (invariantAncestors.Contains(classModelClass.Name))
       {
         codeStringBuilder.Append("virtual ");
       }
 
-      codeStringBuilder.Append("IReadOnlyList<InvariantViolation> Violations()\n  {\n    List<InvariantViolation> violations = [];\n");
+      codeStringBuilder.Append("global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Ramani.Classes.InvariantViolation> Violations()\n  {\n    global::System.Collections.Generic.List<global::TimeWarp.Ramani.Classes.InvariantViolation> violations = [];\n");
       if (ancestorHasInvariant)
       {
         codeStringBuilder.Append("    violations.AddRange(base.Violations());\n");
@@ -175,7 +177,7 @@ internal static class ClassModelEmitter
       {
         codeStringBuilder.Append("    if (!(");
         codeStringBuilder.Append(classModelInvariant.Predicate);
-        codeStringBuilder.Append("))\n    {\n      violations.Add(new InvariantViolation(\"");
+        codeStringBuilder.Append("))\n    {\n      violations.Add(new global::TimeWarp.Ramani.Classes.InvariantViolation(\"");
         codeStringBuilder.Append(classModelInvariant.Name);
         codeStringBuilder.Append("\"));\n    }\n");
       }
@@ -184,7 +186,8 @@ internal static class ClassModelEmitter
     }
 
     OperationEmitter.Append(codeStringBuilder, classModelClass);
-    AppendModelRecord(codeStringBuilder, classModelClass, parent, navigations, byName);
+    lineage.Reverse();
+    AppendModelRecord(codeStringBuilder, classModelClass, lineage, ancestorHasInvariant, navigations, byName);
     codeStringBuilder.Append("}\n\n");
   }
 
@@ -194,7 +197,8 @@ internal static class ClassModelEmitter
   (
     StringBuilder codeStringBuilder,
     ClassModelClass classModelClass,
-    Dictionary<string, string> parent,
+    List<string> lineage,
+    bool ancestorHasInvariant,
     Dictionary<string, List<Navigation>> navigations,
     Dictionary<string, ClassModelClass> byName
   )
@@ -224,7 +228,7 @@ internal static class ClassModelEmitter
     else
     {
       codeStringBuilder.Append(" =>\n    new()\n    {\n");
-      foreach (string name in Lineage(self, parent))
+      foreach (string name in lineage)
       {
         if (byName.TryGetValue(name, out ClassModelClass? ownerClassModelClass))
         {
@@ -232,7 +236,7 @@ internal static class ClassModelEmitter
           {
             if (!classModelAttribute.IsDerived)
             {
-              AppendRead(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.Multiplicity);
+              AppendRead(codeStringBuilder, classModelAttribute.Name, classModelAttribute.TypeName, classModelAttribute.ClassModelMultiplicity);
             }
           }
         }
@@ -241,7 +245,7 @@ internal static class ClassModelEmitter
         {
           foreach (Navigation navigation in owned)
           {
-            AppendRead(codeStringBuilder, navigation.Role, navigation.TypeName, navigation.Multiplicity);
+            AppendRead(codeStringBuilder, navigation.Role, navigation.TypeName, navigation.ClassModelMultiplicity);
           }
         }
       }
@@ -249,22 +253,21 @@ internal static class ClassModelEmitter
       codeStringBuilder.Append("    };\n");
     }
 
-    bool checks = classModelClass.InvariantsEquatableArray.Length > 0 || AncestorHasInvariant(self, parent, byName);
-    codeStringBuilder.Append("\n  static IReadOnlyList<InvariantViolation> ");
+    bool checks = classModelClass.InvariantsEquatableArray.Length > 0 || ancestorHasInvariant;
+    codeStringBuilder.Append("\n  static global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Ramani.Classes.InvariantViolation> ");
     codeStringBuilder.Append(contract);
     codeStringBuilder.Append(".Violations(");
     codeStringBuilder.Append(self);
     codeStringBuilder.Append(checks ? " record) => record.Violations();\n" : " record) => [];\n");
   }
 
-  private static void AppendRead(StringBuilder codeStringBuilder, string name, string typeName, string multiplicity)
+  private static void AppendRead(StringBuilder codeStringBuilder, string name, string typeName, ClassModelMultiplicity classModelMultiplicity)
   {
-    Classify(multiplicity, out bool collection, out bool optional);
     codeStringBuilder.Append("      ");
     codeStringBuilder.Append(name);
-    codeStringBuilder.Append(collection ? " = reader.List<" : " = reader.Value<");
+    codeStringBuilder.Append(classModelMultiplicity.IsCollection ? " = reader.List<" : " = reader.Value<");
     codeStringBuilder.Append(typeName);
-    if (!collection && optional && !typeName.EndsWith("?", StringComparison.Ordinal))
+    if (!classModelMultiplicity.IsCollection && classModelMultiplicity.IsOptional && !typeName.EndsWith("?", StringComparison.Ordinal))
     {
       codeStringBuilder.Append('?');
     }
@@ -274,99 +277,30 @@ internal static class ClassModelEmitter
     codeStringBuilder.Append("\"),\n");
   }
 
-  private static List<string> Lineage(string name, Dictionary<string, string> parent)
+  private static IEnumerable<string> Lineage(string name, Dictionary<string, string> parent)
   {
-    List<string> lineage = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
     string? current = name;
     while (current is not null && seen.Add(current))
     {
-      lineage.Insert(0, current);
+      yield return current;
       current = parent.TryGetValue(current, out string? general) ? general : null;
     }
-
-    return lineage;
   }
 
-  private static bool AncestorHasInvariant
-  (
-    string name,
-    Dictionary<string, string> parent,
-    Dictionary<string, ClassModelClass> byName
-  )
+  private static void AppendProperty(StringBuilder codeStringBuilder, string name, string typeName, ClassModelMultiplicity classModelMultiplicity)
   {
-    HashSet<string> seen = new(StringComparer.Ordinal);
-    while (parent.TryGetValue(name, out string? general) && seen.Add(general))
-    {
-      if (byName.TryGetValue(general, out ClassModelClass? ancestorClassModelClass) && ancestorClassModelClass.InvariantsEquatableArray.Length > 0)
-      {
-        return true;
-      }
-
-      name = general;
-    }
-
-    return false;
-  }
-
-  private static bool DescendantHasInvariant
-  (
-    string name,
-    Dictionary<string, List<string>> children,
-    Dictionary<string, ClassModelClass> byName
-  )
-  {
-    return DescendantHasInvariant(name, children, byName, []);
-  }
-
-  private static bool DescendantHasInvariant
-  (
-    string name,
-    Dictionary<string, List<string>> children,
-    Dictionary<string, ClassModelClass> byName,
-    HashSet<string> seen
-  )
-  {
-    if (!children.TryGetValue(name, out List<string>? specifics))
-    {
-      return false;
-    }
-
-    foreach (string specific in specifics)
-    {
-      if (!seen.Add(specific))
-      {
-        continue;
-      }
-
-      if (byName.TryGetValue(specific, out ClassModelClass? childClassModelClass) && childClassModelClass.InvariantsEquatableArray.Length > 0)
-      {
-        return true;
-      }
-
-      if (DescendantHasInvariant(specific, children, byName, seen))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private static void AppendProperty(StringBuilder codeStringBuilder, string name, string typeName, string multiplicity)
-  {
-    Classify(multiplicity, out bool collection, out bool optional);
     codeStringBuilder.Append("  public ");
-    if (!collection && !optional)
+    if (!classModelMultiplicity.IsCollection && !classModelMultiplicity.IsOptional)
     {
       codeStringBuilder.Append("required ");
     }
 
-    codeStringBuilder.Append(TypeOf(typeName, multiplicity));
+    codeStringBuilder.Append(TypeOf(typeName, classModelMultiplicity));
     codeStringBuilder.Append(' ');
     codeStringBuilder.Append(name);
     codeStringBuilder.Append(" { get; init; }");
-    if (collection)
+    if (classModelMultiplicity.IsCollection)
     {
       codeStringBuilder.Append(" = [];");
     }
@@ -375,54 +309,16 @@ internal static class ClassModelEmitter
   }
 
   private static void AppendDerivedProperty(StringBuilder codeStringBuilder, ClassModelAttribute classModelAttribute) =>
-    codeStringBuilder.Append("  public partial ").Append(TypeOf(classModelAttribute.TypeName, classModelAttribute.Multiplicity)).Append(' ').Append(classModelAttribute.Name).Append(" { get; }\n");
+    codeStringBuilder.Append("  public partial ").Append(TypeOf(classModelAttribute.TypeName, classModelAttribute.ClassModelMultiplicity)).Append(' ').Append(classModelAttribute.Name).Append(" { get; }\n");
 
-  internal static string TypeOf(string typeName, string multiplicity)
+  internal static string TypeOf(string typeName, ClassModelMultiplicity classModelMultiplicity)
   {
-    Classify(multiplicity, out bool collection, out bool optional);
-    if (collection)
+    if (classModelMultiplicity.IsCollection)
     {
-      return "IReadOnlyList<" + typeName + ">";
+      return "global::System.Collections.Generic.IReadOnlyList<" + typeName + ">";
     }
 
-    return optional && !typeName.EndsWith("?", StringComparison.Ordinal) ? typeName + "?" : typeName;
-  }
-
-  private static void Classify(string multiplicity, out bool collection, out bool optional)
-  {
-    collection = false;
-    optional = false;
-    string trimmed = multiplicity.Trim();
-    if (trimmed == "*")
-    {
-      collection = true;
-      return;
-    }
-
-    int separator = trimmed.IndexOf("..", StringComparison.Ordinal);
-    if (separator < 0)
-    {
-      if (int.TryParse(trimmed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int exact))
-      {
-        collection = exact > 1;
-        optional = exact == 0;
-      }
-
-      return;
-    }
-
-    string lowerText = trimmed.Substring(0, separator);
-    string upperText = trimmed.Substring(separator + 2);
-    int lower = int.Parse(lowerText, System.Globalization.CultureInfo.InvariantCulture);
-    if (upperText == "*")
-    {
-      collection = true;
-      return;
-    }
-
-    int upper = int.Parse(upperText, System.Globalization.CultureInfo.InvariantCulture);
-    collection = upper > 1;
-    optional = lower == 0 && upper == 1;
+    return classModelMultiplicity.IsOptional && !typeName.EndsWith("?", StringComparison.Ordinal) ? typeName + "?" : typeName;
   }
 
   private static void AddNavigation
@@ -431,7 +327,7 @@ internal static class ClassModelEmitter
     string owner,
     string role,
     string typeName,
-    string multiplicity
+    ClassModelMultiplicity classModelMultiplicity
   )
   {
     if (!navigations.TryGetValue(owner, out List<Navigation>? list))
@@ -440,57 +336,8 @@ internal static class ClassModelEmitter
       navigations[owner] = list;
     }
 
-    list.Add(new Navigation(role, typeName, multiplicity));
+    list.Add(new Navigation(role, typeName, classModelMultiplicity));
   }
 
-  private static List<ClassModelClass> Order
-  (
-    ClassModelModel classModelModel,
-    Dictionary<string, string> parent,
-    Dictionary<string, ClassModelClass> byName
-  )
-  {
-    List<ClassModelClass> ordered = [];
-    HashSet<string> emitted = new(StringComparer.Ordinal);
-    HashSet<string> visiting = new(StringComparer.Ordinal);
-    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
-    {
-      Visit(classModelClass, parent, byName, ordered, emitted, visiting);
-    }
-
-    return ordered;
-  }
-
-  private static void Visit
-  (
-    ClassModelClass classModelClass,
-    Dictionary<string, string> parent,
-    Dictionary<string, ClassModelClass> byName,
-    List<ClassModelClass> ordered,
-    HashSet<string> emitted,
-    HashSet<string> visiting
-  )
-  {
-    if (!emitted.Add(classModelClass.Name))
-    {
-      return;
-    }
-
-    if (!visiting.Add(classModelClass.Name))
-    {
-      return;
-    }
-
-    if (parent.TryGetValue(classModelClass.Name, out string? general) && byName.TryGetValue(general, out ClassModelClass? ancestorClassModelClass))
-    {
-      emitted.Remove(classModelClass.Name);
-      Visit(ancestorClassModelClass, parent, byName, ordered, emitted, visiting);
-      emitted.Add(classModelClass.Name);
-    }
-
-    visiting.Remove(classModelClass.Name);
-    ordered.Add(classModelClass);
-  }
-
-  private sealed record Navigation(string Role, string TypeName, string Multiplicity);
+  private sealed record Navigation(string Role, string TypeName, ClassModelMultiplicity ClassModelMultiplicity);
 }

@@ -21,7 +21,7 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    string kind,
+    ClassModelAssociationKind classModelAssociationKind,
     List<DiagnosticInfo> diagnostics,
     List<ClassModelAssociation> associations,
     CancellationToken cancellationToken
@@ -38,7 +38,7 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string label = kind == "None" ? "Association" : kind == "Shared" ? "Aggregation" : "Composition";
+    string label = classModelAssociationKind == ClassModelAssociationKind.None ? "Association" : classModelAssociationKind == ClassModelAssociationKind.Shared ? "Aggregation" : "Composition";
     int count = callInvocationExpressionSyntax.ArgumentList.Arguments.Count;
     List<ClassModelStereotype> stereotypes = [];
     AssociationEndRead end1AssociationEndRead = new();
@@ -67,13 +67,13 @@ internal static partial class ClassModelInterpreter
     (
       new ClassModelAssociation
       (
-        kind,
+        classModelAssociationKind,
         type1,
         role1,
-        multiplicity1,
+        ClassModelMultiplicity.Parse(multiplicity1),
         type2,
         role2,
-        multiplicity2,
+        ClassModelMultiplicity.Parse(multiplicity2),
         new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray()),
         end1AssociationEndRead.IsNavigable,
         new EquatableArray<ClassModelStereotype>(end1AssociationEndRead.Stereotypes.ToImmutableArray()),

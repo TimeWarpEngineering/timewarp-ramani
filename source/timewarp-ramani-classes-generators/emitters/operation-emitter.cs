@@ -9,8 +9,8 @@
 // then evaluates each postcondition on (this, post-state) and throws through ContractGuard, which
 // names the condition. The post-state is the returned record when the emitted return type is the
 // record itself, that is, the operation returns its own class with one required value (1, 1..1),
-// because records are immutable and a changing operation returns the new state. Otherwise it is this. Each condition is the author's static lambda, pasted and cast to its Func type,
-// so its text compiles here exactly as it did in the chain.
+// because records are immutable and a changing operation returns the new state. Otherwise it is this. The interpreter qualifies names in each static lambda
+// before the wrapper casts it to its Func type.
 //
 // AppendGuarded:
 // TypeOf yields the bare class name only for one required value (1, 1..1, 01), not 0..1 or a list.
@@ -33,9 +33,9 @@ internal static class OperationEmitter
   private static void AppendOperation(StringBuilder codeStringBuilder, string self, ClassModelOperation classModelOperation)
   {
     string returnType = classModelOperation.ReturnType is string declared
-      ? ClassModelEmitter.TypeOf(declared, classModelOperation.ReturnMultiplicity)
+      ? ClassModelEmitter.TypeOf(declared, classModelOperation.ReturnClassModelMultiplicity)
       : "void";
-    string parameters = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static classModelParameter => ClassModelEmitter.TypeOf(classModelParameter.TypeName, classModelParameter.Multiplicity) + " " + classModelParameter.Name));
+    string parameters = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static classModelParameter => ClassModelEmitter.TypeOf(classModelParameter.TypeName, classModelParameter.ClassModelMultiplicity) + " " + classModelParameter.Name));
     string arguments = string.Join(", ", classModelOperation.ParametersEquatableArray.Select(static classModelParameter => classModelParameter.Name));
     string signature = classModelOperation.Name + "(" + parameters + ")";
     string core = classModelOperation.Name + "Core(" + arguments + ")";
@@ -65,7 +65,7 @@ internal static class OperationEmitter
     codeStringBuilder.Append("\n  {\n");
     foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
     {
-      if (classModelCondition.Kind == "Pre")
+      if (classModelCondition.ClassModelConditionKind == ClassModelConditionKind.Pre)
       {
         codeStringBuilder.Append("    ").Append(Guard).Append(".Require(((global::System.Func<").Append(self).Append(", bool>)(");
         codeStringBuilder.Append(classModelCondition.Lambda).Append("))(this), ");
@@ -73,7 +73,7 @@ internal static class OperationEmitter
       }
     }
 
-    bool hasPost = classModelOperation.ConditionsEquatableArray.Any(static classModelCondition => classModelCondition.Kind == "Post");
+    bool hasPost = classModelOperation.ConditionsEquatableArray.Any(static classModelCondition => classModelCondition.ClassModelConditionKind == ClassModelConditionKind.Post);
     codeStringBuilder.Append("    ");
     if (returns)
     {
@@ -87,7 +87,7 @@ internal static class OperationEmitter
       string after = selfIsAfter ? "ramaniResult" : "this";
       foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
       {
-        if (classModelCondition.Kind == "Post")
+        if (classModelCondition.ClassModelConditionKind == ClassModelConditionKind.Post)
         {
           codeStringBuilder.Append("    ").Append(Guard).Append(".Ensure(((global::System.Func<").Append(self).Append(", ").Append(self).Append(", bool>)(");
           codeStringBuilder.Append(classModelCondition.Lambda).Append("))(this, ").Append(after).Append("), ");
