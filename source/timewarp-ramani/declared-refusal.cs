@@ -10,9 +10,6 @@
 // Equality is by value, and State compares by
 // reference, so two items of one definition are equal only when they name the same row.
 //
-// IsRefuseOthers:
-// Gets a value indicating whether this is a `RefuseOthers` (of a state or of the machine).
-//
 // ToString:
 // Returns the refusal as one line: `Locked: CloseDoor / refuse`, `Locked: others / refuse`, or
 // `machine: others / refuse`.
@@ -22,7 +19,5 @@ namespace TimeWarp.Ramani;
 
 public sealed record DeclaredRefusal(State? State, Type? SignalType)
 {
-  public bool IsRefuseOthers => SignalType is null;
-
   public override string ToString() => $"{State?.Name ?? "machine"}: {SignalType?.Name ?? "others"} / refuse";
 }

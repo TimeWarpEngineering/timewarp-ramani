@@ -24,8 +24,8 @@
 // pump. The pool is a deque when the machine defers: released signals go back to its front.
 //
 // EmitEnqueuePooled:
-// One pool entry: the signal, the SendAsync waiter (null for a synchronous send), and whether Send
-// or the mailbox must return this entry's step. A struct, so the queue node is the only allocation.
+// Each entry carries the signal and whether Send or the mailbox must return its step. Machines
+// with do-activities also carry an optional SendAsync waiter.
 //
 // EmitFaultPooled:
 // Faults every waiter still queued, then drops the entries. A throw already faulted the signal that
@@ -149,11 +149,11 @@ internal static partial class MachineEmitter
     EmitSubmachineSendCheck(writer, machineModel, nameText);
     writer.Line("if (IsInStep)");
     writer.Open();
-    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "signal", "null", "false");
+    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "signal", "false");
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "signal", "null", "true");
+    EmitEnqueuePooled(writer, machineModel.HasDeferrals, "signal", "true");
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
@@ -223,8 +223,12 @@ internal static partial class MachineEmitter
     writer.Line(machineModel.HasDeferrals ? $"private {StepType}? Step(PooledSignal pooled, bool isReleased)" : $"private {StepType}? Step(PooledSignal pooled)");
     writer.Open();
     writer.Line($"{SignalType} signal = pooled.Signal;");
-    writer.Line("try");
-    writer.Open();
+    if (machineModel.HasDoActivities)
+    {
+      writer.Line("try");
+      writer.Open();
+    }
+
     if (machineModel.HasDeferrals)
     {
       writer.Line("// A full deferred queue refuses the signal before any behavior runs (MachineLimits).");
@@ -265,8 +269,16 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);");
-    EmitCompleteWaiter(writer);
+    if (machineModel.HasDoActivities)
+    {
+      writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);");
+      EmitCompleteWaiter(writer);
+    }
+    else
+    {
+      writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep);");
+    }
+
     if (machineModel.HasDeferrals)
     {
       writer.Line("if (isChanged && DeferredPool.Count > 0)");
@@ -277,12 +289,16 @@ internal static partial class MachineEmitter
     }
 
     writer.Line("return step;");
-    writer.Close();
-    writer.Line("catch (global::System.Exception exception)");
-    writer.Open();
-    writer.Line("pooled.Waiter?.TrySetException(exception);");
-    writer.Line("throw;");
-    writer.Close();
+    if (machineModel.HasDoActivities)
+    {
+      writer.Close();
+      writer.Line("catch (global::System.Exception exception)");
+      writer.Open();
+      writer.Line("pooled.Waiter?.TrySetException(exception);");
+      writer.Line("throw;");
+      writer.Close();
+    }
+
     writer.Close();
     writer.Blank();
 
@@ -310,7 +326,15 @@ internal static partial class MachineEmitter
       writer.Line("IsReleasePending = DeferredPool.Count > 0;");
     }
 
-    EmitFaultPooled(writer, machineModel.HasDeferrals);
+    if (machineModel.HasDoActivities)
+    {
+      EmitFaultPooled(writer, machineModel.HasDeferrals);
+    }
+    else
+    {
+      writer.Line("EventPool.Clear();");
+    }
+
     if (machineModel.HasCompletions)
     {
       writer.Line("CompletionPool.Clear();");
@@ -330,7 +354,7 @@ internal static partial class MachineEmitter
   {
     writer.Line("catch");
     writer.Open();
-    EmitFaultPooled(writer, linked: false);
+    writer.Line("EventPool.Clear();");
     writer.Line("throw;");
     writer.Close();
     writer.Line("finally");
@@ -339,9 +363,9 @@ internal static partial class MachineEmitter
     writer.Close();
   }
 
-  private static void EmitEnqueuePooled(Writer writer, bool linked, string signal, string waiter, string returnsStep)
+  private static void EmitEnqueuePooled(Writer writer, bool linked, string signal, string returnsStep, string? waiter = null)
   {
-    string entry = $"new PooledSignal({signal}, {waiter}, {returnsStep})";
+    string entry = waiter is null ? $"new PooledSignal({signal}, {returnsStep})" : $"new PooledSignal({signal}, {returnsStep}, {waiter})";
     writer.Line(linked ? $"EventPool.AddLast({entry});" : $"EventPool.Enqueue({entry});");
   }
 

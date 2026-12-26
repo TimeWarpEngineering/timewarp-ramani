@@ -43,11 +43,11 @@ internal static partial class MachineEmitter
     writer.Blank();
     writer.Line("if (IsInStep)");
     writer.Open();
-    EmitEnqueuePooled(writer, linked: true, "signal", "null", "false");
+    EmitEnqueuePooled(writer, linked: true, "signal", "false");
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    EmitEnqueuePooled(writer, linked: true, "signal", "null", "true");
+    EmitEnqueuePooled(writer, linked: true, "signal", "true");
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
@@ -118,8 +118,6 @@ internal static partial class MachineEmitter
     writer.Line(machineModel.HasDeferrals ? $"private {StepType}? Step(PooledSignal pooled, bool isReleased)" : $"private {StepType}? Step(PooledSignal pooled)");
     writer.Open();
     writer.Line($"{SignalType} signal = pooled.Signal;");
-    writer.Line("try");
-    writer.Open();
     if (machineModel.HasDeferrals)
     {
       writer.Line("// A full deferred queue refuses the signal before any behavior runs (MachineLimits).");
@@ -156,8 +154,7 @@ internal static partial class MachineEmitter
       writer.Blank();
     }
 
-    writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);");
-    EmitCompleteWaiter(writer);
+    writer.Line($"{StepType}? step = NotifyStep(signal, outcome, pooled.ReturnsStep);");
     if (machineModel.HasDeferrals)
     {
       writer.Line("if (isChanged && DeferredPool.Count > 0)");
@@ -168,12 +165,6 @@ internal static partial class MachineEmitter
     }
 
     writer.Line("return step;");
-    writer.Close();
-    writer.Line("catch (global::System.Exception exception)");
-    writer.Open();
-    writer.Line("pooled.Waiter?.TrySetException(exception);");
-    writer.Line("throw;");
-    writer.Close();
     writer.Close();
     writer.Blank();
 
@@ -217,7 +208,7 @@ internal static partial class MachineEmitter
       writer.Line("IsReleasePending = DeferredPool.Count > 0;");
     }
 
-    EmitFaultPooled(writer, linked: true);
+    writer.Line("EventPool.Clear();");
     if (machineModel.HasCompletions)
     {
       writer.Line("CompletionPool.Clear();");
@@ -367,7 +358,7 @@ internal static partial class MachineEmitter
     writer.Open();
     writer.Line($"for (global::System.Collections.Generic.LinkedListNode<{SignalType}>? node = DeferredPool.Last; node is not null; node = node.Previous)");
     writer.Open();
-    writer.Line("EventPool.AddFirst(new PooledSignal(node.Value, null, false));");
+    writer.Line("EventPool.AddFirst(new PooledSignal(node.Value, false));");
     writer.Close();
     writer.Blank();
     writer.Line("ReleasedCount += DeferredPool.Count;");

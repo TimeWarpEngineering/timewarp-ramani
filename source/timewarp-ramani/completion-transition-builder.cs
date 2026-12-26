@@ -10,7 +10,7 @@
 // (14.2.3.8.3 NOTE): `.When` and `.Else` follow the transition rules of 060-004 (mutually exclusive
 // guards, an explicit Else, fail fast at run time when two hold).
 //
-// Targets: GoTo, GoToLocal and GoToHistory, with the same rules as TransitionBuilder. Rejected for
+// Targets: GoTo, GoToLocal, GoToHistory and ExitVia, with the same rules as TransitionBuilder. Rejected for
 // this child: Internal (a completion event is generated once per entry, so an internal completion
 // transition is an entry behavior written twice), and GoToChoice/GoToJunction (branch guards take
 // the triggering signal, and a completion has none; a guarded completion row per branch says the
@@ -56,83 +56,62 @@ public sealed class CompletionTransitionBuilder<TState, TContext>
   where TState : struct, Enum
 {
   private readonly StateBuilder<TState, TContext> ParentStateBuilder;
-  private TState? Target;
-  private bool IsLocal;
-  private bool IsHistory;
-  private string? ExitPointName;
-  private Action<TContext>? EffectBehavior;
-  private Func<TContext, bool>? GuardCondition;
-  private bool IsElse;
+  private readonly TransitionDraft<TState> TransitionDraft;
 
   internal CompletionTransitionBuilder(StateBuilder<TState, TContext> parentStateBuilder)
   {
+    TransitionDraft = new("The completion transition");
     ParentStateBuilder = parentStateBuilder;
   }
 
   public CompletionTransitionBuilder<TState, TContext> GoTo(TState target)
   {
-    ThrowIfTargetSet();
-    Target = target;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.External(target));
     return this;
   }
 
   public CompletionTransitionBuilder<TState, TContext> GoToLocal(TState target)
   {
-    ThrowIfTargetSet();
-    Target = target;
-    IsLocal = true;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.Local(target));
     return this;
   }
 
   public CompletionTransitionBuilder<TState, TContext> GoToHistory(TState composite)
   {
-    ThrowIfTargetSet();
-    Target = composite;
-    IsHistory = true;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.History(composite));
     return this;
   }
 
   public CompletionTransitionBuilder<TState, TContext> ExitVia(string exitPoint)
   {
     ArgumentException.ThrowIfNullOrEmpty(exitPoint);
-    ThrowIfTargetSet();
-    ExitPointName = exitPoint;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.ExitPoint(exitPoint));
     return this;
   }
 
   public CompletionTransitionBuilder<TState, TContext> When(Func<TContext, bool> guard)
   {
     ArgumentNullException.ThrowIfNull(guard);
-    ThrowIfGuardSet();
-    GuardCondition = guard;
+    TransitionDraft.SetGuard(guard);
     return this;
   }
 
   public CompletionTransitionBuilder<TState, TContext> Else()
   {
-    ThrowIfGuardSet();
-    IsElse = true;
+    TransitionDraft.SetGuard(null);
     return this;
   }
 
   public CompletionTransitionBuilder<TState, TContext> Effect(Action<TContext> behavior)
   {
     ArgumentNullException.ThrowIfNull(behavior);
-    if (EffectBehavior is not null)
-    {
-      throw new InvalidOperationException
-      (
-        "The completion transition already has an effect. A Transition has at most one (UML 2.5.1 14.2.2, Figure 14.1 effect 0..1)."
-      );
-    }
-
-    EffectBehavior = behavior;
+    TransitionDraft.SetEffect(behavior);
     return this;
   }
 
   public StateBuilder<TState, TContext> Done()
   {
-    if (Target is null && ExitPointName is null)
+    if (TransitionDraft.TransitionTarget is null)
     {
       throw new InvalidOperationException
       (
@@ -141,37 +120,7 @@ public sealed class CompletionTransitionBuilder<TState, TContext>
       );
     }
 
-    ParentStateBuilder.AddTransition
-    (
-      new TransitionDeclaration<TState>(SignalType: null, Target, IsInternal: false, PseudostateName: null, PseudostateKind: null, EffectBehavior, GuardCondition, IsElse)
-      {
-        IsLocal = IsLocal,
-        IsHistory = IsHistory,
-        ExitPointName = ExitPointName,
-      }
-    );
+    ParentStateBuilder.AddTransition(TransitionDraft.Complete());
     return ParentStateBuilder;
-  }
-
-  private void ThrowIfTargetSet()
-  {
-    if (Target is not null || ExitPointName is not null)
-    {
-      throw new InvalidOperationException
-      (
-        $"The completion transition already targets '{(object?)Target ?? ExitPointName}'. A Transition has a single target Vertex (UML 2.5.1 14.2.3.8)."
-      );
-    }
-  }
-
-  private void ThrowIfGuardSet()
-  {
-    if (GuardCondition is not null || IsElse)
-    {
-      throw new InvalidOperationException
-      (
-        "The completion transition already has a guard. A Transition has at most one (UML 2.5.1 14.2.2, Figure 14.1 guard 0..1)."
-      );
-    }
   }
 }

@@ -2,8 +2,8 @@
 // UML 2.5.1 PseudostateKind enumeration (14.5.7).
 #endregion
 #region Design
-// All ten literals are listed in spec order so later children do not renumber. The builder
-// produces Initial, Choice and Junction.
+// The literals follow spec order. The builder creates initial, choice, junction, deep and shallow
+// history, entry point and exit point pseudostates.
 //
 // Initial:
 // The default starting point of a region.

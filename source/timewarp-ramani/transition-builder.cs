@@ -10,7 +10,7 @@
 // the parent draft writes them. Done hands a TransitionDeclaration to the state builder.
 //
 // Target (14.2.3.8, Figure 14.1 target 1): exactly one of GoTo, GoToLocal, GoToHistory, Internal,
-// GoToChoice and GoToJunction. Done without one, or a second one, throws.
+// GoToChoice, GoToJunction and ExitVia. Done without one, or a second one, throws.
 // - GoTo: kind external. With composite states it exits every active state up to the least
 //   common ancestor of source and target, so a transition from a composite to its own substate exits
 //   and re-enters the composite (14.2.3.8.1 external).
@@ -108,115 +108,84 @@ public sealed class TransitionBuilder<TState, TContext, TSignal>
   where TSignal : ISignal
 {
   private readonly StateBuilder<TState, TContext> ParentStateBuilder;
-  private TState? Target;
-  private bool IsInternal;
-  private bool IsLocal;
-  private bool IsHistory;
-  private string? PseudostateName;
-  private PseudostateKind? PseudostateKind;
-  private string? ExitPointName;
-  private Action<TContext, TSignal>? EffectBehavior;
-  private Func<TContext, TSignal, bool>? GuardCondition;
-  private bool IsElse;
+  private readonly TransitionDraft<TState> TransitionDraft;
   private readonly Type? FaultType;
 
   internal TransitionBuilder(StateBuilder<TState, TContext> parentStateBuilder, Type? faultType = null)
   {
+    TransitionDraft = new($"The transition on {typeof(TSignal).Name}");
     ParentStateBuilder = parentStateBuilder;
     FaultType = faultType;
   }
 
-  private bool HasTarget => Target is not null || IsInternal || PseudostateName is not null || ExitPointName is not null;
-
   public TransitionBuilder<TState, TContext, TSignal> GoTo(TState target)
   {
-    ThrowIfTargetSet();
-    Target = target;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.External(target));
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> GoToLocal(TState target)
   {
-    ThrowIfTargetSet();
-    Target = target;
-    IsLocal = true;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.Local(target));
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> GoToHistory(TState composite)
   {
-    ThrowIfTargetSet();
-    Target = composite;
-    IsHistory = true;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.History(composite));
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> Internal()
   {
-    ThrowIfTargetSet();
-    IsInternal = true;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.Internal());
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> GoToChoice(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    ThrowIfTargetSet();
-    PseudostateName = name;
-    PseudostateKind = Uml.PseudostateKind.Choice;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.Choice(name));
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> GoToJunction(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    ThrowIfTargetSet();
-    PseudostateName = name;
-    PseudostateKind = Uml.PseudostateKind.Junction;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.Junction(name));
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> ExitVia(string exitPoint)
   {
     ArgumentException.ThrowIfNullOrEmpty(exitPoint);
-    ThrowIfTargetSet();
-    ExitPointName = exitPoint;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.ExitPoint(exitPoint));
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> When(Func<TContext, TSignal, bool> guard)
   {
     ArgumentNullException.ThrowIfNull(guard);
-    ThrowIfGuardSet();
-    GuardCondition = guard;
+    TransitionDraft.SetGuard(guard);
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> Else()
   {
-    ThrowIfGuardSet();
-    IsElse = true;
+    TransitionDraft.SetGuard(null);
     return this;
   }
 
   public TransitionBuilder<TState, TContext, TSignal> Effect(Action<TContext, TSignal> behavior)
   {
     ArgumentNullException.ThrowIfNull(behavior);
-    if (EffectBehavior is not null)
-    {
-      throw new InvalidOperationException
-      (
-        $"The transition on {typeof(TSignal).Name} already has an effect. A Transition has at most one (UML 2.5.1 14.2.2, Figure 14.1 effect 0..1)."
-      );
-    }
-
-    EffectBehavior = behavior;
+    TransitionDraft.SetEffect(behavior);
     return this;
   }
 
   public StateBuilder<TState, TContext> Done()
   {
-    if (!HasTarget)
+    if (TransitionDraft.TransitionTarget is null)
     {
       throw new InvalidOperationException
       (
@@ -225,7 +194,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal>
       );
     }
 
-    if (typeof(TSignal) == typeof(InvariantViolated) && (IsInternal || IsLocal || PseudostateName is not null))
+    if (typeof(TSignal) == typeof(InvariantViolated) && TransitionDraft.TransitionTarget is TransitionTarget<TState>.Internal or TransitionTarget<TState>.Local or TransitionTarget<TState>.Branch)
     {
       throw new InvalidOperationException
       (
@@ -244,7 +213,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal>
       );
     }
 
-    if (FaultType is not null && IsElse)
+    if (FaultType is not null && TransitionDraft.IsElse)
     {
       throw new InvalidOperationException
       (
@@ -253,39 +222,7 @@ public sealed class TransitionBuilder<TState, TContext, TSignal>
       );
     }
 
-    ParentStateBuilder.AddTransition
-    (
-      new TransitionDeclaration<TState>(typeof(TSignal), Target, IsInternal, PseudostateName, PseudostateKind, EffectBehavior, GuardCondition, IsElse)
-      {
-        IsLocal = IsLocal,
-        IsHistory = IsHistory,
-        FaultType = FaultType,
-        ExitPointName = ExitPointName,
-      }
-    );
+    ParentStateBuilder.AddTransition(TransitionDraft.Complete(typeof(TSignal), FaultType));
     return ParentStateBuilder;
-  }
-
-  private void ThrowIfTargetSet()
-  {
-    if (HasTarget)
-    {
-      string existing = IsInternal ? "is internal" : $"already targets '{(object?)Target ?? PseudostateName ?? ExitPointName}'";
-      throw new InvalidOperationException
-      (
-        $"The transition on {typeof(TSignal).Name} {existing}. A Transition has a single target Vertex (UML 2.5.1 14.2.3.8)."
-      );
-    }
-  }
-
-  private void ThrowIfGuardSet()
-  {
-    if (GuardCondition is not null || IsElse)
-    {
-      throw new InvalidOperationException
-      (
-        $"The transition on {typeof(TSignal).Name} already has a guard. A Transition has at most one (UML 2.5.1 14.2.2, Figure 14.1 guard 0..1)."
-      );
-    }
   }
 }

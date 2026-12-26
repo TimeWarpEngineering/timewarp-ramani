@@ -300,6 +300,4 @@ public sealed partial class OracleRunMachine
   internal long ImplementingActivationId => ImplementingActivation;
 
   internal void PostActivityEnd(ISignal endSignal) => PumpMailbox.PostActivityEnd(endSignal);
-
-  internal int MaxConcurrentSteps => PumpMailbox.MaxConcurrentStepCount;
 }

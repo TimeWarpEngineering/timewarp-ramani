@@ -35,65 +35,49 @@ public sealed class ExitTransitionBuilder<TState, TContext>
   where TState : struct, Enum
 {
   private readonly string ExitPoint;
-  private TState? Target;
-  private bool IsHistory;
-  private Action<TContext>? EffectBehavior;
-  private Func<TContext, bool>? GuardCondition;
-  private bool IsElse;
+  private readonly TransitionDraft<TState> TransitionDraft;
 
   internal ExitTransitionBuilder(string exitPoint)
   {
+    TransitionDraft = new($"The transition from exit point '{exitPoint}'");
     ExitPoint = exitPoint;
   }
 
   public ExitTransitionBuilder<TState, TContext> GoTo(TState target)
   {
-    ThrowIfTargetSet();
-    Target = target;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.External(target));
     return this;
   }
 
   public ExitTransitionBuilder<TState, TContext> GoToHistory(TState composite)
   {
-    ThrowIfTargetSet();
-    Target = composite;
-    IsHistory = true;
+    TransitionDraft.SetTarget(new TransitionTarget<TState>.History(composite));
     return this;
   }
 
   public ExitTransitionBuilder<TState, TContext> When(Func<TContext, bool> guard)
   {
     ArgumentNullException.ThrowIfNull(guard);
-    ThrowIfGuardSet();
-    GuardCondition = guard;
+    TransitionDraft.SetGuard(guard);
     return this;
   }
 
   public ExitTransitionBuilder<TState, TContext> Else()
   {
-    ThrowIfGuardSet();
-    IsElse = true;
+    TransitionDraft.SetGuard(null);
     return this;
   }
 
   public ExitTransitionBuilder<TState, TContext> Effect(Action<TContext> behavior)
   {
     ArgumentNullException.ThrowIfNull(behavior);
-    if (EffectBehavior is not null)
-    {
-      throw new InvalidOperationException
-      (
-        $"The transition from exit point '{ExitPoint}' already has an effect. A Transition has at most one (UML 2.5.1 14.2.2, Figure 14.1 effect 0..1)."
-      );
-    }
-
-    EffectBehavior = behavior;
+    TransitionDraft.SetEffect(behavior);
     return this;
   }
 
   internal TransitionDeclaration<TState> Complete()
   {
-    if (Target is null)
+    if (TransitionDraft.TransitionTarget is null)
     {
       throw new InvalidOperationException
       (
@@ -102,32 +86,6 @@ public sealed class ExitTransitionBuilder<TState, TContext>
       );
     }
 
-    return new TransitionDeclaration<TState>(SignalType: null, Target, IsInternal: false, PseudostateName: null, PseudostateKind: null, EffectBehavior, GuardCondition, IsElse)
-    {
-      IsHistory = IsHistory,
-      ViaExitName = ExitPoint,
-    };
-  }
-
-  private void ThrowIfTargetSet()
-  {
-    if (Target is not null)
-    {
-      throw new InvalidOperationException
-      (
-        $"The transition from exit point '{ExitPoint}' already targets '{Target}'. A Transition has a single target Vertex (UML 2.5.1 14.2.3.8)."
-      );
-    }
-  }
-
-  private void ThrowIfGuardSet()
-  {
-    if (GuardCondition is not null || IsElse)
-    {
-      throw new InvalidOperationException
-      (
-        $"The transition from exit point '{ExitPoint}' already has a guard. A Transition has at most one (UML 2.5.1 14.2.2, Figure 14.1 guard 0..1)."
-      );
-    }
+    return TransitionDraft.Complete(viaExitName: ExitPoint);
   }
 }

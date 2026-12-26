@@ -65,7 +65,7 @@ stateDiagram-v2
   private static readonly global::System.Type[] DoneHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.MoveInProgress), typeof(global::RamaniExamples.Collect), typeof(global::RamaniExamples.Archive) };
   private static readonly global::System.Type[] CollectedHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.Archive) };
 
-  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep>? Waiter, bool ReturnsStep);
+  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, bool ReturnsStep);
   private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();
   private global::RamaniExamples.TaskContext MachineContext = default!;
   private bool IsInStep;
@@ -108,11 +108,7 @@ stateDiagram-v2
     }
     catch
     {
-      while (EventPool.Count > 0)
-      {
-        PooledSignal dropped = EventPool.Dequeue();
-        dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
-      }
+      EventPool.Clear();
       throw;
     }
     finally
@@ -263,11 +259,11 @@ stateDiagram-v2
 
     if (IsInStep)
     {
-      EventPool.Enqueue(new PooledSignal(signal, null, false));
+      EventPool.Enqueue(new PooledSignal(signal, false));
       return null;
     }
 
-    EventPool.Enqueue(new PooledSignal(signal, null, true));
+    EventPool.Enqueue(new PooledSignal(signal, true));
     IsInStep = true;
     try
     {
@@ -275,11 +271,7 @@ stateDiagram-v2
     }
     catch
     {
-      while (EventPool.Count > 0)
-      {
-        PooledSignal dropped = EventPool.Dequeue();
-        dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
-      }
+      EventPool.Clear();
       throw;
     }
     finally
@@ -307,22 +299,10 @@ stateDiagram-v2
     while (EventPool.Count > 0)
     {
       PooledSignal pooled = EventPool.Dequeue();
-      try
+      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(pooled.Signal, Dispatch(pooled.Signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored, pooled.ReturnsStep);
+      if (pooled.ReturnsStep)
       {
-        global::TimeWarp.Ramani.MachineStep? step = NotifyStep(pooled.Signal, Dispatch(pooled.Signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored, pooled.ReturnsStep || pooled.Waiter is not null);
-        if (pooled.Waiter is global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep> waiter)
-        {
-          waiter.TrySetResult(step!);
-        }
-        if (pooled.ReturnsStep)
-        {
-          answer = step;
-        }
-      }
-      catch (global::System.Exception exception)
-      {
-        pooled.Waiter?.TrySetException(exception);
-        throw;
+        answer = step;
       }
     }
     return answer;

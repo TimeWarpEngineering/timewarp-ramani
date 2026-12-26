@@ -80,7 +80,7 @@ stateDiagram-v2
   private static readonly global::System.Type[] ReviewingHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.Answer) };
   private static readonly global::System.Type[] AwaitingMergeHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.MergeApproved), typeof(global::RamaniExamples.MergeWithheld) };
 
-  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep>? Waiter, bool ReturnsStep);
+  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, bool ReturnsStep);
   private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();
   private global::RamaniExamples.StackCtx MachineContext = default!;
   private bool IsInStep;
@@ -324,11 +324,11 @@ stateDiagram-v2
 
     if (IsInStep)
     {
-      EventPool.Enqueue(new PooledSignal(signal, null, false));
+      EventPool.Enqueue(new PooledSignal(signal, false));
       return null;
     }
 
-    EventPool.Enqueue(new PooledSignal(signal, null, true));
+    EventPool.Enqueue(new PooledSignal(signal, true));
     IsInStep = true;
     try
     {
@@ -378,23 +378,11 @@ stateDiagram-v2
   private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
-    try
-    {
-      SettleStepStart();
-      global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
-      SettleStepEnd();
-      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep || pooled.Waiter is not null);
-      if (pooled.Waiter is global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep> waiter)
-      {
-        waiter.TrySetResult(step!);
-      }
-      return step;
-    }
-    catch (global::System.Exception exception)
-    {
-      pooled.Waiter?.TrySetException(exception);
-      throw;
-    }
+    SettleStepStart();
+    global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
+    SettleStepEnd();
+    global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
+    return step;
   }
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
@@ -414,11 +402,7 @@ stateDiagram-v2
   // in flight first (still set only when the step failed before the signal was committed), in order.
   private void AbortStep()
   {
-    while (EventPool.Count > 0)
-    {
-      PooledSignal dropped = EventPool.Dequeue();
-      dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
-    }
+    EventPool.Clear();
     CompletionPool.Clear();
   }
 

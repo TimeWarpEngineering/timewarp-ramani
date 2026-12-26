@@ -50,7 +50,7 @@ stateDiagram-v2
   private static readonly global::System.Type[] ImplementingHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.StopRequested), typeof(global::RamaniExamples.LivenessReport), typeof(global::RamaniExamples.Heartbeat) };
   private static readonly global::System.Type[] ParkedBlockedHandledSignals = new global::System.Type[] { typeof(global::RamaniExamples.StopRequested) };
 
-  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep>? Waiter, bool ReturnsStep);
+  private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, bool ReturnsStep, global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep>? Waiter = null);
   private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();
   private global::RamaniExamples.RunCtx MachineContext = default!;
   private readonly global::System.Collections.Generic.Queue<global::RamaniExamples.OracleState> CompletionPool = new();
@@ -239,7 +239,7 @@ stateDiagram-v2
 
     if (PumpMailbox.IsConsumerThread)
     {
-      EventPool.Enqueue(new PooledSignal(signal, null, false));
+      EventPool.Enqueue(new PooledSignal(signal, false));
       return;
     }
 
@@ -266,7 +266,7 @@ stateDiagram-v2
     if (PumpMailbox.IsConsumerThread)
     {
       global::System.Threading.Tasks.TaskCompletionSource<global::TimeWarp.Ramani.MachineStep> done = new(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
-      EventPool.Enqueue(new PooledSignal(signal, done, false));
+      EventPool.Enqueue(new PooledSignal(signal, false, done));
       return done.Task;
     }
 
@@ -440,7 +440,7 @@ stateDiagram-v2
       }
       else
       {
-        EventPool.Enqueue(new PooledSignal(item, null, true));
+        EventPool.Enqueue(new PooledSignal(item, true));
         step = DispatchEventPool();
       }
     }
