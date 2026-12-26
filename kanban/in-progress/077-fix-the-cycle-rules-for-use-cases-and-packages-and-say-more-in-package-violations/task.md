@@ -6,12 +6,12 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-uml-dsls-01:** Constructed: UC002 follows an extend in the opposite direction to a run, so it misses a real cycle.
-- [ ] **RR-uml-dsls-02:** Constructed: PK005 misses a cycle that goes through an inherited allowance.
-- [ ] **RR-uml-dsls-06:** Constructed: Names that match nothing, and repeated relationships, are accepted.
-- [ ] **RR-uml-dsls-11:** A package violation does not say which observed edge caused it.
-- [ ] **RR-uml-dsls-12:** The one real package model has to work around the DSL.
-- [ ] **RR-uml-dsls-16:** Documentation drift: three Design regions do not match the code.
+- [x] **RR-uml-dsls-01:** Constructed: UC002 follows an extend in the opposite direction to a run, so it misses a real cycle.
+- [x] **RR-uml-dsls-02:** Constructed: PK005 misses a cycle that goes through an inherited allowance.
+- [x] **RR-uml-dsls-06:** Constructed: Names that match nothing, and repeated relationships, are accepted.
+- [x] **RR-uml-dsls-11:** A package violation does not say which observed edge caused it.
+- [x] **RR-uml-dsls-12:** The one real package model has to work around the DSL.
+- [x] **RR-uml-dsls-16:** Documentation drift: three Design regions do not match the code.
 
 ## What to do
 
