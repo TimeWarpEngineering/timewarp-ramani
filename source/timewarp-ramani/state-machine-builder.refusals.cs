@@ -12,8 +12,8 @@
 // Dispatch. It is consulted last: after the whole active chain has no enabled transition, no explicit
 // refusal, no deferral and no state-level RefuseOthers (the innermost declarer still answers first). In
 // an orthogonal machine it comes after every active leaf's state-level RefuseOthers. The step is then
-// Refused with its reason, SignalRefused is raised and the journal row is a refusal, exactly as for a
-// state-level refusal; OnUnhandled never runs. A signal outside the signal universe is refused too.
+// Refused with its reason and SignalRefused is raised, exactly as for a state-level refusal.
+// OnUnhandled never runs. A signal outside the signal universe is refused too.
 //
 // Reason factory: Func<TContext, TState, ISignal, string>. The state-level factory has no state
 // parameter because its state is implied; here the state is the point (ganda's per-state messages,

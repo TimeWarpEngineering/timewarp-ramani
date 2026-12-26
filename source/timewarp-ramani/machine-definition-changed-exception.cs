@@ -4,8 +4,8 @@
 #region Design
 // 060-005, example.md "Changed definition": restore refuses, it does not migrate and does not fall
 // back to the initial state. The message names the machine and both hashes so an operator can see
-// which build wrote the journal. StepNumber is set when a journal adapter found the mismatch on a
-// particular row (mixed hashes); null when the snapshot itself was refused.
+// which definition the host stored and which one is running. A host that stores numbered steps
+// can supply StepNumber to identify the mismatch. Ramani itself leaves it null.
 //
 // StoredHash:
 // Gets the definition hash the configuration was stored under.
@@ -14,7 +14,7 @@
 // Gets the definition hash of the running build.
 //
 // StepNumber:
-// Gets the journal step whose hash differs, or null when the snapshot itself was refused.
+// Gets the number of the mismatched step, or null if the host supplied no step number.
 #endregion
 
 namespace TimeWarp.Ramani;

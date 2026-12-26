@@ -32,7 +32,7 @@
 // - Persistence: the deferred queue is part of the execution state, like history, so a restored
 //   machine keeps every request it accepted. It travels beside the configuration (MachineStep and
 //   MachineSnapshot Deferred), not inside MachineConfiguration, because it holds signal objects that
-//   need the host's payload contract to store and rebuild; the journal adapter stores it in full.
+//   need the host's payload contract to store and rebuild.
 //   The parent draft placed it inside MachineConfiguration; that record stays strings only.
 //
 // State invariants, `.Invariant(condition, name)` (14.2.3.4 "a situation ... during which some

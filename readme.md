@@ -27,7 +27,6 @@ Every package publishes to nuget.org. Restore needs no credential.
 | `TimeWarp.Ramani.Interactions.Pele` | Sequence diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Packages.Pele` | Package diagrams (SVG) with `TimeWarp.Pele`, with an observed-dependency overlay |
 | `TimeWarp.Ramani.Blazor` | Blazor components that draw those diagrams |
-| `TimeWarp.Ramani.Taratibu` | Journals state machine steps through a `TimeWarp.Taratibu` `IJournal` |
 | `TimeWarp.Ramani.Roslyn` | Static Roslyn readers: every Ramani model chain in a `Compilation`, read without running it, with diagnostics, source spans and Pele diagrams |
 | `TimeWarp.Ramani.DevTools` | Diagrams provider for TimeWarp DevTools: draws every Ramani model kind in the DevTools Diagrams page (dev-only) |
 

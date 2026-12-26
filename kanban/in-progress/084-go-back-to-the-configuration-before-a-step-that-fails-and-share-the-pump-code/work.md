@@ -78,3 +78,16 @@ Generated machines now restore the configuration from the start of a failed step
   - `machine/send-step.cs` — `--filter-class SendStep_Given_` passed 16.
   - `generator/ramani-generator.emit.cs` — `--filter-class Emit_Given_` passed 23 after updating eight generated snapshots.
 - `ganda repo audit --fix` passed with 46 checks passed, zero failures and four advisories (build-code-style, another live task off origin-home, pull-request-id-token and written-paths).
+
+### Verify conflict resolution
+
+Integrated origin/master at d21798ade. Kept the more recent task record and combined the host storage guidance with the rollback and queue rules for a throwing observer.
+
+- Smoke — throw from OnStep during startup or a host transition, then retry startup or restore the reported step.
+- Expect — the exception reaches the caller, the machine recovers its prior configuration, and observers see completed steps in order.
+- `./bin/dev build` passed with 285 warnings and zero errors.
+- These files lack the `#if !JARIBU_MULTI` guard. CI runs the combined suite. Local runs used `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests` sequentially.
+  - `machine/failed-step.cs` — `--filter-class FailedStep_Given_` passed 9.
+  - `machine/send-step.cs` — `--filter-class SendStep_Given_` passed 16.
+  - `uml-conformance/restore.cs` — `--filter-class Restore_Given_` passed 11.
+- `ganda repo audit --fix` passed 46 checks with zero failures and four advisories (build-code-style, kanban-landed for live task 085, pull-request-id-token and written-paths).

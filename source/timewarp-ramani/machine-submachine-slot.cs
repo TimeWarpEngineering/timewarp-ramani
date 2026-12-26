@@ -10,7 +10,7 @@
 // so a bare state name would be ambiguous. Instead the slot names the submachine state (the containing
 // machine's enum member name) and nests the submachine's configuration, history slots and its own
 // submachine slots included, so a chain of submachines nests once per level.
-// The journal stores MachineConfiguration as is, so the slot travels in every step row and
+// The slot travels with the containing configuration, so
 // Restore(snapshot) rebuilds the submachine from it. Value equality is structural, like
 // MachineHistorySlot. Rejected: path-qualified names in ActiveStates ("Walking/Implementing"), which
 // put a second grammar inside a state name and leave the submachine's history slots nowhere.
@@ -18,8 +18,8 @@
 // State:
 // Gets the submachine state's enum member name in the containing machine.
 //
-// MachineConfiguration keeps the JSON name configuration, so journal rows written before the
-// property took its type name still read back.
+// MachineConfiguration keeps the JSON name "configuration" so hosts can read data stored
+// before the property was renamed.
 #endregion
 
 namespace TimeWarp.Ramani;

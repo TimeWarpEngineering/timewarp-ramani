@@ -13,8 +13,8 @@
 // Task 008 splits "no transition" in two, because they mean different things to a host:
 // - Ignored: no row matched anywhere in the active configuration, nothing defers it and nothing
 //   refuses it, so the occurrence is discarded (14.2.3.9.1). Possibly a bug: a forgotten pair. It
-//   was named Discarded before task 008; the value (2) and the journal's wire name ("Discarded", JsonStringEnumMemberName) are
-//   kept, so a journal written before the rename still reads back.
+//   was named Discarded before task 008. Keeping the value (2) and JSON name ("Discarded")
+//   lets hosts read existing data.
 // - Refused: an explicit `.Refuse<T>(reason)` or `.RefuseOthers(...)` said no. A design decision; the
 //   step carries the reason (MachineStep.Reason). UML has no refusal: the occurrence is still consumed
 //   without a transition, so for the UML model a Refused step is a discard the author wrote down.
