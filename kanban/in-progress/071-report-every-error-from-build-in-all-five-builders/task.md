@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-dsl-07:** `Build()` finds every error and reports only the first.
-- [ ] **RR-uml-dsls-14:** Small types and helpers are copied into each package.
+- [x] **RR-class-dsl-07:** `Build()` finds every error and reports only the first.
+- [x] **RR-uml-dsls-14:** Small types and helpers are copied into each package.
 
 ## What to do
 
