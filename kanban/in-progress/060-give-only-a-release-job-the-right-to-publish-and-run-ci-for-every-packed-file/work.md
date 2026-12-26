@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b450-d747-7410-843e-7e6a25467765 (2026-12-26)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:49:00Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ae43e286-4bc1-4e32-ae50-6d94b3df98d2, max-turns 120, artifacts verdict.json — 2026-12-26T21:51:10Z
 
 ## Goal (implementer restatement)
 
@@ -19,6 +20,10 @@ Give only a release job the right to publish, and run CI for every packed file
 - **Fix:** replace the push `paths` list with `paths-ignore: ['kanban/**']`. This matches the rule `dev release` uses, and no list has to be kept in step.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
