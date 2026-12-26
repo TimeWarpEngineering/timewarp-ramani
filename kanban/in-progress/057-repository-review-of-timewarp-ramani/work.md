@@ -24,37 +24,37 @@
 
 | 1 | Is any product going to use the journal adapter, `TimeWarp.Ramani.Taratibu`? | No. Delete it. ganda references it but uses none of its types. | T30, T31, and one part of T33 |
 
-Answer:
+Answer: No product will use the journal adapter. It is deleted. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | 2 | Is a product going to use the generated class records and object models? | Keep them and write down the intended use. Until there is a user, make only the small fixes. | T34 |
 
-Answer:
+Answer: The generated class records and object models stay, and their intended use is written down. Until there is a user, only the small fixes are made. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | 3 | Is a product going to use the interaction DSL, `TimeWarp.Ramani.Interactions`? | Keep it and write down the intended use. Until there is a user, only delete code. | T35 |
 
-Answer:
+Answer: The interaction DSL stays, and its intended use is written down. Until there is a user, only unused code is deleted. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | 4 | Who is `TimeWarp.Ramani.Blazor` for, and should the overlay of observed package edges stay? | Write down the intended user. Delete the overlay, unless Muundo's page will use it. | T36 |
 
-Answer:
+Answer: The intended user of the Blazor package is written down. The overlay of observed package edges is deleted, unless the search shows that the page of Muundo uses it. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | 5 | When a step fails, should the machine go back to the configuration it had before the step? | Yes. A flat machine already does. Exit behaviors that have already run are not undone. | T32 |
 
-Answer:
+Answer: When a step fails, the machine goes back to the configuration it had before the step. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | 6 | Should a machine report which transitions it fired, so that `TraceCoverage` no longer has to work them out? | Yes, but only while an observer is attached. Five defects come from working them out. | T33 |
 
-Answer:
+Answer: A machine reports which transitions it fired, but only while an observer is attached. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ## Blocked
 
