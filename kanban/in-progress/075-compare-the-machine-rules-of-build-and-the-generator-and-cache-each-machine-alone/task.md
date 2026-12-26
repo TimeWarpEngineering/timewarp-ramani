@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-machine-read-05:** The rules `Build()` enforces are written twice, and nothing compares the two.
-- [ ] **RR-machine-read-06:** One changed chain re-emits every machine, and no test covers caching.
-- [ ] **RR-machine-read-07:** Small helpers are duplicated between the two generators and inside the interpreter.
+- [x] **RR-machine-read-05:** The rules `Build()` enforces are written twice, and nothing compares the two.
+- [x] **RR-machine-read-06:** One changed chain re-emits every machine, and no test covers caching.
+- [x] **RR-machine-read-07:** Small helpers are duplicated between the two generators and inside the interpreter.
 
 ## What to do
 

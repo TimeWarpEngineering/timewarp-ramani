@@ -1,0 +1,36 @@
+## Goal (implementer restatement)
+
+- Compare the machine rules of `Build()` and the generator, and cache each machine alone
+- **RR-machine-read-05:** The rules `Build()` enforces are written twice, and nothing compares the two.
+- **RR-machine-read-06:** One changed chain re-emits every machine, and no test covers caching.
+- **RR-machine-read-07:** Small helpers are duplicated between the two generators and inside the interpreter.
+- **First step:** one table of ill-formed machines, run through both sides. The enum alias in RR-machine-read-05 is a known difference.
+- **Caching:** use `SelectMany`, and add a caching test. The cost was not measured.
+- **Shared files:** link the three model files from the Sources project, and keep one copy of each interpreter helper. `timewarp-ramani-roslyn` compiles both folders today, so it must include the shared files only once.
+- **Where:** SM023 in `G/interpreter/` (`machine-interpreter.cs:141-272`, `.regions.cs:147-189`, `.states.cs:266-311`, `.transitions.cs:243-288`, `.pseudostates.cs:174-212`, `.submachines.cs:55-145`); the same rules in `R/state-machine-builder.build.cs`, `R/state-machine-builder.resolve.cs`, `R/state-builder*.cs`, `R/transition-builder.cs`.
+- **Fix:** start with the check, not a rewrite. Put the ill-formed chains in one table and run each through both sides: `Build()` throws, and the generator reports an error. Then share the pure helpers as source, as the class-model reader already does with `csharp-names.cs` and `model-types.cs` (`source/timewarp-ramani-classes-generators-sources/shared-reader.props:12-17`).
+- **Where:** `G/ramani-generator.cs:52-63` (one output over the whole array), `:65-75`; `G/models/location-info.cs:29-35`.
+- **Fix:** expand the results with `SelectMany`, so each `MachineResult` is compared by value and cached alone.
+- **Fix:** link the three model files from the `Sources` project, and keep one copy of each interpreter helper.
+- Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Task 075 implementation in the claimed worktree.
+
+Confirmed the array-wide output, the three duplicate model files and the repeated trigger, receiver, name and connection point helpers on the claimed branch. Task 074 is in its history. The Roslyn reader already imports the canonical models through shared-reader.props. Removing the machine copies leaves one definition of each.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:20:43Z
+
+## Results
+
+Compare 14 machine chains against both the runtime builder and SM023. Thirteen fail on both sides. The enum alias remains an explicit exception because the builder compares values and the generator compares names. Resolve cross-machine references together, then use SelectMany so Roslyn caches each source output independently. Share the three model files and consolidate trigger registration, expression unwrapping, constant names and connection point validation.
+
+### How to validate
+
+- Smoke — run `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class RamaniGeneratorTests` after the build. All 175 tests passed.
+- Expect — editing First changes its source output while Second stays cached. The parity table checks each syntax tree for an SM023 error and invokes its original chain independently of generated code.
+- `./bin/dev build` passed with 112 warnings and zero errors on the final incremental build.
+- `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. Both tests passed in the compiled suite.
+- `generator/ramani-generator-driver.cs` is shared test support with no standalone guard. The compiled suite exercised it. CI runs the full project.
+- `ganda repo audit --fix` passed 47 checks with no failures. Warnings covered build-code-style, pull-request-id-token and written-paths.
