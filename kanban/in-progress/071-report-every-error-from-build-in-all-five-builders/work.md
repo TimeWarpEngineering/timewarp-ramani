@@ -17,6 +17,13 @@
 
 - Implementation: 01a2b4a0-0151-7fe0-8bae-5a480c63916d (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:16:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 847499d0-c754-4109-ad03-27e28f924f37, max-turns 120, artifacts verdict.json — 2026-12-26T23:18:21Z
+- Fix pass 2 (2026-12-27) addressed round 1 finding M1.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T23:21:34Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -24,7 +31,7 @@ The five builders still reported just the first blocking diagnostic. The interac
 
 ## Results
 
-All five builders now report every blocking validation error in one exception, one message per line in validator order. Class and object models share a helper that preserves warnings and nonblocking object invariant violations (OM009). Interaction validation includes the root and all referred interactions. Interaction, use case and package builders share one linked ASCII identifier check that permits C# keywords.
+All five builders now report every blocking validation error in one exception, one message per line in validator order. Class and object models share a helper that preserves warnings and nonblocking object invariant violations (OM009). Interaction validation includes the root and all referred interactions. Interaction, use case and package builders share one linked ASCII identifier check that permits C# keywords. The static Roslyn reader reports each validation error separately with its own rule ID and the source span of the failed call.
 
 ### How to validate
 
@@ -40,3 +47,17 @@ The test command has no files parameter. None of the five edited files has a `#i
 - `tests/timewarp-ramani-packages-tests/conformance/references.cs` passed 6 tests with `tests/timewarp-ramani-packages-tests/bin/Release/net11.0/timewarp-ramani-packages-tests --filter-class References_Given_`.
 - `tests/timewarp-ramani-usecases-tests/conformance/references.cs` passed 6 tests with `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests --filter-class References_Given_`.
 - `ganda repo audit --fix` passed 48 checks with zero failures. The two advisory warnings concern build code style and the unmatched `_Imports.cs` pattern in .editorconfig.
+
+#### Round 1 fix for M1
+
+- Smoke by reading a use case named `a` with `.Associate("ghost", "a")` and `.Include("a", "a")` through the Roslyn reader.
+- Expect UC001 then UC002 with separate messages at the same Build call. A multiline refusal without a rule ID stays intact as RMR009.
+- `./bin/dev build` passed with 27 warnings and zero errors.
+- `tests/timewarp-ramani-roslyn-tests/reader/replayed-models.cs` has no standalone guard, so CI runs it in the suite. All 9 tests passed locally with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class ReplayedModels_Given_`.
+- `ganda repo audit --fix` passed 48 checks with zero failures and two advisory warnings about build code style and an unmatched path.
+
+### Review
+
+- Round 1 (effort 2, roster `general`, headless Claude reviewer, reviewed `c311bc1`): 1 open bug (M1), 0 suggestions, 0 nits. Fixed in pass 2.
+- M1: the static Roslyn reader (`ReaderDiagnostics.FromBuilder`) turns the new multi-line `Build()` message into one diagnostic under the first rule id. Fixed by splitting at rule prefixes and forwarding the full diagnostic list through replay, object and class readers.
+- The implementer restatement matches the task. No misread.
