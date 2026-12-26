@@ -26,6 +26,11 @@ Clean up the machine DSL and the code it generates
 
 Task 076 implementation in the claimed worktree, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:52:20Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a10ba0ea-5141-46af-9734-76f386c8a1d0, max-turns 200, artifacts verdict.json — 2026-12-26T18:54:10Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -46,3 +51,11 @@ Machines without do-activities now omit async waiters and clear aborted signals 
 - `--filter-class RamaniBuilderTests` passed 42 tests.
 - `--filter-class RamaniUmlConformance` passed 227 tests, including do-activities and orthogonal regions.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three advisories about build code style, OIDC scope and the unmatched _Imports.cs pattern.
+
+### Review disposition
+
+- Round 1, effort 3, roster `general`, reviewed at 43c5d16700801a1f8a4bee47d384737698d3fd1b.
+- Findings: 0 bugs, 0 suggestions, 0 nits. Disposition: `clean`.
+- The review read the diff, the eight snapshots and the recorded results. It ran no build, test or audit.
+- The goal restatement matches the task; no misread.
+- Files: `review/review-framework.md` and `review/round-1/` (written by the host).
