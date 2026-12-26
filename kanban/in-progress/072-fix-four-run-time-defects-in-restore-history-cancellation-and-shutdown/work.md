@@ -21,7 +21,7 @@ Fix four run-time defects in restore, history, cancellation and shutdown
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The current generator already rolls back failed dispatches. The unwaited failure handler aborts all activity slots after rollback, including any restarted activity. The existing abort path tracks unwinding and schedules cancellation callbacks off the pump. Waited failures still reach the caller and leave the activity running. The mailbox disposes the host registration before publishing success or failure. M1 now checks the original registration after each shutdown path. Adding both cases to do-activity.cs triggered TWA0038 at 519 lines, so they live in machine-mailbox.cs. M2 updates the mailbox design, host guide, generated summary and oracle-run snapshot.
@@ -48,4 +48,7 @@ Expect — Both original registrations are already removed when Unregister runs.
 
 - Fix pass addressed M1 and M2.
 
-- Round 1 (effort 1, `general`): no behavior defect found. 0 bugs, 1 suggestion open (M1, no test for the host-token release), 1 nit open (M2, idle and failure text is out of date). No disposition yet; a fix pass is requested. See `review/round-1/`.
+- Round 1 (effort 1, `general`): no behavior defect found. 0 bugs, 1 suggestion open (M1, no test for the host-token release), 1 nit open (M2, idle and failure text is out of date). A fix pass was requested. See `review/round-1/`.
+- Round 2 (effort 2, `general`, delta `5b2a6e1..33e9dfb`): M1 and M2 are fixed and there are no new findings. See `review/round-2/`.
+- Final counts: 0 open. Fixed: 0 bugs, 1 suggestion, 1 nit. Wontfix: 0.
+- Disposition: `clean`.
