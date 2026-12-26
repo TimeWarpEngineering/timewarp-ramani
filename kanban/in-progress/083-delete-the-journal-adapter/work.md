@@ -2,6 +2,7 @@
 
 - Implementer, task 083, 2026-12-27, claimed branch `task/083-delete-the-journal-adapter`.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:01:32Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session cb74a471-8eb4-4558-8577-a026c7bf5441, max-turns 200, artifacts verdict.json — 2026-12-26T20:04:03Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
 - Ganda uses a published version, so this does not have to wait for the change there.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -30,3 +35,10 @@ Removed the unused TimeWarp.Ramani.Taratibu journal adapter and its tests, inclu
 - Smoke — run `./bin/dev pack`. Passed locally without publishing.
 - Expect — all 14 remaining packages pass package validation. No adapter package or dependency appears in the release set.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three advisories on build code style, workflow OIDC scope and the unmatched _Imports.cs pattern.
+
+### Review
+
+- Round 1, roster general, reviewed 28a068e. No bugs. The adapter, its tests, its package entry and its dependency are gone, and no org source uses its types.
+- M1 (suggestion, open): some core Design comments still describe the deleted adapter, and the reworded JSON shape line in `machine-configuration.cs` contradicts the sentence after it.
+- M2 (suggestion, wontfix): `MachineDefinitionChangedException.StepNumber` and two JSON name attributes have no user left in this repo. The card limits the change to what it names, so this is a follow-up.
+- Disposition: pending the M1 fix pass. Findings are under `review/round-1/`.
