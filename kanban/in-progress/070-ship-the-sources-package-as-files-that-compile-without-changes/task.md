@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-generator-03:** The only consumer of the Sources package has to rewrite the files before it can compile them.
+- [x] **RR-class-generator-03:** The only consumer of the Sources package has to rewrite the files before it can compile them.
 
 ## What to do
 
