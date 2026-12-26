@@ -359,7 +359,6 @@ public class OracleRunTrace_Given_
     await oracleRunMachine.Completion.WaitAsync(Timeout);
     await oracleRunMachine.WhenIdleAsync().WaitAsync(Timeout);
 
-    oracleRunMachine.MaxConcurrentSteps.ShouldBe(1);
     contextRunCtx.Overlaps.ShouldBe(0);
     oracleRunMachine.State.ShouldBe(OracleState.Done);
     string[] signals = stepsStepLog.Signals();

@@ -55,6 +55,21 @@ The generator now skips point and context checks against a failed child, rejects
 - `generator/ramani-generator.phase4-diagnostics.cs` has no standalone guard. `"$runner" --filter-class RamaniGeneratorTests.Phase4Diagnostics_Given_` passed 19/19. Expect a nested invariant to allow emission without SM032.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
 
+### CI conflict resolution
+
+Merged origin/master (a9eec5c, including 8e0315fe1) into the task branch. Done() now inspects the draft's ExitPoint target for violation and fault rows, preserving the shared draft's other checks.
+
+- Smoke with `./bin/dev build`. Passed with 125 warnings and 0 errors.
+- These six files have no standalone guard. CI runs them in the shared project. Ran the following filters sequentially using the runner above.
+- `builder/state-machine-builder.phase4.cs` — `"$runner" --filter-class RamaniBuilderTests.Phase4_Given_` passed 15/15.
+- `generator/ramani-generator.phase4-diagnostics.cs` — `"$runner" --filter-class RamaniGeneratorTests.Phase4Diagnostics_Given_` passed 19/19.
+- `builder/state-machine-builder.submachine.cs` — `"$runner" --filter-class RamaniBuilderTests.Submachine_Given_` passed 10/10.
+- `uml-conformance/transition.cs` — `"$runner" --filter-class RamaniUmlConformance.Transition_Given_` passed 5/5.
+- `uml-conformance/branching.cs` — `"$runner" --filter-class RamaniUmlConformance.Branching_Given_` passed 15/15.
+- `uml-conformance/submachine.cs` — `"$runner" --filter-class RamaniUmlConformance.Submachine_Given_` passed 19/19.
+- Expect ordinary exits to dispatch, violation and fault exits to throw at Done() and report SM023 during generation, and duplicate targets, guards and effects to fail.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+
 ### Review disposition
 
 - Clean after 2 rounds, one `general` reviewer (effort 2, then effort 1).

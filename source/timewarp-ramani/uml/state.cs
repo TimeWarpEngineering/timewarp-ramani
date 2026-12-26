@@ -6,22 +6,11 @@
 // (StateMachineDefinition is one type for all machines). Entry and Exit are the 0..1 behaviors of
 // Figure 14.1, stored as the author's Action<TContext> delegate.
 // 14.2.3.4.1 kinds: IsComposite, IsOrthogonal and IsSubmachineState are derived (readOnly in
-// Figure 14.1). 060-006 adds Regions: a composite state owns one Region (`.State(id, s => ...)` with
-// substates), so IsComposite is computed from Regions. Orthogonal regions and submachines
-// are later children; until then a State has at most one region and IsOrthogonal stays
-// false. Regions is set by the builder after every State exists, because a region's transitions may
-// target states anywhere in the machine; it never changes after Build returns.
-// 060-007: DeferrableTriggers (14.5.9 deferrableTrigger, one Trigger per deferred signal type) and
-// Invariants (14.5.9 stateInvariant; UML has 0..1, Ramani a named list whose conjunction is that
-// Constraint, see StateBuilder Design). Both are set at construction and empty for a FinalState.
-// 060-008: DoActivity is the 0..1 doActivity Behavior of Figure 14.1 (`.Do(...)`), the author's
-// delegate; null for a state without one and always null for a FinalState (14.5.2.5 no_state_behavior).
-// 060-009: Submachine is the type of the generated machine a submachine State refers to (Figure 14.1
-// `submachine 0..1`; the referenced StateMachine is another generated class, so the model keeps its
-// type, not its definition) and Connections its ConnectionPointReferences (`connection 0..*`). A State
-// has a submachine or regions, never both (14.5.9.8 submachine_or_regions).
-// Task 008: Refusals and RefuseOthers keep the state's explicit refusals beside the UML model (UML has
-// no refusal, see state-refusal.cs); both are empty for a FinalState.
+// Figure 14.1). A composite owns one or more regions and is orthogonal when it owns several.
+// The builder assigns regions after creating all states so transitions can reference other states.
+// A submachine state refers to a generated machine by type and owns connection point references.
+// A state can have a submachine or regions, never both (14.5.9.8 submachine_or_regions).
+// Final states have no behaviors, deferred triggers, invariants or refusals.
 // The type is not sealed because FinalState is a State (14.5.2.3).
 //
 // IdEnum:

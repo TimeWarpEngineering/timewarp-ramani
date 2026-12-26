@@ -307,11 +307,11 @@ internal static partial class MachineEmitter
     EmitSubmachineSendCheck(writer, machineModel, nameText);
     writer.Line("if (IsInStep)");
     writer.Open();
-    EmitEnqueuePooled(writer, linked: false, "signal", "null", "false");
+    EmitEnqueuePooled(writer, linked: false, "signal", "false");
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    EmitEnqueuePooled(writer, linked: false, "signal", "null", "true");
+    EmitEnqueuePooled(writer, linked: false, "signal", "true");
     writer.Line("IsInStep = true;");
     writer.Line("try");
     writer.Open();
@@ -337,22 +337,13 @@ internal static partial class MachineEmitter
     writer.Line("while (EventPool.Count > 0)");
     writer.Open();
     writer.Line("PooledSignal pooled = EventPool.Dequeue();");
-    writer.Line("try");
-    writer.Open();
     string outcome = machineModel.DispatchReturnsOutcome
       ? "Dispatch(pooled.Signal)"
       : $"Dispatch(pooled.Signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored";
-    writer.Line($"{StepType}? step = NotifyStep(pooled.Signal, {outcome}, pooled.ReturnsStep || pooled.Waiter is not null);");
-    EmitCompleteWaiter(writer);
+    writer.Line($"{StepType}? step = NotifyStep(pooled.Signal, {outcome}, pooled.ReturnsStep);");
     writer.Line("if (pooled.ReturnsStep)");
     writer.Open();
     writer.Line("answer = step;");
-    writer.Close();
-    writer.Close();
-    writer.Line("catch (global::System.Exception exception)");
-    writer.Open();
-    writer.Line("pooled.Waiter?.TrySetException(exception);");
-    writer.Line("throw;");
     writer.Close();
     writer.Close();
     writer.Line("return answer;");
