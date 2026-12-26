@@ -23,19 +23,25 @@ Confirmed the array-wide output, the three duplicate model files and the repeate
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:20:43Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0911124e-c35e-4a29-a8a7-94d6ca2f2ff3, max-turns 120, artifacts verdict.json — 2026-12-26T19:23:14Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:26:34Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:31:58Z
 
 ## Results
 
-Compare 48 machine chains against the runtime builder and generator. Both reject 47 chains. Each case checks the diagnostic ID and a rule-specific message fragment in its own source file. The enum alias remains an explicit exception because the builder compares values and the generator compares names. Resolve cross-machine references together, then use SelectMany so Roslyn caches each source output independently. Share the three model files and consolidate trigger registration, expression unwrapping, constant names and connection point validation.
+Compare 76 machine chains against the runtime builder and generator. Both reject 75 chains. Each case checks the diagnostic ID and message in its own source file. Each runtime rejection must match the expected exception type and a rule-specific message fragment. The enum alias remains an explicit exception because the builder compares values and the generator compares names. Resolve cross-machine references together, then use SelectMany so Roslyn caches each source output independently. Share the three model files and consolidate trigger registration, expression unwrapping, constant names and connection point validation.
 
 ### How to validate
 
-- Smoke — run `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class RamaniGeneratorTests` after the build. All 175 tests passed.
-- Expect — editing First changes its source output while Second stays cached. The parity table expects SM007 for history on a leaf and SM023 for the other chains. Only the enum alias builds successfully.
-- `./bin/dev build` passed with 112 warnings and zero errors on the final incremental build.
-- `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. Fix pass 2 ran `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class MachineRules_Given_` and both tests passed.
+- Smoke — run `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class RamaniGeneratorTests` after the build. All 175 tests passed on the initial implementation.
+- Expect — editing First changes its source output while Second stays cached. The parity table expects SM004 for missing initials, SM007 for history on a leaf, SM011 for a transition across orthogonal regions and SM023 for the remaining chains. Only the enum alias builds successfully.
+- `./bin/dev build` passed with 45 warnings and zero errors on the final incremental build.
+- `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. Fix pass 3 ran `dotnet tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests.dll --filter-class MachineRules_Given_` and both tests passed.
 - `generator/ramani-generator-driver.cs` is shared test support with no standalone guard. The compiled suite exercised it. CI runs the full project.
-- `ganda repo audit --fix` passed 47 checks with no failures. Warnings covered build-code-style, pull-request-id-token and written-paths.
+- `ganda repo audit --fix` reported 46 passed, 0 failed and 4 warnings. The report lists build-code-style, pull-request-id-token, written-paths and an informational kanban-landed entry for task 078.
+
+### Fix pass 3
+
+- M3 added 28 cases covering vertex collisions, undeclared branch and entry targets, initial states, orthogonal regions, missing transition targets, violation targets, all eleven forbidden submachine calls and conflicting entry references.
+- M4 checks the builder message for every exception. DuplicateRegion must identify the duplicate name and DoneInLambda must identify the lambda, so a later validation failure cannot satisfy either row.
 
 ### Fix pass 2
 
@@ -45,7 +51,9 @@ Compare 48 machine chains against the runtime builder and generator. Both reject
 ### Review
 
 - Round 1, roster general, effort 2, at 5ffab842. Two findings open: M1 suggestion (the parity table leaves out most of the duplicated rules), M2 nit (the `ReadName` Design note is out of date). No disposition yet.
+- Round 2, roster general, effort 2, at a864bd54. M1 and M2 fixed. Two new findings open: M3 suggestion (shared rules that round 1 did not list still have no parity row), M4 nit (two rows cannot detect removal of their `Build()` rule). No disposition yet.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Blocked — open M3, M4
