@@ -100,3 +100,9 @@ Integrated origin/master at d21798ade. Kept the more recent task record and comb
 - Fixed: 4 bugs (M1 to M4), 1 suggestion (M5) and 1 nit (M6).
 - Wontfix: 1 nit (M7), a constructed trigger. A signal posted from another thread while `Start` is failing can still be dispatched on the unstarted do-activity machine. No org machine has a do-activity in its initial state together with a send from that activity.
 - Records: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
+
+## Parked
+
+2026-12-26 at ci: PR #66 conflicts with master. Conflicting files: source/timewarp-ramani-generators/emitters/machine-emitter.lifecycle.cs source/timewarp-ramani-generators/emitters/machine-emitter.orthogonal-pump.cs source/timewarp-ramani-generators/emitters/machine-emitter.pump.cs tests/timewarp-ramani-tests/generator/snapshots/oracle-run-machine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/review-loop-machine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/stacked-task-set-machine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/task-phase-machine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/task-stores-machine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/task-transition-machine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/task-work-submachine.verified.txt tests/timewarp-ramani-tests/generator/snapshots/worktree-gc-machine.verified.txt Merge origin/master into the branch and resolve.
+
+No failing command output.
