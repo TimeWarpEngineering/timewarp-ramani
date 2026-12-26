@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-05:** Constructed: `MachineJournal` accepts a machine with a do-activity, but does not journal it correctly.
-- [ ] **RR-hosts-06:** Evidence gap: no org product uses the journal adapter, and its one user removed it.
-- [ ] **RR-hosts-11:** Documentation drift: a sample that does not compile, and comments that describe earlier code.
+- [x] **RR-hosts-05:** Constructed: `MachineJournal` accepts a machine with a do-activity, but does not journal it correctly.
+- [x] **RR-hosts-06:** Evidence gap: no org product uses the journal adapter, and its one user removed it.
+- [x] **RR-hosts-11:** Documentation drift: a sample that does not compile, and comments that describe earlier code.
 
 ## What to do
 
