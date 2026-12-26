@@ -1,0 +1,6 @@
+- evidence/page.png route / principal anonymous look at TaskPhaseMachine and the example list covers Home, DiagramStage, StateMachineDiagram
+- evidence/classes.png route /classes principal anonymous look at TaskPhaseModel and the class associations covers ClassDiagram
+- evidence/objects.png route /objects principal anonymous look at Balanced and the ledger object links in the stage covers ObjectDiagram
+- evidence/packages.png route /packages principal anonymous look at layered-application and its package dependencies covers PackageDiagram
+- evidence/sequences.png route /sequences principal anonymous look at PostJournalEntry and the lifelines covers SequenceDiagram
+- evidence/use-cases.png route /use-cases principal anonymous look at LedgerUseCases and its actors covers UseCaseDiagram
