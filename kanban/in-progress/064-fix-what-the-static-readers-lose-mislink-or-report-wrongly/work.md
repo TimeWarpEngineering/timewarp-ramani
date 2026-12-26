@@ -29,6 +29,7 @@ Verified the findings against the current sources and task 057. The first Roslyn
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e35a392b-28d3-4258-a769-b62ca4f051ec, max-turns 120, artifacts verdict.json — 2026-12-26T22:21:00Z
 
 Fix pass for M1 and M2. Preserve source references after unresolved overloads and document both readers’ error handling.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T22:25:59Z
 
 ## Results
 
