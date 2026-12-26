@@ -25,7 +25,7 @@ Implementing task 066 in the claimed worktree.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The review identified one local text fixture and 13 in timewarp-dev-tools. Only the local Door fixture is in this claim. Its roles now name the opposite types. The shared CSharpNames rule covers the five names in review 057 plus PrintMembers and reserves Violations when the class declares invariants. The runtime builder already rejects duplicate literals before validation, so its exception now identifies CM007 too.
@@ -50,4 +50,7 @@ Smoke the affected test classes with the Release test executables and the filter
 - Round 1: effort 2, roster `general`, reviewed 1b668bd2b97d5c6835e60588cc156116036dba99.
 - Findings: 2 suggestions open (M1 stale Purpose and Design text, M2 untested operation and `Apply` paths), 1 nit wontfix (M3, constructed trigger). No bugs.
 - Fix pass addressed M1 by documenting the shared name check and updating the CM007 title. For M2, both validators now have tests for operations named Entry and Clone on Entry, and the profile test checks the line of the nonconstant tag. Files are under `review/round-1/`.
+- Round 2: effort 1, roster `general`, reviewed the fix delta at a4b18155e6f066cf0aadad55981da7d67dbd4985. M1 and M2 are fixed, and there are no new findings. Files are under `review/round-2/`.
+- Final counts: 0 open, 2 suggestions fixed, 1 nit wontfix.
+- Disposition: accepted-exceptions. M3 stays wontfix because its trigger is constructed: no org model found in the round 1 scan has an invariant or overload with a reserved name.
 - Follow-up outside this claim: 13 fixture models in timewarp-dev-tools still use the swapped roles and report CM007 when that repository takes the next Ramani version.
