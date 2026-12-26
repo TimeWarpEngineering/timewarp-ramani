@@ -18,16 +18,32 @@
     <DevelopmentDependency>true</DevelopmentDependency>
     <Description>Source package: the TimeWarp.Ramani.Classes class-model reader (chain locator, interpreter, equatable model with applied stereotypes, resolver and validators) as internal C# for a consumer source generator. The same source Ramani's own generator compiles.</Description>
     <PackageTags>timewarp;ramani;uml;class-model;source-generator;source-only</PackageTags>
+    <BeforePack>$(BeforePack);PrepareReaderSources</BeforePack>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
   </PropertyGroup>
 
   <Import Project="shared-reader.props" />
 
   <ItemGroup>
-    <Content Include="@(RamaniClassModelReaderSource)" Pack="true" BuildAction="Compile" PackageCopyToOutput="false" CopyToOutputDirectory="Never" Visible="false">
-      <PackagePath>contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/%(PackageRelativePath)</PackagePath>
-    </Content>
     <None Include="readme.md" Pack="true" PackagePath="" />
   </ItemGroup>
+
+  <!-- Only consumer copies are generated code. Keep the original files under Ramani's analyzers. -->
+  <Target Name="PrepareReaderSources">
+    <ItemGroup>
+      <_ReaderSource Include="@(RamaniClassModelReaderSource)">
+        <GeneratedPath>$([System.IO.Path]::ChangeExtension('%(PackageRelativePath)', 'g.cs'))</GeneratedPath>
+      </_ReaderSource>
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)reader/%(_ReaderSource.GeneratedPath)"
+                      Lines="// &lt;auto-generated/&gt;;#nullable enable;$([MSBuild]::Escape($([System.IO.File]::ReadAllText('%(_ReaderSource.FullPath)'))))"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Content Include="@(_ReaderSource->'$(IntermediateOutputPath)reader/%(GeneratedPath)')"
+               Pack="true" BuildAction="Compile" PackageCopyToOutput="false" CopyToOutputDirectory="Never" Visible="false">
+        <PackagePath>contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/%(GeneratedPath)</PackagePath>
+      </Content>
+    </ItemGroup>
+  </Target>
 
 </Project>
