@@ -12,6 +12,8 @@ Test that the static readers keep up with the builders and the other writers
 
 ## Session
 
+- 2026-12-27, fix M1 by comparing the independent Mermaid mapping with generated Pele statements.
+
 - 2026-12-27, implement task 065 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:39:58Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1901c94f-ca18-42b1-b4f7-0f344ee63984, max-turns 80, artifacts verdict.json — 2026-12-26T22:42:00Z
@@ -22,18 +24,18 @@ Test that the static readers keep up with the builders and the other writers
 
 ## Notes
 
-The reviewed runtime statement writer and DescribeBehavior are gone. MachinePeleWriter now derives from the generator's PeleWriter, and the runtime adapter uses the generated factory. Compare all three public paths after SetRootDoc resolves initial and final pseudostate IDs. Omit labels, as the card permits. The seven builder dispatch tables still use name switches, with InteractionBuilder dispatched in a separate method. The test checks names per receiver, so overloads share coverage.
+MachinePeleWriter and PeleSourceWriter share PeleWriter.Write. The runtime adapter calls the generated factory. MermaidEmitter.Diagram independently maps the machine to text. Compare that text with the generated statements before SetRootDoc resolves [*], then compare the resolved document with the static reader. Omit labels and generated divider IDs. The seven builder dispatch tables still use name switches, with InteractionBuilder dispatched in a separate method. The test checks names per receiver, so overloads share coverage.
 
 ## Results
 
-Added two Roslyn regression tests. One compares the structure of Pele statements from source, generated diagrams and the runtime adapter across ten example machines. The other reflects over seven builders and checks each public method name except Build against its receiver's replay cases.
+Added two Roslyn regression tests. One compares the structure of Pele statements from the static reader and generated diagrams with the independent Mermaid output across ten example machines. The other reflects over seven builders and checks each public method name except Build against its receiver's replay cases.
 
 ### How to validate
 
 - Smoke — Run the two class filters below against the Release build. Neither test file has a standalone Jaribu guard. CI runs both in the test project.
 - Expect — All ten diagrams agree on statement order, nesting, endpoints and styles. No public builder method name is missing from its replay table.
 - `./bin/dev build` passed with five warnings and zero errors.
-- `reader/machine-statements.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class MachineStatements` passed (1/1).
-- `reader/replay-coverage.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class ReplayCoverage` passed (1/1).
+- `reader/machine-statements.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class MachineStatements` passed (1/1) on the M1 fix pass across all ten machines.
+- `reader/replay-coverage.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class ReplayCoverage` passed (1/1) on the initial pass.
 - `global-usings.cs` is shared test support compiled by the build, with no standalone test.
-- `ganda repo audit --fix` passed with 47 checks, zero failures and three warnings.
+- `ganda repo audit --fix` passed with 48 checks, zero failures and two warnings (build-code-style and written-paths).
