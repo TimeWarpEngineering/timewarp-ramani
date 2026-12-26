@@ -31,6 +31,8 @@ Let a machine report the transitions it fired, and delete the search for them
 
 ## Session
 
+Fix pass 2 covers M1 through M4 from round 1.
+
 Implementing task 085 in its claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:24:23Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 11eb7613-9dba-43d1-8112-825ad959ea0e, max-turns 200, artifacts verdict.json — 2026-12-26T20:27:42Z
@@ -41,13 +43,13 @@ Implementing task 085 in its claimed worktree.
 
 ## Notes
 
-The claim still contained the configuration search and journal-style Record entry point. There was no separate journal adapter project left. The generated machine now supplies row identities, so the alternative search fixes in findings 01 through 04 are unnecessary. Initial rows are reported but excluded from coverage. Entry point rows are excluded because they only run under a host. Refusals with an active child receive no host credit.
+The claim still contained the configuration search and journal-style Record entry point. There was no separate journal adapter project left. The generated machine now supplies row identities, so the alternative search fixes in findings 01 through 04 are unnecessary. Initial rows are reported but excluded from coverage. Rows from entry points or to exit points are excluded because they only run under a host. Refusals with an active child receive no host credit.
 
 Checked the five Design regions from review 057. PseudostateKind, State, Vertex and StateDeclaration were already corrected by task 076. The fifth was in the deleted explanation search.
 
 ## Results
 
-Generated machines report each fired transition in order while an observer is attached. Trace coverage uses the source and declaration ordinal to credit exact rows, including guarded branches, completions, faults, history defaults and submachine exit bindings. This removes the configuration search, journal replay API and ambiguous and unproven lists. The example reports now identify the untested fallback for Walking.failed.
+Generated machines report each fired transition in order while an observer is attached. Trace coverage uses the source and declaration ordinal to credit exact rows, including guarded branches, completions, faults, history defaults and submachine exit bindings. This removes the configuration search, journal replay API and ambiguous and unproven lists. Standalone coverage excludes rows from entry points or to exit points while preserving declaration ordinals. The example reports now identify the untested fallback for Walking.failed.
 
 ### How to validate
 
@@ -62,6 +64,14 @@ Generated machines report each fired transition in order while an observer is at
 - `generator/ramani-generator.emit.cs` passed with `--filter-class Emit_Given_` (23 tests including the updated snapshots).
 - `ganda repo audit --fix` passed with 46 checks, zero failures and four warnings.
 
+#### Fix pass 2
+
+- Smoke by running the two standalone InnerLogMachine traces. Expect all four standalone rows covered, including SubFinish and SubPing after exit rows.
+- `./bin/dev build` passed with 45 warnings and zero errors after correcting two test identifier warnings.
+- `coverage/trace-coverage.cs` has no standalone guard. `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests --filter-class TraceCoverage` passed all 25 tests, including the history default, early activity completion and child refusal regressions. CI runs the project.
+- `examples/stacked-task-set-machine.cs` defines fixtures without a standalone guard. The filtered example coverage run exercises the stacked machine.
+- `ganda repo audit --fix` passed with 46 checks, zero failures and four warnings.
+
 ### Review disposition
 
 - Round 1, effort 3, roster `general`, reviewed at 0ad00600da1875ab8a3a23b550dae484c860256e.
@@ -69,3 +79,5 @@ Generated machines report each fired transition in order while an observer is at
 - Disposition: pending. M1 to M4 need a fix pass. M1 is the blocker: rows that leave through an exit point still count, and no trace can close them.
 - The restatement matches the task. No misread.
 - Files: `review/review-framework.md` and `review/round-1/`, written by the host.
+
+Fix pass 2 addressed M1 through M4 with the standalone counting rule, regression tests, updated guide and Design text, and a single AddUnmatched destination. M5 remains as recorded by round 1.

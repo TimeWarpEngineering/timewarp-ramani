@@ -71,20 +71,20 @@ public sealed partial class TraceCoverage
       return;
     }
 
-    AddStep(Unmatched, beforeMachineConfiguration, machineStep, "refused, but no declared refusal covers it");
+    AddUnmatched(beforeMachineConfiguration, machineStep, "refused, but no declared refusal covers it");
   }
 
-  private void AddStep(List<TraceCoverageStep> steps, MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, string reason)
+  private void AddUnmatched(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, string reason)
   {
     string description = $"{Leaves(beforeMachineConfiguration.ActiveStates)} + {SignalName(machineStep.Signal)}: {reason}";
-    int index = steps.FindIndex(seenTraceCoverageStep => string.Equals(seenTraceCoverageStep.Description, description, StringComparison.Ordinal));
+    int index = Unmatched.FindIndex(seenTraceCoverageStep => string.Equals(seenTraceCoverageStep.Description, description, StringComparison.Ordinal));
     if (index < 0)
     {
-      steps.Add(new TraceCoverageStep(description, beforeMachineConfiguration, machineStep, 1));
+      Unmatched.Add(new TraceCoverageStep(description, beforeMachineConfiguration, machineStep, 1));
     }
     else
     {
-      steps[index] = steps[index] with { Count = steps[index].Count + 1 };
+      Unmatched[index] = Unmatched[index] with { Count = Unmatched[index].Count + 1 };
     }
   }
 

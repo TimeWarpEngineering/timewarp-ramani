@@ -3,7 +3,8 @@
 #endregion
 #region Design
 // Match generated row identities in declaration order within each source. Initial transitions
-// are structural and entry points run only inside a host, so neither counts towards coverage.
+// are structural. Rows from entry points or to exit points run only inside a host and are
+// excluded from standalone coverage. Exit rows still occupy their source's ordinal slots.
 // Each tracker forwards to the previous observer and keeps the previous configuration for
 // ignored signal diagnostics. The lock protects reports shared across traces and activity pumps.
 #endregion
@@ -83,7 +84,7 @@ public sealed partial class TraceCoverage
 
       if (machineStep.MachineStepOutcome == MachineStepOutcome.Ignored)
       {
-        AddStep(Unmatched, beforeMachineConfiguration, machineStep, "ignored");
+        AddUnmatched(beforeMachineConfiguration, machineStep, "ignored");
       }
       else if (machineStep.MachineStepOutcome == MachineStepOutcome.Refused && machineStep.MachineConfiguration.Submachines is null)
       {
@@ -144,7 +145,10 @@ public sealed partial class TraceCoverage
       int ordinal = ordinals.GetValueOrDefault(sourceVertex);
       ordinals[sourceVertex] = ordinal + 1;
       Rows.Add(new FiredTransition(source, ordinal, pseudostateKind), transition);
-      Items.Add(transition);
+      if (transition.TargetVertex is not Pseudostate { PseudostateKind: PseudostateKind.ExitPoint })
+      {
+        Items.Add(transition);
+      }
     }
 
     foreach (Vertex vertex in region.Subvertices)

@@ -34,9 +34,9 @@ them.
 
 | List | Line | Meaning |
 |------|------|---------|
-| `UnexercisedTransitions` | `transition not exercised: Claimed --Archive--> Archived` | No observed step can have taken it. |
+| `UnexercisedTransitions` | `transition not exercised: Claimed --Archive--> Archived` | No observed step took it. |
 | `UnexercisedRefusals` | `refusal not exercised: Locked: CloseDoor / refuse` | No step was refused by this `.Refuse<T>()` or `RefuseOthers`. |
-| `UnmatchedSteps` | `step matches no declaration: Backlog + MoveInProgress: ignored` | An ignored signal, or a step no declared transition explains. |
+| `UnmatchedSteps` | `step matches no declaration: Backlog + MoveInProgress: ignored` | An ignored signal or a refusal with no matching declaration while no child is active. |
 
 ## How a step counts
 
@@ -46,8 +46,8 @@ exit bindings. Choice and junction branches use the pseudostate name and branch 
 defaults use the composite name. The collector credits each row directly, even when several
 guards lead to the same destination or several regions respond to one signal.
 
-Initial rows identify their target and are excluded from coverage. Entry point rows run only
-inside a containing machine and are also excluded. A host counts its own exit bindings. It skips
+Initial rows identify their target and are excluded from coverage. Rows from entry points or to exit
+points run only inside a containing machine and are also excluded. A host counts its own exit bindings. It skips
 refusal credit when a submachine is active because the refusal may belong to the child.
 Deferrals and activity ends without a transition leave the transition counts unchanged.
 Deliberately ignored signals still appear in the report.

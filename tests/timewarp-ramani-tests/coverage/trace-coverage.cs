@@ -151,10 +151,80 @@ public class TraceCoverage_Given_
     await Task.CompletedTask;
   }
 
-  public static async Task EntryPoints_Should_NotCountAsStandaloneDecisions()
+  public static async Task StandaloneTraces_Should_CoverAllRowsExceptEntryAndExitPoints()
   {
     TraceCoverage traceCoverage = new(InnerLogMachine.Definition());
-    traceCoverage.DeclaredTransitions.Count.ShouldBe(7);
+    InnerLogMachine innerLogMachine = new();
+    traceCoverage.Observe(innerLogMachine);
+    innerLogMachine.Start(new SubCtx { Raise = signal => innerLogMachine.Send(signal) });
+    innerLogMachine.Send(new SubShared());
+    innerLogMachine.Send(new SubPing());
+
+    InnerLogMachine finishingInnerLogMachine = new();
+    traceCoverage.Observe(finishingInnerLogMachine);
+    finishingInnerLogMachine.Start(new SubCtx());
+    finishingInnerLogMachine.Send(new SubFinish());
+
+    TraceCoverageReport traceCoverageReport = traceCoverage.Report();
+    traceCoverageReport.DeclaredTransitionCount.ShouldBe(4);
+    traceCoverageReport.UnexercisedTransitions.ShouldBeEmpty();
+    traceCoverageReport.IsComplete.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  public static async Task FirstHistoryEntry_Should_CreditTheDefaultRow()
+  {
+    NestLogMachine nestLogMachine = new();
+    nestLogMachine.Restore(Nest.Out, new NestLog());
+    TraceCoverage traceCoverage = new(NestLogMachine.Definition());
+    traceCoverage.Observe(nestLogMachine);
+    Transition historyTransition = traceCoverage.DeclaredTransitions.Single(transition => traceCoverage.Describe(transition) == "Outer.H --> B");
+
+    nestLogMachine.Send(new NestBack());
+
+    traceCoverage.Report().UnexercisedTransitions.ShouldNotContain(historyTransition);
+    await Task.CompletedTask;
+  }
+
+  public static async Task ActivityEndingBeforeRegionFinal_Should_NotBeUnmatched()
+  {
+    TimeSpan timeout = TimeSpan.FromSeconds(10);
+    CompositeDoMachine compositeDoMachine = new();
+    CompositeDoCtx compositeDoCtx = new();
+    TraceCoverage traceCoverage = new(CompositeDoMachine.Definition());
+    TaskCompletionSource<MachineStep> activityEndTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    IMachineStepObserver coverageMachineStepObserver = traceCoverage.Observe(compositeDoMachine);
+    compositeDoMachine.MachineStepObserver = new LastStep(coverageMachineStepObserver, machineStep =>
+    {
+      if (machineStep.Signal is DoActivityCompleted)
+      {
+        activityEndTaskCompletionSource.SetResult(machineStep);
+      }
+    });
+    compositeDoMachine.Start(compositeDoCtx);
+    ProbeRun probeRun = await compositeDoCtx.ActivityProbe.RunAsync(0);
+    probeRun.ResultTaskCompletionSource.SetResult(1);
+
+    MachineStep endMachineStep = await activityEndTaskCompletionSource.Task.WaitAsync(timeout);
+    endMachineStep.FiredTransitions.ShouldBeEmpty();
+    traceCoverage.Report().UnmatchedSteps.ShouldBeEmpty();
+
+    await compositeDoMachine.SendAsync(new BoxNext()).WaitAsync(timeout);
+    await compositeDoMachine.Completion.WaitAsync(timeout);
+  }
+
+  public static async Task ChildRefusal_Should_NotBeUnmatchedInTheHost()
+  {
+    RsHostMachine rsHostMachine = new();
+    TraceCoverage traceCoverage = new(RsHostMachine.Definition());
+    traceCoverage.Observe(rsHostMachine);
+    rsHostMachine.Start(new RefusalLog());
+    rsHostMachine.Send(new RsEnter());
+
+    MachineStep machineStep = rsHostMachine.Send(new RsTap())!;
+
+    machineStep.Reason.ShouldBe("inner refuses tap");
+    traceCoverage.Report().UnmatchedSteps.ShouldBeEmpty();
     await Task.CompletedTask;
   }
 
