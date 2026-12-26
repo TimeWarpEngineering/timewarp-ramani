@@ -15,3 +15,7 @@
 - Repository review, synthesis unit: claude-opus-5-6 / 01d27266-94c6-4d7f-a3b0-5e54c528b673 (2026-12-23) -> `repo-review/synthesis.md`
 - Repository review, challenge round 1: grok-4.7 / 01a2a300-2c94-7493-9447-2f8b8c74e34e (2026-12-23) -> `repo-review/challenge/round-1/grok-01a2a300-2c94-7493-9447-2f8b8c74e34e.md`
 - Repository review, challenge round 2: grok-4.7 / 01a2a314-aafb-77c1-89a0-5aaa7cdef2b7 (2026-12-23) -> `repo-review/challenge/round-2/unavailable.md` (parked; same model as the round 1 reviser)
+
+## Review running
+
+twe-002
