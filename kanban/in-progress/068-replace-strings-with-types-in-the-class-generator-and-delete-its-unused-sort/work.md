@@ -23,6 +23,11 @@ Replace strings with types in the class generator, and delete its unused sort
 
 2026-12-27 · Implement task 068 in the claimed worktree after 067.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:16:36Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a788101e-8733-4b45-bd1d-c9bd6e0973a9, max-turns 200, artifacts verdict.json, disposition.md — 2026-12-26T23:20:27Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -46,3 +51,11 @@ The class generator parses multiplicities once and uses their bounds for validat
 - `class-model-generator.operations.cs` — Passed. Expect imported types and static names to compile, inaccessible names and unavailable extensions to report CM010, and guard execution to preserve operation behavior.
 - `class-model-generator.untyped-operations.cs` — Passed. Expect typed signature bounds and distinct single, optional and collection classifications.
 - `ganda repo audit --fix` passed with 48 checks passing and no failures. The two advisories concern build code style and the existing unmatched `[_Imports.cs]` pattern in `.editorconfig`.
+
+### Review disposition
+
+- Round 1, effort 3, roster general (claude-opus-5-6). Reviewed e9146481505f1b1ac81cd52448301b7815df6228.
+- Final counts: 0 bugs, 0 suggestions, 4 nits. 0 open, 0 fixed, 4 wontfix.
+- Disposition: accepted-exceptions. M1 to M4 are constructed triggers in `QualifyCondition`. No org model hits them.
+- M2 narrows the CM010 claim above: an unavailable extension is reported only when its receiver binds before generation. `m.Count.Allowed()` still fails in the generated file.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
