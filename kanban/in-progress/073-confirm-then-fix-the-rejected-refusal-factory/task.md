@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-machine-read-02:** A refusal factory that uses a generated member is rejected as "not a Ramani builder call".
+- [x] **RR-machine-read-02:** A refusal factory that uses a generated member is rejected as "not a Ramani builder call".
 
 ## What to do
 

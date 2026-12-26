@@ -36,8 +36,8 @@
 // ResolveCall:
 // A behavior lambda may use members this generator emits (`log.Machine.Send(...)`), which do not
 // exist yet while the generator runs. The lambda then fails to bind and the builder call has no
-// Symbol, only candidates. Builder methods are overloaded only by arity (`State(id)` and
-// `State(id, configure)`), so the one candidate that takes the call's argument count is it.
+// Symbol, only candidates. Argument count distinguishes State(id) from State(id, configure).
+// Both Refuse overloads take one argument, but only the delegate overload accepts a lambda.
 //
 // ReceiverIsBuilder:
 // The receiver of an unbound call has a type when the chain before it binds.
@@ -322,6 +322,11 @@ internal sealed partial class MachineInterpreter
       .OfType<IMethodSymbol>()
       .Where(candidateMethodSymbol => candidateMethodSymbol.Parameters.Count(static parameterSymbol => !parameterSymbol.IsOptional) <= count && count <= candidateMethodSymbol.Parameters.Length)
       .ToArray();
+    if (candidates.Length > 1 && count == 1 && callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression is LambdaExpressionSyntax)
+    {
+      candidates = candidates.Where(static candidateMethodSymbol => candidateMethodSymbol.Parameters[0].Type.TypeKind == TypeKind.Delegate).ToArray();
+    }
+
     return candidates.Length == 1 ? candidates[0] : null;
   }
 
