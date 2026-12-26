@@ -32,7 +32,7 @@ Make `Build()` and the class generator apply the same rules
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Confirmed the builder dropped unfinished operations while OpenClass closed them, both composition counters used exact names, and the runtime constraint reader enumerated only public static methods. The three runtime member collections included different kinds. The generator now checks constraint declarations as it reads profiles and applied stereotypes, including their generals. CM019 identifies invalid methods without changing runtime reflection or trimming.
@@ -56,3 +56,10 @@ The class builder and generator now reject unfinished operations with CM010 and 
 - `./bin/dev build` passed with 141 warnings and 0 errors.
 - Smoke check the profile guide and README. Expect CM019 to identify the generator error for missing public or static modifiers. The fix changed documentation and comments only. No test file was edited or named for rerun.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and the same two advisories.
+
+### Review disposition
+
+- Outcome: accepted-exceptions after 2 rounds, `general` reviewer (effort 3, then effort 1). No finding is open.
+- Fixed: M1 (suggestion, CM019 was undocumented) and M2 (nit, Design regions and a project comment were incomplete).
+- Wontfix: M3 (nit). `Build()` and the generator can report different rule ids when a generalization names an undeclared class that also has members. Both still reject the model. The trigger is constructed, and no org model has it.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
