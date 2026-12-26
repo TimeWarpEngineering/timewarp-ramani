@@ -28,24 +28,31 @@ Verified the findings against the current sources and task 057. The first Roslyn
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:16:31Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e35a392b-28d3-4258-a769-b62ca4f051ec, max-turns 120, artifacts verdict.json — 2026-12-26T22:21:00Z
 
+Fix pass for M1 and M2. Preserve source references after unresolved overloads and document both readers’ error handling.
+
 ## Results
 
-The class diagram writer now uses source condition names, guarding and stereotypes while drawing each member. Named elements exclude unrelated calls and refusal reasons, and DevTools prefers declarations including submachines. Object and interaction readings report the first class-model error at its original location. Mixed instance lambdas retain readable slots and report each unsupported statement. The reader documentation describes the three-helper limit and skipped cross-machine checks, and DevTools supplies the missing framework usings.
+The class diagram writer now uses source condition names, guarding and stereotypes while drawing each member. When missing generated records leave later calls without symbols or candidates, the reader follows the main chain and recognized builder configuration lambdas to preserve source links. Named elements exclude unrelated calls and refusal reasons, and DevTools prefers declarations including submachines. Object and interaction readings report the first class-model error at its original location. Mixed instance lambdas retain readable slots and report each unsupported statement. The reader documentation describes the three-helper limit and skipped cross-machine checks, and DevTools supplies the missing framework usings.
 
 ### How to validate
 
-Smoke — Run the compiled Roslyn and DevTools test projects after the Release build. Inspect the ledger operation, door callback, submachine reference, invalid class model and mixed instance lambda cases.
+Smoke — Run the compiled Roslyn and DevTools test projects after the Release build. Inspect the ledger operation, door callback, submachine reference, invalid class model and mixed instance lambda cases. Check the ledger after cash and the inline class following Operation<C>.
 
-Expect — Post has its guarded pre/post marker and condition names. Callback calls are absent. Walking links to Submachine. Both consumers preserve the CM diagnostic and span. The mixed lambda reports two RMR005 errors and retains both slots.
+Expect — Post has its guarded pre/post marker and condition names. Callback calls are absent. Walking links to Submachine. Both consumers preserve the CM diagnostic and span. The mixed lambda reports two RMR005 errors and retains both slots. DevTools links capital to line 49 and E to line 6. The nested Description slot remains in Elements.
 
-- `./bin/dev build` passed with 0 errors and 25 warnings outside the changed files on the final incremental build.
+- `./bin/dev build` passed with 0 errors and 4 warnings outside the changed files on the final incremental build.
 - `tests/timewarp-ramani-roslyn-tests/reader/generator-models.cs` passed in `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` (22/22).
 - `tests/timewarp-ramani-roslyn-tests/reader/object-models.cs` passed in the same Roslyn run.
-- `tests/timewarp-ramani-devtools-tests/reader/diagram-readers.cs` passed in `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests` (18/18).
+- `tests/timewarp-ramani-devtools-tests/reader/diagram-readers.cs` passed in `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests` (19/19).
 
 - `ganda repo audit --fix` passed with 48 checks, 0 failures and two advisories on build code style and the unmatched `_Imports.cs` editorconfig pattern.
 
 All three files lack the standalone JARIBU_MULTI guard. CI runs them as part of the full suite.
+
+### Fix pass
+
+- M1 addressed by the chain fallback and regression tests. The first inline example failed because its predicate lacked the required static modifier. The corrected fixture and both suites passed.
+- M2 addressed in the object reader and interaction replay Design regions.
 
 ### Review
 

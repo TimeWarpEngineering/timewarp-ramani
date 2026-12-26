@@ -8,6 +8,7 @@
 // - Instance<T>(name) or Instance<T>(name, lambda): T's simple name is the class name (from the type argument
 //   as written, so it reads even when the generated record is not in the compilation). The nested form runs until
 //   Done(); the lambda form reads the lambda's Slot and Link calls on its parameter.
+//   Each unsupported lambda statement gets RMR005 and the reader keeps the readable slots and links.
 // - Slot(attribute, values...): each value is a constant (formatted by ObjectDiagramSlot.Format, as at run time),
 //   an enum member (its name), `E.L` where the followed class model declares enumeration E with literal L (the
 //   generated enum is not in a source-only compilation, so it does not bind), ObjectModel.Ref("x") (an
@@ -19,6 +20,7 @@
 // association end the source's class (or a general) owns under that role, the run-time ClassHierarchy.FindEnd
 // rule, and drawn End1 to End2 with both roles; a role no end has, or a target no instance has, is RMR008 and is
 // not drawn. Without a model (RMR007), a link is drawn from source to target labeled with its role.
+// If the followed class model has errors, the reader reports its first error at its original location and skips drawing.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;

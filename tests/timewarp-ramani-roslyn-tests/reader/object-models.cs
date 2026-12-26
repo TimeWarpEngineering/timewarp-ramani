@@ -30,6 +30,7 @@ public class ObjectModels_Given_
     objectModelReading.Name.ShouldBe("ledger");
     objectModelReading.HasErrors.ShouldBeFalse();
     objectModelReading.Instances.Count.ShouldBe(9);
+    objectModelReading.Elements.ShouldContain(static ramaniModelElement => ramaniModelElement.Kind == "Slot" && ramaniModelElement.Name == "Description");
     ObjectDiagramInstance cashObjectDiagramInstance = objectModelReading.Instances.Single(static objectDiagramInstance => objectDiagramInstance.Name == "cash");
     cashObjectDiagramInstance.ClassName.ShouldBe("AssetAccount");
     cashObjectDiagramInstance.Slots.Single(static objectDiagramSlot => objectDiagramSlot.AttributeName == "NormalBalance").ValueText.ShouldBe("Debit");

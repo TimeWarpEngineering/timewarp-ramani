@@ -10,6 +10,7 @@
 // - it binds to a Ramani builder method on another call or a lambda parameter. Refuse names a reason, not an element;
 // - its first argument is a constant string or an enum member, whose text is the element's name.
 // Missing generated records can prevent overload resolution. In that case every candidate must be a builder method.
+// If later calls lose even their candidates, follow the main chain and its configure parameters only.
 // Kind is the method name and the span is the call's own (ChainSyntax.CallSpan). A call that only refers to an
 // element (`.Link("Accounts", "cash")`, `.Message("api", "db", ...)`) is collected too, under its own kind; a host
 // that wants declarations only filters on Kind. The list is in source order.
@@ -47,9 +48,15 @@ internal static class ChainElements
   private static bool IsBuilderCall(InvocationExpressionSyntax callInvocationExpressionSyntax, ChainContext chainContext)
   {
     SymbolInfo symbolInfo = chainContext.SemanticModel.GetSymbolInfo(callInvocationExpressionSyntax, chainContext.CancellationToken);
+    if (symbolInfo.Symbol is null && symbolInfo.CandidateSymbols.IsEmpty)
+    {
+      return ChainSyntax.MethodName(callInvocationExpressionSyntax) != "Refuse"
+        && (chainContext.Calls.Contains(callInvocationExpressionSyntax) || IsConfigureCall(callInvocationExpressionSyntax, chainContext));
+    }
+
     if (symbolInfo.Symbol is ISymbol symbol
       ? !IsBuilderMethod(symbol)
-      : symbolInfo.CandidateSymbols.IsEmpty || !symbolInfo.CandidateSymbols.All(IsBuilderMethod))
+      : !symbolInfo.CandidateSymbols.All(IsBuilderMethod))
     {
       return false;
     }
@@ -61,6 +68,30 @@ internal static class ChainElements
         is IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.AnonymousFunction } },
       _ => false,
     };
+  }
+
+  private static bool IsConfigureCall(InvocationExpressionSyntax callInvocationExpressionSyntax, ChainContext chainContext)
+  {
+    InvocationExpressionSyntax firstInvocationExpressionSyntax = ChainSyntax.Calls(callInvocationExpressionSyntax)[0];
+    if (ChainSyntax.ReceiverOf(firstInvocationExpressionSyntax) is not IdentifierNameSyntax identifierNameSyntax
+      || firstInvocationExpressionSyntax.FirstAncestorOrSelf<LambdaExpressionSyntax>() is not { } lambdaExpressionSyntax
+      || lambdaExpressionSyntax.Parent is not ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax ownerInvocationExpressionSyntax })
+    {
+      return false;
+    }
+
+    string? parameterName = lambdaExpressionSyntax switch
+    {
+      SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.ValueText,
+      ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: [var parameterSyntax] } => parameterSyntax.Identifier.ValueText,
+      _ => null,
+    };
+
+    return identifierNameSyntax.Identifier.ValueText == parameterName
+      && ChainSyntax.MethodName(ownerInvocationExpressionSyntax) is "Instance" or "Class" or "Abstract" or "Enumeration" or "Attribute" or "Operation"
+        or "Association" or "Aggregation" or "Composition" or "Generalization" or "State" or "Submachine" or "Region"
+        or "ViaExit" or "Alt" or "Par" or "Critical" or "Opt" or "Break" or "Loop" or "Fragment" or "Operand" or "Else" or "Also"
+      && IsBuilderCall(ownerInvocationExpressionSyntax, chainContext);
   }
 
   private static bool IsBuilderMethod(ISymbol symbol) =>

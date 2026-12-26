@@ -10,6 +10,7 @@
 // ClassModel chain (x itself, or the body of the member x names) and the reader binds the interaction to that
 // model replayed into ClassModelBuilder. When x cannot be followed, BoundTo is skipped with RMR001 and the
 // interaction is read unbound, so the class-name checks that need the model are not run.
+// If the followed class model has errors, BoundTo stops replay at the first error and preserves its location.
 // Build runs the interaction DefinitionValidator.
 #endregion
 
