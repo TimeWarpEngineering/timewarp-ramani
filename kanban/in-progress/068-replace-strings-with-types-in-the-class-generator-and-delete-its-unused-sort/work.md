@@ -22,6 +22,7 @@ Replace strings with types in the class generator, and delete its unused sort
 ## Session
 
 2026-12-27 · Implement task 068 in the claimed worktree after 067.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:16:36Z
 
 ## Notes
 
