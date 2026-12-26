@@ -4,8 +4,9 @@
 #region Design
 // 060-008, consistent with MachineInvariantViolatedException: an unhandled fault is a gap
 // in the model, so it is typed, names the machine and the state, and carries the activity's exception
-// as InnerException. Nothing is rolled back and the state stays active. The step runs on the pump, so
-// the exception reaches the host through the machine's Completion task (the pump stops) rather than
+// as InnerException. Configuration and history return to their prior values. Context and external
+// effects remain. The pump stops and faults outstanding waiters, so
+// the exception reaches the host through the machine's Completion task rather than
 // through a caller's stack; see MachineMailbox.
 //
 // State:
@@ -29,5 +30,5 @@ public sealed class MachineDoActivityFaultedException : InvalidOperationExceptio
 
   private static string FormatMessage(string machineName, string state, Exception innerException) =>
     $"Machine '{machineName}': the doActivity of state '{state}' threw {innerException.GetType().Name} and no .OnFault() "
-    + "transition is enabled. Nothing is rolled back.";
+    + "transition is enabled. Configuration and history are restored. Context and external effects remain.";
 }

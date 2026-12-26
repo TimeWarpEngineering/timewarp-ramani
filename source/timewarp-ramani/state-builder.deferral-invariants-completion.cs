@@ -57,9 +57,10 @@
 //   when the target depends on data (example B4). On entry only the state's own handlers apply;
 //   while active, the state's handlers and then its containers' (14.2.3.9.4 priority). A handler
 //   must leave the state (GoTo or GoToHistory). No handler enabled: MachineInvariantViolatedException,
-//   typed, nothing rolled back. The step's violations are reported with the step (MachineStep
-//   Violations) and journaled. Rejected: throw and roll back (claim release and branch delete
-//   cannot be undone), report only (a violation would be silent; the example's report-only case, a
+//   typed. Task 084 replaces the earlier rejection of rollback. Configuration and history
+//   are restored, but context and external effects such as claim release and branch deletion
+//   remain. Only the failed step's sends are dropped. Older sends survive for the next drain.
+//   Handled violations are reported with the step and journaled. Rejected: report only (a violation would be silent; the example's report-only case, a
 //   write after Collected, is an outside event the host raises as a signal), a free-standing
 //   InvariantViolated signal sent through the pool (it would wait behind queued signals that then
 //   run in a state whose invariant is false).

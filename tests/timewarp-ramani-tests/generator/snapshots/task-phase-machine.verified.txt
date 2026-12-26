@@ -100,17 +100,22 @@ stateDiagram-v2
     MachineContext = context;
     IsStarted = true;
     IsInStep = true;
+    bool starting = true;
     try
     {
       BeginTransitions();
       StepTransitions?.Add(new("Backlog", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Backlog();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
+      starting = false;
       DispatchEventPool();
     }
-    catch
+    catch when (starting)
     {
-      EventPool.Clear();
+      AbortStep();
+      IsStarted = false;
+      MachineContext = default!;
+      State = default;
       throw;
     }
     finally
@@ -271,11 +276,6 @@ stateDiagram-v2
     {
       return DispatchEventPool();
     }
-    catch
-    {
-      EventPool.Clear();
-      throw;
-    }
     finally
     {
       IsInStep = false;
@@ -301,14 +301,35 @@ stateDiagram-v2
     while (EventPool.Count > 0)
     {
       PooledSignal pooled = EventPool.Dequeue();
-      BeginTransitions();
-      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(pooled.Signal, Dispatch(pooled.Signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored, pooled.ReturnsStep);
+      global::TimeWarp.Ramani.MachineStep? step = DispatchPooled(pooled);
       if (pooled.ReturnsStep)
       {
         answer = step;
       }
     }
     return answer;
+  }
+
+  // One run-to-completion step: invariants checked before dispatch (facts can drift between steps), the
+  // signal dispatched, then completion events and invariants settled before the step is reported.
+  private global::TimeWarp.Ramani.MachineStep? DispatchPooled(PooledSignal pooled)
+  {
+    global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
+    int keep = EventPool.Count;
+    global::RamaniExamples.TaskPhase before = State;
+    try
+    {
+      BeginTransitions();
+      global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
+      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
+      return step;
+    }
+    catch
+    {
+      State = before;
+      AbortStep(keep);
+      throw;
+    }
   }
 
   private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
@@ -325,6 +346,19 @@ stateDiagram-v2
     StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
+  }
+
+  private void AbortStep(int keep = 0)
+  {
+    // Move older signals behind the failed step's sends before dropping those sends.
+    for (int index = 0; index < keep; index++)
+    {
+      EventPool.Enqueue(EventPool.Dequeue());
+    }
+    while (EventPool.Count > keep)
+    {
+      EventPool.Dequeue();
+    }
   }
 
   /// <summary>Returns the signal types that have a transition from <paramref name="state"/>.</summary>

@@ -8,7 +8,9 @@
 // signal, after the whole active configuration was tried (innermost state first, then each container,
 // 14.2.3.9.4), never once per level. Configuration is the configuration the signal was ignored in
 // (an ignored signal changes nothing), and Context is the machine's bound context object.
-// A handler that throws fails the step like a behavior that throws (the event pool is cleared).
+// A handler that throws fails the step like a behavior that throws.
+// Configuration and history are restored. Context and external effects remain. Only sends
+// from the failed step are dropped. Earlier sends run on the next drain if the pump continues.
 #endregion
 
 namespace TimeWarp.Ramani;

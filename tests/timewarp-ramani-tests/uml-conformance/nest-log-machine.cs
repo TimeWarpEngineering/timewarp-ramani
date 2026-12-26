@@ -66,6 +66,8 @@ public sealed record NestGoDeep : ISignal;
 
 public sealed class NestLog
 {
+  public bool FailEntry { get; init; }
+
   public List<string> Entries { get; } = [];
 }
 
@@ -80,6 +82,7 @@ public sealed partial class NestLogMachine
         .History(HistoryKind.Shallow, @default: Nest.B)
         .Entry(static nestLog => nestLog.Entries.Add("enter Outer"))
         .Exit(static nestLog => nestLog.Entries.Add("exit Outer"))
+        .On<Fail>().GoTo(Nest.Out).Effect(static (_, _) => throw new InvalidOperationException("after history")).Done()
         .On<NestLeave>().GoTo(Nest.Out).Effect(static (nestLog, _) => nestLog.Entries.Add("effect Outer->Out")).Done()
         .On<NestPing>().GoTo(Nest.Out).Effect(static (nestLog, _) => nestLog.Entries.Add("effect Outer ping")).Done()
         .On<NestReset>().GoTo(Nest.A2).Effect(static (nestLog, _) => nestLog.Entries.Add("effect reset")).Done()
@@ -91,7 +94,14 @@ public sealed partial class NestLogMachine
           .Entry(static nestLog => nestLog.Entries.Add("enter A"))
           .Exit(static nestLog => nestLog.Entries.Add("exit A"))
           .State(Nest.A1, a1StateBuilder => a1StateBuilder
-            .Entry(static nestLog => nestLog.Entries.Add("enter A1"))
+            .Entry(static nestLog =>
+            {
+              nestLog.Entries.Add("enter A1");
+              if (nestLog.FailEntry)
+              {
+                throw new InvalidOperationException("entry failed");
+              }
+            })
             .Exit(static nestLog => nestLog.Entries.Add("exit A1"))
             .On<NestPing>().GoTo(Nest.A2).Effect(static (nestLog, _) => nestLog.Entries.Add("effect A1 ping")).Done()
             .On<NestNext>().GoTo(Nest.A2).Done())

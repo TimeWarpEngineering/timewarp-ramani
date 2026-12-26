@@ -32,7 +32,7 @@ internal static partial class MachineEmitter
   {
     const string Violated = "global::TimeWarp.Ramani.InvariantViolated";
     writer.Line("// Handles invariant violations until every active state's invariants hold: one found on entry (the state");
-    writer.Line("// was not entered) or one of an active state, outermost first. Unhandled, it throws; nothing rolls back.");
+    writer.Line("// was not entered) or one of an active state, outermost first. Unhandled, it throws and restores configuration and history.");
     writer.Line("// isPendingOnly: only the violation found on entry, and any its handler finds on entry in turn.");
     writer.Line("private void ResolveViolations(bool isPendingOnly)");
     writer.Open();
@@ -71,38 +71,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    StateModel[] withInvariants = states.Where(static stateModel => stateModel.InvariantsEquatableArray.Length > 0).ToArray();
-    writer.Line("// The first invariant of the state that does not hold, in declaration order; null when all hold.");
-    writer.Line($"private string? FirstViolatedInvariantOf({state} state)");
-    writer.Open();
-    writer.Line("switch (state)");
-    writer.Open();
-    foreach (StateModel stateModel in withInvariants)
-    {
-      writer.Line($"case {state}.{stateModel.Name}:");
-      writer.Indent();
-      InvariantModel[] invariants = stateModel.InvariantsEquatableArray.ToArray();
-      for (int i = 0; i < invariants.Length; i++)
-      {
-        string literal = SymbolDisplay.FormatLiteral(invariants[i].Name, quote: true);
-        writer.Line($"if (!{CallTarget(invariants[i].ConditionActivityModel, InvariantMemberName(stateModel, i))}(MachineContext))");
-        writer.Open();
-        writer.Line($"return {literal};");
-        writer.Close();
-        writer.Blank();
-      }
-
-      writer.Line("return null;");
-      writer.Outdent();
-    }
-
-    writer.Line("default:");
-    writer.Indent();
-    writer.Line("return null;");
-    writer.Outdent();
-    writer.Close();
-    writer.Close();
-    writer.Blank();
+    EmitFirstViolatedInvariant(writer, machineModel, state);
 
     if (machineHierarchy is null)
     {
@@ -219,4 +188,40 @@ internal static partial class MachineEmitter
 
   private static string InvariantMemberName(StateModel stateModel, int index) =>
     $"{stateModel.Name}Invariant{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+  private static void EmitFirstViolatedInvariant(Writer writer, MachineModel machineModel, string state)
+  {
+    StateModel[] withInvariants = machineModel.StatesEquatableArray.Where(static stateModel => stateModel.InvariantsEquatableArray.Length > 0).ToArray();
+    writer.Line("// The first invariant of the state that does not hold, in declaration order; null when all hold.");
+    writer.Line($"private string? FirstViolatedInvariantOf({state} state)");
+    writer.Open();
+    writer.Line("switch (state)");
+    writer.Open();
+    foreach (StateModel stateModel in withInvariants)
+    {
+      writer.Line($"case {state}.{stateModel.Name}:");
+      writer.Indent();
+      InvariantModel[] invariants = stateModel.InvariantsEquatableArray.ToArray();
+      for (int i = 0; i < invariants.Length; i++)
+      {
+        string literal = SymbolDisplay.FormatLiteral(invariants[i].Name, quote: true);
+        writer.Line($"if (!{CallTarget(invariants[i].ConditionActivityModel, InvariantMemberName(stateModel, i))}(MachineContext))");
+        writer.Open();
+        writer.Line($"return {literal};");
+        writer.Close();
+        writer.Blank();
+      }
+
+      writer.Line("return null;");
+      writer.Outdent();
+    }
+
+    writer.Line("default:");
+    writer.Indent();
+    writer.Line("return null;");
+    writer.Outdent();
+    writer.Close();
+    writer.Close();
+    writer.Blank();
+  }
 }

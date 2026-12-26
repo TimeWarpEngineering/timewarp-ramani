@@ -46,7 +46,7 @@ internal static partial class MachineEmitter
     foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.IsSubmachineState))
     {
       string type = stateModel.SubmachineModel!.TypeName;
-      writer.Line($"private readonly {type} {stateModel.Name}Submachine = new();");
+      writer.Line($"private {type} {stateModel.Name}Submachine = new();");
       writer.Line($"private {type}.SubmachineResult {stateModel.Name}SubmachineResult;");
     }
   }

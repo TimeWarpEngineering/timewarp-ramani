@@ -82,7 +82,7 @@ internal static partial class MachineEmitter
       body();
       writer.Line("return EndSubmachineStep(isTaken: true, wasCompleted: false);");
       writer.Close();
-      EmitSubmachineCatchFinally(writer, isPump);
+      EmitSubmachineCatchFinally(writer);
       writer.Close();
       writer.Blank();
     }
@@ -155,7 +155,7 @@ internal static partial class MachineEmitter
       writer.Line("return EndSubmachineStep(isTaken, wasCompleted);");
     }
     writer.Close();
-    EmitSubmachineCatchFinally(writer, isPump);
+    EmitSubmachineCatchFinally(writer);
     writer.Close();
     writer.Blank();
 
@@ -305,11 +305,11 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static void EmitSubmachineCatchFinally(Writer writer, bool isPump)
+  private static void EmitSubmachineCatchFinally(Writer writer)
   {
     writer.Line("catch");
     writer.Open();
-    writer.Line(isPump ? "AbortStep();" : "EventPool.Clear();");
+    writer.Line("AbortStep();");
     writer.Line("throw;");
     writer.Close();
     writer.Line("finally");

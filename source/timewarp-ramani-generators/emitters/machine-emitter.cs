@@ -40,9 +40,9 @@
 //
 // Run-to-completion: a signal sent while a step runs (from an entry, exit or effect behavior) is
 // queued and dispatched after the current step completes, never re-entrantly. A behavior that throws
-// ends the step: the pool is cleared (its signals were sent from an aborted step), the exception
-// propagates, and State is the last state entered (14.2.3.4.5: the machine is "in" a state before its
-// entry behavior runs; 14.2.3.4.6: it "left" a state only after its exit behavior completes).
+// ends the step and propagates the exception. Configuration and history are restored. Context and
+// external effects remain. Only sends from that step are dropped. Older sends run on the next
+// drain unless the mailbox stops, in which case outstanding waiters fault.
 // Not thread-safe without a doActivity; a machine with one sends every signal through its event
 // pump (060-008, below).
 //
@@ -187,9 +187,7 @@ internal static partial class MachineEmitter
     StateModel[] histories = states.Where(static stateModel => stateModel.HistoryModel is not null).ToArray();
     string waiter = machineModel.HasDoActivities ? $", global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter = null" : string.Empty;
     writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, bool ReturnsStep{waiter});");
-    writer.Line(machineModel.HasDeferrals
-      ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
-      : "private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();");
+    EmitEventPool(writer, machineModel);
     writer.Line($"private {context} MachineContext = default!;");
     if (!machineModel.HasDoActivities)
     {
@@ -234,14 +232,10 @@ internal static partial class MachineEmitter
       EmitHierarchyTables(writer, machineHierarchy, histories, state);
     }
 
+    EmitPumpSend(writer, machineModel, state, nameText);
     if (machineModel.HasRunToCompletionPump)
     {
-      EmitPumpSend(writer, machineModel, state, nameText);
       EmitPump(writer, machineModel, state, nameText, machineHierarchy);
-    }
-    else
-    {
-      EmitSend(writer, machineModel, nameText);
     }
 
     if (machineModel.HasSubmachineProtocol)
@@ -383,5 +377,12 @@ internal static partial class MachineEmitter
     writer.Line("_ => -1,");
     writer.Close(";");
     writer.Blank();
+  }
+
+  private static void EmitEventPool(Writer writer, MachineModel machineModel)
+  {
+    writer.Line(machineModel.HasDeferrals
+      ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
+      : "private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();");
   }
 }

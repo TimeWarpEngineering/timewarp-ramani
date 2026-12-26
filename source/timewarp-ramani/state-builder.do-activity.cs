@@ -46,8 +46,9 @@
 // DoActivityFaulted; the pump dispatches it against the owning state, then its containers
 // (14.2.3.9.4 priority). Among one state's rows the most specific exception type that matches is
 // tried first; a false guard falls through to the next less specific type, like `catch when`. With
-// no row enabled the step throws the typed MachineDoActivityFaultedException and nothing rolls back;
-// the pump stops and the host sees it on the machine's Completion task. `.Else()` is refused on a
+// no row enabled the step throws the typed MachineDoActivityFaultedException and restores configuration and history
+// without undoing context or external effects.
+// The pump stops and the host sees it on the machine's Completion task. `.Else()` is refused on a
 // fault row (the fallback is a less specific type). Cancellation is not a fault: an
 // OperationCanceledException thrown after the activation's own token was cancelled (by exit or by
 // the host token) posts nothing, so a stop is never reported as a failure (example.md, the ganda

@@ -35,6 +35,8 @@ public sealed record DerivedSignal : BaseSignal;
 
 public sealed class StepLog
 {
+  public bool FailEntry { get; init; }
+
   public List<string> Entries { get; } = [];
 
   public StepLogMachine? StepLogMachine { get; set; }
@@ -59,7 +61,14 @@ public sealed partial class StepLogMachine
     Machine.Named<Step, StepLog>("step-log")
       .Initial(Step.A)
       .State(Step.A)
-        .Entry(static stepLog => stepLog.Add("enter A"))
+        .Entry(static stepLog =>
+        {
+          stepLog.Add("enter A");
+          if (stepLog.FailEntry)
+          {
+            throw new InvalidOperationException("entry failed");
+          }
+        })
         .Exit(static stepLog => stepLog.Add("exit A"))
         .On<Go>().GoTo(Step.B).Effect(static (stepLog, _) => stepLog.Add("effect A->B")).Done()
         .On<BaseSignal>().GoTo(Step.C).Done()

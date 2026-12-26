@@ -61,7 +61,7 @@ stateDiagram-v2
   private global::RamaniExamples.StackCtx MachineContext = default!;
   private bool IsInStep;
   private readonly global::System.Collections.Generic.Queue<global::RamaniExamples.SetState> CompletionPool = new();
-  private readonly global::RamaniExamples.TaskWorkMachine WalkingSubmachine = new();
+  private global::RamaniExamples.TaskWorkMachine WalkingSubmachine = new();
   private global::RamaniExamples.TaskWorkMachine.SubmachineResult WalkingSubmachineResult;
 
   /// <summary>Gets the active state.</summary>
@@ -94,6 +94,7 @@ stateDiagram-v2
     MachineContext = context;
     IsStarted = true;
     IsInStep = true;
+    bool starting = true;
     try
     {
       BeginTransitions();
@@ -101,11 +102,17 @@ stateDiagram-v2
       Enter_Walking();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
+      starting = false;
       DispatchEventPool();
     }
-    catch
+    catch when (starting)
     {
       AbortStep();
+      IsStarted = false;
+      MachineContext = default!;
+      State = default;
+      WalkingSubmachine = new();
+      WalkingSubmachineResult = default;
       throw;
     }
     finally
@@ -254,8 +261,7 @@ stateDiagram-v2
   /// (UML 2.5.1 14.2.3.9.1 run-to-completion). Returns the step this call ran, the same instance
   /// reported to <see cref="global::TimeWarp.Ramani.IMachineStepObserver.OnStep"/>. From a behavior
   /// the signal is queued and this call returns null; that step is reported when the pool drains it.
-  /// A signal that enables no transition is deferred when an active state defers it, otherwise
-  /// discarded and reported to OnUnhandled.
+  /// A signal that enables no transition is discarded and reported to OnUnhandled.
   /// </summary>
   /// <param name="signal">The signal.</param>
   /// <returns>The step this call ran, or null when the signal was queued from a behavior.</returns>
@@ -278,11 +284,6 @@ stateDiagram-v2
     try
     {
       return DispatchEventPool();
-    }
-    catch
-    {
-      AbortStep();
-      throw;
     }
     finally
     {
@@ -309,7 +310,7 @@ stateDiagram-v2
     while (EventPool.Count > 0)
     {
       PooledSignal pooled = EventPool.Dequeue();
-      global::TimeWarp.Ramani.MachineStep? step = Step(pooled);
+      global::TimeWarp.Ramani.MachineStep? step = DispatchPooled(pooled);
       if (pooled.ReturnsStep)
       {
         answer = step;
@@ -320,15 +321,33 @@ stateDiagram-v2
 
   // One run-to-completion step: invariants checked before dispatch (facts can drift between steps), the
   // signal dispatched, then completion events and invariants settled before the step is reported.
-  private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled)
+  private global::TimeWarp.Ramani.MachineStep? DispatchPooled(PooledSignal pooled)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
-    BeginTransitions();
-    SettleStepStart();
-    global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
-    SettleStepEnd();
-    global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
-    return step;
+    int keep = EventPool.Count;
+    global::RamaniExamples.SetState before = State;
+    global::TimeWarp.Ramani.MachineConfiguration? beforeWalkingChild = State == global::RamaniExamples.SetState.Walking ? WalkingSubmachine.MachineConfiguration : null;
+    try
+    {
+      BeginTransitions();
+      SettleStepStart();
+      global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
+      SettleStepEnd();
+      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
+      return step;
+    }
+    catch
+    {
+      State = before;
+      AbortStep(keep);
+      WalkingSubmachine = new();
+      WalkingSubmachineResult = default;
+      if (beforeWalkingChild is not null)
+      {
+        WalkingSubmachine.RestoreAsSubmachine(beforeWalkingChild, MachineContext);
+      }
+      throw;
+    }
   }
 
   private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
@@ -347,12 +366,17 @@ stateDiagram-v2
     return step;
   }
 
-  // A failed step: queued signals were sent from an aborted step and are dropped. Released deferred
-  // signals not yet dispatched were accepted earlier, so they go back to the deferred queue, the one
-  // in flight first (still set only when the step failed before the signal was committed), in order.
-  private void AbortStep()
+  private void AbortStep(int keep = 0)
   {
-    EventPool.Clear();
+    // Move older signals behind the failed step's sends before dropping those sends.
+    for (int index = 0; index < keep; index++)
+    {
+      EventPool.Enqueue(EventPool.Dequeue());
+    }
+    while (EventPool.Count > keep)
+    {
+      EventPool.Dequeue();
+    }
     CompletionPool.Clear();
   }
 

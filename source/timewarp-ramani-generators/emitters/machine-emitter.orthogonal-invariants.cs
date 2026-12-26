@@ -86,36 +86,7 @@ internal static partial class MachineEmitter
     writer.Close();
     writer.Blank();
 
-    writer.Line("// The first invariant of the state that does not hold, in declaration order; null when all hold.");
-    writer.Line($"private string? FirstViolatedInvariantOf({state} state)");
-    writer.Open();
-    writer.Line("switch (state)");
-    writer.Open();
-    foreach (StateModel stateModel in machineModel.StatesEquatableArray.Where(static stateModel => stateModel.InvariantsEquatableArray.Length > 0))
-    {
-      writer.Line($"case {state}.{stateModel.Name}:");
-      writer.Indent();
-      InvariantModel[] invariants = stateModel.InvariantsEquatableArray.ToArray();
-      for (int i = 0; i < invariants.Length; i++)
-      {
-        writer.Line($"if (!{CallTarget(invariants[i].ConditionActivityModel, InvariantMemberName(stateModel, i))}(MachineContext))");
-        writer.Open();
-        writer.Line($"return {SymbolDisplay.FormatLiteral(invariants[i].Name, quote: true)};");
-        writer.Close();
-        writer.Blank();
-      }
-
-      writer.Line("return null;");
-      writer.Outdent();
-    }
-
-    writer.Line("default:");
-    writer.Indent();
-    writer.Line("return null;");
-    writer.Outdent();
-    writer.Close();
-    writer.Close();
-    writer.Blank();
+    EmitFirstViolatedInvariant(writer, machineModel, state);
 
     writer.Line("// Every active state of every region, outermost first: a container's violation is handled before its substates'.");
     writer.Line($"private {Violated}? FindActiveViolation(out {state} violated)");

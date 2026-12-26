@@ -63,7 +63,7 @@
 //
 // ReleasedSignal_Should_NotRunAgainWhenItsEffectThrows:
 // Ramani (review M9): a released signal is committed once its transition starts. When its effect
-// throws, nothing rolls back, so it is not parked again and the next Send does not rerun the effect.
+// throws, configuration rolls back but the committed signal is not parked again.
 //
 // ReleasedSignal_Should_NotBeDeliveredAgainWhenOnUnhandledThrows:
 // Ramani (review M9): a released signal no active state takes or defers is discarded before
@@ -336,7 +336,7 @@ public class Deferral_Given_
 
     guardedDeferMachine.Deferred.ShouldBe([new GuardedJob(1)]);
     contextGuardedDeferCtx.WaitOk = true;
-    guardedDeferMachine.Send(new GuardedNext());
+    guardedDeferMachine.Send(new DoMiss())!.MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
     contextGuardedDeferCtx.Log.ShouldBe(["job 1"]);
     guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Work"]);
     guardedDeferMachine.Deferred.ShouldBeEmpty();
@@ -350,12 +350,14 @@ public class Deferral_Given_
     GuardedDeferCtx contextGuardedDeferCtx = new() { ThrowOnJob = true };
     guardedDeferMachine.Restore(machineSnapshot, contextGuardedDeferCtx);
 
-    Should.Throw<InvalidOperationException>(() => guardedDeferMachine.Send(new GuardedNext())).Message.ShouldBe("job 1 failed");
+    InvalidOperationException failureInvalidOperationException = Should.Throw<InvalidOperationException>(() => guardedDeferMachine.Send(new GuardedNext()));
+    failureInvalidOperationException.Message.ShouldBe("job 1 failed");
+    failureInvalidOperationException.Data["ReleasedSignal"].ShouldBe(new GuardedJob(1));
 
     guardedDeferMachine.Deferred.ShouldBeEmpty();
     guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Work"]);
     contextGuardedDeferCtx.ThrowOnJob = false;
-    guardedDeferMachine.Send(new GuardedNext());
+    guardedDeferMachine.Send(new GuardedNext())!.MachineStepOutcome.ShouldBe(MachineStepOutcome.Taken);
     contextGuardedDeferCtx.Log.ShouldBe(["job 1"]);
     guardedDeferMachine.MachineConfiguration.ActiveStates.ShouldBe(["Hold"]);
     await Task.CompletedTask;
@@ -372,8 +374,8 @@ public class Deferral_Given_
 
     deferLogMachine.Deferred.ShouldBeEmpty();
     contextDeferCtx.ThrowOnUnhandled = false;
-    deferLogMachine.Send(new DeferNext());
-    contextDeferCtx.Log.ShouldBe(["discarded DeferHold in Ready"]);
+    deferLogMachine.Send(new DoMiss())!.MachineStepOutcome.ShouldBe(MachineStepOutcome.Ignored);
+    contextDeferCtx.Log.ShouldBe(["discarded DeferHold in Ready", "discarded DoMiss in Waiting"]);
     deferLogMachine.MachineConfiguration.ActiveStates.ShouldBe(["Outer", "Waiting"]);
     await Task.CompletedTask;
   }

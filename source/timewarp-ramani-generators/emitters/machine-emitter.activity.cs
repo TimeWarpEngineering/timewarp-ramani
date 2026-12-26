@@ -160,36 +160,35 @@ internal static partial class MachineEmitter
     writer.Line("// One item from the pump: a host signal joins the run-to-completion pool; an activity end is its own step.");
     writer.Line("// Returns the host signal's step (the mailbox completes PostAndWaitAsync with it). For an activity end");
     writer.Line("// the value is unused and may be null.");
-    writer.Line($"private {StepType}? ProcessPumpItem({SignalType} item, bool isActivityEnd)");
+    writer.Line($"private {StepType}? ProcessPumpItem({SignalType} item, bool isActivityEnd, bool isWaited)");
     writer.Open();
-    writer.Line($"{StepType}? step;");
     writer.Line("try");
     writer.Open();
     writer.Line("if (isActivityEnd)");
     writer.Open();
-    writer.Line("step = StepActivityEnd(item);");
-    writer.Line("DispatchEventPool();");
+    writer.Line("StepActivityEnd(item);");
     writer.Close();
     writer.Line("else");
     writer.Open();
     EmitEnqueuePooled(writer, machineModel.HasDeferrals, "item", "true");
-    writer.Line("step = DispatchEventPool();");
     writer.Close();
+    writer.Blank();
+    writer.Line("return DrainSignals(isWaited);");
     writer.Close();
-    writer.Line("catch");
+    writer.Line("catch (global::System.Exception exception) when (!isWaited)");
     writer.Open();
-    writer.Line("AbortStep();");
+    writer.Line("global::System.InvalidOperationException stopped = new(\"Machine '\" + MachineName + \"' stopped after a step failed; see Completion.\", exception);");
+    writer.Line("foreach (PooledSignal pooled in EventPool)");
+    writer.Open();
+    writer.Line("pooled.Waiter?.TrySetException(stopped);");
+    writer.Close();
+    writer.Line("EventPool.Clear();");
     writer.Line("throw;");
     writer.Close();
-    writer.Blank();
-    writer.Line("if (IsCompleted)");
-    writer.Open();
-    writer.Line("PumpMailbox.Complete();");
     writer.Close();
     writer.Blank();
-    writer.Line("return step;");
-    writer.Close();
-    writer.Blank();
+
+    EmitActivityDrain(writer, machineModel);
 
     writer.Line("// A doActivity end: dropped when its activation is not current, else one run-to-completion step.");
     writer.Line($"private {StepType}? StepActivityEnd({SignalType} end)");
@@ -200,10 +199,7 @@ internal static partial class MachineEmitter
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    if (machineModel.HasDeferrals)
-    {
-      writer.Line($"{state} before = State;");
-    }
+    EmitStepCheckpoint(writer, machineModel, state, isActivityEnd: true);
 
     if (machineModel.HasInvariants)
     {
@@ -235,6 +231,7 @@ internal static partial class MachineEmitter
     }
 
     writer.Line("return step;");
+    EmitStepRollback(writer, machineModel, isActivityEnd: true);
     writer.Close();
     writer.Blank();
 

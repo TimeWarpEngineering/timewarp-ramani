@@ -5,9 +5,9 @@
 // 060-007: an unhandled violation is a programming error in the model (example.md "throw reserved
 // for violations that mean a programming error"). The exception is typed and names the machine, the
 // state and the invariant, so a host's catch cannot confuse "an invariant fired" with "a behavior
-// failed" (ganda 502, where an untyped throw was recorded as a child failure). Nothing is rolled
-// back: behaviors that ran before the check stand (UML 2.5.1 14.2.3.4.5 and 14.2.3.4.6 give no undo,
-// and the example's effects are irreversible). The event pool is cleared as for any failed step.
+// failed" (ganda 502, where an untyped throw was recorded as a child failure). Configuration and
+// history return to their starting values. Context and external effects remain. Only sends from
+// the failed step are dropped. Earlier sends survive for the next drain.
 //
 // State:
 // Gets the name of the state whose invariant failed.
@@ -45,6 +45,6 @@ public sealed class MachineInvariantViolatedException : InvalidOperationExceptio
   {
     string when = isOnEntry ? "before it was entered" : "while it was active";
     return $"Machine '{machineName}': invariant '{invariant}' of state '{state}' does not hold {when}, and no .OnViolation() "
-      + "transition is enabled. Nothing is rolled back.";
+      + "transition is enabled. Configuration and history are restored. Context and external effects remain.";
   }
 }

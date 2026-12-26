@@ -58,10 +58,6 @@ internal static partial class MachineEmitter
       writer.Line("ThrowIfStarted();");
       writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
       writer.Line("PumpMailbox.RunExclusive(() => StartStep(context));");
-      writer.Line("if (IsCompleted)");
-      writer.Open();
-      writer.Line("PumpMailbox.Complete();");
-      writer.Close();
       writer.Close();
       writer.Blank();
       writer.Line($"private void StartStep({context} context)");
@@ -80,6 +76,7 @@ internal static partial class MachineEmitter
       writer.Line("IsInStep = true;");
     }
 
+    writer.Line("bool starting = true;");
     writer.Line("try");
     writer.Open();
     if (machineModel.HasInvariants)
@@ -101,16 +98,10 @@ internal static partial class MachineEmitter
     }
 
     writer.Line($"NotifyStep(null, {OutcomeType}.Started);");
-    writer.Line("DispatchEventPool();");
+    writer.Line("starting = false;");
+    writer.Line(machineModel.HasDoActivities ? "DrainSignals(isWaited: true);" : "DispatchEventPool();");
     writer.Close();
-    if (machineModel.HasRunToCompletionPump)
-    {
-      EmitAbortFinally(writer, machineModel.HasInvariants ? "if (!HasEnteredState)" : null, hasStepFlag: !machineModel.HasDoActivities);
-    }
-    else
-    {
-      EmitCatchClearFinally(writer);
-    }
+    EmitAbortFinally(writer, machineModel);
     writer.Close();
     writer.Blank();
   }
@@ -285,74 +276,5 @@ internal static partial class MachineEmitter
       writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
       writer.Line("ResumeActivities();");
     }
-  }
-
-  private static void EmitSend(Writer writer, MachineModel machineModel, string nameText)
-  {
-    writer.Line("/// <summary>");
-    writer.Line("/// Sends a signal. It is dispatched now, or after the current step when sent from a behavior");
-    writer.Line("/// (UML 2.5.1 14.2.3.9.1 run-to-completion). Returns the step this call ran, the same instance");
-    writer.Line("/// reported to <see cref=\"global::TimeWarp.Ramani.IMachineStepObserver.OnStep\"/>. From a behavior");
-    writer.Line("/// the signal is queued and this call returns null; that step is reported when the pool drains it.");
-    writer.Line("/// A signal that enables no transition is discarded and reported to OnUnhandled.");
-    writer.Line("/// </summary>");
-    writer.Line("/// <param name=\"signal\">The signal.</param>");
-    writer.Line("/// <returns>The step this call ran, or null when the signal was queued from a behavior.</returns>");
-    writer.Line($"public {StepType}? Send({SignalType} signal)");
-    writer.Open();
-    writer.Line("global::System.ArgumentNullException.ThrowIfNull(signal);");
-    writer.Line("if (!IsStarted)");
-    writer.Open();
-    writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is not started. Call Start or Restore first.\");");
-    writer.Close();
-    writer.Blank();
-    EmitSubmachineSendCheck(writer, machineModel, nameText);
-    writer.Line("if (IsInStep)");
-    writer.Open();
-    EmitEnqueuePooled(writer, linked: false, "signal", "false");
-    writer.Line("return null;");
-    writer.Close();
-    writer.Blank();
-    EmitEnqueuePooled(writer, linked: false, "signal", "true");
-    writer.Line("IsInStep = true;");
-    writer.Line("try");
-    writer.Open();
-    writer.Line("return DispatchEventPool();");
-    writer.Close();
-    EmitCatchClearFinally(writer);
-    writer.Close();
-    writer.Blank();
-    EmitExplicitInterfaceSend(writer, machineModel.ContextTypeName);
-
-    writer.Line("private void ThrowIfStarted()");
-    writer.Open();
-    writer.Line("if (IsStarted)");
-    writer.Open();
-    writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}' is already started.\");");
-    writer.Close();
-    writer.Close();
-    writer.Blank();
-
-    writer.Line($"private {StepType}? DispatchEventPool()");
-    writer.Open();
-    writer.Line($"{StepType}? answer = null;");
-    writer.Line("while (EventPool.Count > 0)");
-    writer.Open();
-    writer.Line("PooledSignal pooled = EventPool.Dequeue();");
-    writer.Line("BeginTransitions();");
-    string outcome = machineModel.DispatchReturnsOutcome
-      ? "Dispatch(pooled.Signal)"
-      : $"Dispatch(pooled.Signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored";
-    writer.Line($"{StepType}? step = NotifyStep(pooled.Signal, {outcome}, pooled.ReturnsStep);");
-    writer.Line("if (pooled.ReturnsStep)");
-    writer.Open();
-    writer.Line("answer = step;");
-    writer.Close();
-    writer.Close();
-    writer.Line("return answer;");
-    writer.Close();
-    writer.Blank();
-
-    EmitNotifyStep(writer, machineModel);
   }
 }

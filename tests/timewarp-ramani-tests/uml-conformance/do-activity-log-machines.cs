@@ -137,6 +137,8 @@ public sealed class DoLogCtx
 
   public ActivityProbe ActivityProbe { get; } = new();
 
+  public bool FailCompletion { get; set; }
+
   public int Result { get; set; }
 
   public bool? WasAbortedAtExit { get; set; }
@@ -165,7 +167,16 @@ public sealed partial class DoLogMachine
           doLogCtx.WasAbortedAtExit = doLogCtx.ActivityProbe.LatestCancellationToken.IsCancellationRequested;
           doLogCtx.SyncLog.Add("exit Working");
         })
-        .OnCompletion().GoTo(DoLog.Finished).Effect(static doLogCtx => doLogCtx.SyncLog.Add($"completion Working result {doLogCtx.Result}")).Done()
+        .OnCompletion().GoTo(DoLog.Finished).Effect(static doLogCtx =>
+        {
+          if (doLogCtx.FailCompletion)
+          {
+            throw new InvalidOperationException("completion failed");
+          }
+
+          doLogCtx.SyncLog.Add($"completion Working result {doLogCtx.Result}");
+        }).Done()
+        .On<Fail>().GoTo(DoLog.Left).Effect(static (_, _) => throw new InvalidOperationException("after cancellation")).Done()
         .On<DoLeave>().GoTo(DoLog.Left).Done()
         .On<DoRestart>().GoTo(DoLog.Working).Done()
         .On<DoPing>().Internal().Effect(static (doLogCtx, _) => doLogCtx.SyncLog.Add("ping")).Done()
@@ -187,6 +198,8 @@ public sealed partial class DoLogMachine
       .Build();
 
   partial void OnUnhandled(ISignal signal, DoLog doLog) => MachineContext.SyncLog.Add($"unhandled {signal.GetType().Name} in {doLog}");
+
+  internal long ActivityStartCount => LastActivation;
 
   internal long WorkingActivationId => WorkingActivation;
 
