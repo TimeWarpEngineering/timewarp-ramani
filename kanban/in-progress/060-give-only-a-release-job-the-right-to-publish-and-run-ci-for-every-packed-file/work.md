@@ -29,9 +29,11 @@ Give only a release job the right to publish, and run CI for every packed file
 
 Confirmed the single privileged job and push allowlist against the current workflow and the three packed inputs in dev.jsonc. Pele uses a third job for invalid confirmation. Ramani fails that request as the first step of read-only CI to keep two jobs.
 
+M1 — Updated the trusted publishing guide to distinguish read-only CI from the release job and list the events that allow NuGet login.
+
 ## Results
 
-Pull requests, pushes and manual builds run with read-only contents access. Only the release job can request a NuGet token for a published release, confirmed manual release or login probe. Pushes to master and main now build for every change outside kanban, including packed root files.
+Pull requests, pushes and manual builds run with read-only contents access. Only the release job can request a NuGet token for a published release, confirmed manual release or login probe. The release guide now documents those permissions and triggers. Pushes to master and main now build for every change outside kanban, including packed root files.
 
 ### How to validate
 
@@ -40,4 +42,5 @@ Pull requests, pushes and manual builds run with read-only contents access. Only
 - `./bin/dev build` passed with 283 warnings and zero errors.
 - Local Python/PyYAML assertions passed for both permission maps, seven event and input combinations, and the packed paths and kanban exclusion. No production or test files changed.
 - No live release or login attempted. The NuGet.org policy remains unverified. Restricting edited branch workflows requires an environment named in that policy.
-- `ganda repo audit --fix` passed with 48 checks, zero failures and warnings for build-code-style and written-paths.
+- `ganda repo audit --fix` passed on both the implementation and M1 fix with 48 checks each, zero failures and warnings for build-code-style and written-paths.
+- M1 smoke — Compared the guide with the job conditions and permissions in `workflow.yml`. Expect only `release` to have `id-token: write`. The guide matches. No test files changed or were named in M1.

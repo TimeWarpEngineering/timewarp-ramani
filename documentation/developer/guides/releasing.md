@@ -35,7 +35,7 @@ The source generators (`timewarp-ramani-generators`, `timewarp-ramani-classes-ge
 
 ## Trusted publishing
 
-NuGet credentials are not stored as a repository secret. `workflow.yml` grants the job `id-token: write` and, on a `release` event, a confirmed break-glass dispatch, or a `probe` dispatch, runs `nuget/login@v1` with `user: TimeWarp.Enterprises`. The OIDC token is exchanged for a short-lived API key (`steps.nuget-login.outputs.NUGET_API_KEY`) passed as `--nuget-api-key`.
+NuGet credentials are not stored as a repository secret. Pull requests and pushes run in the `ci` job with only `contents: read`. In `workflow.yml`, only the `release` job has `id-token: write`. It runs on a `release: published` event, a confirmed break-glass dispatch, or a `probe` dispatch and calls `nuget/login@v1` with `user: TimeWarp.Enterprises`. The OIDC token is exchanged for a short-lived API key (`steps.nuget-login.outputs.NUGET_API_KEY`) passed as `--nuget-api-key`.
 
 The policy that authorizes the exchange lives in the NuGet.org account settings for `TimeWarp.Enterprises`, not in this repo:
 
