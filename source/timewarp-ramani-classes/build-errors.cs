@@ -6,12 +6,12 @@ namespace TimeWarp.Ramani.Classes;
 
 internal static class BuildErrors
 {
-  internal static void ThrowIfAny(IReadOnlyList<ConformanceDiagnostic> diagnostics, string? nonBlockingId = null)
+  internal static void ThrowIfAny(IReadOnlyList<ConformanceDiagnostic> diagnostics)
   {
     string errors = string.Join
     (
       Environment.NewLine,
-      diagnostics.Where(conformanceDiagnostic => conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error && conformanceDiagnostic.Id != nonBlockingId)
+      diagnostics.Where(conformanceDiagnostic => conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
     );
     if (errors.Length > 0)
     {

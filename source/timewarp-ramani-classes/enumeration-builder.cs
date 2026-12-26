@@ -18,23 +18,20 @@ public sealed class EnumerationBuilder
   private readonly string Name;
   private readonly bool ConfiguredByLambda;
   private readonly List<string> Literals = [];
-  private readonly List<AppliedStereotype> Stereotypes = [];
-  private bool Completed;
+  private readonly StereotypeApplications StereotypeApplications;
 
   internal EnumerationBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool configuredByLambda)
   {
     ParentClassModelBuilder = parentClassModelBuilder;
     Name = name;
+    StereotypeApplications = new($"Enumeration '{name}'");
     ConfiguredByLambda = configuredByLambda;
   }
 
   public EnumerationBuilder Literal(string name)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    if (Completed)
-    {
-      throw new InvalidOperationException($"Enumeration '{Name}' is already complete.");
-    }
+    StereotypeApplications.RequireOpen();
 
     if (!CSharpNames.IsIdentifier(name))
     {
@@ -53,12 +50,7 @@ public sealed class EnumerationBuilder
   public EnumerationBuilder Apply<[DynamicallyAccessedMembers(StereotypeReader.StereotypeDynamicallyAccessedMemberTypes)] TStereotype>(TStereotype stereotype)
     where TStereotype : Stereotype
   {
-    if (Completed)
-    {
-      throw new InvalidOperationException($"Enumeration '{Name}' is already complete.");
-    }
-
-    Stereotypes.Add(StereotypeReader.Apply(stereotype, $"Enumeration '{Name}'"));
+    StereotypeApplications.Apply(stereotype);
     return this;
   }
 
@@ -78,12 +70,6 @@ public sealed class EnumerationBuilder
 
   internal ModelEnumeration Complete()
   {
-    if (Completed)
-    {
-      throw new InvalidOperationException($"Enumeration '{Name}' is already complete.");
-    }
-
-    Completed = true;
-    return new ModelEnumeration(Name, Literals.ToArray(), Stereotypes.ToArray());
+    return new ModelEnumeration(Name, Literals.ToArray(), StereotypeApplications.Complete());
   }
 }

@@ -29,7 +29,7 @@
 
 namespace TimeWarp.Ramani.Classes;
 
-public static class DefinitionValidator
+internal static class DefinitionValidator
 {
   public static IReadOnlyList<ConformanceDiagnostic> Validate(ClassModelDefinition classModelDefinition)
   {

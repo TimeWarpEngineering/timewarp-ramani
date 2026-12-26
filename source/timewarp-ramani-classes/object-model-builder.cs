@@ -54,7 +54,7 @@ public sealed class ObjectModelBuilder
     IReadOnlyList<InstanceLink> links = ResolveLinks(instances);
     ObjectModelDefinition draftObjectModelDefinition = new(ModelClassModelDefinition, instances, links, []);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = ObjectModelValidator.Validate(draftObjectModelDefinition);
-    BuildErrors.ThrowIfAny(diagnostics, ObjectModelValidator.InvariantId);
+    BuildErrors.ThrowIfAny(diagnostics);
 
     return new ObjectModelDefinition(ModelClassModelDefinition, instances, links, diagnostics.ToArray());
   }

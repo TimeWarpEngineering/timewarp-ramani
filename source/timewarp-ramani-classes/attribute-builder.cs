@@ -18,42 +18,30 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class AttributeBuilder
 {
-  private readonly string Owner;
-  private readonly List<AppliedStereotype> Stereotypes = [];
+  private readonly StereotypeApplications StereotypeApplications;
   private bool IsDerived;
-  private bool Completed;
 
   internal AttributeBuilder(string owner)
   {
-    Owner = owner;
+    StereotypeApplications = new(owner);
   }
 
   public AttributeBuilder Apply<[DynamicallyAccessedMembers(StereotypeReader.StereotypeDynamicallyAccessedMemberTypes)] TStereotype>(TStereotype stereotype)
     where TStereotype : Stereotype
   {
-    RequireOpen();
-    Stereotypes.Add(StereotypeReader.Apply(stereotype, Owner));
+    StereotypeApplications.Apply(stereotype);
     return this;
   }
 
   public AttributeBuilder Derived()
   {
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     IsDerived = true;
     return this;
   }
 
   internal (bool IsDerived, IReadOnlyList<AppliedStereotype> Stereotypes) Complete()
   {
-    Completed = true;
-    return (IsDerived, Stereotypes.ToArray());
-  }
-
-  private void RequireOpen()
-  {
-    if (Completed)
-    {
-      throw new InvalidOperationException($"{Owner} is already complete.");
-    }
+    return (IsDerived, StereotypeApplications.Complete());
   }
 }

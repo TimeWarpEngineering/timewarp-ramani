@@ -44,12 +44,13 @@ ClassModel.Named("roles")
     .Attribute("Code", "string")
     .Apply(new AggregateRoot("roles", Persistence: Persistence.View)))
   .Class("Grant", static grant => grant.Attribute("Permission", "string"))
-  .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", static grants => grants.Apply(new Owned()))
+  .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", configure: static grants => grants.Apply(new Owned()))
   .Build();
 ```
 
 - `ApplyProfile<T>()` on the model is the UML ProfileApplication. Apply each profile once: a second `ApplyProfile<T>()` of the same profile throws at run time, and the generator reports it as CM010.
-- `.Apply(new X(...))` applies a stereotype to a class, either inside the configure lambda or between `Class("Name")` and `Done()`, or to an enumeration in the same two ways. Association, Aggregation, Composition and Generalization take a configure lambda after their strings, and `Apply` is the only call allowed in it.
+- `.Apply(new X(...))` applies a stereotype to a class, either inside the configure lambda or between `Class("Name")` and `Done()`, or to an enumeration in the same two ways.
+- To apply a stereotype to an Association, Aggregation or Composition, use `configure:` as in the example above. This parameter follows the two optional end lambdas. A positional lambda immediately after the six strings configures the first end. Generalization takes its relationship lambda immediately after its two strings. Only `Apply` is allowed in a relationship lambda.
 - Attributes and association ends are Properties. `Attribute(name, type[, multiplicity], configure)` and the end lambdas of Association (`end1`, `end2`), Aggregation and Composition (`wholeEnd`, `partEnd`) take `Apply` too. See [Class model properties](class-model-properties.md). An `IsRequired` extension of `Property` applies to every attribute and every association end, navigable or not.
 - An element may carry several stereotypes. No builder applies a stereotype to an operation yet. Until then, an `IsRequired` extension of `Operation` reports CM014 on every operation.
 - Write `new X(...)` in the call. The generator reads the tags from that expression. A value typed as a general stereotype throws at run time, and the generator reports CM015 for any argument that is not `new X(...)`.

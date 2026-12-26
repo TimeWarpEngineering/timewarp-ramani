@@ -39,13 +39,10 @@
 // Applies a profile (UML ProfileApplication), so the model may use its stereotypes. A stereotype whose
 // profile is not applied is CM016.
 //
-// The Association, Aggregation, Composition and Generalization overloads that take a configure lambda
-// let the lambda apply stereotypes to that association or generalization.
-// The Association overload with end1 and end2, and the Aggregation and Composition overloads with wholeEnd
-// and partEnd, take one configure lambda per end (AssociationEndBuilder): stereotypes on the end and
-// NonNavigable. Each end lambda is optional, so `partEnd: static end => end.NonNavigable()` configures
-// only the part. The association lambda comes last there. A positional seventh lambda binds the older
-// overload's configure when it only calls Apply, because that overload omits no optional parameter.
+// Use configure to apply stereotypes to an association or generalization. Association takes optional
+// end1 and end2 lambdas. Aggregation and Composition call them wholeEnd and partEnd. Each end accepts
+// Apply and NonNavigable. A positional seventh argument configures the first end. Use configure: to
+// apply a stereotype to the association itself.
 //
 // Records:
 // Sets whether Ramani's generator emits records for this model. RecordEmission.Off hands the model's
@@ -130,72 +127,9 @@ public sealed class ClassModelBuilder
     string type2,
     string role2,
     string multiplicity2,
-    Action<AssociationBuilder> configure
-  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure, end1Configure: null, end2Configure: null);
-
-  public ClassModelBuilder Aggregation
-  (
-    string whole,
-    string wholeRole,
-    string wholeMultiplicity,
-    string part,
-    string partRole,
-    string partMultiplicity,
-    Action<AssociationBuilder> configure
-  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, end1Configure: null, end2Configure: null);
-
-  public ClassModelBuilder Composition
-  (
-    string whole,
-    string wholeRole,
-    string wholeMultiplicity,
-    string part,
-    string partRole,
-    string partMultiplicity,
-    Action<AssociationBuilder> configure
-  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, end1Configure: null, end2Configure: null);
-
-  public ClassModelBuilder Association
-  (
-    string type1,
-    string role1,
-    string multiplicity1,
-    string type2,
-    string role2,
-    string multiplicity2
-  ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure: null, end1Configure: null, end2Configure: null);
-
-  public ClassModelBuilder Aggregation
-  (
-    string whole,
-    string wholeRole,
-    string wholeMultiplicity,
-    string part,
-    string partRole,
-    string partMultiplicity
-  ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null, end1Configure: null, end2Configure: null);
-
-  public ClassModelBuilder Composition
-  (
-    string whole,
-    string wholeRole,
-    string wholeMultiplicity,
-    string part,
-    string partRole,
-    string partMultiplicity
-  ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure: null, end1Configure: null, end2Configure: null);
-
-  public ClassModelBuilder Association
-  (
-    string type1,
-    string role1,
-    string multiplicity1,
-    string type2,
-    string role2,
-    string multiplicity2,
     Action<AssociationEndBuilder>? end1 = null,
     Action<AssociationEndBuilder>? end2 = null,
-    Action<AssociationBuilder>? configure = null
+    Action<StereotypeBuilder>? configure = null
   ) => AddAssociation(AggregationKind.None, type1, role1, multiplicity1, type2, role2, multiplicity2, configure, end1, end2);
 
   public ClassModelBuilder Aggregation
@@ -208,7 +142,7 @@ public sealed class ClassModelBuilder
     string partMultiplicity,
     Action<AssociationEndBuilder>? wholeEnd = null,
     Action<AssociationEndBuilder>? partEnd = null,
-    Action<AssociationBuilder>? configure = null
+    Action<StereotypeBuilder>? configure = null
   ) => AddAssociation(AggregationKind.Shared, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, wholeEnd, partEnd);
 
   public ClassModelBuilder Composition
@@ -221,7 +155,7 @@ public sealed class ClassModelBuilder
     string partMultiplicity,
     Action<AssociationEndBuilder>? wholeEnd = null,
     Action<AssociationEndBuilder>? partEnd = null,
-    Action<AssociationBuilder>? configure = null
+    Action<StereotypeBuilder>? configure = null
   ) => AddAssociation(AggregationKind.Composite, whole, wholeRole, wholeMultiplicity, part, partRole, partMultiplicity, configure, wholeEnd, partEnd);
 
   public ClassModelBuilder Generalization(string specific, string general)
@@ -232,14 +166,14 @@ public sealed class ClassModelBuilder
     return this;
   }
 
-  public ClassModelBuilder Generalization(string specific, string general, Action<GeneralizationBuilder> configure)
+  public ClassModelBuilder Generalization(string specific, string general, Action<StereotypeBuilder> configure)
   {
     ArgumentException.ThrowIfNullOrEmpty(specific);
     ArgumentException.ThrowIfNullOrEmpty(general);
     ArgumentNullException.ThrowIfNull(configure);
-    GeneralizationBuilder generalizationBuilder = new($"Generalization '{specific}' → '{general}'");
-    configure(generalizationBuilder);
-    Generalizations.Add(new Generalization(specific, general, generalizationBuilder.Complete()));
+    StereotypeBuilder stereotypeBuilder = new($"Generalization '{specific}' → '{general}'");
+    configure(stereotypeBuilder);
+    Generalizations.Add(new Generalization(specific, general, stereotypeBuilder.Complete()));
     return this;
   }
 
@@ -286,7 +220,7 @@ public sealed class ClassModelBuilder
     string type2,
     string role2,
     string multiplicity2,
-    Action<AssociationBuilder>? configure,
+    Action<StereotypeBuilder>? configure,
     Action<AssociationEndBuilder>? end1Configure,
     Action<AssociationEndBuilder>? end2Configure
   )
@@ -305,9 +239,9 @@ public sealed class ClassModelBuilder
     IReadOnlyList<AppliedStereotype> stereotypes = [];
     if (configure is not null)
     {
-      AssociationBuilder associationBuilder = new($"Association '{type1}.{role1}' — '{type2}.{role2}'");
-      configure(associationBuilder);
-      stereotypes = associationBuilder.Complete();
+      StereotypeBuilder stereotypeBuilder = new($"Association '{type1}.{role1}' — '{type2}.{role2}'");
+      configure(stereotypeBuilder);
+      stereotypes = stereotypeBuilder.Complete();
     }
 
     Associations.Add

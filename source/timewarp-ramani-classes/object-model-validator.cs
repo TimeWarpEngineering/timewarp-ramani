@@ -20,17 +20,17 @@
 // the owner count is reported once.
 // OM009: each class invariant, inherited ones included, holds for the instance. Invariants run on the
 // materialized records, so they run only when OM001 to OM008 found nothing.
+// An invariant that follows a back-reference can reach a shell. Its collections are empty even when
+// the full record has links, so invariants cannot reliably check collections through back-references.
 //
 // Validate:
-// Checks definition. Every finding is an error.
+// Structural errors reject the model. OM009 is a warning.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
 
-public static class ObjectModelValidator
+internal static class ObjectModelValidator
 {
-  internal const string InvariantId = "OM009";
-
   private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal)
   {
     ["bool"] = "Boolean",
@@ -233,7 +233,8 @@ public static class ObjectModelValidator
       return null;
     }
 
-    string expected = Aliases.GetValueOrDefault(type, type);
+    string bare = ModelTypes.Bare(type);
+    string expected = Aliases.GetValueOrDefault(bare, bare);
     for (Type? currentType = runtimeType; currentType is not null; currentType = currentType.BaseType)
     {
       if (currentType.Name == expected || currentType.FullName == expected)
@@ -441,7 +442,7 @@ public static class ObjectModelValidator
       object record = objectGraph.Get<object>(instanceSpecification.Name);
       foreach (InvariantViolation invariantViolation in instanceSpecification.EvaluateViolations(record))
       {
-        diagnostics.Add(Error(InvariantId, $"instance '{instanceSpecification.Name}' of '{instanceSpecification.ClassName}' violates invariant '{invariantViolation.Name}'."));
+        diagnostics.Add(new ConformanceDiagnostic("OM009", ConformanceSeverity.Warning, $"OM009: instance '{instanceSpecification.Name}' of '{instanceSpecification.ClassName}' violates invariant '{invariantViolation.Name}'."));
       }
     }
   }

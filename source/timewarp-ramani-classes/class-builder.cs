@@ -44,14 +44,14 @@ public sealed class ClassBuilder
   private readonly List<ModelAttribute> Attributes = [];
   private readonly List<ClassInvariant> Invariants = [];
   private readonly List<ModelOperation> Operations = [];
-  private readonly List<AppliedStereotype> Stereotypes = [];
+  private readonly StereotypeApplications StereotypeApplications;
   private string? OpenOperationName;
-  private bool Completed;
 
   internal ClassBuilder(ClassModelBuilder parentClassModelBuilder, string name, bool isAbstract, bool configuredByLambda)
   {
     ParentClassModelBuilder = parentClassModelBuilder;
     Name = name;
+    StereotypeApplications = new($"Class '{name}'");
     IsAbstract = isAbstract;
     ConfiguredByLambda = configuredByLambda;
   }
@@ -75,7 +75,7 @@ public sealed class ClassBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentException.ThrowIfNullOrEmpty(predicate);
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     RequireIdentifier(name, "invariant");
     if (Attributes.Exists(modelAttribute => modelAttribute.Name == name) || Invariants.Exists(classInvariant => classInvariant.Name == name))
     {
@@ -108,7 +108,7 @@ public sealed class ClassBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentNullException.ThrowIfNull(configure);
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     RequireIdentifier(name, "operation");
     OperationSignatureBuilder operationSignatureBuilder = new($"{Name}.{name}");
     configure(operationSignatureBuilder);
@@ -119,8 +119,7 @@ public sealed class ClassBuilder
   public ClassBuilder Apply<[DynamicallyAccessedMembers(StereotypeReader.StereotypeDynamicallyAccessedMemberTypes)] TStereotype>(TStereotype stereotype)
     where TStereotype : Stereotype
   {
-    RequireOpen();
-    Stereotypes.Add(StereotypeReader.Apply(stereotype, $"Class '{Name}'"));
+    StereotypeApplications.Apply(stereotype);
     return this;
   }
 
@@ -140,14 +139,10 @@ public sealed class ClassBuilder
 
   internal ModelClass Complete()
   {
-    if (Completed)
-    {
-      throw new InvalidOperationException($"Class '{Name}' is already complete.");
-    }
+    StereotypeApplications.RequireOpen();
 
     RequireFinishedOperation();
-    Completed = true;
-    return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray(), Stereotypes.ToArray());
+    return new ModelClass(Name, IsAbstract, Attributes.ToArray(), Invariants.ToArray(), Operations.ToArray(), StereotypeApplications.Complete());
   }
 
   private void RequireFinishedOperation()
@@ -166,7 +161,7 @@ public sealed class ClassBuilder
 
   private void AddOperation(ModelOperation modelOperation)
   {
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     Operations.Add(modelOperation);
   }
 
@@ -175,7 +170,7 @@ public sealed class ClassBuilder
     ArgumentException.ThrowIfNullOrEmpty(name);
     ArgumentException.ThrowIfNullOrEmpty(typeName);
     ArgumentException.ThrowIfNullOrEmpty(multiplicity);
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     RequireIdentifier(name, "attribute");
     if (Attributes.Exists(modelAttribute => modelAttribute.Name == name) || Invariants.Exists(classInvariant => classInvariant.Name == name))
     {
@@ -198,7 +193,7 @@ public sealed class ClassBuilder
   private void StartOperation<T>(string name) where T : class, IModelRecord<T>
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     RequireIdentifier(name, "operation");
     if (T.ClassName != Name)
     {
@@ -206,14 +201,6 @@ public sealed class ClassBuilder
       (
         $"Class '{Name}': operation '{name}' names the record of '{T.ClassName}'. Use Operation<{Name}>."
       );
-    }
-  }
-
-  private void RequireOpen()
-  {
-    if (Completed)
-    {
-      throw new InvalidOperationException($"Class '{Name}' is already complete.");
     }
   }
 

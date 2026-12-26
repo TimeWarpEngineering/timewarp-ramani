@@ -123,7 +123,7 @@ public class ClassModelGeneratorProfiles_Given_
       .Abstract("Principal", static principal => principal.Apply(new StrictProfile.Thing()))
       .Class("Role").Apply(new StrictProfile.Thing()).Done()
       .Class("Grant", static grant => grant.Apply(new StrictProfile.Thing()))
-      .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", static grants => grants.Apply(new DomainProfile.Owned()))
+      .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", configure: static grants => grants.Apply(new DomainProfile.Owned()))
       .Generalization("Role", "Principal", static generalization => generalization.Apply(new DomainProfile.Specializes()))
       """
     );

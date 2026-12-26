@@ -35,7 +35,7 @@ public class LedgerObjects_Given_
 
     ConformanceDiagnostic findingConformanceDiagnostic = unbalancedObjectModelDefinition.Diagnostics.ShouldHaveSingleItem();
     findingConformanceDiagnostic.Id.ShouldBe("OM009");
-    findingConformanceDiagnostic.ConformanceSeverity.ShouldBe(ConformanceSeverity.Error);
+    findingConformanceDiagnostic.ConformanceSeverity.ShouldBe(ConformanceSeverity.Warning);
     findingConformanceDiagnostic.Message.ShouldContain("DebitsEqualCredits");
     findingConformanceDiagnostic.Message.ShouldContain("je-2");
     await Task.CompletedTask;

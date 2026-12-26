@@ -27,44 +27,44 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
-    string? typeName = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
+    string? typeName = RequiredString(semanticModel, callInvocationExpressionSyntax, "typeName", 1, diagnostics, cancellationToken);
     if (name is null || typeName is null)
     {
       return;
     }
 
-    string multiplicity = "1";
+    ArgumentSyntax? thirdArgumentSyntax = ClassModelSyntax.Argument(callInvocationExpressionSyntax, "multiplicity", 2);
+    bool thirdIsConfigure = thirdArgumentSyntax is { NameColon: null }
+      && (ClassModelSyntax.AsLambda(thirdArgumentSyntax.Expression) is not null
+        || semanticModel.GetSymbolInfo(callInvocationExpressionSyntax, cancellationToken).Symbol is IMethodSymbol { Parameters: [_, _, { Name: "configure" }] });
+    string multiplicity = thirdArgumentSyntax is null || thirdIsConfigure
+      ? "1"
+      : RequiredString(semanticModel, callInvocationExpressionSyntax, "multiplicity", 2, diagnostics, cancellationToken) ?? "1";
     bool isDerived = false;
     List<ClassModelStereotype> stereotypes = [];
-    foreach (KeyValuePair<string, int> parameterKeyValuePair in ClassModelSyntax.Parameters(semanticModel, callInvocationExpressionSyntax, 2, static (_, argumentExpressionSyntax) => ClassModelSyntax.AsLambda(argumentExpressionSyntax) is null ? "multiplicity" : "configure", cancellationToken))
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, "configure", thirdIsConfigure ? 2 : 3) is ArgumentSyntax configureArgumentSyntax)
     {
-      if (parameterKeyValuePair.Key == "configure")
-      {
-        ReadConfigure
-        (
-          callInvocationExpressionSyntax.ArgumentList.Arguments[parameterKeyValuePair.Value].Expression,
-          "Attribute",
-          diagnostics,
-          (method, invocationExpressionSyntax) =>
+      ReadConfigure
+      (
+        configureArgumentSyntax.Expression,
+        "Attribute",
+        diagnostics,
+        (method, invocationExpressionSyntax) =>
+        {
+          switch (method)
           {
-            switch (method)
-            {
-              case "Apply":
-                ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, stereotypes, cancellationToken);
-                return true;
-              case "Derived":
-                isDerived = true;
-                return true;
-              default:
-                return false;
-            }
+            case "Apply":
+              ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, stereotypes, cancellationToken);
+              return true;
+            case "Derived":
+              isDerived = true;
+              return true;
+            default:
+              return false;
           }
-        );
-        continue;
-      }
-
-      multiplicity = RequiredString(semanticModel, callInvocationExpressionSyntax, parameterKeyValuePair.Value, diagnostics, cancellationToken) ?? "1";
+        }
+      );
     }
 
     openClass.Attributes.Add(new ClassModelAttribute(name, typeName, ClassModelMultiplicity.Parse(multiplicity), isDerived, new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray())));

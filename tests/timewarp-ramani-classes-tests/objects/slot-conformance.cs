@@ -1,5 +1,5 @@
 #region Purpose
-// Failing inputs for the slot rules: OM003 (declared attribute), OM004 (value type), OM005 (multiplicity).
+// Conformance cases for the slot rules: OM003 (declared attribute), OM004 (value type), OM005 (multiplicity).
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -41,6 +41,31 @@ public class SlotConformance_Given_
 
     message.ShouldStartWith("OM004");
     message.ShouldContain("\"nine\" is a 'String', not a 'int'");
+    await Task.CompletedTask;
+  }
+
+  public static async Task GloballyQualifiedDateOnly_Should_AcceptADateAndRejectAString()
+  {
+    ClassModelDefinition classModelDefinition = ClassModel.Named("calendar")
+      .Class("Appointment", static appointmentClassBuilder => appointmentClassBuilder.Attribute("Day", "global::System.DateOnly"))
+      .Build();
+
+    ObjectModelDefinition objectModelDefinition = ObjectModel.Of(classModelDefinition)
+      .Instance<Appointment>("visit", static appointmentInstanceBuilder => appointmentInstanceBuilder.Slot("Day", new DateOnly(2026, 11, 6)))
+      .Build();
+
+    objectModelDefinition.Diagnostics.ShouldBeEmpty();
+    objectModelDefinition.Materialize<Appointment>("visit").Day.ShouldBe(new DateOnly(2026, 11, 6));
+
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
+    (
+      () => ObjectModel.Of(classModelDefinition)
+        .Instance<Appointment>("visit", static appointmentInstanceBuilder => appointmentInstanceBuilder.Slot("Day", "2026-11-06"))
+        .Build()
+    );
+
+    invalidOperationException.Message.ShouldStartWith("OM004");
+    invalidOperationException.Message.ShouldContain("not a 'global::System.DateOnly'");
     await Task.CompletedTask;
   }
 
