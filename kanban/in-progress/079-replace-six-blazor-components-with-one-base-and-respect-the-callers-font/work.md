@@ -1,6 +1,7 @@
 ## Session
 
 - Implementation: 01a2b3df-5882-7423-9a8a-ed7b8218259c (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:47:31Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@ Replace six Blazor components with one base, and respect the caller's font
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
 
+## Notes
+
+- The evidence gate maps the home route `/` to `page.png`. Renamed the existing Playwright capture and verified the six route names, readme entries and Results links. The product and test files are unchanged from 3aa3b64.
+
 ## Results
 
 All six Blazor diagrams now share a generic base that uses the caller's font for the SVG wrapper and falls back to Arial. It preserves the diagram-specific classes, data attributes, redraw cache and error handling. The demo uses one typed example record and a shared selection stage. Object and package diagrams now receive the same overflow and alert styles as the other four.
@@ -36,5 +41,5 @@ All six Blazor diagrams now share a generic base that uses the caller's font for
   - `component/use-case-diagram.cs` passed.
 - Smoke — run `Kestrel__Endpoints__Http__Url=http://127.0.0.1:15790 ./bin/dev run` and open each linked route. Toggle the output limit twice and select another example where available.
 - Expect — Playwright confirmed SVG rendering, automatic overflow, a zero-margin alert, drawing recovery and selection on all applicable routes.
-- [State machines](evidence/root.png), [classes](evidence/classes.png), [objects](evidence/objects.png), [packages](evidence/packages.png), [sequences](evidence/sequences.png), [use cases](evidence/use-cases.png) and [capture notes](evidence/readme.md).
-- `ganda repo audit --fix` passed with 47 checks, 0 failures and 3 advisories on build code style, PR token scope and the existing _Imports.cs path in .editorconfig.
+- [State machines](evidence/page.png), [classes](evidence/classes.png), [objects](evidence/objects.png), [packages](evidence/packages.png), [sequences](evidence/sequences.png), [use cases](evidence/use-cases.png) and [capture notes](evidence/readme.md).
+- `ganda repo audit --fix` passed on both the implementation and the evidence correction with 47 checks, 0 failures and 3 advisories on build code style, PR token scope and the existing _Imports.cs path in .editorconfig.
