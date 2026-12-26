@@ -24,6 +24,7 @@ Delete the Mermaid sequence writer and the rules that can never apply
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:26:47Z
 - Review round 1: Claude Code (claude-opus-5-6), general axis, effort 3, reviewed 661f64b42, 2026-12-27.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a52357b0-c0c7-494b-8dca-15e051d0d93e, max-turns 200, artifacts verdict.json — 2026-12-26T19:29:06Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:32:27Z
 
 ## Spec corrections
 
