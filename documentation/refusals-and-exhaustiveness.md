@@ -48,7 +48,7 @@ putting a `TaskCompletionSource` on the signal. A refusal is `MachineStepOutcome
 
 ```csharp
 MachineStep? step = machine.Send(new CloseDoor());
-if (step is { Outcome: MachineStepOutcome.Refused })
+if (step is { MachineStepOutcome: MachineStepOutcome.Refused })
 {
   log.Write(step.Reason);
 }

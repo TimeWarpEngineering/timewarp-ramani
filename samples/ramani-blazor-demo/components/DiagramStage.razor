@@ -3,8 +3,9 @@
 
 @*
   Purpose: the shared list and drawing stage for a demo diagram page.
-  Design: pages supply typed examples and a diagram fragment. Selection, lazy definition
-  caching, the output-limit toggle and the error boundary stay local to the stage.
+  Design: Each demo page supplies typed examples and a diagram fragment so all six
+  pages share this markup and CSS. The stage keeps selection, lazy definition
+  caching, the output-limit toggle and the error boundary local to the page.
 *@
 
 @code {

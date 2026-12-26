@@ -57,3 +57,10 @@ All six Blazor diagrams now share a generic base that uses the caller's font for
 - `./bin/dev build` passed with 40 warnings and 0 errors.
 - No test files changed or were named in M1 or M2. The existing component results and screenshots cover the unchanged rendering code.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 advisories.
+
+### Verify conflict resolution
+
+- Integrated `origin/master` at `ddb2b29`. The DiagramStage comment now describes how all six pages share markup and CSS while keeping typed examples and page-local state. Kept the newer session and review entries from the task branch.
+- `./bin/dev build` passed with 60 warnings and 0 errors.
+- No test file targets DiagramStage or was named by verify. Repeated the Playwright smoke above and refreshed all six captures. All six routes rendered SVGs, scrolled automatically and recovered after showing a zero-margin alert. All five routes with multiple examples switched drawings. The demo returned 404 for favicon.ico.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 advisories.

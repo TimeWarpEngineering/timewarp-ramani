@@ -4,8 +4,8 @@
 #region Design
 // TaskPhaseMachine moves a task through columns. This model is that task: its phase, the claim
 // on it, the worktree that claim owns, and the pull request that belongs to the task. The phase
-// enumeration uses the same names as the machine's TaskPhase. No operation or invariant, so the
-// demo can draw it without the class-model generator.
+// enumeration uses the same names as the machine's TaskPhase. The demo draws the definition
+// directly. The class-model generator also emits a Task record in this namespace.
 //
 // Definition:
 // The task, claim, worktree and pull request.
