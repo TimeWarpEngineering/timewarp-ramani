@@ -25,6 +25,7 @@ Fix what the static readers lose, mislink or report wrongly
 Implementer pass in the claimed task 064 worktree.
 
 Verified the findings against the current sources and task 057. The first Roslyn run exposed a missing JournalEntry element when generated records were unavailable. The filter now accepts an unresolved overload only when Roslyn supplies candidates and all are Ramani builder methods.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:16:31Z
 
 ## Results
 
