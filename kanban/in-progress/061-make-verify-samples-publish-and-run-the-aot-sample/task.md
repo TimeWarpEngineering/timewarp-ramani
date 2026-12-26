@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-02:** `verify-samples` always reports success, and nothing publishes the AOT sample.
+- [x] **RR-hosts-02:** `verify-samples` always reports success, and nothing publishes the AOT sample.
 
 ## What to do
 

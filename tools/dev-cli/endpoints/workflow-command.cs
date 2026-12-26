@@ -2,7 +2,7 @@
 // Mode-aware CI/CD pipeline for TimeWarp.Ramani
 #endregion
 #region Design
-// PR/merge: classify -> self-install -> clean -> build -> test -> pack. Classify is the
+// PR/merge: classify -> self-install -> clean -> build -> test -> verify-samples -> pack. Classify is the
 // shared PullRequestBuildClassifier (TimeWarp.Nuru.DevCli, kanban task 031): a pull
 // request that changes only non-build paths prints its message and exits 0 without
 // building. Push, release, and local runs always build. Repo additions to the rule
@@ -108,11 +108,12 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return;
       }
 
-      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> pack\n");
+      Terminal.WriteLine("Pipeline: self-install -> clean -> build -> test -> verify-samples -> pack\n");
       if (!await SelfInstallAsync()) return;
       if (!await RunDevStepAsync("clean", "Clean")) return;
       if (!await RunDevStepAsync("build", "Build")) return;
       if (!await RunDevStepAsync("test", "Test")) return;
+      if (!await RunDevStepAsync("verify-samples", "Verify samples")) return;
       if (!await RunDevStepAsync("pack", "Pack")) return;
 
       Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
