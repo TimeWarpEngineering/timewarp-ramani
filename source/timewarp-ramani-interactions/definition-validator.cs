@@ -2,6 +2,7 @@
 // UML conformance rules for a built interaction.
 #endregion
 #region Design
+// IN001: gate names are distinct from lifelines and any named gate message must exist.
 // IN001: a message end, a note, or an interaction-use lifeline names a lifeline of this interaction.
 // A lost message has only a sender. A found message has only a receiver.
 // IN002: a reply names an earlier synchronous call and reverses that call's lifelines.

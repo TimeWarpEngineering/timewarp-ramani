@@ -46,6 +46,7 @@ public static class InteractionTrace
       catalog[collaboratorInteractionDefinition.Name] = collaboratorInteractionDefinition;
     }
 
+    traceScenario.ValidateNames(catalog.Values);
     HashSet<string> stack = new(StringComparer.Ordinal);
     return PlayScope(interactionDefinition, enclosing: null, traceScenario, catalog, stack).Messages;
   }

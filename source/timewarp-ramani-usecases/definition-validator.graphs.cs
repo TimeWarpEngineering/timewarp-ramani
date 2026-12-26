@@ -44,7 +44,7 @@ public static partial class DefinitionValidator
 
     foreach (Extend extend in useCaseModelDefinition.Extends)
     {
-      edges.Add((extend.Extension, extend.ExtendedCase));
+      edges.Add((extend.ExtendedCase, extend.Extension));
     }
 
     List<string> nodes = [];

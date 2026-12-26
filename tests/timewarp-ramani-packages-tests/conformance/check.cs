@@ -202,6 +202,7 @@ public class Check_Given_
       [new ObservedDependency("App.Host", "App.DevCli", ObservedDependencyKind.SourcePackage)]
     );
     sourcePackageConformanceResult.Violations.ShouldHaveSingleItem().RuleId.ShouldBe("PK011");
+    sourcePackageConformanceResult.Violations[0].ObservedDependency.ShouldBe(new ObservedDependency("App.Host", "App.DevCli", ObservedDependencyKind.SourcePackage));
     sourcePackageConformanceResult.Violations[0].FromPackage.ShouldBe("Host");
     sourcePackageConformanceResult.Violations[0].ToPackage.ShouldBe("DevCli");
     await Task.CompletedTask;
@@ -278,8 +279,8 @@ public class Check_Given_
       .Package("Features").Done()
       .Package("Orders").In("Features").BoundTo("Orders").Done()
       .Package("Billing").In("Features").BoundTo("Billing").Done()
-      .Depends("Features", "Orders")
-      .Depends("Features", "Billing");
+      .Depends("Features", "Orders", allowCycle: !isolate)
+      .Depends("Features", "Billing", allowCycle: !isolate);
     if (isolate)
     {
       packageModelBuilder.IsolateChildren("Features");

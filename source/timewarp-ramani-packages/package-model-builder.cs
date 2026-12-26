@@ -13,7 +13,7 @@
 // Starts a package. Call PackageBuilder.Done to add it to the model.
 //
 // Depends:
-// Declares that client may depend on supplier.
+// Declares that client may depend on supplier. The optional because records the reason.
 //
 // IsolateChildren:
 // States that the children of parent do not depend on each other.
@@ -51,11 +51,11 @@ public sealed class PackageModelBuilder
     return new PackageBuilder(this, name);
   }
 
-  public PackageModelBuilder Depends(string client, string supplier, bool allowCycle = false)
+  public PackageModelBuilder Depends(string client, string supplier, bool allowCycle = false, string? because = null)
   {
     ArgumentException.ThrowIfNullOrEmpty(client);
     ArgumentException.ThrowIfNullOrEmpty(supplier);
-    Dependencies.Add(new Dependency(client, supplier, allowCycle));
+    Dependencies.Add(new Dependency(client, supplier, allowCycle, because));
     return this;
   }
 

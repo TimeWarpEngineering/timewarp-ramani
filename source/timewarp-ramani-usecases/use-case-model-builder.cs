@@ -10,8 +10,9 @@
 // does not parse. The list follows Pele 1.13.0 `diagrams/usecase/lexer.ts`; it matches by case
 // except `include` and `extend`, which that lexer matches without regard to case. Extension-point
 // names stay inside note text, so they are not ids and are not checked against the list.
-// Relationship ends are not resolved here. DefinitionValidator reports an unresolved end (UC001),
-// so a test can build any ill-formed shape and read the rule that refuses it.
+// The builder leaves relationship ends unresolved so tests can check UC001 in DefinitionValidator.
+// Declaring a repeated relationship throws immediately. An extend repeats when both ends,
+// the extension points in order, and the condition match.
 // Build copies the lists. The definition does not share the builder's storage. Build runs
 // DefinitionValidator and throws on the first error. Warnings stay on the definition.
 //
@@ -91,6 +92,11 @@ public sealed class UseCaseModelBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(actor);
     ArgumentException.ThrowIfNullOrEmpty(useCase);
+    if (Associations.Exists(association => association.Actor == actor && association.UseCase == useCase))
+    {
+      throw new InvalidOperationException($"Association '{actor}' to '{useCase}' is already declared.");
+    }
+
     Associations.Add(new Association(actor, useCase));
     return this;
   }
@@ -99,6 +105,11 @@ public sealed class UseCaseModelBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(includingCase);
     ArgumentException.ThrowIfNullOrEmpty(addition);
+    if (Includes.Exists(include => include.IncludingCase == includingCase && include.Addition == addition))
+    {
+      throw new InvalidOperationException($"Include '{includingCase}' to '{addition}' is already declared.");
+    }
+
     Includes.Add(new Include(includingCase, addition));
     return this;
   }
@@ -127,6 +138,11 @@ public sealed class UseCaseModelBuilder
       points[index] = extensionPoints[index];
     }
 
+    if (Extends.Exists(extend => extend.Extension == extension && extend.ExtendedCase == extendedCase && extend.Condition == condition && extend.ExtensionPoints.SequenceEqual(points)))
+    {
+      throw new InvalidOperationException($"Extend '{extension}' to '{extendedCase}' is already declared.");
+    }
+
     Extends.Add(new Extend(extension, extendedCase, points, condition));
     return this;
   }
@@ -135,6 +151,11 @@ public sealed class UseCaseModelBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(specific);
     ArgumentException.ThrowIfNullOrEmpty(general);
+    if (Generalizations.Exists(generalization => generalization.Specific == specific && generalization.General == general))
+    {
+      throw new InvalidOperationException($"Generalization '{specific}' to '{general}' is already declared.");
+    }
+
     Generalizations.Add(new Generalization(specific, general));
     return this;
   }

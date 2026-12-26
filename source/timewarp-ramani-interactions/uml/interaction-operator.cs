@@ -10,7 +10,8 @@
 // An optional operand, taken when its guard holds.
 //
 // Break:
-// An operand that replaces the rest of the enclosing fragment when its guard holds.
+// An operand that replaces the rest of the enclosing operand when its guard holds.
+// A surrounding loop continues with its next iteration.
 //
 // Critical:
 // A critical region. Operands are not interleaved with events outside the fragment.

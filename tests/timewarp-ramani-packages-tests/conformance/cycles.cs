@@ -92,4 +92,18 @@ public class Cycles_Given_
     invalidOperationException.Message.ShouldContain("not marked as allowed");
     await Task.CompletedTask;
   }
+
+  public static async Task InheritedAllowance_Should_KeepItsCycleMark()
+  {
+    static PackageModelBuilder Start() => SampleModel.Pair()
+      .Package("Child").In("A").Done()
+      .Depends("B", "Child", allowCycle: true);
+
+    Should.Throw<InvalidOperationException>(static () => Start().Depends("A", "B").Build())
+      .Message.ShouldContain("PK005");
+    Should.Throw<InvalidOperationException>(static () => Start().Import("A", "B").Depends("A", "B", allowCycle: true).Build())
+      .Message.ShouldContain("PK005");
+    Start().Depends("A", "B", allowCycle: true).Build().Diagnostics.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
 }

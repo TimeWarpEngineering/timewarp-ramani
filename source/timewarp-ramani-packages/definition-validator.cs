@@ -9,7 +9,7 @@
 // the receiver claiming it is not a second declaration. Two declarations of the same name fail
 // even when one package merges the other.
 // PK004: a dependency, import, or merge does not name its own package.
-// PK005: a cycle through Depends, Import, or Merge is an error when any edge on it is not marked
+// PK005: a cycle through direct or inherited allowances is an error when any edge on it is not marked
 // AllowCycle. Only a Depends edge can be marked. An import or a merge is always unmarked, so a
 // cycle that contains one cannot be kept. A cycle whose every edge is a marked Depends is kept.
 // A self-relationship is PK004 and is left out of this graph.
@@ -161,19 +161,18 @@ public static class DefinitionValidator
   {
     List<(string From, string To)> edges = [];
     List<(string From, string To)> unmarked = [];
-    foreach (Dependency dependency in packageModelDefinition.Dependencies)
+    Dictionary<string, Package> byName = new(StringComparer.Ordinal);
+    foreach (Package package in packageModelDefinition.Packages)
     {
-      AddAllowanceEdge(packageModelDefinition, edges, unmarked, dependency.Client, dependency.Supplier, dependency.AllowCycle);
+      byName.Add(package.Name, package);
     }
 
-    foreach (PackageImport packageImport in packageModelDefinition.Imports)
+    foreach (Package package in packageModelDefinition.Packages)
     {
-      AddAllowanceEdge(packageModelDefinition, edges, unmarked, packageImport.ImportingPackage, packageImport.ImportedPackage, allowCycle: false);
-    }
-
-    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
-    {
-      AddAllowanceEdge(packageModelDefinition, edges, unmarked, packageMerge.ReceivingPackage, packageMerge.MergedPackage, allowCycle: false);
+      foreach ((string target, bool allowCycle) in PackageConformance.AllowedTargets(packageModelDefinition, byName, package))
+      {
+        AddAllowanceEdge(packageModelDefinition, edges, unmarked, package.Name, target, allowCycle);
+      }
     }
 
     HashSet<string> reported = new(StringComparer.Ordinal);

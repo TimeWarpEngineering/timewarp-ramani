@@ -6,7 +6,7 @@
 // right kind. An association joins an actor and a use case. Include and extend join use cases.
 // A generalization end is an actor or a use case. UC007 checks that both ends are the same kind.
 // UC002: the include and extend edges together have no cycle. An include runs from the including
-// case to the addition, and an extend from the extension to the extended case.
+// case to the addition, and an extend runs from the extended case to the extension, as in playback.
 // UC003: an extend names at least one extension point, and each is declared on the extended case.
 // UC004: a use case belongs to at most one subject.
 // UC005: an actor is not the subject of a use case it is associated with. The subject's classifier

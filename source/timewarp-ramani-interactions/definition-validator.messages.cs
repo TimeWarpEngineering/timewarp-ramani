@@ -32,6 +32,19 @@ public static partial class DefinitionValidator
       RequireEnd(diagnostics, lifelines, message.Receiver, message.Name, "receiver");
     }
 
+    foreach (Gate gate in interactionDefinition.Gates)
+    {
+      if (lifelines.Contains(gate.Name))
+      {
+        diagnostics.Add(Error("IN001", $"Gate '{gate.Name}' has the same name as a lifeline."));
+      }
+
+      if (gate.MessageName is not null && !interactionDefinition.Messages.Any(message => message.Name == gate.MessageName))
+      {
+        diagnostics.Add(Error("IN001", $"Gate '{gate.Name}' names unknown message '{gate.MessageName}'."));
+      }
+    }
+
     foreach (StateInvariant stateInvariant in interactionDefinition.Invariants)
     {
       if (!lifelines.Contains(stateInvariant.LifelineName))
