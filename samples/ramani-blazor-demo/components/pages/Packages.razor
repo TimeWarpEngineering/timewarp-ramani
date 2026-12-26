@@ -10,29 +10,16 @@
   LayeredApplication is compiled from the package tests.
 *@
 
-@code {
-  private static readonly IReadOnlyList<string> Names =
-  [
-    .. DemoPackageModels.All.Select(static model => model.Name),
-  ];
-
-  private static PackageModelDefinition BuildModel(string name)
-  {
-    return DemoPackageModels.All.First(model => model.Name == name).Build();
-  }
-}
-
 <DemoShell>
   <DiagramStage TDefinition="PackageModelDefinition"
-                Names="Names"
-                Build="BuildModel"
+                Examples="DemoPackageModels.All"
                 InitialName="layered-application"
                 ListLabel="Package models"
                 ItemAttribute="data-model"
                 StoryName="layered-application"
                 Story="Domain depends on nothing. Application depends on Domain. Infrastructure and the Features group depend on Application and Domain. Orders, Billing, and Shipping are isolated, so no edge may join them.">
     <Diagram Context="stage">
-      <PackageDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+      <PackageDiagram class="demo-diagram" Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
     </Diagram>
   </DiagramStage>
 </DemoShell>

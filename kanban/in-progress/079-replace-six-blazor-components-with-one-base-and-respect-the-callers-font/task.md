@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-02:** Constructed: The Blazor components ignore the caller's font.
-- [ ] **RR-diagrams-09:** Six Blazor components are the same component.
-- [ ] **RR-hosts-10:** The demo writes the same class and page code six times.
+- [x] **RR-diagrams-02:** Constructed: The Blazor components ignore the caller's font.
+- [x] **RR-diagrams-09:** Six Blazor components are the same component.
+- [x] **RR-hosts-10:** The demo writes the same class and page code six times.
 
 ## What to do
 

@@ -8,15 +8,6 @@
 // The list is fixed. The page does not discover machines by reflection (the library is AOT-safe
 // and this host does not need a scanner).
 //
-// DemoMachine:
-// One machine the home page can draw.
-//
-// Name:
-// Gets the type name shown in the list.
-//
-// Build:
-// Gets the builder for this machine's definition.
-//
 // DemoMachines:
 // The machines the home page lists.
 //
@@ -26,36 +17,20 @@
 
 namespace RamaniBlazorDemo;
 
-public sealed class DemoMachine
-{
-  public required string Name { get; init; }
-
-  public required Func<StateMachineDefinition> Build { get; init; }
-}
-
 public static class DemoMachines
 {
-  public static IReadOnlyList<DemoMachine> All { get; } =
+  public static IReadOnlyList<DemoExample<StateMachineDefinition>> All { get; } =
   [
-    Machine("TaskPhaseMachine", TaskPhaseMachine.Definition),
-    Machine("DoorMachine", DoorMachine.Definition),
-    Machine("ReviewLoopMachine", ReviewLoopMachine.Definition),
-    Machine("ClaimMachine", ClaimMachine.Definition),
-    Machine("HumanMergeMachine", HumanMergeMachine.Definition),
-    Machine("OracleRunMachine", OracleRunMachine.Definition),
-    Machine("StackedTaskSetMachine", StackedTaskSetMachine.Definition),
-    Machine("TaskStoresMachine", TaskStoresMachine.Definition),
-    Machine("TaskTransitionMachine", TaskTransitionMachine.Definition),
-    Machine("TaskWorkMachine", TaskWorkMachine.Definition),
-    Machine("WorktreeGcMachine", WorktreeGcMachine.Definition),
+    new("TaskPhaseMachine", TaskPhaseMachine.Definition),
+    new("DoorMachine", DoorMachine.Definition),
+    new("ReviewLoopMachine", ReviewLoopMachine.Definition),
+    new("ClaimMachine", ClaimMachine.Definition),
+    new("HumanMergeMachine", HumanMergeMachine.Definition),
+    new("OracleRunMachine", OracleRunMachine.Definition),
+    new("StackedTaskSetMachine", StackedTaskSetMachine.Definition),
+    new("TaskStoresMachine", TaskStoresMachine.Definition),
+    new("TaskTransitionMachine", TaskTransitionMachine.Definition),
+    new("TaskWorkMachine", TaskWorkMachine.Definition),
+    new("WorktreeGcMachine", WorktreeGcMachine.Definition),
   ];
-
-  private static DemoMachine Machine(string name, Func<StateMachineDefinition> build)
-  {
-    return new DemoMachine
-    {
-      Name = name,
-      Build = build,
-    };
-  }
 }

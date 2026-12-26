@@ -10,29 +10,16 @@
   LedgerUseCases is the ledger example, compiled from the use case tests.
 *@
 
-@code {
-  private static readonly IReadOnlyList<string> Names =
-  [
-    .. DemoUseCaseModels.All.Select(static model => model.Name),
-  ];
-
-  private static UseCaseModelDefinition BuildModel(string name)
-  {
-    return DemoUseCaseModels.All.First(model => model.Name == name).Build();
-  }
-}
-
 <DemoShell>
   <DiagramStage TDefinition="UseCaseModelDefinition"
-                Names="Names"
-                Build="BuildModel"
+                Examples="DemoUseCaseModels.All"
                 InitialName="LedgerUseCases"
                 ListLabel="Use case models"
                 ItemAttribute="data-model"
                 StoryName="LedgerUseCases"
                 Story="Bookkeepers post and reverse journal entries. A reversal includes posting the opposite entry. Closing the period extends posting when the period ends. An auditor specializes the read-only user and inherits View Ledger.">
     <Diagram Context="stage">
-      <UseCaseDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+      <UseCaseDiagram class="demo-diagram" Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
     </Diagram>
   </DiagramStage>
 </DemoShell>

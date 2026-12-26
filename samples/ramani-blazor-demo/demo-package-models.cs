@@ -6,15 +6,6 @@
 // the page cannot drift from it. plugin-host is local to the demo: it shows a private import and a
 // package merge. The list is fixed. The page does not discover models by reflection.
 //
-// DemoPackageModel:
-// One package model the package page can draw.
-//
-// Name:
-// Gets the name shown in the list. It is the model name.
-//
-// Build:
-// Gets the builder for this model's definition.
-//
 // DemoPackageModels:
 // The package models the package page lists.
 //
@@ -24,19 +15,12 @@
 
 namespace RamaniBlazorDemo;
 
-public sealed class DemoPackageModel
-{
-  public required string Name { get; init; }
-
-  public required Func<PackageModelDefinition> Build { get; init; }
-}
-
 public static class DemoPackageModels
 {
-  public static IReadOnlyList<DemoPackageModel> All { get; } =
+  public static IReadOnlyList<DemoExample<PackageModelDefinition>> All { get; } =
   [
-    Model("layered-application", LayeredApplication.Definition),
-    Model("plugin-host", PluginHost),
+    new("layered-application", LayeredApplication.Definition),
+    new("plugin-host", PluginHost),
   ];
 
   private static PackageModelDefinition PluginHost() =>
@@ -50,13 +34,4 @@ public static class DemoPackageModels
       .Import("DevCli", "Contracts")
       .Merge("Host", "DevCli")
       .Build();
-
-  private static DemoPackageModel Model(string name, Func<PackageModelDefinition> build)
-  {
-    return new DemoPackageModel
-    {
-      Name = name,
-      Build = build,
-    };
-  }
 }
