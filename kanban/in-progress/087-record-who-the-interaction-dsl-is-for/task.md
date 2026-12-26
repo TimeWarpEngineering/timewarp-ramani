@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-uml-dsls-15:** Evidence gap: no org repository uses the interaction DSL.
+- [x] **RR-uml-dsls-15:** Evidence gap: no org repository uses the interaction DSL.
 - [ ] **RR-uml-dsls-03:** Constructed: A trace includes `neg` messages and every `critical` option.
 - [ ] **RR-uml-dsls-04:** Constructed: The interaction rules treat only `alt` as exclusive, and forget `break` and replies.
 - [ ] **RR-uml-dsls-05:** Constructed: `Fragment` accepts shapes that the trace then drops.
