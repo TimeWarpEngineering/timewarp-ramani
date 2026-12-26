@@ -24,7 +24,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The five builders still reported just the first blocking diagnostic. The interaction builder also stopped before checking remaining collaborators. All four diagnostic records already return Message from ToString(), so joining the records preserves their text.
@@ -61,3 +61,5 @@ The test command has no files parameter. None of the five edited files has a `#i
 - Round 1 (effort 2, roster `general`, headless Claude reviewer, reviewed `c311bc1`): 1 open bug (M1), 0 suggestions, 0 nits. Fixed in pass 2.
 - M1: the static Roslyn reader (`ReaderDiagnostics.FromBuilder`) turns the new multi-line `Build()` message into one diagnostic under the first rule id. Fixed by splitting at rule prefixes and forwarding the full diagnostic list through replay, object and class readers.
 - The implementer restatement matches the task. No misread.
+- Round 2 (effort 2, roster `general`, headless Claude reviewer, reviewed `72fbafe`): M1 confirmed fixed by reading the delta. No new findings.
+- Disposition: clean. Final counts: 1 bug fixed, 0 open, 0 wontfix. Rounds are under `review/round-1/` and `review/round-2/`.
