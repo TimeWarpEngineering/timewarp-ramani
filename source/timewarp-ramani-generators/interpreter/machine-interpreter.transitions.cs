@@ -56,12 +56,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
-    if (triggerId < 0)
-    {
-      triggerId = TriggerTypes.Count;
-      TriggerTypes.Add(signalTypeSymbol);
-    }
+    int triggerId = GetOrAddTriggerId(signalTypeSymbol);
 
     CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {
@@ -135,6 +130,18 @@ internal sealed partial class MachineInterpreter
     pendingTransition.TargetLocationInfo = locationInfo;
   }
 
+  private int GetOrAddTriggerId(ITypeSymbol signalTypeSymbol)
+  {
+    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
+    if (triggerId < 0)
+    {
+      triggerId = TriggerTypes.Count;
+      TriggerTypes.Add(signalTypeSymbol);
+    }
+
+    return triggerId;
+  }
+
   private void DispatchGoToPseudostate(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo, TransitionTargetKind transitionTargetKind)
   {
     if (CurrentPendingTransition is not PendingTransition pendingTransition)
@@ -142,7 +149,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    string? name = ReadName(callInvocationExpressionSyntax);
+    string? name = ReadName(callInvocationExpressionSyntax, transitionTargetKind == TransitionTargetKind.ExitPoint ? "exit point name" : "pseudostate name");
     if (IsSecondTarget(pendingTransition, locationInfo))
     {
       return;
@@ -256,7 +263,7 @@ internal sealed partial class MachineInterpreter
       (
         locationInfo,
         $"the transition on {pendingTransition.TriggerName} has no target; call .GoTo(state), .GoToLocal(state), .GoToHistory(state), " +
-        ".Internal(), .GoToChoice(name) or .GoToJunction(name) (UML 2.5.1 14.2.3.8: a Transition terminates on a single target Vertex)"
+        ".Internal(), .GoToChoice(name), .GoToJunction(name) or .ExitVia(name) (UML 2.5.1 14.2.3.8: a Transition terminates on a single target Vertex)"
       );
       return;
     }

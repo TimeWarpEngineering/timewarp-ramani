@@ -69,7 +69,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    if (!IsConnectionPointName(name))
+    if (!ConnectionPointNames.IsConnectionPointName(name))
     {
       IllFormed
       (
@@ -92,9 +92,6 @@ internal sealed partial class MachineInterpreter
 
     ConnectionPoints.Add(new ConnectionPointModel(name, target, locationInfo));
   }
-
-  private static bool IsConnectionPointName(string name) =>
-    name.Length > 0 && char.IsLetter(name[0]) && name.All(static c => char.IsLetterOrDigit(c) || c == '_');
 
   private void DispatchViaEntry(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)
   {
@@ -210,16 +207,5 @@ internal sealed partial class MachineInterpreter
     }
 
     CurrentPendingTransition = null;
-  }
-
-  private string? ReadConstantName(ExpressionSyntax argumentExpressionSyntax, string what)
-  {
-    if (SemanticModel.GetConstantValue(argumentExpressionSyntax, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
-    {
-      return name;
-    }
-
-    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
-    return null;
   }
 }

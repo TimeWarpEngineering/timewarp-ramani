@@ -179,7 +179,7 @@ internal sealed partial class MachineInterpreter
     foreach (ExpressionSyntax chainExpressionSyntax in chains)
     {
       List<InvocationExpressionSyntax> part = [];
-      ExpressionSyntax? receiverExpressionSyntax = Unwrap(chainExpressionSyntax);
+      ExpressionSyntax? receiverExpressionSyntax = MachineChainLocator.Unwrap(chainExpressionSyntax);
       while (receiverExpressionSyntax is InvocationExpressionSyntax invocationExpressionSyntax)
       {
         part.Add(invocationExpressionSyntax);
@@ -202,24 +202,6 @@ internal sealed partial class MachineInterpreter
     }
 
     return calls;
-
-    static ExpressionSyntax? Unwrap(ExpressionSyntax? expressionSyntax)
-    {
-      while (true)
-      {
-        switch (expressionSyntax)
-        {
-          case ParenthesizedExpressionSyntax parenthesizedExpressionSyntax:
-            expressionSyntax = parenthesizedExpressionSyntax.Expression;
-            break;
-          case PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression):
-            expressionSyntax = postfixUnaryExpressionSyntax.Operand;
-            break;
-          default:
-            return expressionSyntax;
-        }
-      }
-    }
   }
 
   private void DispatchFinal(InvocationExpressionSyntax callInvocationExpressionSyntax, LocationInfo locationInfo)

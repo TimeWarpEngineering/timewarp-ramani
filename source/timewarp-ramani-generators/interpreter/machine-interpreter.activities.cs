@@ -47,12 +47,7 @@ internal sealed partial class MachineInterpreter
       return;
     }
 
-    int triggerId = TriggerTypes.FindIndex(existingTypeSymbol => SymbolEqualityComparer.Default.Equals(existingTypeSymbol, signalTypeSymbol));
-    if (triggerId < 0)
-    {
-      triggerId = TriggerTypes.Count;
-      TriggerTypes.Add(signalTypeSymbol);
-    }
+    int triggerId = GetOrAddTriggerId(signalTypeSymbol);
 
     CurrentPendingTransition = new PendingTransition(pendingState.Name ?? string.Empty, signalTypeSymbol, triggerId, locationInfo)
     {

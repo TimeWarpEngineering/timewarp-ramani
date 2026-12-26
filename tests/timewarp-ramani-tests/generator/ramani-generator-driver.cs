@@ -111,22 +111,7 @@ internal static class RamaniGeneratorDriver
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, filePath);
     SyntaxTree[] trees = globalUsings is null ? [syntaxTree] : [syntaxTree, CSharpSyntaxTree.ParseText(globalUsings, cSharpParseOptions, "global-usings.cs")];
 
-    HashSet<string> paths = new(StringComparer.Ordinal);
-    string trustedAssemblies = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-    foreach (string path in trustedAssemblies.Split(Path.PathSeparator))
-    {
-      paths.Add(path);
-    }
-
-    paths.Add(typeof(Machine).Assembly.Location);
-
-    CSharpCompilation cSharpCompilation = CSharpCompilation.Create
-    (
-      assemblyName: "RamaniGeneratorTestInput",
-      syntaxTrees: trees,
-      references: paths.Select(static path => MetadataReference.CreateFromFile(path)),
-      options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
-    );
+    CSharpCompilation cSharpCompilation = CreateCompilation(trees);
 
     GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create
     (
@@ -138,5 +123,25 @@ internal static class RamaniGeneratorDriver
       ? generatorDiagnostics
       : generatorDiagnostics.Where(static diagnostic => diagnostic.Id != "SM028").ToImmutableArray();
     return new RamaniGeneratorRun(generatorDriver.GetRunResult(), kept, outputCompilation.GetDiagnostics(), outputCompilation);
+  }
+
+  internal static CSharpCompilation CreateCompilation(params SyntaxTree[] trees)
+  {
+    HashSet<string> paths = new(StringComparer.Ordinal);
+    string trustedAssemblies = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+    foreach (string path in trustedAssemblies.Split(Path.PathSeparator))
+    {
+      paths.Add(path);
+    }
+
+    paths.Add(typeof(Machine).Assembly.Location);
+
+    return CSharpCompilation.Create
+    (
+      assemblyName: "RamaniGeneratorTestInput",
+      syntaxTrees: trees,
+      references: paths.Select(static path => MetadataReference.CreateFromFile(path)),
+      options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+    );
   }
 }

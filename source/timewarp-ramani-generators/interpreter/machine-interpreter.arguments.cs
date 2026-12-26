@@ -21,8 +21,8 @@
 // A reference to an outer local or parameter, a local function, `this`/`base`, or an instance
 // member through implicit `this` is a capture (SM012). File-local types are inaccessible in the generated file.
 //
-// ReadName:
-// A pseudostate name: a compile-time constant string.
+// ReadName, ReadConstantName:
+// Both require a non-empty compile-time constant string. The what argument names the kind of name in SM012.
 //
 // IdentifierOf:
 // "pr-state" -> "PrState"; null when the name has no letter or digit.
@@ -37,8 +37,6 @@
 // An instance member named without a receiver (`Count`, `Run()`) binds through implicit `this`.
 // `x.Count`, `x?.Count` and `new X { Count = 1 }` name a member of another object.
 #endregion
-
-using Microsoft.CodeAnalysis.Text;
 
 namespace TimeWarp.Ramani.Generators;
 
@@ -86,19 +84,19 @@ internal sealed partial class MachineInterpreter
     return callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
   }
 
-  private string? ReadName(InvocationExpressionSyntax callInvocationExpressionSyntax)
-  {
-    if (ReadSingleArgument(callInvocationExpressionSyntax) is not ExpressionSyntax argumentExpressionSyntax)
-    {
-      return null;
-    }
+  private string? ReadName(InvocationExpressionSyntax callInvocationExpressionSyntax, string what = "pseudostate name") =>
+    ReadSingleArgument(callInvocationExpressionSyntax) is ExpressionSyntax argumentExpressionSyntax
+      ? ReadConstantName(argumentExpressionSyntax, what)
+      : null;
 
+  private string? ReadConstantName(ExpressionSyntax argumentExpressionSyntax, string what)
+  {
     if (SemanticModel.GetConstantValue(argumentExpressionSyntax, CancellationToken) is { HasValue: true, Value: string name } && name.Length > 0)
     {
       return name;
     }
 
-    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the pseudostate name '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
+    Unreadable(LocationInfo.From(argumentExpressionSyntax), $"the {what} '{argumentExpressionSyntax}' must be a non-empty compile-time constant string");
     return null;
   }
 

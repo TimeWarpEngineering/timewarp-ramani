@@ -284,9 +284,11 @@ internal static class MachineChainLocator
     return null;
   }
 
-  internal static ExpressionSyntax? ReceiverOf(InvocationExpressionSyntax callInvocationExpressionSyntax)
+  internal static ExpressionSyntax? ReceiverOf(InvocationExpressionSyntax callInvocationExpressionSyntax) =>
+    Unwrap((callInvocationExpressionSyntax.Expression as MemberAccessExpressionSyntax)?.Expression);
+
+  internal static ExpressionSyntax? Unwrap(ExpressionSyntax? receiverExpressionSyntax)
   {
-    ExpressionSyntax? receiverExpressionSyntax = (callInvocationExpressionSyntax.Expression as MemberAccessExpressionSyntax)?.Expression;
     while (true)
     {
       switch (receiverExpressionSyntax)

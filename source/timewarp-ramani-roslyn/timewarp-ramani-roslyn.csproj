@@ -60,4 +60,8 @@
     <None Include="readme.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../timewarp-ramani/connection-point-names.cs" Link="linked/machines/connection-point-names.cs" />
+  </ItemGroup>
+
 </Project>

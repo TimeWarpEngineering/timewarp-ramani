@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // ImmutableArray compares by reference, so a model record holding one would never be cached.
-// Copied from the state-machine generator, which copies it from Nuru rather than sharing a package.
+// Both generators compile this source, following the Nuru pattern.
 #endregion
 
 namespace TimeWarp.Ramani.Classes.Generators;
