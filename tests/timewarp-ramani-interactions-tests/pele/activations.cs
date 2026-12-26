@@ -1,5 +1,5 @@
 #region Purpose
-// Check activation signals on Pele's timeline for callbacks and fragment operands.
+// Check message ends and activation signals on Pele's timeline for callbacks and fragment operands.
 #endregion
 
 using TimeWarp.Pele.Diagrams.Sequence;
@@ -13,6 +13,27 @@ public class Activations_Given_
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Activations_Given_>();
+
+  public static async Task FoundAndLostNames_Should_StayOffADeclaredLifeline()
+  {
+    InteractionDefinition interactionDefinition = Interaction.Named("ends")
+      .Lifeline("Found")
+      .Lifeline("Lost")
+      .Lifeline("b")
+      .Found("f", "b")
+      .Lost("g", "b")
+      .Build();
+
+    SequenceDb sequenceDb = RamaniSequenceDiagram.ToSequenceDb(interactionDefinition);
+    sequenceDb.ActorsOrderedDictionary.Keys.ShouldBe(["Found", "Lost", "b", "[found]", "[lost]"], ignoreOrder: true);
+    SequenceMessage foundSequenceMessage = sequenceDb.Messages.Single(sequenceMessage => sequenceMessage.Message == "f");
+    foundSequenceMessage.From.ShouldBe("[found]");
+    foundSequenceMessage.To.ShouldBe("b");
+    SequenceMessage lostSequenceMessage = sequenceDb.Messages.Single(sequenceMessage => sequenceMessage.Message == "g");
+    lostSequenceMessage.From.ShouldBe("b");
+    lostSequenceMessage.To.ShouldBe("[lost]");
+    await Task.CompletedTask;
+  }
 
   public static async Task Callback_Should_StackASecondActivation()
   {

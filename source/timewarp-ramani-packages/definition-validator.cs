@@ -13,6 +13,7 @@
 // AllowCycle. Only a Depends edge can be marked. An import or a merge is always unmarked, so a
 // cycle that contains one cannot be kept. A cycle whose every edge is a marked Depends is kept.
 // A self-relationship is PK004 and is left out of this graph.
+// Skip PK005 when PK002 fails because tracing inherited allowances requires an acyclic parent chain.
 // Rules after PK001 skip ends that do not resolve, so one bad name is reported once.
 //
 // Validate:
@@ -31,7 +32,6 @@ public static class DefinitionValidator
     bool acyclic = CheckNesting(packageModelDefinition, diagnostics);
     CheckBoundNames(packageModelDefinition, diagnostics);
     CheckSelfRelationships(packageModelDefinition, diagnostics);
-    // Inherited allowances require an acyclic parent chain.
     if (acyclic)
     {
       CheckDependencyCycles(packageModelDefinition, diagnostics);
