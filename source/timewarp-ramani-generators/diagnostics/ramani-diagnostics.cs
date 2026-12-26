@@ -119,6 +119,9 @@
 //   SM024 Warning a `.OnFault()` transition on a state where no doActivity can fault: neither
 //                  the state nor any state inside it declares `.Do(...)`. The row can never fire.
 //                  Warning, like SM016: the machine still runs.
+//   SM032 Warning  a `.OnViolation()` or `.On<InvariantViolated>()` row can never fire if neither
+//                  its source state nor any state inside it declares an invariant. Like SM024,
+//                  this is a warning because the machine still runs.
 // 060-010, orthogonal regions:
 //   SM011 Error    a transition whose source and target are in two different regions of one orthogonal
 //                  state (the draft's id and wording: "transition targets a state in a different

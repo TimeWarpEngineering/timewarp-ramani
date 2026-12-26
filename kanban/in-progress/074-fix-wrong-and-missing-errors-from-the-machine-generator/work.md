@@ -28,6 +28,8 @@ Fix wrong and missing errors from the machine generator
 - Treat a name inside a subpattern as a member of the matched object.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+- Round 1 M1–M3. Clarify history scope, stopped reads and the SM032 warning in the Design comments.
+- Round 1 M4. Require a generated source for the nested invariant case.
 
 ## Results
 
@@ -42,6 +44,14 @@ The generator now skips point and context checks against a failed child, rejects
 - `generator/ramani-generator.phase4-diagnostics.cs` — `"$runner" --filter-class RamaniGeneratorTests.Phase4Diagnostics_Given_` passed 19/19.
 - `generator/ramani-generator.submachine-diagnostics.scope.cs` — `"$runner" --filter-class RamaniGeneratorTests.SubmachineDiagnostics_Given_` passed 26/26.
 - Expect SM022 without secondary point or context errors for an unreadable child, SM025 for either history kind inside a child, and successful generation for shallow history over a child. Expect legal property patterns to compile, invalid behaviors to suppress emission, both violation forms to emit identical code, and a dead handler to warn without preventing generation. ExitVia on either special row must produce SM023 and throw at Done().
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+
+### Round 1 fixes
+
+- M1–M3. Documented which history is allowed, when callers must check diagnostics, and why SM032 is a warning. M2 also accounts for the null model returned by MachineChainLocator when TState is not a concrete enum (SM012).
+- M4. The nested invariant case now requires exactly one generated source, so skipped emission fails the test.
+- `./bin/dev build` passed with 119 warnings and 0 errors. The final edit after the build clarified the TState comment.
+- `generator/ramani-generator.phase4-diagnostics.cs` has no standalone guard. `"$runner" --filter-class RamaniGeneratorTests.Phase4Diagnostics_Given_` passed 19/19. Expect a nested invariant to allow emission without SM032.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
 
 ## Review

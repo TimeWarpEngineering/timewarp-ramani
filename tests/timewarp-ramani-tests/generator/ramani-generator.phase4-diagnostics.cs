@@ -392,6 +392,7 @@ public class Phase4Diagnostics_Given_
       .Replace(".Invariant(static ctx => ctx.Count >= 0, \"NonNegative\")", string.Empty, StringComparison.Ordinal);
     RamaniGeneratorRun nestedRamaniGeneratorRun = RamaniGeneratorDriver.Run(Machine(nested).Replace("Idle, Busy,", "Idle, Busy, Inner,", StringComparison.Ordinal));
     nestedRamaniGeneratorRun.GeneratorDiagnosticIds.ShouldNotContain("SM032");
+    nestedRamaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem();
     nestedRamaniGeneratorRun.Errors.ShouldBeEmpty();
     await Task.CompletedTask;
   }
