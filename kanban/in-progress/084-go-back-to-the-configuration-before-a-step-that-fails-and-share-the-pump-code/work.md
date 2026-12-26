@@ -2,6 +2,10 @@
 
 - Implementation: 3101775 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:18:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 77632e26-c140-43f4-a589-1ef6f1270060, max-turns 200, artifacts verdict.json — 2026-12-26T20:22:01Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:28:52Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:32:28Z
+- Conflict: verify found origin/master (d21798ade) conflicting in source/timewarp-ramani/i-machine-step-observer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T20:28:57Z
 
 ## Goal (implementer restatement)
 
@@ -19,20 +23,35 @@
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 The current emitters still moved State to the parent, cleared orthogonal slots before effects and cleared the pool on failure. Restore checks the full path and the journal writes the reported configuration. Fixing the emitter keeps those checks intact. The decision selects the rollback branch of the spec.
 
-Rollback covers machine configuration and history. Effects on the context and external systems remain visible. A released signal that already began its effect stays consumed. The original exception carries the released signal in Data["ReleasedSignal"]. Older queued sends drain on the next pump call.
+Rollback covers machine configuration and history. Effects on the context and external systems remain visible. A released signal that already began its effect stays consumed. The original exception carries the released signal in Data["ReleasedSignal"]. Earlier sends run on the next synchronous drain. An awaited mailbox drain settles retained waiters before reporting its first error. A stopped mailbox faults them.
+
+### Fix pass 2
+
+- M1 resets failed startup, including partial regions, history, child slots and activities. Dispatch after a successful Started notification retains its own checkpoint.
+- M2 aborts newly created activations on activity-end failure without restarting finished work.
+- M3 passes waiter presence through a MachineMailbox constructor overload. Existing two-argument callbacks remain supported.
+- M4 updates the public exceptions, design notes and failure documentation, including `Data["ReleasedSignal"]`.
+- M5 exercises host exit, observer failure, ignored signal, restore and child dispatch on both instances.
+- M6 uses AbortStep for every submachine catch.
 
 ## Results
 
-Generated machines now restore the configuration from the start of a failed step, including history and all active regions. They restart cancelled activities without replaying entry behaviors and preserve earlier queued sends. Flat, composite and orthogonal machines share the same pump and failure handling.
+Generated machines now restore the configuration from the start of a failed step, including history and all active regions. A failed Start can be retried. Machines restart activities cancelled by a failed signal exit without replaying entry behaviors or relaunching finished work. Earlier queued sends survive, and their waiters fault if the mailbox stops. Flat, composite and orthogonal machines share the same pump and failure handling.
 
 ### How to validate
 
 - Smoke — fail an effect in each shape, send an ignored signal, then restore a new machine from that step. Fail a released signal in front of a caller and fail an exit after activity cancellation.
 - Expect — the restored configuration equals the one before failure, the waiting caller runs once on the next drain and the cancelled activity gets a fresh token.
+### Initial implementation gates
+
 - `./bin/dev build` passed with 91 warnings and zero errors.
 - The changed C# test files lack the `#if !JARIBU_MULTI` guard. CI runs them together. Local filtered runs used `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests` from the build.
 - `--filter-tag Machine Uml` passed 372 tests, with 219 excluded by tag. Covered files under tests/timewarp-ramani-tests follow.
@@ -43,3 +62,34 @@ Generated machines now restore the configuration from the start of a failed step
   - `uml-conformance/do-activity-log-machines.cs` compiled and exercised cancellation before an effect.
 - `--filter-class Emit_Given_` passed all 23 generator tests including the eight updated snapshots.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three advisory warnings (build-code-style, pull-request-id-token, written-paths for _Imports.cs).
+
+### Fix pass 2 validation
+
+- Smoke — throw during initial entry and observation, after host exit, during activity completion and in a queued step before a waiting ping.
+- Expect — retry starts from empty, both children handle the ping after restore, the finished activity runs once, and the retained ping completes on an awaited drain or faults on a stopped pump.
+- `./bin/dev build` passed with 92 warnings and zero errors.
+- The edited test files have no `#if !JARIBU_MULTI` guard. CI runs the combined suite. Local checks used `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests` with each filter below in sequence.
+  - `machine/failed-step.cs` — `--filter-class FailedStep_Given_` passed 9.
+  - `uml-conformance/step-log-machine.cs` — flat startup and retry passed in FailedStep.
+  - `uml-conformance/nest-log-machine.cs` — composite startup and retry passed in FailedStep.
+  - `uml-conformance/orthogonal-log-machines.cs` — second-region startup and retry passed in FailedStep.
+  - `uml-conformance/do-activity-log-machines.cs` — completion failure and activation count passed in DoActivity.
+  - `uml-conformance/do-activity.cs` — `--filter-class DoActivity_Given_` passed 28.
+  - `uml-conformance/state-invariant.cs` — `--filter-class StateInvariant_Given_` passed 11.
+  - `uml-conformance/submachine.cs` — `--filter-class Submachine_Given_` passed 29.
+  - `machine/send-step.cs` — `--filter-class SendStep_Given_` passed 16.
+  - `generator/ramani-generator.emit.cs` — `--filter-class Emit_Given_` passed 23 after updating eight generated snapshots.
+- `ganda repo audit --fix` passed with 46 checks passed, zero failures and four advisories (build-code-style, another live task off origin-home, pull-request-id-token and written-paths).
+
+### Verify conflict resolution
+
+Integrated origin/master at d21798ade. Kept the more recent task record and combined the host storage guidance with the rollback and queue rules for a throwing observer.
+
+- Smoke — throw from OnStep during startup or a host transition, then retry startup or restore the reported step.
+- Expect — the exception reaches the caller, the machine recovers its prior configuration, and observers see completed steps in order.
+- `./bin/dev build` passed with 285 warnings and zero errors.
+- These files lack the `#if !JARIBU_MULTI` guard. CI runs the combined suite. Local runs used `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests` sequentially.
+  - `machine/failed-step.cs` — `--filter-class FailedStep_Given_` passed 9.
+  - `machine/send-step.cs` — `--filter-class SendStep_Given_` passed 16.
+  - `uml-conformance/restore.cs` — `--filter-class Restore_Given_` passed 11.
+- `ganda repo audit --fix` passed 46 checks with zero failures and four advisories (build-code-style, kanban-landed for live task 085, pull-request-id-token and written-paths).
