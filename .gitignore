@@ -439,6 +439,7 @@ stacked-task-set*.resume.json
 
 # Herdr pane-command oracle logs beside kitchens (local; not product)
 oracle-*.log
+oracle-*.prompt.md
 
 # Task-work host progress lines beside kitchens (local; not product)
 task-work.progress.log

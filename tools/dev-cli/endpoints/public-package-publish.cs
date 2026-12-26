@@ -12,11 +12,8 @@
 // (TimeWarp.Ramani.DevTools, task 049), and the other TimeWarp.Ramani packages in this list. TimeWarp.Ramani.Classes.Generators.Sources is
 // a source-only package with no dependency at all.
 //
-// AssertNuGetOrgPush:
-// Refuses a push of any package outside NuGetOrgPackageIds and any source other than NuGetOrgSource.
-//
 // AssertPublicNupkg:
-// Checks a packed nupkg: generator under analyzers/dotnet/cs when the package ships one, source files
+// Requires a public package id and checks the packed nupkg: generator under analyzers/dotnet/cs when the package ships one, source files
 // under contentFiles for the source-only package, readme, Unlicense, repository URL, release-notes
 // link, no GitHub Packages feed in the nuspec, and package dependencies limited to the public set.
 //
@@ -113,27 +110,16 @@ internal static class PublicPackagePublish
     return selected;
   }
 
-  internal static void AssertNuGetOrgPush(string packageId, string source)
+  internal static void AssertPublicNupkg(string nupkgPath, string packageId)
   {
+    ArgumentException.ThrowIfNullOrEmpty(nupkgPath);
     ArgumentNullException.ThrowIfNull(packageId);
-    ArgumentNullException.ThrowIfNull(source);
 
     if (!IsPublicPackage(packageId))
     {
       throw new InvalidOperationException(
         $"Refusing to push {packageId} to NuGet.org. It is not in PublicPackagePublish.NuGetOrgPackageIds ({string.Join(", ", NuGetOrgPackageIds)}).");
     }
-
-    if (!string.Equals(source, NuGetOrgSource, StringComparison.OrdinalIgnoreCase))
-    {
-      throw new InvalidOperationException($"NuGet.org push source must be {NuGetOrgSource}.");
-    }
-  }
-
-  internal static void AssertPublicNupkg(string nupkgPath, string packageId)
-  {
-    ArgumentException.ThrowIfNullOrEmpty(nupkgPath);
-    AssertNuGetOrgPush(packageId, NuGetOrgSource);
 
     using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
     string? analyzerEntryName = AnalyzerEntryName(packageId);
