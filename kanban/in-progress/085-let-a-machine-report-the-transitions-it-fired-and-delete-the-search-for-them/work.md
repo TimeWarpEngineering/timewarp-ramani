@@ -36,6 +36,7 @@ Fix pass 2 covers M1 through M4 from round 1.
 Implementing task 085 in its claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:24:23Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 11eb7613-9dba-43d1-8112-825ad959ea0e, max-turns 200, artifacts verdict.json — 2026-12-26T20:27:42Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:32:32Z
 
 ## Review
 
