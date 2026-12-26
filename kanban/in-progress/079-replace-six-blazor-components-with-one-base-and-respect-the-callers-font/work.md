@@ -30,7 +30,7 @@ Replace six Blazor components with one base, and respect the caller's font
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 2 addressed M1 by restoring the SVG, font and measurement rationale in DiagramBase. M2 removed _Imports.razor because the library has no remaining Razor components.
-
+- Round 2: Done
 ## Notes
 
 - The evidence gate maps the home route `/` to `page.png`. Renamed the existing Playwright capture and verified the six route names, readme entries and Results links. The product and test files are unchanged from 3aa3b64.
@@ -66,3 +66,10 @@ All six Blazor diagrams now share a generic base that uses the caller's font for
 - `./bin/dev build` passed with 60 warnings and 0 errors.
 - No test file targets DiagramStage or was named by verify. Repeated the Playwright smoke above and refreshed all six captures. All six routes rendered SVGs, scrolled automatically and recovered after showing a zero-margin alert. All five routes with multiple examples switched drawings. The demo returned 404 for favicon.ico.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 advisories.
+
+### Review disposition
+
+- Outcome: clean after 2 rounds. Roster: general. Effort 3 in round 1 and 2 in round 2.
+- Final counts: 0 open, 2 fixed suggestions (M1, M2), 0 wontfix. No bugs were raised.
+- Round 2 reviewed the fix pass and the merge of `origin/master` at `ddb2b29`, and viewed all six refreshed captures.
+- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
