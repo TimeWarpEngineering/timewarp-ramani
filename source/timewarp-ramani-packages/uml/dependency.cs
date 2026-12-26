@@ -15,17 +15,21 @@
 //
 // AllowCycle:
 // Gets whether this edge may sit on a dependency cycle.
+//
+// Because:
+// Gets the reason the model allows this dependency, when supplied.
 #endregion
 
 namespace TimeWarp.Ramani.Packages.Uml;
 
 public sealed class Dependency
 {
-  internal Dependency(string client, string supplier, bool allowCycle)
+  internal Dependency(string client, string supplier, bool allowCycle, string? because)
   {
     Client = client;
     Supplier = supplier;
     AllowCycle = allowCycle;
+    Because = because;
   }
 
   public string Client { get; }
@@ -33,4 +37,6 @@ public sealed class Dependency
   public string Supplier { get; }
 
   public bool AllowCycle { get; }
+
+  public string? Because { get; }
 }

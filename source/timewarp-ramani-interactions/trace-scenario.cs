@@ -39,6 +39,43 @@ public sealed class TraceScenario
     return this;
   }
 
+  internal void ValidateNames(IEnumerable<InteractionDefinition> interactions)
+  {
+    HashSet<string> operands = new(StringComparer.Ordinal);
+    HashSet<string> loops = new(StringComparer.Ordinal);
+    foreach (InteractionDefinition interactionDefinition in interactions)
+    {
+      foreach (CombinedFragment combinedFragment in interactionDefinition.Fragments)
+      {
+        if (combinedFragment.InteractionOperator == InteractionOperator.Loop)
+        {
+          loops.Add(combinedFragment.Name);
+        }
+
+        foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
+        {
+          operands.Add(interactionOperand.Name);
+        }
+      }
+    }
+
+    foreach (string name in Guards.Keys)
+    {
+      if (!operands.Contains(name))
+      {
+        throw new ArgumentException($"Unknown operand '{name}'.");
+      }
+    }
+
+    foreach (string name in Loops.Keys)
+    {
+      if (!loops.Contains(name))
+      {
+        throw new ArgumentException($"Unknown loop '{name}'.");
+      }
+    }
+  }
+
   internal bool Taken(string operandName, string? guard)
   {
     if (string.Equals(guard, "else", StringComparison.Ordinal))

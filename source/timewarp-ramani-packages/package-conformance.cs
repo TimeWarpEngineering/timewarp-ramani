@@ -81,20 +81,20 @@ public static class PackageConformance
 
       if (edgeObservedDependency.ObservedDependencyKind == ObservedDependencyKind.SourcePackage)
       {
-        violations.Add(Refuse(fromPackage, toPackage, "PK011", $"SourcePackage edge '{fromPackage.Name}' to '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To}) has no package merge."));
+        violations.Add(Refuse(fromPackage, toPackage, edgeObservedDependency, "PK011", $"SourcePackage edge '{fromPackage.Name}' to '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To}) has no package merge."));
         continue;
       }
 
       string? isolatedParent = IsolatedBoundary(packageModelDefinition, byName, fromPackage, toPackage);
       if (isolatedParent is not null && !HasExplicitAllowance(packageModelDefinition, fromPackage.Name, toPackage.Name))
       {
-        violations.Add(Refuse(fromPackage, toPackage, "PK012", $"Package '{fromPackage.Name}' must not depend on '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To}). The children of '{isolatedParent}' are isolated."));
+        violations.Add(Refuse(fromPackage, toPackage, edgeObservedDependency, "PK012", $"Package '{fromPackage.Name}' must not depend on '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To}). The children of '{isolatedParent}' are isolated."));
         continue;
       }
 
       if (!IsAllowed(packageModelDefinition, byName, fromPackage, toPackage))
       {
-        violations.Add(Refuse(fromPackage, toPackage, "PK010", $"Package '{fromPackage.Name}' is not allowed to depend on '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To})."));
+        violations.Add(Refuse(fromPackage, toPackage, edgeObservedDependency, "PK010", $"Package '{fromPackage.Name}' is not allowed to depend on '{toPackage.Name}' ({edgeObservedDependency.From} -> {edgeObservedDependency.To})."));
       }
     }
 
@@ -109,8 +109,8 @@ public static class PackageConformance
     }
   }
 
-  private static PackageViolation Refuse(Package fromPackage, Package toPackage, string ruleId, string text) =>
-    new(fromPackage.Name, toPackage.Name, ruleId, ruleId + ": " + text);
+  private static PackageViolation Refuse(Package fromPackage, Package toPackage, ObservedDependency observedDependency, string ruleId, string text) =>
+    new(fromPackage.Name, toPackage.Name, ruleId, ruleId + ": " + text, observedDependency);
 
   private static Dictionary<string, HashSet<string>> Claimants
   (
@@ -248,61 +248,68 @@ public static class PackageConformance
       return true;
     }
 
-    HashSet<string> targets = AllowedTargets(packageModelDefinition, byName, fromPackage, new HashSet<string>(StringComparer.Ordinal));
-    return targets.Contains(toPackage.Name);
+    foreach ((string target, _) in AllowedTargets(packageModelDefinition, byName, fromPackage))
+    {
+      if (target == toPackage.Name)
+      {
+        return true;
+      }
+    }
+
+    return false;
   }
 
-  private static HashSet<string> AllowedTargets
+  internal static IEnumerable<(string Target, bool AllowCycle)> AllowedTargets
   (
     PackageModelDefinition packageModelDefinition,
     Dictionary<string, Package> byName,
-    Package package,
-    HashSet<string> visiting
+    Package package
   )
   {
-    HashSet<string> targets = new(StringComparer.Ordinal);
-    if (!visiting.Add(package.Name))
-    {
-      return targets;
-    }
+    Package clientPackage = package;
+    // PK012 blocks inherited allowances across an isolated boundary. Direct edges remain explicit.
+    bool CanInherit(string target) =>
+      package == clientPackage || !byName.TryGetValue(target, out Package? targetPackage)
+      || IsolatedBoundary(packageModelDefinition, byName, clientPackage, targetPackage) is null;
 
-    foreach (PackageImport packageImport in packageModelDefinition.Imports)
+    HashSet<string> visiting = new(StringComparer.Ordinal);
+    while (visiting.Add(package.Name))
     {
-      if (packageImport.ImportingPackage == package.Name)
+      foreach (PackageImport packageImport in packageModelDefinition.Imports)
       {
-        targets.Add(packageImport.ImportedPackage);
-      }
-    }
-
-    foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
-    {
-      if (packageMerge.ReceivingPackage == package.Name)
-      {
-        targets.Add(packageMerge.MergedPackage);
-      }
-    }
-
-    bool declaresDependency = false;
-    foreach (Dependency dependency in packageModelDefinition.Dependencies)
-    {
-      if (dependency.Client != package.Name)
-      {
-        continue;
+        if (packageImport.ImportingPackage == package.Name && CanInherit(packageImport.ImportedPackage))
+        {
+          yield return (packageImport.ImportedPackage, false);
+        }
       }
 
-      declaresDependency = true;
-      targets.Add(dependency.Supplier);
-    }
-
-    if (!declaresDependency && package.Parent is not null && byName.TryGetValue(package.Parent, out Package? parentPackage))
-    {
-      foreach (string inherited in AllowedTargets(packageModelDefinition, byName, parentPackage, visiting))
+      foreach (PackageMerge packageMerge in packageModelDefinition.Merges)
       {
-        targets.Add(inherited);
+        if (packageMerge.ReceivingPackage == package.Name && CanInherit(packageMerge.MergedPackage))
+        {
+          yield return (packageMerge.MergedPackage, false);
+        }
       }
-    }
 
-    visiting.Remove(package.Name);
-    return targets;
+      bool declaresDependency = false;
+      foreach (Dependency dependency in packageModelDefinition.Dependencies)
+      {
+        if (dependency.Client == package.Name)
+        {
+          declaresDependency = true;
+          if (CanInherit(dependency.Supplier))
+          {
+            yield return (dependency.Supplier, dependency.AllowCycle);
+          }
+        }
+      }
+
+      if (declaresDependency || package.Parent is null || !byName.TryGetValue(package.Parent, out Package? parentPackage))
+      {
+        yield break;
+      }
+
+      package = parentPackage;
+    }
   }
 }

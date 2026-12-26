@@ -4,7 +4,7 @@
 #region Design
 // Derived at Build from each reply whose ReplyTo names a synchronous call. The bar is on the
 // call's receiver. Two replies in different alt operands produce two specifications that share
-// a start, and the Mermaid emitter activates once and deactivates on each reply.
+// a start. Mermaid closes the bar at each reply and reopens it in each later alt operand.
 //
 // LifelineName:
 // Gets the lifeline the activation sits on.

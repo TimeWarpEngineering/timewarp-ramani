@@ -10,8 +10,8 @@
 // declaration order, running the extends that name that point. An extend fires once, at the first
 // of its points in that order. An extend without a condition always fires. An extend with a
 // condition fires only when its extension use case is in conditionsHold.
-// Build refuses include and extend cycles (UC002), so the walk ends. The visiting set is a guard
-// for a definition that skipped Build.
+// UC002 checks these same run edges. The visiting set throws if a run ever contradicts that
+// invariant. Removing a case on return allows separate branches to reach it again.
 //
 // Available:
 // Lists the use cases an actor may start, including those of its general actors.
@@ -73,6 +73,14 @@ public static class UseCaseTrace
     }
 
     HashSet<string> holds = new(conditionsHold ?? [], StringComparer.Ordinal);
+    foreach (string name in holds)
+    {
+      if (useCaseModelDefinition.FindUseCase(name) is null)
+      {
+        throw new ArgumentException($"Unknown use case '{name}'.", nameof(conditionsHold));
+      }
+    }
+
     List<string> trace = [];
     Run(useCaseModelDefinition, useCase, holds, trace, new HashSet<string>(StringComparer.Ordinal));
     return trace;
@@ -80,10 +88,11 @@ public static class UseCaseTrace
 
   private static void Run(UseCaseModelDefinition useCaseModelDefinition, string name, HashSet<string> holds, List<string> trace, HashSet<string> visiting)
   {
-    UseCase? useCase = useCaseModelDefinition.FindUseCase(name);
-    if (useCase is null || !visiting.Add(name))
+    UseCase useCase = useCaseModelDefinition.FindUseCase(name)
+      ?? throw new InvalidOperationException($"Unknown use case '{name}'.");
+    if (!visiting.Add(name))
     {
-      return;
+      throw new InvalidOperationException($"UC002: Run revisits active use case '{name}'.");
     }
 
     trace.Add(name);

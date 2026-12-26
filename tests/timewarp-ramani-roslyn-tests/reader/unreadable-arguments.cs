@@ -84,7 +84,7 @@ public class UnreadableArguments_Given_
           PackageModel.Named("app")
             .Package("Domain").BoundTo(prefix + ".Domain").Done()
             .Package("Api").BoundTo("App.Api").Done()
-            .Depends("Api", "Domain")
+            .Depends("Api", "Domain", because: "Domain contracts")
             .Build();
       }
       """;
@@ -93,6 +93,7 @@ public class UnreadableArguments_Given_
 
     packageModelReading.Diagnostics.ShouldHaveSingleItem().Id.ShouldBe("RMR001");
     PackageModelDefinition packageModelDefinition = packageModelReading.PackageModelDefinition.ShouldNotBeNull();
+    packageModelDefinition.Dependencies.ShouldHaveSingleItem().Because.ShouldBe("Domain contracts");
     packageModelDefinition.Packages.Single(static package => package.Name == "Api").BoundName.ShouldBe("App.Api");
     packageModelDefinition.Packages.Single(static package => package.Name == "Domain").BoundName.ShouldBeNull();
     await Task.CompletedTask;

@@ -91,6 +91,11 @@ public sealed class UseCaseModelBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(actor);
     ArgumentException.ThrowIfNullOrEmpty(useCase);
+    if (Associations.Exists(association => association.Actor == actor && association.UseCase == useCase))
+    {
+      throw new InvalidOperationException($"Association '{actor}' to '{useCase}' is already declared.");
+    }
+
     Associations.Add(new Association(actor, useCase));
     return this;
   }
@@ -99,6 +104,11 @@ public sealed class UseCaseModelBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(includingCase);
     ArgumentException.ThrowIfNullOrEmpty(addition);
+    if (Includes.Exists(include => include.IncludingCase == includingCase && include.Addition == addition))
+    {
+      throw new InvalidOperationException($"Include '{includingCase}' to '{addition}' is already declared.");
+    }
+
     Includes.Add(new Include(includingCase, addition));
     return this;
   }
@@ -127,6 +137,11 @@ public sealed class UseCaseModelBuilder
       points[index] = extensionPoints[index];
     }
 
+    if (Extends.Exists(extend => extend.Extension == extension && extend.ExtendedCase == extendedCase && extend.Condition == condition && extend.ExtensionPoints.SequenceEqual(points)))
+    {
+      throw new InvalidOperationException($"Extend '{extension}' to '{extendedCase}' is already declared.");
+    }
+
     Extends.Add(new Extend(extension, extendedCase, points, condition));
     return this;
   }
@@ -135,6 +150,11 @@ public sealed class UseCaseModelBuilder
   {
     ArgumentException.ThrowIfNullOrEmpty(specific);
     ArgumentException.ThrowIfNullOrEmpty(general);
+    if (Generalizations.Exists(generalization => generalization.Specific == specific && generalization.General == general))
+    {
+      throw new InvalidOperationException($"Generalization '{specific}' to '{general}' is already declared.");
+    }
+
     Generalizations.Add(new Generalization(specific, general));
     return this;
   }

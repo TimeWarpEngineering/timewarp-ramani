@@ -33,7 +33,7 @@ internal static class PackageReplay
     PackageModelBuilder packageModelBuilder => replayCall.Name switch
     {
       "Package" => packageModelBuilder.Package(chainReplayer.String(replayCall, 0)),
-      "Depends" => packageModelBuilder.Depends(chainReplayer.String(replayCall, 0), chainReplayer.String(replayCall, 1), chainReplayer.Bool(replayCall, 2)),
+      "Depends" => packageModelBuilder.Depends(chainReplayer.String(replayCall, 0), chainReplayer.String(replayCall, 1), chainReplayer.Bool(replayCall, 2), chainReplayer.OptionalString(replayCall, 3)),
       "Import" => packageModelBuilder.Import
       (
         chainReplayer.String(replayCall, 0),
