@@ -14,10 +14,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-01:** After a failed step, a machine can report a configuration that its own `Restore` refuses, and the journal stores it.
-- [ ] **RR-machine-emit-01:** An orthogonal machine loses a region when a transition effect throws.
-- [ ] **RR-machine-emit-05:** Evidence gap: a failing released signal takes the caller's own signal with it.
-- [ ] **RR-machine-emit-07:** The run-to-completion pump is emitted by two parallel copies.
+- [x] **RR-x-01:** After a failed step, a machine can report a configuration that its own `Restore` refuses, and the journal stores it.
+- [x] **RR-machine-emit-01:** An orthogonal machine loses a region when a transition effect throws.
+- [x] **RR-machine-emit-05:** Evidence gap: a failing released signal takes the caller's own signal with it.
+- [x] **RR-machine-emit-07:** The run-to-completion pump is emitted by two parallel copies.
 
 ## What to do
 
