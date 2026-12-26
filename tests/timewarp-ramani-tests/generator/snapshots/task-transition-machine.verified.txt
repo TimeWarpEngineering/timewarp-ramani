@@ -146,6 +146,8 @@ stateDiagram-v2
     bool starting = true;
     try
     {
+      BeginTransitions();
+      StepTransitions?.Add(new("Backlog", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Backlog();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
       starting = false;
@@ -360,6 +362,7 @@ stateDiagram-v2
     global::RamaniExamples.TaskPhase before = State;
     try
     {
+      BeginTransitions();
       global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
       global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
       return step;
@@ -372,6 +375,9 @@ stateDiagram-v2
     }
   }
 
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
+
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
     if (MachineStepObserver is null && !required)
@@ -379,7 +385,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>() };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -466,56 +473,69 @@ stateDiagram-v2
       switch (State, signalId)
       {
         case (global::RamaniExamples.TaskPhase.Backlog, MoveToDoSignalId):
+          StepTransitions?.Add(new("Backlog", 0));
           Exit_Backlog();
           Enter_ToDo();
           return true;
         case (global::RamaniExamples.TaskPhase.Backlog, ClaimSignalId):
+          StepTransitions?.Add(new("Backlog", 1));
           Exit_Backlog();
           Enter_Claimed();
           return true;
         case (global::RamaniExamples.TaskPhase.Backlog, MoveInProgressSignalId):
+          StepTransitions?.Add(new("Backlog", 2));
           Exit_Backlog();
           BacklogOnMoveInProgressEffect(MachineContext, (global::RamaniExamples.MoveInProgress)signal);
           Enter_InProgress();
           return true;
         case (global::RamaniExamples.TaskPhase.Backlog, ArchiveSignalId):
+          StepTransitions?.Add(new("Backlog", 3));
           Exit_Backlog();
           Enter_Archived();
           return true;
         case (global::RamaniExamples.TaskPhase.ToDo, MoveBacklogSignalId):
+          StepTransitions?.Add(new("ToDo", 0));
           Exit_ToDo();
           Enter_Backlog();
           return true;
         case (global::RamaniExamples.TaskPhase.ToDo, ClaimSignalId):
+          StepTransitions?.Add(new("ToDo", 1));
           Exit_ToDo();
           Enter_Claimed();
           return true;
         case (global::RamaniExamples.TaskPhase.ToDo, MoveInProgressSignalId):
+          StepTransitions?.Add(new("ToDo", 2));
           Exit_ToDo();
           ToDoOnMoveInProgressEffect(MachineContext, (global::RamaniExamples.MoveInProgress)signal);
           Enter_InProgress();
           return true;
         case (global::RamaniExamples.TaskPhase.ToDo, ArchiveSignalId):
+          StepTransitions?.Add(new("ToDo", 3));
           Exit_ToDo();
           Enter_Archived();
           return true;
         case (global::RamaniExamples.TaskPhase.Claimed, MoveBacklogSignalId):
+          StepTransitions?.Add(new("Claimed", 0));
           Exit_Claimed();
           Enter_Backlog();
           return true;
         case (global::RamaniExamples.TaskPhase.Claimed, MoveToDoSignalId):
+          StepTransitions?.Add(new("Claimed", 1));
           Exit_Claimed();
           Enter_ToDo();
           return true;
         case (global::RamaniExamples.TaskPhase.Claimed, MoveInProgressSignalId):
+          StepTransitions?.Add(new("Claimed", 2));
           Exit_Claimed();
           Enter_InProgress();
           return true;
         case (global::RamaniExamples.TaskPhase.Claimed, ArchiveSignalId):
+          StepTransitions?.Add(new("Claimed", 3));
           Exit_Claimed();
           Enter_Archived();
           return true;
         case (global::RamaniExamples.TaskPhase.Claimed, ClaimSignalId):
+          StepTransitions?.Add(new("Claimed", 4));
           ClaimedOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.InProgress, MoveDoneSignalId):
@@ -533,19 +553,24 @@ stateDiagram-v2
 
           break;
         case (global::RamaniExamples.TaskPhase.InProgress, OpenPrSignalId):
+          StepTransitions?.Add(new("InProgress", 3));
           Exit_InProgress();
           Enter_PrOpen();
           return true;
         case (global::RamaniExamples.TaskPhase.InProgress, HumanMergeSignalId):
+          StepTransitions?.Add(new("InProgress", 4));
           InProgressOnHumanMergeEffect(MachineContext, (global::RamaniExamples.HumanMerge)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.InProgress, MergeSignalId):
+          StepTransitions?.Add(new("InProgress", 5));
           InProgressOnMergeEffect(MachineContext, (global::RamaniExamples.Merge)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.InProgress, ClaimSignalId):
+          StepTransitions?.Add(new("InProgress", 6));
           InProgressOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.InProgress, StackCascadeSignalId):
+          StepTransitions?.Add(new("InProgress", 7));
           InProgressOnStackCascadeEffect(MachineContext, (global::RamaniExamples.StackCascade)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.InProgress, ObservePrSignalId):
@@ -556,34 +581,44 @@ stateDiagram-v2
 
           break;
         case (global::RamaniExamples.TaskPhase.InProgress, ArchiveSignalId):
+          StepTransitions?.Add(new("InProgress", 10));
           Exit_InProgress();
           Enter_Archived();
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, MergeSignalId):
+          StepTransitions?.Add(new("PrOpen", 0));
           Exit_PrOpen();
           Enter_Merged();
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, OpenPrSignalId):
+          StepTransitions?.Add(new("PrOpen", 1));
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, HumanMergeSignalId):
+          StepTransitions?.Add(new("PrOpen", 2));
           PrOpenOnHumanMergeEffect(MachineContext, (global::RamaniExamples.HumanMerge)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, ClaimSignalId):
+          StepTransitions?.Add(new("PrOpen", 3));
           PrOpenOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, MoveDoneSignalId):
+          StepTransitions?.Add(new("PrOpen", 4));
           PrOpenOnMoveDoneEffect(MachineContext, (global::RamaniExamples.MoveDone)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, ArchiveSignalId):
+          StepTransitions?.Add(new("PrOpen", 5));
           PrOpenOnArchiveEffect(MachineContext, (global::RamaniExamples.Archive)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, StackCascadeSignalId):
+          StepTransitions?.Add(new("PrOpen", 6));
           PrOpenOnStackCascadeEffect(MachineContext, (global::RamaniExamples.StackCascade)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, AbandonSignalId):
+          StepTransitions?.Add(new("PrOpen", 7));
           PrOpenOnAbandonEffect(MachineContext, (global::RamaniExamples.Abandon)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.PrOpen, MoveInProgressSignalId):
+          StepTransitions?.Add(new("PrOpen", 8));
           Exit_PrOpen();
           Enter_InProgress();
           return true;
@@ -602,14 +637,18 @@ stateDiagram-v2
 
           break;
         case (global::RamaniExamples.TaskPhase.Merged, MergeSignalId):
+          StepTransitions?.Add(new("Merged", 2));
           return true;
         case (global::RamaniExamples.TaskPhase.Merged, ClaimSignalId):
+          StepTransitions?.Add(new("Merged", 3));
           MergedOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.Merged, ArchiveSignalId):
+          StepTransitions?.Add(new("Merged", 4));
           MergedOnArchiveEffect(MachineContext, (global::RamaniExamples.Archive)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.Merged, AbandonSignalId):
+          StepTransitions?.Add(new("Merged", 5));
           MergedOnAbandonEffect(MachineContext, (global::RamaniExamples.Abandon)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.Done, MoveDoneSignalId):
@@ -620,30 +659,38 @@ stateDiagram-v2
 
           break;
         case (global::RamaniExamples.TaskPhase.Done, MoveInProgressSignalId):
+          StepTransitions?.Add(new("Done", 1));
           Exit_Done();
           Enter_InProgress();
           return true;
         case (global::RamaniExamples.TaskPhase.Done, CollectSignalId):
+          StepTransitions?.Add(new("Done", 2));
           Exit_Done();
           Enter_Collected();
           return true;
         case (global::RamaniExamples.TaskPhase.Done, ArchiveSignalId):
+          StepTransitions?.Add(new("Done", 3));
           Exit_Done();
           Enter_Archived();
           return true;
         case (global::RamaniExamples.TaskPhase.Done, ClaimSignalId):
+          StepTransitions?.Add(new("Done", 4));
           DoneOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.Collected, ArchiveSignalId):
+          StepTransitions?.Add(new("Collected", 0));
           Exit_Collected();
           Enter_Archived();
           return true;
         case (global::RamaniExamples.TaskPhase.Collected, ClaimSignalId):
+          StepTransitions?.Add(new("Collected", 1));
           CollectedOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
         case (global::RamaniExamples.TaskPhase.Archived, ArchiveSignalId):
+          StepTransitions?.Add(new("Archived", 0));
           return true;
         case (global::RamaniExamples.TaskPhase.Archived, ClaimSignalId):
+          StepTransitions?.Add(new("Archived", 1));
           ArchivedOnClaimEffect(MachineContext, (global::RamaniExamples.Claim)signal);
           return true;
       }
@@ -680,11 +727,13 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("InProgress", 0));
       Exit_InProgress();
       Enter_Done();
       return true;
     }
 
+    StepTransitions?.Add(new("InProgress", 1));
     InProgressOnMoveDoneEffect1(MachineContext, signal);
     return true;
   }
@@ -695,6 +744,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("InProgress", 2));
       Exit_InProgress();
       Enter_Archived();
       return true;
@@ -709,12 +759,14 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("InProgress", 8));
       Exit_InProgress();
       InProgressOnObservePrEffect0(MachineContext, signal);
       EnterTarget(SelectPrPhase(signal));
       return true;
     }
 
+    StepTransitions?.Add(new("InProgress", 9));
     return true;
   }
 
@@ -724,6 +776,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Merged", 0));
       Exit_Merged();
       Enter_Done();
       return true;
@@ -738,6 +791,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Merged", 1));
       Exit_Merged();
       Enter_Done();
       return true;
@@ -752,6 +806,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Done", 0));
       return true;
     }
 
@@ -765,9 +820,11 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("pr-phase", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Choice));
       return global::RamaniExamples.TaskPhase.PrOpen;
     }
 
+    StepTransitions?.Add(new("pr-phase", 1, global::TimeWarp.Ramani.Uml.PseudostateKind.Choice));
     return global::RamaniExamples.TaskPhase.Merged;
   }
 

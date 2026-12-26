@@ -26,11 +26,11 @@ public class StateMachineDiagram_Given_
 
   public static async Task Definition_Should_RenderTheSvgAsMarkup()
   {
-    StateMachineDefinition stateMachineDefinition = ReviewLoopMachine.Definition();
+    StateDiagramDefinition stateDiagramDefinition = ReviewLoopMachine.Diagram;
 
-    string html = await Render(new Dictionary<string, object?> { [nameof(StateMachineDiagram.Definition)] = stateMachineDefinition });
+    string html = await Render(new Dictionary<string, object?> { [nameof(StateMachineDiagram.Definition)] = stateDiagramDefinition });
 
-    string svg = RamaniStateDiagram.Render(stateMachineDefinition).Svg;
+    string svg = RamaniStateDiagram.Render(stateDiagramDefinition).Svg;
     html.ShouldContain(svg);
     html.ShouldStartWith("<div class=\"ramani-state-diagram\"");
     html.ShouldContain("style=\"--pele-font: Arial, &#x27;Liberation Sans&#x27;, sans-serif;\"");
@@ -42,7 +42,7 @@ public class StateMachineDiagram_Given_
   {
     string html = await Render(new Dictionary<string, object?>
     {
-      [nameof(StateMachineDiagram.Definition)] = TaskPhaseMachine.Definition(),
+      [nameof(StateMachineDiagram.Definition)] = TaskPhaseMachine.Diagram,
       [nameof(StateMachineDiagram.Options)] = new RamaniDiagramOptions { Direction = "LR" },
       ["class"] = "wide",
       ["style"] = "max-width:40rem",
@@ -59,7 +59,7 @@ public class StateMachineDiagram_Given_
   {
     string html = await Render(new Dictionary<string, object?>
     {
-      [nameof(StateMachineDiagram.Definition)] = TaskPhaseMachine.Definition(),
+      [nameof(StateMachineDiagram.Definition)] = TaskPhaseMachine.Diagram,
       [nameof(StateMachineDiagram.RenderOptions)] = new RenderOptions { OutputLimit = 10 },
     });
 

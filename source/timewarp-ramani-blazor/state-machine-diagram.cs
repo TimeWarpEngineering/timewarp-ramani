@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Ramani.Blazor;
 
-public class StateMachineDiagram : DiagramBase<StateMachineDefinition, RamaniDiagramOptions>
+public class StateMachineDiagram : DiagramBase<StateDiagramDefinition, RamaniDiagramOptions>
 {
   protected override string DiagramClass => "ramani-state-diagram";
   protected override string NameAttribute => "data-machine";

@@ -130,6 +130,8 @@ stateDiagram-v2
     try
     {
       StepViolations.Clear();
+      BeginTransitions();
+      StepTransitions?.Add(new("InProgress", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_InProgress();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
@@ -436,6 +438,7 @@ stateDiagram-v2
       }
 
       StepViolations.Clear();
+      BeginTransitions();
       SettleStepStart();
       global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
       ReleasedInFlight = null;
@@ -471,6 +474,9 @@ stateDiagram-v2
     }
   }
 
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
+
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
     if (MachineStepObserver is null && !required)
@@ -478,7 +484,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { Deferred = DeferredSnapshot(), Violations = StepViolations.ToArray() };
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>(), Deferred = DeferredSnapshot(), Violations = StepViolations.ToArray() };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -882,16 +889,19 @@ stateDiagram-v2
         switch (source, signalId)
         {
           case (global::RamaniExamples.GcState.InProgress, PrOpenedSignalId):
+            StepTransitions?.Add(new("InProgress", 0));
             ReleasedInFlight = null;
             Exit_InProgress();
             Enter_PrOpen();
             return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
           case (global::RamaniExamples.GcState.PrOpen, PrMergedSignalId):
+            StepTransitions?.Add(new("PrOpen", 0));
             ReleasedInFlight = null;
             Exit_PrOpen();
             Enter_Merged();
             return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
           case (global::RamaniExamples.GcState.PrOpen, PrClosedUnmergedSignalId):
+            StepTransitions?.Add(new("PrOpen", 1));
             ReleasedInFlight = null;
             Exit_PrOpen();
             Enter_Abandonable();
@@ -904,14 +914,17 @@ stateDiagram-v2
 
             break;
           case (global::RamaniExamples.GcState.Collected, GcRequestSignalId):
+            StepTransitions?.Add(new("Collected", 0));
             ReleasedInFlight = null;
             CollectedOnGcRequestEffect(MachineContext, (global::RamaniExamples.GcRequest)signal);
             return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
           case (global::RamaniExamples.GcState.Collected, ProgressWriteSignalId):
+            StepTransitions?.Add(new("Collected", 1));
             ReleasedInFlight = null;
             CollectedOnProgressWriteEffect(MachineContext, (global::RamaniExamples.ProgressWrite)signal);
             return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
           case (global::RamaniExamples.GcState.Abandonable, AbandonRequestSignalId):
+            StepTransitions?.Add(new("Abandonable", 0));
             ReleasedInFlight = null;
             Exit_Abandonable();
             Enter_Archived();
@@ -952,11 +965,13 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Merged", 0));
       ReleasedInFlight = null;
       MergedOnGcRequestEffect0(MachineContext, signal);
       return true;
     }
 
+    StepTransitions?.Add(new("Merged", 1));
     ReleasedInFlight = null;
     Exit_Merged();
     Enter_Collecting();
@@ -966,6 +981,7 @@ stateDiagram-v2
 
   private bool FireCollectingOnInvariantViolated(global::TimeWarp.Ramani.InvariantViolated signal)
   {
+    StepTransitions?.Add(new("Collecting", 0));
     global::RamaniExamples.GcState leaf = State;
     ExitBelow(global::RamaniExamples.GcState.Collecting, leaf);
     Exit_Collecting();
@@ -976,6 +992,7 @@ stateDiagram-v2
 
   private bool FireCollectingOnInvariantViolatedOnEntry(global::TimeWarp.Ramani.InvariantViolated signal)
   {
+    StepTransitions?.Add(new("Collecting", 0));
     global::RamaniExamples.GcActions.Refuse(MachineContext, signal);
     Enter_GcRefused();
     return true;
@@ -987,11 +1004,13 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Releasing", 0));
       Exit_Releasing();
       Enter_Removing();
       return true;
     }
 
+    StepTransitions?.Add(new("Releasing", 1));
     Exit_Releasing();
     Enter_DeletingBranch();
     return true;
@@ -999,6 +1018,7 @@ stateDiagram-v2
 
   private bool FireRemovingCompletion()
   {
+    StepTransitions?.Add(new("Removing", 0));
     Exit_Removing();
     Enter_DeletingBranch();
     return true;
@@ -1006,6 +1026,7 @@ stateDiagram-v2
 
   private bool FireDeletingBranchCompletion()
   {
+    StepTransitions?.Add(new("DeletingBranch", 0));
     Exit_DeletingBranch();
     Exit_Collecting();
     Enter_Collected();
@@ -1014,6 +1035,7 @@ stateDiagram-v2
 
   private bool FireGcRefusedCompletion()
   {
+    StepTransitions?.Add(new("GcRefused", 0));
     Exit_GcRefused();
     Enter_Merged();
     return true;
@@ -1235,6 +1257,7 @@ stateDiagram-v2
   // Default entry of Collecting: its region's initial transition (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_Collecting()
   {
+    StepTransitions?.Add(new("Releasing", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_Releasing();
   }
 

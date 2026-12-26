@@ -162,6 +162,8 @@ stateDiagram-v2
     bool starting = true;
     try
     {
+      BeginTransitions();
+      StepTransitions?.Add(new("Task", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Task();
       EnterInitial_Task();
       SettleStepEnd();
@@ -530,6 +532,7 @@ stateDiagram-v2
     global::RamaniExamples.TaskStores.TaskStore?[] before = (global::RamaniExamples.TaskStores.TaskStore?[])ActiveIn.Clone();
     try
     {
+      BeginTransitions();
       SettleStepStart();
       global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
       SettleStepEnd();
@@ -544,6 +547,9 @@ stateDiagram-v2
     }
   }
 
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
+
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
     if (MachineStepObserver is null && !required)
@@ -551,7 +557,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>() };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -1111,184 +1118,222 @@ stateDiagram-v2
     switch (row)
     {
       case 0:
+        StepTransitions?.Add(new("NoPath", 0));
         Exit_NoPath();
         NoPathOnKanbanPathAddedEffect0(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         Enter_OnePath();
         Enter_Backlog();
         return;
       case 1:
+        StepTransitions?.Add(new("NoPath", 1));
         Exit_NoPath();
         NoPathOnKanbanPathAddedEffect1(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         Enter_OnePath();
         Enter_ToDo();
         return;
       case 2:
+        StepTransitions?.Add(new("NoPath", 2));
         Exit_NoPath();
         NoPathOnKanbanPathAddedEffect2(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         Enter_OnePath();
         Enter_InProgress();
         return;
       case 3:
+        StepTransitions?.Add(new("NoPath", 3));
         Exit_NoPath();
         NoPathOnKanbanPathAddedEffect3(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         Enter_OnePath();
         Enter_Done();
         return;
       case 4:
+        StepTransitions?.Add(new("NoPath", 4));
         Exit_NoPath();
         NoPathOnKanbanPathAddedEffect4(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         Enter_OnePath();
         Enter_Archived();
         return;
       case 5:
+        StepTransitions?.Add(new("OnePath", 0));
         Exit_OnePath();
         OnePathOnKanbanMovedEffect0(MachineContext, (global::RamaniExamples.TaskStores.KanbanMoved)signal!);
         Enter_OnePath();
         Enter_Backlog();
         return;
       case 6:
+        StepTransitions?.Add(new("OnePath", 1));
         Exit_OnePath();
         OnePathOnKanbanMovedEffect1(MachineContext, (global::RamaniExamples.TaskStores.KanbanMoved)signal!);
         Enter_OnePath();
         Enter_ToDo();
         return;
       case 7:
+        StepTransitions?.Add(new("OnePath", 2));
         Exit_OnePath();
         OnePathOnKanbanMovedEffect2(MachineContext, (global::RamaniExamples.TaskStores.KanbanMoved)signal!);
         Enter_OnePath();
         Enter_InProgress();
         return;
       case 8:
+        StepTransitions?.Add(new("OnePath", 3));
         Exit_OnePath();
         OnePathOnKanbanMovedEffect3(MachineContext, (global::RamaniExamples.TaskStores.KanbanMoved)signal!);
         Enter_OnePath();
         Enter_Done();
         return;
       case 9:
+        StepTransitions?.Add(new("OnePath", 4));
         Exit_OnePath();
         OnePathOnKanbanMovedEffect4(MachineContext, (global::RamaniExamples.TaskStores.KanbanMoved)signal!);
         Enter_OnePath();
         Enter_Archived();
         return;
       case 10:
+        StepTransitions?.Add(new("OnePath", 5));
         Exit_OnePath();
         OnePathOnKanbanPathAddedEffect(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         Enter_MultiPath();
         return;
       case 11:
+        StepTransitions?.Add(new("OnePath", 6));
         Exit_OnePath();
         OnePathOnKanbanPathRemovedEffect(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         Enter_NoPath();
         return;
       case 12:
+        StepTransitions?.Add(new("MultiPath", 0));
         MultiPathOnKanbanPathAddedEffect(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathAdded)signal!);
         return;
       case 13:
+        StepTransitions?.Add(new("MultiPath", 1));
         Exit_MultiPath();
         MultiPathOnKanbanPathRemovedEffect0(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         Enter_OnePath();
         Enter_Backlog();
         return;
       case 14:
+        StepTransitions?.Add(new("MultiPath", 2));
         Exit_MultiPath();
         MultiPathOnKanbanPathRemovedEffect1(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         Enter_OnePath();
         Enter_ToDo();
         return;
       case 15:
+        StepTransitions?.Add(new("MultiPath", 3));
         Exit_MultiPath();
         MultiPathOnKanbanPathRemovedEffect2(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         Enter_OnePath();
         Enter_InProgress();
         return;
       case 16:
+        StepTransitions?.Add(new("MultiPath", 4));
         Exit_MultiPath();
         MultiPathOnKanbanPathRemovedEffect3(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         Enter_OnePath();
         Enter_Done();
         return;
       case 17:
+        StepTransitions?.Add(new("MultiPath", 5));
         Exit_MultiPath();
         MultiPathOnKanbanPathRemovedEffect4(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         Enter_OnePath();
         Enter_Archived();
         return;
       case 18:
+        StepTransitions?.Add(new("MultiPath", 6));
         MultiPathOnKanbanPathRemovedEffect5(MachineContext, (global::RamaniExamples.TaskStores.KanbanPathRemoved)signal!);
         return;
       case 19:
+        StepTransitions?.Add(new("Unclaimed", 0));
         Exit_Unclaimed();
         Enter_Claimed();
         return;
       case 20:
+        StepTransitions?.Add(new("Claimed", 0));
         Exit_Claimed();
         Enter_Unclaimed();
         return;
       case 21:
+        StepTransitions?.Add(new("NoWorktree", 0));
         Exit_NoWorktree();
         Enter_WorktreeOnly();
         return;
       case 22:
+        StepTransitions?.Add(new("NoWorktree", 1));
         Exit_NoWorktree();
         Enter_PrUnread();
         return;
       case 23:
+        StepTransitions?.Add(new("WorktreeOnly", 0));
         Exit_WorktreeOnly();
         Enter_NoWorktree();
         return;
       case 24:
+        StepTransitions?.Add(new("WorktreeOnly", 1));
         Exit_WorktreeOnly();
         Enter_PrOpen();
         return;
       case 25:
+        StepTransitions?.Add(new("WorktreeOnly", 2));
         Exit_WorktreeOnly();
         Enter_PrUnread();
         return;
       case 26:
+        StepTransitions?.Add(new("PrAbsent", 0));
         Exit_PrAbsent();
         Enter_PrOpen();
         return;
       case 27:
+        StepTransitions?.Add(new("PrAbsent", 1));
         Exit_PrAbsent();
         Enter_NoWorktree();
         return;
       case 28:
+        StepTransitions?.Add(new("PrOpen", 0));
         Exit_PrOpen();
         Enter_PrMergedDefault();
         return;
       case 29:
+        StepTransitions?.Add(new("PrOpen", 1));
         Exit_PrOpen();
         PrOpenOnPrMergedEffect1(MachineContext, (global::RamaniExamples.TaskStores.PrMerged)signal!);
         Enter_PrMergedElsewhere();
         return;
       case 30:
+        StepTransitions?.Add(new("PrOpen", 2));
         Exit_PrOpen();
         Enter_PrClosed();
         return;
       case 31:
+        StepTransitions?.Add(new("PrOpen", 3));
         Exit_PrOpen();
         Enter_NoWorktree();
         return;
       case 32:
+        StepTransitions?.Add(new("PrMergedDefault", 0));
         Exit_PrMergedDefault();
         Enter_NoWorktree();
         return;
       case 33:
+        StepTransitions?.Add(new("PrMergedElsewhere", 0));
         PrMergedElsewhereOnFeatureChainProvenEffect(MachineContext, (global::RamaniExamples.TaskStores.FeatureChainProven)signal!);
         return;
       case 34:
+        StepTransitions?.Add(new("PrMergedElsewhere", 1));
         Exit_PrMergedElsewhere();
         Enter_NoWorktree();
         return;
       case 35:
+        StepTransitions?.Add(new("PrClosed", 0));
         Exit_PrClosed();
         Enter_PrOpen();
         return;
       case 36:
+        StepTransitions?.Add(new("PrClosed", 1));
         Exit_PrClosed();
         Enter_NoWorktree();
         return;
       case 37:
+        StepTransitions?.Add(new("PrUnread", 0));
         Exit_PrUnread();
         Enter_PrAbsent();
         return;
@@ -1561,14 +1606,18 @@ stateDiagram-v2
   // Default entry of Task: the initial transition of each of its regions, in declaration order (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_Task()
   {
+    StepTransitions?.Add(new("NoPath", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_NoPath();
+    StepTransitions?.Add(new("Unclaimed", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_Unclaimed();
+    StepTransitions?.Add(new("NoWorktree", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_NoWorktree();
   }
 
   // Default entry of OnePath: the initial transition of each of its regions, in declaration order (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_OnePath()
   {
+    StepTransitions?.Add(new("Backlog", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_Backlog();
   }
 

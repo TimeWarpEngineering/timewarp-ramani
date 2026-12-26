@@ -158,6 +158,7 @@ internal sealed partial class MachineInterpreter
     CheckRegions(byName);
 
     HashSet<string> entered = new(StringComparer.Ordinal);
+    Dictionary<string, int> ordinals = new(StringComparer.Ordinal);
     foreach (PendingTransition pendingTransition in Transitions)
     {
       if (pendingTransition.Target is null)
@@ -232,6 +233,8 @@ internal sealed partial class MachineInterpreter
         entered.Add(pendingTransition.Target);
       }
 
+      int ordinal = ordinals.TryGetValue(pendingTransition.Source, out int next) ? next : 0;
+      ordinals[pendingTransition.Source] = ordinal + 1;
       transitions.Add
       (
         new TransitionModel
@@ -247,6 +250,7 @@ internal sealed partial class MachineInterpreter
           pendingTransition.LocationInfo
         )
         {
+          SourceOrdinal = ordinal,
           IsLocal = pendingTransition.IsLocal,
           IsCompletion = pendingTransition.IsCompletion,
           IsViolation = pendingTransition.IsViolation,

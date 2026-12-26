@@ -3,11 +3,11 @@ state Style_2 <default> "Style" {
   [*] --> Leaf
   state Style_H <default> "H"
   state Leaf <default> "Leaf"
-  state Leaf <default> "entry / …"
+  state Leaf <default> "entry / nestCtx.N += 2"
   state Leaf <default> "Back"
   state Other <default> "Other"
 }
-note right of Style_2 : entry / … | exit / …
+note right of Style_2 : entry / nestCtx.N++ | exit / nestCtx.N--
 state Away <default> "Away"
 Style_2 --> Other : «local» Enter
 Style_2 --> Away : Back

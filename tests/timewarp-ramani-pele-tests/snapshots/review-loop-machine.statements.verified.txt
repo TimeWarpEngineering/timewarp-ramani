@@ -5,45 +5,45 @@ state Reviewing <default> "Reviewing" {
   state ReviewRound <default> "ReviewRound" {
     [*] --> Launch
     state Launch <default> "Launch"
-    state Launch <default> "entry / …"
-    state Launch <default> "exit / …"
+    state Launch <default> "entry / ReviewActions.LaunchReview"
+    state Launch <default> "exit / reviewCtx.Log.Add("exit Launch")"
     state Classify <default> "Classify"
-    state Classify <default> "entry / …"
-    state Classify <default> "exit / …"
+    state Classify <default> "entry / reviewCtx.Log.Add("entry Classify")"
+    state Classify <default> "exit / reviewCtx.Log.Add("exit Classify")"
   }
-  note right of ReviewRound : entry / … | exit / …
+  note right of ReviewRound : entry / reviewCtx.Log.Add("entry ReviewRound") | exit / ReviewActions.NoteRoundLeft
   state FixPass <default> "FixPass" {
     [*] --> FixLaunch
     state FixLaunch <default> "FixLaunch"
-    state FixLaunch <default> "entry / …"
-    state FixLaunch <default> "exit / …"
+    state FixLaunch <default> "entry / ReviewActions.LaunchFix"
+    state FixLaunch <default> "exit / reviewCtx.Log.Add("exit FixLaunch")"
     state Land <default> "Land"
-    state Land <default> "entry / …"
-    state Land <default> "exit / …"
+    state Land <default> "entry / reviewCtx.Log.Add("entry Land")"
+    state Land <default> "exit / reviewCtx.Log.Add("exit Land")"
   }
-  note right of FixPass : entry / … | exit / …
+  note right of FixPass : entry / reviewCtx.Log.Add("entry FixPass") | exit / reviewCtx.Log.Add("exit FixPass")
 }
-note right of Reviewing : entry / … | exit / …
+note right of Reviewing : entry / reviewCtx.Log.Add("entry Reviewing") | exit / reviewCtx.Log.Add("exit Reviewing")
 state ParkedExhausted <default> "ParkedExhausted"
-state ParkedExhausted <default> "entry / …"
-state ParkedExhausted <default> "exit / …"
+state ParkedExhausted <default> "entry / reviewCtx.Log.Add("entry ParkedExhausted&#58; RecordBlocked")"
+state ParkedExhausted <default> "exit / reviewCtx.Log.Add("exit ParkedExhausted")"
 state ParkedTerminal <default> "ParkedTerminal"
-state ParkedTerminal <default> "entry / …"
-state ParkedTerminal <default> "exit / …"
+state ParkedTerminal <default> "entry / reviewCtx.Log.Add("entry ParkedTerminal&#58; RecordBlocked")"
+state ParkedTerminal <default> "exit / reviewCtx.Log.Add("exit ParkedTerminal")"
 state ParkedFixBlocked <default> "ParkedFixBlocked"
-state ParkedFixBlocked <default> "entry / …"
-state ParkedFixBlocked <default> "exit / …"
+state ParkedFixBlocked <default> "entry / reviewCtx.Log.Add("entry ParkedFixBlocked&#58; RecordBlocked")"
+state ParkedFixBlocked <default> "exit / reviewCtx.Log.Add("exit ParkedFixBlocked")"
 state Continuing <default> "Continuing"
-Launch --> Classify : ReviewReturned / …
-Classify --> Continuing : Evaluate […] / …
-Classify --> FixPass : Evaluate […] / …
-Classify --> ParkedExhausted : Evaluate […] / …
-Classify --> ParkedTerminal : Evaluate [else] / …
-FixLaunch --> ParkedFixBlocked : FixReturned […]
-FixLaunch --> Land : FixReturned [else] / …
-Land --> ReviewRound : Landed / …
+Launch --> Classify : ReviewReturned / ReviewActions.RecordReview
+Classify --> Continuing : Evaluate [ReviewGuards.ReviewDone] / ReviewActions.CloseDone
+Classify --> FixPass : Evaluate [ReviewGuards.FixPassLeft] / ReviewActions.CloseForFix
+Classify --> ParkedExhausted : Evaluate [ReviewGuards.Exhausted] / ReviewActions.CloseExhausted
+Classify --> ParkedTerminal : Evaluate [else] / ReviewActions.CloseIfMerged
+FixLaunch --> ParkedFixBlocked : FixReturned [ReviewGuards.FixBlocked]
+FixLaunch --> Land : FixReturned [else] / ReviewActions.JournalFixDone
+Land --> ReviewRound : Landed / reviewCtx.Round++
 ParkedExhausted --> Reviewing_H : Resume
-ParkedTerminal --> Launch : Resume / …
+ParkedTerminal --> Launch : Resume / ReviewActions.MovePastClosed
 ParkedFixBlocked --> FixLaunch : Resume
 Reviewing_H --> Classify
 classDef final stroke-width:3px

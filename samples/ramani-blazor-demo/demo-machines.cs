@@ -2,7 +2,7 @@
 // The machines the demo page can draw.
 #endregion
 #region Design
-// Each entry calls the static Definition method on a linked machine, so the page shows the
+// Each entry uses the generated Diagram property of a linked machine, so the page shows the
 // same models the conformance tests pin. DoorMachine is the AOT host sample: it is not under
 // tests/examples, and the manual check asks for its drawing, so it is linked beside the others.
 // The list is fixed. The page does not discover machines by reflection (the library is AOT-safe
@@ -19,18 +19,18 @@ namespace RamaniBlazorDemo;
 
 public static class DemoMachines
 {
-  public static IReadOnlyList<DemoExample<StateMachineDefinition>> All { get; } =
+  public static IReadOnlyList<DemoExample<TimeWarp.Ramani.Pele.StateDiagramDefinition>> All { get; } =
   [
-    new("TaskPhaseMachine", TaskPhaseMachine.Definition),
-    new("DoorMachine", DoorMachine.Definition),
-    new("ReviewLoopMachine", ReviewLoopMachine.Definition),
-    new("ClaimMachine", ClaimMachine.Definition),
-    new("HumanMergeMachine", HumanMergeMachine.Definition),
-    new("OracleRunMachine", OracleRunMachine.Definition),
-    new("StackedTaskSetMachine", StackedTaskSetMachine.Definition),
-    new("TaskStoresMachine", TaskStoresMachine.Definition),
-    new("TaskTransitionMachine", TaskTransitionMachine.Definition),
-    new("TaskWorkMachine", TaskWorkMachine.Definition),
-    new("WorktreeGcMachine", WorktreeGcMachine.Definition),
+    new("TaskPhaseMachine", static () => TaskPhaseMachine.Diagram),
+    new("DoorMachine", static () => DoorMachine.Diagram),
+    new("ReviewLoopMachine", static () => ReviewLoopMachine.Diagram),
+    new("ClaimMachine", static () => ClaimMachine.Diagram),
+    new("HumanMergeMachine", static () => HumanMergeMachine.Diagram),
+    new("OracleRunMachine", static () => OracleRunMachine.Diagram),
+    new("StackedTaskSetMachine", static () => StackedTaskSetMachine.Diagram),
+    new("TaskStoresMachine", static () => TaskStoresMachine.Diagram),
+    new("TaskTransitionMachine", static () => TaskTransitionMachine.Diagram),
+    new("TaskWorkMachine", static () => TaskWorkMachine.Diagram),
+    new("WorktreeGcMachine", static () => WorktreeGcMachine.Diagram),
   ];
 }

@@ -124,8 +124,8 @@ public class BranchingDiagnostics_Given_
     string text = ramaniGeneratorRun.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("private bool FireAOnGo(global::Demo.Go signal)");
     text.ShouldContain("private global::Demo.S SelectPick(global::TimeWarp.Ramani.ISignal signal)");
-    text.ShouldContain("private bool SelectRoute(global::TimeWarp.Ramani.ISignal signal, out global::Demo.S target)");
-    text.ShouldContain("bool enabled0 = global::Demo.Guards.IsOk(MachineContext, signal) && SelectRoute(signal, out target0);");
+    text.ShouldContain("private bool SelectRoute(global::TimeWarp.Ramani.ISignal signal, out global::Demo.S target, out int branch)");
+    text.ShouldContain("bool enabled0 = global::Demo.Guards.IsOk(MachineContext, signal) && SelectRoute(signal, out target0, out target0Branch);");
     await Task.CompletedTask;
   }
 

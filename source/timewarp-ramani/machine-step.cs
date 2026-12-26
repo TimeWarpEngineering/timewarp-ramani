@@ -11,7 +11,8 @@
 // priority, 14.2.3.8.3). Deferred is the deferred queue after the step, oldest first, reported before
 // the step's release puts it back in the pool, so a journal row always holds every accepted request.
 // Violations lists the invariant violations the step handled, in order (empty when none).
-// Both default to one shared empty array, so steps without them compare equal by value.
+// Deferred, Violations and FiredTransitions each default to the shared empty array for their type.
+// Record equality compares arrays by reference. Each observed step with fired rows owns its array.
 // 060-008: the end of a doActivity is a step of its own, reported with the pump's record as Signal
 // (DoActivityCompleted, outcome Taken; DoActivityFaulted, Taken when a fault transition fired). An end
 // dropped as stale is not a step and is not reported.
@@ -24,6 +25,10 @@
 // Violations:
 // Gets the invariant violations the step handled, in order.
 //
+// FiredTransitions:
+// Rows in firing order within this machine, including initial rows. Empty without an observer.
+// A submachine's own rows belong to its definition and are not included in the host's step.
+//
 // Reason:
 // Gets the refusal reason of a MachineStepOutcome.Refused step; null for every other outcome.
 #endregion
@@ -35,6 +40,8 @@ public sealed record MachineStep(ISignal? Signal, MachineStepOutcome MachineStep
   public IReadOnlyList<ISignal> Deferred { get; init; } = Array.Empty<ISignal>();
 
   public IReadOnlyList<InvariantViolated> Violations { get; init; } = Array.Empty<InvariantViolated>();
+
+  public IReadOnlyList<FiredTransition> FiredTransitions { get; init; } = Array.Empty<FiredTransition>();
 
   public string? Reason { get; init; }
 }

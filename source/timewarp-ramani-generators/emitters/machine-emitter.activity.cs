@@ -206,6 +206,7 @@ internal static partial class MachineEmitter
       writer.Line("StepViolations.Clear();");
     }
 
+    writer.Line("BeginTransitions();");
     writer.Line("SettleStepStart();");
     writer.Line($"{OutcomeType} outcome;");
     writer.Line("if (IsCurrentActivation(end))");

@@ -2,7 +2,7 @@
 Ramani (Swahili: map) - fluent C# UML modeling DSLs: class models, behavioral state machines, interactions, use cases, and packages
 
 - [Refusals and exhaustiveness](documentation/refusals-and-exhaustiveness.md): Ignored vs Refused step outcomes, `.Refuse<T>()`, `.RefuseOthers()` (per state or machine-wide), and the `.Exhaustive()` (state, signal) proof.
-- [Trace coverage](documentation/trace-coverage.md): `TraceCoverage` reports which declared transitions and refusals the trace tests ran, and which observed steps no declaration explains.
+- [Trace coverage](documentation/trace-coverage.md): `TraceCoverage` reports which declared transitions and refusals the trace tests ran, along with ignored signals and unmatched refusals.
 - [Class model profiles](documentation/class-model-profiles.md): UML 2.5.1 profiles on class models: `[Profile]` classes, stereotype records with constant tags, `ApplyProfile<T>()`, `.Apply(new X(...))`, constraints, the diagram notation, and CM013 to CM017.
 - [Class model properties](documentation/class-model-properties.md): attribute and association-end configure lambdas, derived attributes (`Derived()`, drawn `/Name`) and non-navigable ends (`NonNavigable()`), so a composition part has no back-reference to its whole.
 - [Class model reader source package](source/timewarp-ramani-classes-generators-sources/readme.md): `TimeWarp.Ramani.Classes.Generators.Sources` for a consumer source generator (the locator, interpreter, equatable model and applied stereotypes Ramani's own generator compiles), `.Records(RecordEmission.Off)`, which hands a model's code to that generator, and untyped operations (`Operation(name, configure)`, CM018) on such a model.
@@ -21,11 +21,11 @@ Every package publishes to nuget.org. Restore needs no credential.
 | `TimeWarp.Ramani.UseCases` | Use case model DSL |
 | `TimeWarp.Ramani.Interactions` | Interaction (sequence) model DSL |
 | `TimeWarp.Ramani.Packages` | Package model DSL |
-| `TimeWarp.Ramani.Pele` | State machine diagrams (SVG) with `TimeWarp.Pele` |
+| `TimeWarp.Ramani.Pele` | State machine diagrams (SVG) from generated `Machine.Diagram` data with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Classes.Pele` | Class diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.UseCases.Pele` | Use case diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Interactions.Pele` | Sequence diagrams (SVG) with `TimeWarp.Pele` |
-| `TimeWarp.Ramani.Packages.Pele` | Package diagrams (SVG) with `TimeWarp.Pele`, with an observed-dependency overlay |
+| `TimeWarp.Ramani.Packages.Pele` | Package diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Blazor` | Blazor components that draw those diagrams |
 | `TimeWarp.Ramani.Roslyn` | Static Roslyn readers: every Ramani model chain in a `Compilation`, read without running it, with diagnostics, source spans and Pele diagrams |
 | `TimeWarp.Ramani.DevTools` | Diagrams provider for TimeWarp DevTools: draws every Ramani model kind in the DevTools Diagrams page (dev-only) |
@@ -35,6 +35,10 @@ dotnet add package TimeWarp.Ramani
 dotnet add package TimeWarp.Ramani.Classes
 dotnet add package TimeWarp.Ramani.Blazor
 ```
+
+For a Blazor app that embeds its own compiled machines, reference `TimeWarp.Ramani.Pele` (directly or through `TimeWarp.Ramani.Blazor`) in the project that defines the machine. Pass the generated `TaskPhaseMachine.Diagram` to `StateMachineDiagram` or `RamaniStateDiagram.Render` in place of `TaskPhaseMachine.Definition()`. The diagram includes guard and behavior text from source. Check that text before sharing the SVG.
+
+Package diagrams show declared relationships. Use `PackageConformance.Check` or `PackageModelReading.Check` to check observed dependencies separately.
 
 ## Demo
 

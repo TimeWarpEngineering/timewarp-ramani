@@ -2,31 +2,31 @@
 state Working <default> "Working"
 state Working <default> "MergeVerb / defer"
 state AwaitingHumanMerge <default> "AwaitingHumanMerge"
-state AwaitingHumanMerge <default> "entry / …"
-state AwaitingHumanMerge <default> "inv ClaimWorktreeExists {…}"
+state AwaitingHumanMerge <default> "entry / MergeActions.RecordPark"
+state AwaitingHumanMerge <default> "inv ClaimWorktreeExists {mergeCtx.ClaimWorktreeExists}"
 state Merging <default> "Merging"
-state Merging <default> "entry / …"
+state Merging <default> "entry / MergeActions.Merge"
 state KanbanDone <default> "KanbanDone"
-state KanbanDone <default> "entry / …"
+state KanbanDone <default> "entry / mergeCtx.Log.Add("MoveDone")"
 state LandDone <default> "LandDone"
-state LandDone <default> "entry / …"
+state LandDone <default> "entry / mergeCtx.Log.Add("LandKitchen")"
 state Gc <default> "Gc"
-state Gc <default> "entry / …"
+state Gc <default> "entry / MergeActions.Collect"
 state Refused <default> "Refused"
-state Refused <default> "entry / …"
+state Refused <default> "entry / mergeCtx.Log.Add("ReportRefusal")"
 state MergedElsewhereTail <default> "MergedElsewhereTail"
-state MergedElsewhereTail <default> "entry / …"
+state MergedElsewhereTail <default> "entry / mergeCtx.Log.Add("merged elsewhere&#58; no re-claim")"
 state Finished <default> "Finished"
-Working --> AwaitingHumanMerge : WalkReachedGate […]
+Working --> AwaitingHumanMerge : WalkReachedGate [mergeCtx.BranchPushed]
 Working --> Refused : WalkReachedGate [else]
-AwaitingHumanMerge --> MergedElsewhereTail : InvariantViolated […]
+AwaitingHumanMerge --> MergedElsewhereTail : InvariantViolated [mergeCtx.PrMerged]
 AwaitingHumanMerge --> Refused : InvariantViolated [else]
 AwaitingHumanMerge --> Merging : MergeVerb
 Merging --> KanbanDone
 KanbanDone --> LandDone
 LandDone --> Gc
 Gc --> Finished
-Refused --> AwaitingHumanMerge : WalkReachedGate […]
+Refused --> AwaitingHumanMerge : WalkReachedGate [mergeCtx.BranchPushed]
 MergedElsewhereTail --> Merging
 classDef final stroke-width:3px
 class Finished final

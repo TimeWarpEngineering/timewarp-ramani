@@ -2,63 +2,63 @@
 state Backlog <default> "Backlog"
 state ToDo <default> "ToDo"
 state Claimed <default> "Claimed"
-state Claimed <default> "Claim / …"
+state Claimed <default> "Claim / taskTransitionContext.Write("write claim")"
 state InProgress <default> "InProgress"
-state InProgress <default> "entry / …"
-state InProgress <default> "MoveDone [else] / …"
-state InProgress <default> "HumanMerge / …"
-state InProgress <default> "Merge / …"
-state InProgress <default> "Claim / …"
-state InProgress <default> "StackCascade / …"
+state InProgress <default> "entry / taskTransitionContext.Write("write in-progress column")"
+state InProgress <default> "MoveDone [else] / taskTransitionContext.Refuse(TaskRefusals.FinishNeedsMergeProof, TaskRefusals.M…"
+state InProgress <default> "HumanMerge / taskTransitionContext.Write("park for human merge")"
+state InProgress <default> "Merge / taskTransitionContext.Write("stacked child merged into feature branch")"
+state InProgress <default> "Claim / taskTransitionContext.Write("write claim")"
+state InProgress <default> "StackCascade / taskTransitionContext.Refuse(TaskRefusals.CascadeWaitsForFeature, TaskRefusals.…"
 state InProgress <default> "ObservePr [else]"
 state PrOpen <default> "PrOpen"
 state PrOpen <default> "OpenPr"
-state PrOpen <default> "HumanMerge / …"
-state PrOpen <default> "Claim / …"
-state PrOpen <default> "MoveDone / …"
-state PrOpen <default> "Archive / …"
-state PrOpen <default> "StackCascade / …"
-state PrOpen <default> "Abandon / …"
+state PrOpen <default> "HumanMerge / taskTransitionContext.Write("park for human merge")"
+state PrOpen <default> "Claim / taskTransitionContext.Write("write claim")"
+state PrOpen <default> "MoveDone / taskTransitionContext.Refuse(TaskRefusals.OpenPrNotDone, TaskRefusals.MergeThen…"
+state PrOpen <default> "Archive / taskTransitionContext.Refuse(TaskRefusals.OpenPrNotParked, TaskRefusals.CloseTh…"
+state PrOpen <default> "StackCascade / taskTransitionContext.Refuse(TaskRefusals.CascadeWaitsForFeature, TaskRefusals.…"
+state PrOpen <default> "Abandon / taskTransitionContext.Refuse(TaskRefusals.AbandonWaitsForClose, TaskRefusals.Cl…"
 state Merged <default> "Merged"
 state Merged <default> "Merge"
-state Merged <default> "Claim / …"
-state Merged <default> "Archive / …"
-state Merged <default> "Abandon / …"
+state Merged <default> "Claim / taskTransitionContext.Write("write claim")"
+state Merged <default> "Archive / taskTransitionContext.Refuse(TaskRefusals.MergedGoesToDone, TaskRefusals.Kanban…"
+state Merged <default> "Abandon / taskTransitionContext.Refuse(TaskRefusals.MergedGoesToDone, TaskRefusals.Kanban…"
 state Done <default> "Done"
-state Done <default> "entry / …"
-state Done <default> "MoveDone […]"
-state Done <default> "Claim / …"
+state Done <default> "entry / taskTransitionContext.Write("write done column")"
+state Done <default> "MoveDone [moveDone.MergedToDefault]"
+state Done <default> "Claim / taskTransitionContext.Refuse(TaskRefusals.DoneIsNotClaimed, TaskRefusals.MoveIn…"
 state Collected <default> "Collected"
-state Collected <default> "entry / …"
-state Collected <default> "Claim / …"
+state Collected <default> "entry / taskTransitionContext.Write("release claim and remove worktree")"
+state Collected <default> "Claim / taskTransitionContext.Refuse(TaskRefusals.ClosedIsNotClaimed, TaskRefusals.None)"
 state Archived <default> "Archived"
 state Archived <default> "Archive"
-state Archived <default> "Claim / …"
+state Archived <default> "Claim / taskTransitionContext.Refuse(TaskRefusals.ClosedIsNotClaimed, TaskRefusals.None)"
 state PrPhase <choice>
 Backlog --> ToDo : MoveToDo
 Backlog --> Claimed : Claim
-Backlog --> InProgress : MoveInProgress / …
+Backlog --> InProgress : MoveInProgress / taskTransitionContext.Write("write claim")
 Backlog --> Archived : Archive
 ToDo --> Backlog : MoveBacklog
 ToDo --> Claimed : Claim
-ToDo --> InProgress : MoveInProgress / …
+ToDo --> InProgress : MoveInProgress / taskTransitionContext.Write("write claim")
 ToDo --> Archived : Archive
 Claimed --> Backlog : MoveBacklog
 Claimed --> ToDo : MoveToDo
 Claimed --> InProgress : MoveInProgress
 Claimed --> Archived : Archive
-InProgress --> Done : MoveDone […]
-InProgress --> Archived : Abandon […]
+InProgress --> Done : MoveDone [moveDone.MergedToDefault]
+InProgress --> Archived : Abandon [abandon.PrState == PrState.ClosedUnmerged]
 InProgress --> PrOpen : OpenPr
-InProgress --> PrPhase : ObservePr […] / …
+InProgress --> PrPhase : ObservePr [observePr.PrState is PrState.Open or PrState.MergedToDefault] / taskTransitionContext.PullRequestPrState = observePr.PrState
 InProgress --> Archived : Archive
 PrOpen --> Merged : Merge
 PrOpen --> InProgress : MoveInProgress
-Merged --> Done : MoveDone […]
-Merged --> Done : StackCascade […]
+Merged --> Done : MoveDone [moveDone.MergedToDefault]
+Merged --> Done : StackCascade [stackCascade.FeatureChainMerged]
 Done --> InProgress : MoveInProgress
 Done --> Collected : Collect
 Done --> Archived : Archive
 Collected --> Archived : Archive
-PrPhase --> PrOpen : […]
+PrPhase --> PrOpen : [taskTransitionContext.PullRequestPrState == PrState.Open]
 PrPhase --> Merged : [else]

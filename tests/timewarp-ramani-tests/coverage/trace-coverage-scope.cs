@@ -32,11 +32,10 @@ internal static class TraceCoverageScope
   public static async Task<TraceCoverageReport> RunAsync
   (
     StateMachineDefinition stateMachineDefinition,
-    Type tracesType,
-    IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null
+    Type tracesType
   )
   {
-    TraceCoverage traceCoverage = new(stateMachineDefinition, submachines);
+    TraceCoverage traceCoverage = new(stateMachineDefinition);
     CurrentAsyncLocal.Value = traceCoverage;
     try
     {

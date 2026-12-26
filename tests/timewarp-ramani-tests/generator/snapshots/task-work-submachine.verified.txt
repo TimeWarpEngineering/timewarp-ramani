@@ -120,6 +120,8 @@ stateDiagram-v2
     bool starting = true;
     try
     {
+      BeginTransitions();
+      StepTransitions?.Add(new("Running", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Running();
       EnterInitial_Running();
       SettleStepEnd();
@@ -381,6 +383,7 @@ stateDiagram-v2
     global::RamaniExamples.TaskWorkState before = State;
     try
     {
+      BeginTransitions();
       SettleStepStart();
       global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
       SettleStepEnd();
@@ -395,6 +398,9 @@ stateDiagram-v2
     }
   }
 
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
+
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
     if (MachineStepObserver is null && !required)
@@ -402,7 +408,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>() };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -873,16 +880,19 @@ stateDiagram-v2
 
             break;
           case (global::RamaniExamples.TaskWorkState.AwaitingMerge, MergeApprovedSignalId):
+            StepTransitions?.Add(new("AwaitingMerge", 0));
             Exit_AwaitingMerge();
             Enter_Merging();
             return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
           case (global::RamaniExamples.TaskWorkState.AwaitingMerge, MergeWithheldSignalId):
+            StepTransitions?.Add(new("AwaitingMerge", 1));
             ThrowIfNotSubmachine("parked");
             Exit_AwaitingMerge();
             Exit_Running();
             ReachExitPoint(SubmachineResult.ExitedVia_parked);
             return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
           case (global::RamaniExamples.TaskWorkState.Running, NodeFailedSignalId):
+            StepTransitions?.Add(new("Running", 0));
             {
               ThrowIfNotSubmachine("failed");
               global::RamaniExamples.TaskWorkState leaf = State;
@@ -928,6 +938,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Implementing", 0));
       Exit_Implementing();
       Enter_Reviewing();
       return true;
@@ -935,6 +946,7 @@ stateDiagram-v2
 
     if (enabled1)
     {
+      StepTransitions?.Add(new("Implementing", 1));
       ThrowIfNotSubmachine("blocked");
       Exit_Implementing();
       Exit_Running();
@@ -956,6 +968,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Reviewing", 0));
       Exit_Reviewing();
       Enter_OpeningPr();
       return true;
@@ -963,6 +976,7 @@ stateDiagram-v2
 
     if (enabled1)
     {
+      StepTransitions?.Add(new("Reviewing", 1));
       ThrowIfNotSubmachine("blocked");
       Exit_Reviewing();
       Exit_Running();
@@ -975,6 +989,7 @@ stateDiagram-v2
 
   private bool FireClaimingCompletion()
   {
+    StepTransitions?.Add(new("Claiming", 0));
     Exit_Claiming();
     global::RamaniExamples.TaskWorkActions.LandClaim(MachineContext);
     Enter_Implementing();
@@ -983,6 +998,7 @@ stateDiagram-v2
 
   private bool FireOpeningPrCompletion()
   {
+    StepTransitions?.Add(new("OpeningPr", 0));
     Exit_OpeningPr();
     Enter_AwaitingMerge();
     return true;
@@ -990,6 +1006,7 @@ stateDiagram-v2
 
   private bool FireMergingCompletion()
   {
+    StepTransitions?.Add(new("Merging", 0));
     Exit_Merging();
     Enter_MarkingDone();
     return true;
@@ -997,6 +1014,7 @@ stateDiagram-v2
 
   private bool FireMarkingDoneCompletion()
   {
+    StepTransitions?.Add(new("MarkingDone", 0));
     Exit_MarkingDone();
     Enter_Collecting();
     return true;
@@ -1004,6 +1022,7 @@ stateDiagram-v2
 
   private bool FireCollectingCompletion()
   {
+    StepTransitions?.Add(new("Collecting", 0));
     ThrowIfNotSubmachine("done");
     Exit_Collecting();
     Exit_Running();
@@ -1158,6 +1177,7 @@ stateDiagram-v2
   // Default entry of Running: its region's initial transition (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_Running()
   {
+    StepTransitions?.Add(new("Claiming", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_Claiming();
   }
 }
