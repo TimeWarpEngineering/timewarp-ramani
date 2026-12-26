@@ -17,6 +17,11 @@
 
 - Implementation: 01a2b4a0-0151-7fe0-8bae-5a480c63916d (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:16:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 847499d0-c754-4109-ad03-27e28f924f37, max-turns 120, artifacts verdict.json — 2026-12-26T23:18:21Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -40,3 +45,9 @@ The test command has no files parameter. None of the five edited files has a `#i
 - `tests/timewarp-ramani-packages-tests/conformance/references.cs` passed 6 tests with `tests/timewarp-ramani-packages-tests/bin/Release/net11.0/timewarp-ramani-packages-tests --filter-class References_Given_`.
 - `tests/timewarp-ramani-usecases-tests/conformance/references.cs` passed 6 tests with `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests --filter-class References_Given_`.
 - `ganda repo audit --fix` passed 48 checks with zero failures. The two advisory warnings concern build code style and the unmatched `_Imports.cs` pattern in .editorconfig.
+
+### Review
+
+- Round 1 (effort 2, roster `general`, headless Claude reviewer, reviewed `c311bc1`): 1 open bug (M1), 0 suggestions, 0 nits. No disposition yet; a fix pass is needed.
+- M1: the static Roslyn reader (`ReaderDiagnostics.FromBuilder`) turns the new multi-line `Build()` message into one diagnostic under the first rule id.
+- The implementer restatement matches the task. No misread.
