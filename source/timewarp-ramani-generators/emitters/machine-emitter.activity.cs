@@ -163,8 +163,6 @@ internal static partial class MachineEmitter
     writer.Line($"private {StepType}? ProcessPumpItem({SignalType} item, bool isActivityEnd)");
     writer.Open();
     writer.Line($"{StepType}? step;");
-    writer.Line("try");
-    writer.Open();
     writer.Line("if (isActivityEnd)");
     writer.Open();
     writer.Line("step = StepActivityEnd(item);");
@@ -174,12 +172,6 @@ internal static partial class MachineEmitter
     writer.Open();
     EmitEnqueuePooled(writer, machineModel.HasDeferrals, "item", "true");
     writer.Line("step = DispatchEventPool();");
-    writer.Close();
-    writer.Close();
-    writer.Line("catch");
-    writer.Open();
-    writer.Line("AbortStep();");
-    writer.Line("throw;");
     writer.Close();
     writer.Blank();
     writer.Line("if (IsCompleted)");
@@ -200,10 +192,7 @@ internal static partial class MachineEmitter
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    if (machineModel.HasDeferrals)
-    {
-      writer.Line($"{state} before = State;");
-    }
+    EmitStepCheckpoint(writer, machineModel, state, isActivityEnd: true);
 
     if (machineModel.HasInvariants)
     {
@@ -234,6 +223,7 @@ internal static partial class MachineEmitter
     }
 
     writer.Line("return step;");
+    EmitStepRollback(writer, machineModel, isActivityEnd: true);
     writer.Close();
     writer.Blank();
 

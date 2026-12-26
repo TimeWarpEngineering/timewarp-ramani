@@ -66,30 +66,11 @@ internal static partial class MachineEmitter
 
     writer.Blank();
     writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, bool ReturnsStep);");
-    writer.Line("private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();");
+    EmitEventPool(writer, machineModel);
     writer.Line($"private readonly {state}?[] ActiveIn = new {state}?[RegionCount];");
     writer.Line($"private {context} MachineContext = default!;");
     writer.Line("private bool IsInStep;");
-    if (machineModel.HasDeferrals)
-    {
-      writer.Line($"private readonly global::System.Collections.Generic.LinkedList<{SignalType}> DeferredPool = new();");
-      writer.Line("private int ReleasedCount;");
-      writer.Line($"private {SignalType}? ReleasedInFlight;");
-      writer.Line("private bool IsReleasePending;");
-    }
-
-    if (machineModel.HasCompletions)
-    {
-      writer.Line($"private readonly global::System.Collections.Generic.Queue<{state}> CompletionPool = new();");
-    }
-
-    if (machineModel.HasInvariants)
-    {
-      writer.Line("private readonly global::System.Collections.Generic.List<global::TimeWarp.Ramani.InvariantViolated> StepViolations = new();");
-      writer.Line($"private readonly global::System.Collections.Generic.List<(global::TimeWarp.Ramani.InvariantViolated Violation, {state} State)> PendingEntryViolations = new();");
-      writer.Line("private bool HasEnteredState;");
-    }
-
+    EmitPumpFields(writer, machineModel, state);
     writer.Blank();
     writer.Line("/// <summary>Gets a value indicating whether Start or Restore has run.</summary>");
     writer.Line("public bool IsStarted { get; private set; }");
@@ -154,6 +135,7 @@ internal static partial class MachineEmitter
     writer.Line("MachineContext = context;");
     writer.Line("IsStarted = true;");
     writer.Line("IsInStep = true;");
+    writer.Line("bool starting = true;");
     writer.Line("try");
     writer.Open();
     if (machineModel.HasInvariants)
@@ -169,6 +151,7 @@ internal static partial class MachineEmitter
 
     writer.Line("SettleStepEnd();");
     writer.Line($"NotifyStep(null, {OutcomeType}.Started);");
+    writer.Line("starting = false;");
     writer.Line("DispatchEventPool();");
     writer.Close();
     EmitAbortFinally(writer, machineModel.HasInvariants ? "if (!HasEnteredState)" : null);

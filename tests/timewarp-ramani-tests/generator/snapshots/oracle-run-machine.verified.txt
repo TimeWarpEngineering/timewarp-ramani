@@ -101,14 +101,16 @@ stateDiagram-v2
     ThrowIfStarted();
     MachineContext = context;
     IsStarted = true;
+    bool starting = true;
     try
     {
       Enter_Implementing();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
+      starting = false;
       DispatchEventPool();
     }
-    catch
+    catch when (starting)
     {
       AbortStep();
       throw;
@@ -287,7 +289,7 @@ stateDiagram-v2
     while (EventPool.Count > 0)
     {
       PooledSignal pooled = EventPool.Dequeue();
-      global::TimeWarp.Ramani.MachineStep? step = Step(pooled);
+      global::TimeWarp.Ramani.MachineStep? step = DispatchPooled(pooled);
       if (pooled.ReturnsStep)
       {
         answer = step;
@@ -298,9 +300,12 @@ stateDiagram-v2
 
   // One run-to-completion step: invariants checked before dispatch (facts can drift between steps), the
   // signal dispatched, then completion events and invariants settled before the step is reported.
-  private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled)
+  private global::TimeWarp.Ramani.MachineStep? DispatchPooled(PooledSignal pooled)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
+    int keep = EventPool.Count;
+    global::RamaniExamples.OracleState before = State;
+    long beforeImplementingActivation = ImplementingActivation;
     try
     {
       SettleStepStart();
@@ -315,6 +320,16 @@ stateDiagram-v2
     }
     catch (global::System.Exception exception)
     {
+      State = before;
+      AbortStep(keep);
+      if (ImplementingActivation != beforeImplementingActivation)
+      {
+        AbortImplementingActivity();
+        if (beforeImplementingActivation != 0)
+        {
+          StartImplementingActivity();
+        }
+      }
       pooled.Waiter?.TrySetException(exception);
       throw;
     }
@@ -332,12 +347,14 @@ stateDiagram-v2
     return step;
   }
 
-  // A failed step: queued signals were sent from an aborted step and are dropped. Released deferred
-  // signals not yet dispatched were accepted earlier, so they go back to the deferred queue, the one
-  // in flight first (still set only when the step failed before the signal was committed), in order.
-  private void AbortStep()
+  private void AbortStep(int keep = 0)
   {
-    while (EventPool.Count > 0)
+    // Move older signals behind the failed step's sends before dropping those sends.
+    for (int index = 0; index < keep; index++)
+    {
+      EventPool.Enqueue(EventPool.Dequeue());
+    }
+    while (EventPool.Count > keep)
     {
       PooledSignal dropped = EventPool.Dequeue();
       dropped.Waiter?.TrySetException(new global::System.InvalidOperationException("Machine '" + MachineName + "' dropped this signal because the step that queued it failed."));
@@ -431,23 +448,15 @@ stateDiagram-v2
   private global::TimeWarp.Ramani.MachineStep? ProcessPumpItem(global::TimeWarp.Ramani.ISignal item, bool isActivityEnd)
   {
     global::TimeWarp.Ramani.MachineStep? step;
-    try
+    if (isActivityEnd)
     {
-      if (isActivityEnd)
-      {
-        step = StepActivityEnd(item);
-        DispatchEventPool();
-      }
-      else
-      {
-        EventPool.Enqueue(new PooledSignal(item, true));
-        step = DispatchEventPool();
-      }
+      step = StepActivityEnd(item);
+      DispatchEventPool();
     }
-    catch
+    else
     {
-      AbortStep();
-      throw;
+      EventPool.Enqueue(new PooledSignal(item, true));
+      step = DispatchEventPool();
     }
 
     if (IsCompleted)
@@ -467,22 +476,42 @@ stateDiagram-v2
       return null;
     }
 
-    SettleStepStart();
-    global::TimeWarp.Ramani.MachineStepOutcome outcome;
-    if (IsCurrentActivation(end))
+    int keep = EventPool.Count;
+    global::RamaniExamples.OracleState before = State;
+    long beforeImplementingActivation = ImplementingActivation;
+    try
     {
-      outcome = DispatchActivityEnd(end);
-    }
-    else
-    {
-      // A start-of-step violation transition left the state: the end is stale now.
-      global::System.Threading.Interlocked.Increment(ref DroppedActivityEndCount);
-      outcome = global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
-    }
+      SettleStepStart();
+      global::TimeWarp.Ramani.MachineStepOutcome outcome;
+      if (IsCurrentActivation(end))
+      {
+        outcome = DispatchActivityEnd(end);
+      }
+      else
+      {
+        // A start-of-step violation transition left the state: the end is stale now.
+        global::System.Threading.Interlocked.Increment(ref DroppedActivityEndCount);
+        outcome = global::TimeWarp.Ramani.MachineStepOutcome.Ignored;
+      }
 
-    SettleStepEnd();
-    global::TimeWarp.Ramani.MachineStep? step = NotifyStep(end, outcome);
-    return step;
+      SettleStepEnd();
+      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(end, outcome);
+      return step;
+    }
+    catch
+    {
+      State = before;
+      AbortStep(keep);
+      if (ImplementingActivation != beforeImplementingActivation && (ImplementingCancellation is null || ImplementingActivation != 0))
+      {
+        AbortImplementingActivity();
+        if (beforeImplementingActivation != 0)
+        {
+          StartImplementingActivity();
+        }
+      }
+      throw;
+    }
   }
 
   private bool IsCurrentActivation(global::TimeWarp.Ramani.ISignal end) => end switch

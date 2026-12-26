@@ -27,6 +27,80 @@ internal static partial class MachineEmitter
     TransitionModel[] transitions = machineModel.TransitionsEquatableArray.ToArray();
     TriggerModel[] triggers = machineModel.TriggersEquatableArray.ToArray();
 
+    EmitSettle(writer, machineModel, state, nameText);
+    if (machineModel.HasCompletions)
+    {
+      writer.Line($"private void DispatchCompletion({state} state)");
+      writer.Open();
+      writer.Line("switch (state)");
+      writer.Open();
+      HashSet<string> submachineStates = new(states.Where(static stateModel => stateModel.IsSubmachineState).Select(static stateModel => stateModel.Name), StringComparer.Ordinal);
+      foreach (string source in transitions.Where(static transitionModel => transitionModel.IsCompletion).Select(static transitionModel => transitionModel.Source).Distinct().Where(source => !submachineStates.Contains(source)))
+      {
+        writer.Line($"case {state}.{source}:");
+        writer.Indent();
+        writer.Line($"Fire{source}Completion();");
+        writer.Line("return;");
+        writer.Outdent();
+      }
+
+      foreach (StateModel submachineStateModel in states.Where(static stateModel => stateModel.IsSubmachineState))
+      {
+        writer.Line($"case {state}.{submachineStateModel.Name}:");
+        writer.Indent();
+        writer.Line($"Fire{submachineStateModel.Name}Submachine();");
+        writer.Line("return;");
+        writer.Outdent();
+      }
+
+      writer.Close();
+      writer.Close();
+      writer.Blank();
+    }
+
+    if (machineModel.HasCompletions || machineModel.HasDoActivities)
+    {
+      writer.Line($"private bool IsActive({state} state)");
+      writer.Open();
+      if (machineHierarchy is null)
+      {
+        writer.Line("return State == state;");
+      }
+      else
+      {
+        writer.Line($"for ({state}? level = State; level is {state} active; level = ParentOf(active))");
+        writer.Open();
+        writer.Line("if (active == state)");
+        writer.Open();
+        writer.Line("return true;");
+        writer.Close();
+        writer.Close();
+        writer.Blank();
+        writer.Line("return false;");
+      }
+
+      writer.Close();
+      writer.Blank();
+    }
+
+    if (machineModel.HasInvariants)
+    {
+      EmitInvariantPump(writer, machineModel, states, transitions, triggers, state, nameText, machineHierarchy);
+    }
+
+    if (machineModel.HasDeferrals)
+    {
+      EmitDeferralPump(writer, machineModel, states, state, nameText, machineHierarchy);
+    }
+
+    if (machineModel.HasDoActivities)
+    {
+      EmitActivityPump(writer, machineModel, states, transitions, state, nameText, machineHierarchy);
+    }
+  }
+
+  private static void EmitSettle(Writer writer, MachineModel machineModel, string state, string nameText)
+  {
     writer.Line("// Start of a step: every active state's invariants (facts drift between steps), then any completion");
     writer.Line("// events a violation transition queued.");
     writer.Line("private void SettleStepStart()");
@@ -88,7 +162,19 @@ internal static partial class MachineEmitter
       writer.Line($"throw new global::System.InvalidOperationException(\"Machine '{nameText}': completion transitions keep firing without reaching a stable configuration (UML 2.5.1 14.2.3.9.1).\");");
       writer.Close();
       writer.Blank();
-      writer.Line("DispatchCompletion(completed);");
+      if (machineModel.HasOrthogonalStates)
+      {
+        writer.Line("int row = SelectCompletion(completed);");
+        writer.Line("if (row >= 0)");
+        writer.Open();
+        writer.Line("FireRow(row, null);");
+        writer.Close();
+      }
+      else
+      {
+        writer.Line("DispatchCompletion(completed);");
+      }
+
       if (machineModel.HasInvariants)
       {
         writer.Line("ResolveViolations(isPendingOnly: false);");
@@ -97,73 +183,6 @@ internal static partial class MachineEmitter
       writer.Close();
       writer.Close();
       writer.Blank();
-
-      writer.Line($"private void DispatchCompletion({state} state)");
-      writer.Open();
-      writer.Line("switch (state)");
-      writer.Open();
-      HashSet<string> submachineStates = new(states.Where(static stateModel => stateModel.IsSubmachineState).Select(static stateModel => stateModel.Name), StringComparer.Ordinal);
-      foreach (string source in transitions.Where(static transitionModel => transitionModel.IsCompletion).Select(static transitionModel => transitionModel.Source).Distinct().Where(source => !submachineStates.Contains(source)))
-      {
-        writer.Line($"case {state}.{source}:");
-        writer.Indent();
-        writer.Line($"Fire{source}Completion();");
-        writer.Line("return;");
-        writer.Outdent();
-      }
-
-      foreach (StateModel submachineStateModel in states.Where(static stateModel => stateModel.IsSubmachineState))
-      {
-        writer.Line($"case {state}.{submachineStateModel.Name}:");
-        writer.Indent();
-        writer.Line($"Fire{submachineStateModel.Name}Submachine();");
-        writer.Line("return;");
-        writer.Outdent();
-      }
-
-      writer.Close();
-      writer.Close();
-      writer.Blank();
-    }
-
-    if (machineModel.HasCompletions || machineModel.HasDoActivities)
-    {
-      writer.Line($"private bool IsActive({state} state)");
-      writer.Open();
-      if (machineHierarchy is null)
-      {
-        writer.Line("return State == state;");
-      }
-      else
-      {
-        writer.Line($"for ({state}? level = State; level is {state} active; level = ParentOf(active))");
-        writer.Open();
-        writer.Line("if (active == state)");
-        writer.Open();
-        writer.Line("return true;");
-        writer.Close();
-        writer.Close();
-        writer.Blank();
-        writer.Line("return false;");
-      }
-
-      writer.Close();
-      writer.Blank();
-    }
-
-    if (machineModel.HasInvariants)
-    {
-      EmitInvariantPump(writer, machineModel, states, transitions, triggers, state, nameText, machineHierarchy);
-    }
-
-    if (machineModel.HasDeferrals)
-    {
-      EmitDeferralPump(writer, machineModel, states, transitions, triggers, state, nameText, machineHierarchy);
-    }
-
-    if (machineModel.HasDoActivities)
-    {
-      EmitActivityPump(writer, machineModel, states, transitions, state, nameText, machineHierarchy);
     }
   }
 }

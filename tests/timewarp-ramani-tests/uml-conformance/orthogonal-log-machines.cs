@@ -87,6 +87,7 @@ public sealed partial class OrthoLogMachine
           .State(Ortho.A1, stateBuilder => stateBuilder
             .Entry(static orthoLog => orthoLog.Entries.Add("enter A1"))
             .Exit(static orthoLog => orthoLog.Entries.Add("exit A1"))
+            .On<Fail>().GoTo(Ortho.A2).Done()
             .On<OrthoStep>().GoTo(Ortho.A2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect A1 step")).Done()
             .On<OrthoLeave>().GoTo(Ortho.Out).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect A1 leave")).Done()
             .On<OrthoClash>().GoTo(Ortho.Out).Done())
@@ -100,6 +101,7 @@ public sealed partial class OrthoLogMachine
           .State(Ortho.B1, stateBuilder => stateBuilder
             .Entry(static orthoLog => orthoLog.Entries.Add("enter B1"))
             .Exit(static orthoLog => orthoLog.Entries.Add("exit B1"))
+            .On<Fail>().GoTo(Ortho.B2).Effect(static (_, _) => throw new InvalidOperationException("second region")).Done()
             .On<OrthoStep>().GoTo(Ortho.B2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect B1 step")).Done()
             .On<OrthoTick>().GoTo(Ortho.B2).Effect(static (orthoLog, _) => orthoLog.Entries.Add("effect B1 tick")).Done()
             .On<OrthoClash>().GoTo(Ortho.B2).Done())

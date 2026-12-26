@@ -80,6 +80,7 @@ public sealed partial class NestLogMachine
         .History(HistoryKind.Shallow, @default: Nest.B)
         .Entry(static nestLog => nestLog.Entries.Add("enter Outer"))
         .Exit(static nestLog => nestLog.Entries.Add("exit Outer"))
+        .On<Fail>().GoTo(Nest.Out).Effect(static (_, _) => throw new InvalidOperationException("after history")).Done()
         .On<NestLeave>().GoTo(Nest.Out).Effect(static (nestLog, _) => nestLog.Entries.Add("effect Outer->Out")).Done()
         .On<NestPing>().GoTo(Nest.Out).Effect(static (nestLog, _) => nestLog.Entries.Add("effect Outer ping")).Done()
         .On<NestReset>().GoTo(Nest.A2).Effect(static (nestLog, _) => nestLog.Entries.Add("effect reset")).Done()

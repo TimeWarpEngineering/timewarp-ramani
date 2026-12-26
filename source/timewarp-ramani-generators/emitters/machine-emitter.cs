@@ -172,9 +172,7 @@ internal static partial class MachineEmitter
     StateModel[] histories = states.Where(static stateModel => stateModel.HistoryModel is not null).ToArray();
     string waiter = machineModel.HasDoActivities ? $", global::System.Threading.Tasks.TaskCompletionSource<{StepType}>? Waiter = null" : string.Empty;
     writer.Line($"private readonly record struct PooledSignal({SignalType} Signal, bool ReturnsStep{waiter});");
-    writer.Line(machineModel.HasDeferrals
-      ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
-      : "private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();");
+    EmitEventPool(writer, machineModel);
     writer.Line($"private {context} MachineContext = default!;");
     if (!machineModel.HasDoActivities)
     {
@@ -219,14 +217,10 @@ internal static partial class MachineEmitter
       EmitHierarchyTables(writer, machineHierarchy, histories, state);
     }
 
+    EmitPumpSend(writer, machineModel, state, nameText);
     if (machineModel.HasRunToCompletionPump)
     {
-      EmitPumpSend(writer, machineModel, state, nameText);
       EmitPump(writer, machineModel, state, nameText, machineHierarchy);
-    }
-    else
-    {
-      EmitSend(writer, machineModel, nameText);
     }
 
     if (machineModel.HasSubmachineProtocol)
@@ -368,5 +362,12 @@ internal static partial class MachineEmitter
     writer.Line("_ => -1,");
     writer.Close(";");
     writer.Blank();
+  }
+
+  private static void EmitEventPool(Writer writer, MachineModel machineModel)
+  {
+    writer.Line(machineModel.HasDeferrals
+      ? "private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();"
+      : "private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();");
   }
 }

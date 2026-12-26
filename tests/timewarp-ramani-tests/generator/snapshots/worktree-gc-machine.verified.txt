@@ -127,15 +127,17 @@ stateDiagram-v2
     MachineContext = context;
     IsStarted = true;
     IsInStep = true;
+    bool starting = true;
     try
     {
       StepViolations.Clear();
       Enter_InProgress();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
+      starting = false;
       DispatchEventPool();
     }
-    catch
+    catch when (starting)
     {
       AbortStep();
       if (!HasEnteredState)
@@ -368,11 +370,6 @@ stateDiagram-v2
     {
       return DispatchEventPool();
     }
-    catch
-    {
-      AbortStep();
-      throw;
-    }
     finally
     {
       IsInStep = false;
@@ -417,7 +414,7 @@ stateDiagram-v2
         ReleasedInFlight = pooled.Signal;
       }
 
-      global::TimeWarp.Ramani.MachineStep? step = Step(pooled, isReleased);
+      global::TimeWarp.Ramani.MachineStep? step = DispatchPooled(pooled, isReleased);
       if (pooled.ReturnsStep)
       {
         answer = step;
@@ -427,35 +424,54 @@ stateDiagram-v2
 
   // One run-to-completion step: invariants checked before dispatch (facts can drift between steps), the
   // signal dispatched, then completion events and invariants settled before the step is reported.
-  private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled, bool isReleased)
+  private global::TimeWarp.Ramani.MachineStep? DispatchPooled(PooledSignal pooled, bool isReleased)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
-    // A full deferred queue refuses the signal before any behavior runs (MachineLimits).
-    if (DeferredPool.Count >= global::TimeWarp.Ramani.MachineLimits.DeferredQueueCapacity && WouldDefer(signal, out global::RamaniExamples.GcState deferring))
-    {
-      throw DeferredQueueFull(signal, deferring);
-    }
-
+    int keep = EventPool.Count;
+    int deferredBefore = DeferredPool.Count;
     global::RamaniExamples.GcState before = State;
-    StepViolations.Clear();
-    SettleStepStart();
-    global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
-    ReleasedInFlight = null;
-    SettleStepEnd();
-    bool isChanged = State != before;
-    if (isReleased && outcome == global::TimeWarp.Ramani.MachineStepOutcome.Deferred && !isChanged && StepViolations.Count == 0)
+    try
     {
-      // A released signal deferred again: nothing changed, so no new step is reported.
-      return null;
-    }
+      // A full deferred queue refuses the signal before any behavior runs (MachineLimits).
+      if (DeferredPool.Count >= global::TimeWarp.Ramani.MachineLimits.DeferredQueueCapacity && WouldDefer(signal, out global::RamaniExamples.GcState deferring))
+      {
+        throw DeferredQueueFull(signal, deferring);
+      }
 
-    global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
-    if (isChanged && DeferredPool.Count > 0)
-    {
-      // The active configuration changed: deferred signals go back to the front of the pool (14.2.3.4.4).
-      IsReleasePending = true;
+      StepViolations.Clear();
+      SettleStepStart();
+      global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
+      ReleasedInFlight = null;
+      SettleStepEnd();
+      bool isChanged = State != before;
+      if (isReleased && outcome == global::TimeWarp.Ramani.MachineStepOutcome.Deferred && !isChanged && StepViolations.Count == 0)
+      {
+        // A released signal deferred again: nothing changed, so no new step is reported.
+        return null;
+      }
+
+      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
+      if (isChanged && DeferredPool.Count > 0)
+      {
+        // The active configuration changed: deferred signals go back to the front of the pool (14.2.3.4.4).
+        IsReleasePending = true;
+      }
+      return step;
     }
-    return step;
+    catch (global::System.Exception exception)
+    {
+      State = before;
+      if (!isReleased && DeferredPool.Count > deferredBefore)
+      {
+        DeferredPool.RemoveLast();
+      }
+      AbortStep(keep);
+      if (isReleased && !exception.Data.IsReadOnly)
+      {
+        exception.Data["ReleasedSignal"] = signal;
+      }
+      throw;
+    }
   }
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
@@ -470,11 +486,12 @@ stateDiagram-v2
     return step;
   }
 
-  // A failed step: queued signals were sent from an aborted step and are dropped. Released deferred
-  // signals not yet dispatched were accepted earlier, so they go back to the deferred queue, the one
-  // in flight first (still set only when the step failed before the signal was committed), in order.
-  private void AbortStep()
+  private void AbortStep(int keep = 0)
   {
+    while (EventPool.Count > keep)
+    {
+      EventPool.RemoveLast();
+    }
     if (ReleasedInFlight is global::TimeWarp.Ramani.ISignal inFlight)
     {
       DeferredPool.AddLast(inFlight);
@@ -488,7 +505,6 @@ stateDiagram-v2
     }
 
     IsReleasePending = DeferredPool.Count > 0;
-    EventPool.Clear();
     CompletionPool.Clear();
     PendingViolation = null;
     IsViolationOnEntry = false;

@@ -123,7 +123,7 @@ stateDiagram-v2
   private static readonly int[] OnePathRegions = new int[] { 4 };
 
   private readonly record struct PooledSignal(global::TimeWarp.Ramani.ISignal Signal, bool ReturnsStep);
-  private readonly global::System.Collections.Generic.LinkedList<PooledSignal> EventPool = new();
+  private readonly global::System.Collections.Generic.Queue<PooledSignal> EventPool = new();
   private readonly global::RamaniExamples.TaskStores.TaskStore?[] ActiveIn = new global::RamaniExamples.TaskStores.TaskStore?[RegionCount];
   private global::RamaniExamples.TaskStores.TaskFacts MachineContext = default!;
   private bool IsInStep;
@@ -159,15 +159,17 @@ stateDiagram-v2
     MachineContext = context;
     IsStarted = true;
     IsInStep = true;
+    bool starting = true;
     try
     {
       Enter_Task();
       EnterInitial_Task();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
+      starting = false;
       DispatchEventPool();
     }
-    catch
+    catch when (starting)
     {
       AbortStep();
       throw;
@@ -454,12 +456,11 @@ stateDiagram-v2
 
   /// <summary>
   /// Sends a signal. It is dispatched now, or after the current step when sent from a behavior
-  /// (UML 2.5.1 14.2.3.9.1 run-to-completion). The signal is offered to every active region in one step
-  /// (14.2.3.9.4). Returns the step this call ran, the same instance reported to
-  /// <see cref="global::TimeWarp.Ramani.IMachineStepObserver.OnStep"/>. From a behavior the signal is
-  /// queued and this call returns null; that step is reported when the pool drains it. A signal that
-  /// enables no transition is deferred when an active state defers it, otherwise discarded and reported
-  /// to OnUnhandled.
+  /// (UML 2.5.1 14.2.3.9.1 run-to-completion). Returns the step this call ran, the same instance
+  /// reported to <see cref="global::TimeWarp.Ramani.IMachineStepObserver.OnStep"/>. From a behavior
+  /// the signal is queued and this call returns null; that step is reported when the pool drains it.
+  /// The signal is offered to every active region in one step (14.2.3.9.4).
+  /// A signal that enables no transition is discarded and reported to OnUnhandled.
   /// </summary>
   /// <param name="signal">The signal.</param>
   /// <returns>The step this call ran, or null when the signal was queued from a behavior.</returns>
@@ -473,20 +474,15 @@ stateDiagram-v2
 
     if (IsInStep)
     {
-      EventPool.AddLast(new PooledSignal(signal, false));
+      EventPool.Enqueue(new PooledSignal(signal, false));
       return null;
     }
 
-    EventPool.AddLast(new PooledSignal(signal, true));
+    EventPool.Enqueue(new PooledSignal(signal, true));
     IsInStep = true;
     try
     {
       return DispatchEventPool();
-    }
-    catch
-    {
-      AbortStep();
-      throw;
     }
     finally
     {
@@ -510,33 +506,39 @@ stateDiagram-v2
   private global::TimeWarp.Ramani.MachineStep? DispatchEventPool()
   {
     global::TimeWarp.Ramani.MachineStep? answer = null;
-    while (true)
+    while (EventPool.Count > 0)
     {
-      if (EventPool.Count == 0)
-      {
-        return answer;
-      }
-
-      PooledSignal pooled = EventPool.First!.Value;
-      EventPool.RemoveFirst();
-      global::TimeWarp.Ramani.MachineStep? step = Step(pooled);
+      PooledSignal pooled = EventPool.Dequeue();
+      global::TimeWarp.Ramani.MachineStep? step = DispatchPooled(pooled);
       if (pooled.ReturnsStep)
       {
         answer = step;
       }
     }
+    return answer;
   }
 
-  // One run-to-completion step: the signal is offered to every active region, then completion events and
-  // invariants are settled before the step is reported.
-  private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled)
+  // One run-to-completion step: invariants checked before dispatch (facts can drift between steps), the
+  // signal dispatched, then completion events and invariants settled before the step is reported.
+  private global::TimeWarp.Ramani.MachineStep? DispatchPooled(PooledSignal pooled)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
-    SettleStepStart();
-    global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
-    SettleStepEnd();
-    global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
-    return step;
+    int keep = EventPool.Count;
+    global::RamaniExamples.TaskStores.TaskStore?[] before = (global::RamaniExamples.TaskStores.TaskStore?[])ActiveIn.Clone();
+    try
+    {
+      SettleStepStart();
+      global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
+      SettleStepEnd();
+      global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
+      return step;
+    }
+    catch
+    {
+      before.CopyTo(ActiveIn, 0);
+      AbortStep(keep);
+      throw;
+    }
   }
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
@@ -551,19 +553,27 @@ stateDiagram-v2
     return step;
   }
 
-  // A failed step: queued signals were sent from an aborted step and are dropped.
-  private void AbortStep()
+  private void AbortStep(int keep = 0)
   {
-    EventPool.Clear();
+    // Move older signals behind the failed step's sends before dropping those sends.
+    for (int index = 0; index < keep; index++)
+    {
+      EventPool.Enqueue(EventPool.Dequeue());
+    }
+    while (EventPool.Count > keep)
+    {
+      EventPool.Dequeue();
+    }
   }
 
-  // Start of a step: every active state's invariants, in every region, then completion events.
+  // Start of a step: every active state's invariants (facts drift between steps), then any completion
+  // events a violation transition queued.
   private void SettleStepStart()
   {
   }
 
-  // End of a step: refused entries, then completion events (dispatch priority, 14.2.3.8.3) with the
-  // invariants of the whole configuration after each, then those invariants once no completion is pending.
+  // End of a step: the violation found on entry, then completion events (dispatch priority, 14.2.3.8.3)
+  // with every active state's invariants after each, then those invariants once no completion is pending.
   private void SettleStepEnd()
   {
   }

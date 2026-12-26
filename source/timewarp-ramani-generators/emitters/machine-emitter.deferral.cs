@@ -77,8 +77,6 @@ internal static partial class MachineEmitter
     Writer writer,
     MachineModel machineModel,
     StateModel[] states,
-    TransitionModel[] transitions,
-    TriggerModel[] triggers,
     string state,
     string nameText,
     MachineHierarchy? machineHierarchy
@@ -119,7 +117,14 @@ internal static partial class MachineEmitter
     writer.Outdent();
     writer.Blank();
 
-    EmitWouldDefer(writer, machineModel, transitions, triggers, state, machineHierarchy);
+    if (machineModel.HasOrthogonalStates)
+    {
+      EmitOrthogonalWouldDefer(writer, machineModel, state);
+    }
+    else
+    {
+      EmitWouldDefer(writer, machineModel, machineModel.TransitionsEquatableArray.ToArray(), machineModel.TriggersEquatableArray.ToArray(), state, machineHierarchy);
+    }
 
     writer.Line("// Every deferred signal goes back to the front of the pool, oldest first; one still deferred returns.");
     writer.Line("private void ReleaseDeferred()");
