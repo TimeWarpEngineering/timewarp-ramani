@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-01:** Pull request code runs with the permission that can get a NuGet publish key.
-- [ ] **RR-hosts-04:** Constructed: a merge that changes only packed root files gets no CI run, so it cannot be released.
+- [x] **RR-hosts-01:** Pull request code runs with the permission that can get a NuGet publish key.
+- [x] **RR-hosts-04:** Constructed: a merge that changes only packed root files gets no CI run, so it cannot be released.
 
 ## What to do
 
