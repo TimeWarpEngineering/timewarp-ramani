@@ -2,6 +2,7 @@
 
 - Implementation: 3101775 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:18:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 77632e26-c140-43f4-a589-1ef6f1270060, max-turns 200, artifacts verdict.json — 2026-12-26T20:22:01Z
 
 ## Goal (implementer restatement)
 
@@ -18,6 +19,10 @@
 - **Done when:** for flat, composite and orthogonal machines, a test fails a step, sends an ignored signal, and restores from the reported configuration.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 
 ## Notes
 
