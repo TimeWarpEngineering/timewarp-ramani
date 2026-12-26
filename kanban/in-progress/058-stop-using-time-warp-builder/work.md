@@ -14,6 +14,11 @@
 
 2026-12-27, task 058 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:33:53Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 625e9131-8e7a-4b21-ac32-a1d54a9394ed, max-turns 80, artifacts verdict.json — 2026-12-26T18:36:08Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -34,3 +39,9 @@ Removed the retired TimeWarp.Builder dependency from five Ramani projects and th
 - `dotnet run --project samples/ramani-blazor-demo -c Release --no-build --no-launch-profile --urls http://127.0.0.1:15858` served the demo. Playwright confirmed diagram titles and SVG text on /, /classes, /objects, /sequences, /packages and /use-cases. The favicon request returned 404.
 - `./bin/dev pack` verified all 15 local packages. Inspect the nuspec files and expect no dependency on the retired package. All 15 passed.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three warnings about build code style, pull request OIDC permissions and one unmatched written path.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general` (reviewer-claude, claude-opus-5-6). Counts: bug 0, suggestion 0, nit 0. Disposition: clean. Files: `review/review-framework.md` and `review/round-1/`.
+- The recorded build, tests and pack ran before `ganda repo audit --fix` raised the version to 1.0.0-beta.37 and bumped Amuru, Build.Tasks, Jaribu and Nuru. The packed files are 1.0.0-beta.36. The pele, roslyn, taratibu and devtools test projects were built but have no recorded run. CI on the pull request covers both.
+- Follow-up when timewarp-architecture takes the next Ramani version: `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs:59` and `:67` expect `TimeWarp.Builder.dll` in the runtime assets, which may no longer arrive through Ramani.
