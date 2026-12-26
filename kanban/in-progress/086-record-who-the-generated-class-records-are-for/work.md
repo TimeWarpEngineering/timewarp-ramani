@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b4c6-2d2b-7801-bd87-5331d4393e87 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:56:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 799ec034-7ae4-409d-991d-099fd197f025, max-turns 80, artifacts verdict.json — 2026-12-26T23:58:21Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@
 - Change only what this card names. Stop before a release.
 - Do only the part under "Either way".
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Task 001 proposed the financial model. Task 057 found that timewarp-architecture turns record emission off. Checked the current generator's emission guard, ClassBuilder.Operation<T>, ObjectModelBuilder.Instance<T> and ObjectModel's fixture documentation. RR-class-generator-10, RR-class-dsl-03 and RR-class-dsl-04 remain deferred by the card's “Either way” constraint.
@@ -27,6 +32,13 @@ Task 001 proposed the financial model. Task 057 found that timewarp-architecture
 ## Results
 
 Documented who would use Ramani's generated domain records and how typed operations and object model examples support tests and documentation. The Design distinguishes the proposed financial use case from confirmed adoption. Generator output and runtime behavior are unchanged.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, on commit 85e1f2e3a4defc46329f7306bc088a55ede78a9c.
+- Findings: 0 bug, 0 suggestion, 0 nit. Disposition: `clean`.
+- The review read the diff and this record. It ran no build, test or audit.
+- Paths: `review/review-framework.md`, `review/round-1/`.
 
 ### How to validate
 
