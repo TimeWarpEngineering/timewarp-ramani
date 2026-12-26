@@ -74,11 +74,12 @@ Merged origin/master (a9eec5c, including 8e0315fe1) into the task branch. Done()
 
 ### Review disposition
 
-- Clean after 2 rounds, one `general` reviewer (effort 2, then effort 1).
+- Clean after 3 rounds, one `general` reviewer. Round 3 reviewed the merge of origin/master and found nothing new.
 - Fixed: 2 suggestions (M1, M2) and 2 nits (M3, M4). No bugs, no `wontfix`, 0 open.
-- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`, `review/round-3/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
+- Round 3: Done
