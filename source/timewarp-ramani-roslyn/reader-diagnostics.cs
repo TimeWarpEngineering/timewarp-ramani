@@ -18,7 +18,8 @@
 // RMR009 Error: a builder refused a call or the Build, and its message carries no rule id.
 //
 // FromBuilder:
-// A builder exception as a diagnostic. The validators throw "XX000: text", so the id is the message's own.
+// Each line starting with "XX000: " begins a diagnostic at the same call. Continuation lines stay with
+// their message. Text before the first rule, including a refusal with no rule at all, is RMR009.
 //
 // FromRoslyn:
 // A generator Diagnostic (SM, CM) as a reader diagnostic.
@@ -38,7 +39,7 @@ internal static class ReaderDiagnostics
   public const string UnresolvedLink = "RMR008";
   public const string Refused = "RMR009";
 
-  private static readonly Regex RuleIdRegex = new("^([A-Z]{2,3}[0-9]{3}): ", RegexOptions.CultureInvariant);
+  private static readonly Regex RuleIdRegex = new(@"(?:\A|\r?\n)([A-Z]{2,3}[0-9]{3}): ", RegexOptions.CultureInvariant);
 
   public static RamaniReadDiagnostic Warning(string id, string message, RamaniSourceSpan? ramaniSourceSpan) =>
     new(id, RamaniReadSeverity.Warning, message, ramaniSourceSpan);
@@ -46,12 +47,27 @@ internal static class ReaderDiagnostics
   public static RamaniReadDiagnostic Error(string id, string message, RamaniSourceSpan? ramaniSourceSpan) =>
     new(id, RamaniReadSeverity.Error, message, ramaniSourceSpan);
 
-  public static RamaniReadDiagnostic FromBuilder(Exception exception, RamaniSourceSpan? ramaniSourceSpan)
+  public static IReadOnlyList<RamaniReadDiagnostic> FromBuilder(Exception exception, RamaniSourceSpan? ramaniSourceSpan)
   {
-    Match match = RuleIdRegex.Match(exception.Message);
-    return match.Success
-      ? Error(match.Groups[1].Value, exception.Message[match.Length..], ramaniSourceSpan)
-      : Error(Refused, exception.Message, ramaniSourceSpan);
+    string message = exception.Message;
+    Match match = RuleIdRegex.Match(message);
+    if (!match.Success)
+      return [Error(Refused, message, ramaniSourceSpan)];
+
+    List<RamaniReadDiagnostic> diagnostics = [];
+    if (match.Index > 0)
+      diagnostics.Add(Error(Refused, message[..match.Index], ramaniSourceSpan));
+
+    while (match.Success)
+    {
+      Match nextMatch = match.NextMatch();
+      int start = match.Index + match.Length;
+      int end = nextMatch.Success ? nextMatch.Index : message.Length;
+      diagnostics.Add(Error(match.Groups[1].Value, message[start..end], ramaniSourceSpan));
+      match = nextMatch;
+    }
+
+    return diagnostics;
   }
 
   public static RamaniReadDiagnostic FromConformance(string id, bool isError, string message, RamaniSourceSpan? ramaniSourceSpan)

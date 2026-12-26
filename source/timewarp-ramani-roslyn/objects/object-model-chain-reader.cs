@@ -87,7 +87,7 @@ internal sealed class ObjectModelChainReader
     }
     catch (ReplayAbortException replayAbortException)
     {
-      Diagnostics.Add(replayAbortException.RamaniReadDiagnostic);
+      Diagnostics.AddRange(replayAbortException.Diagnostics);
       isRead = false;
     }
 
