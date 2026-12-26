@@ -105,3 +105,17 @@ public sealed partial class WideMachine
         .RefuseOthers(static (_, _) => "shut"))
       .Build();
 }
+
+public sealed partial class MarkupMachine
+{
+  public static StateMachineDefinition Definition() =>
+    Machine.Named<Wide, OddCtx>("markup")
+      .Initial(Wide.Open)
+      .State(Wide.Open)
+        .Entry(static oddCtx => oddCtx.Last = "<b>x</b> & *y* _d_")
+        .Exit(static oddCtx => oddCtx.Last = "$$z$$ fa:fa-car \n ﬂ")
+        .On<Flip>().GoTo(Wide.Shut).Done()
+        .Done()
+      .Final(Wide.Shut)
+      .Build();
+}

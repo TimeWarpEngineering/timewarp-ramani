@@ -145,7 +145,7 @@ internal static partial class MachineEmitter
     {
       string title = SymbolDisplay.FormatLiteral(MermaidEmitter.PeleLabel(machineModel.MachineName), quote: true);
       writer.Line("/// <summary>The state diagram with labels taken from the machine source.</summary>");
-      writer.Line($"public static global::TimeWarp.Ramani.Pele.StateDiagramDefinition Diagram => new(MachineName, {title}, static db =>");
+      writer.Line($"public static global::TimeWarp.Ramani.Pele.StateDiagramDefinition Diagram {{ get; }} = new(MachineName, {title}, static db =>");
       writer.Line("[");
       foreach (string statement in new PeleSourceWriter(machineModel).Write())
       {

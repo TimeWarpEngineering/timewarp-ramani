@@ -1,5 +1,5 @@
 #region Purpose
-// Mapping tests for the adapter: ids, text escaping, the UML rows the examples do not reach, and the
+// Generated diagram mapping tests for ids, text escaping, the UML rows the examples do not reach, and the
 // options (title, direction, font).
 #endregion
 #region Design
@@ -7,6 +7,8 @@
 // has the same id in the Mermaid text and in Pele's drawing. Escaping is checked end to end: the statements
 // carry entities, and the SVG shows the original text (XML-escaped by Pele). The RenderOptions copy test sets
 // every property, so a property added to RenderOptions fails it until PinFont copies it too.
+//
+// Pele wraps long labels across tspan elements. Join their text to check the words independently of layout.
 //
 // MachineWideRefuseOthers_Should_BeOneMachineLevelNote:
 // A machine-wide RefuseOthers is one machine-level note left of the initial state; the state-level
@@ -20,10 +22,10 @@ using RamaniPeleTests.Machines;
 namespace RamaniPeleTests.Adapter;
 
 [TestTag("Adapter")]
-public class StatementWriter_Given_
+public class GeneratedDiagram_Given_
 {
   [ModuleInitializer]
-  internal static void Register() => RegisterTests<StatementWriter_Given_>();
+  internal static void Register() => RegisterTests<GeneratedDiagram_Given_>();
 
   public static async Task OddNames_Should_MatchVerifiedDrawing() =>
     await Match(OddMachine.Diagram, "odd-names-machine");
@@ -88,6 +90,27 @@ public class StatementWriter_Given_
     svg.ShouldContain(">Écoute<");
     svg.ShouldContain(">odd &quot;name&quot; #1: {x}<");
     svg.ShouldContain(">j &quot;q&quot; #: {}<");
+    await Task.CompletedTask;
+  }
+
+  public static async Task Diagram_Should_ReuseTheDefinition()
+  {
+    StateDiagramDefinition stateDiagramDefinition = OddMachine.Diagram;
+    OddMachine.Diagram.ShouldBeSameAs(stateDiagramDefinition);
+    await Task.CompletedTask;
+  }
+
+  public static async Task Lambda_Should_EscapePeleMarkupAndPreserveTheDisplayedSource()
+  {
+    List<Stmt> statements = Statements(MarkupMachine.Diagram);
+    string?[] labels = [.. statements.OfType<StateStmt>().Select(static stateStmt => stateStmt.StateDescription?.Text)];
+    labels.ShouldContain("entry / oddCtx.Last = \"&lt;b&gt;x&lt;/b&gt; &amp; &#42;y&#42; &#95;d&#95;\"");
+    labels.ShouldContain("exit / oddCtx.Last = \"&#36;&#36;z&#36;&#36; fa&#58;fa-car &#92;n &#64258;\"");
+
+    string svg = RamaniStateDiagram.Render(MarkupMachine.Diagram).Svg;
+    string displayed = string.Join(" ", XDocument.Parse(svg).DescendantNodes().OfType<XText>().Select(static xText => xText.Value));
+    displayed.ShouldContain("entry / oddCtx.Last = \"<b>x</b> & *y* _d_\"");
+    displayed.ShouldContain("exit / oddCtx.Last = \"$$z$$ fa:fa-car \\n ﬂ\"");
     svg.ShouldNotContain("<b>");
     await Task.CompletedTask;
   }

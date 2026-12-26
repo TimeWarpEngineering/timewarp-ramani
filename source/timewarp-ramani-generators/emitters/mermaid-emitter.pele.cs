@@ -1,6 +1,5 @@
 #region Purpose
-// Maps a statically read MachineModel to Pele state-diagram statements, so a machine found in source draws
-// without its generated code or the run-time StateMachineDefinition.
+// Maps a MachineModel to Pele statements for the Roslyn reader and the generator's Diagram property.
 #endregion
 #region Design
 // A nested class of MermaidEmitter shared with Ramani.Roslyn, so it reads the machine with the

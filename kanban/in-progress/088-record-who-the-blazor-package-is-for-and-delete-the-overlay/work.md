@@ -1,5 +1,7 @@
 ## Session
 
+- Fix pass 2, Codex, task 088 (2026-12-27).
+
 - Implementation: Codex, task 088 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:49:33Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fbd916e7-ecb2-4e2f-99f1-79f57b8a3334, max-turns 200, artifacts verdict.json — 2026-12-26T20:51:56Z
@@ -26,7 +28,7 @@
 
 ## Review
 
-- Round 1: Blocked — open M1, M2, M3
+- Round 1 requested changes on M1, M2 and M3. Fix pass 2 addressed all three.
 
 ## Notes
 
@@ -37,23 +39,28 @@
 
 ## Results
 
-Blazor authors can embed their compiled machines using the generated Diagram property. It preserves source labels for guards and behaviors and replaces the runtime delegate renderer in the demo and AOT sample. Package diagrams now draw declared relationships only. Observed dependencies remain available for conformance checks. Task 079 already supplied the shared demo stage and typed example record.
+Blazor authors can embed their compiled machines using the generated Diagram property. Each machine reuses its diagram definition while creating fresh statements for each rendering. The generator preserves source labels for guards and behaviors and replaces the runtime delegate renderer in the demo and AOT sample. Package diagrams now draw declared relationships only. Observed dependencies remain available for conformance checks. Task 079 already supplied the shared demo stage and typed example record.
 
 [ReviewLoopMachine on the demo home page](evidence/page.png)
 
 ### Review
 
-- Round 1 (effort 3, roster general) reviewed 16293ea: 1 bug, 1 suggestion and 1 nit open (M1, M2, M3). Disposition is pending a fix pass. Findings are under `review/round-1/`.
+- Round 1 (effort 3, roster general) reviewed 16293ea: 1 bug, 1 suggestion and 1 nit open (M1, M2, M3). Fix pass 2 addressed the findings below. Findings are under `review/round-1/`.
+
+- M1 restores escaping coverage with entry and exit lambdas. The test checks exact Pele entities and the original text in the SVG. An initial assertion assumed a single line, so the final check joins XML text across wrapped spans.
+- M2 caches the generated definition so a parent render passes the same reference to Blazor. A regression test checks reference identity.
+- M3 documents both users of the Pele mapping and renames the former StatementWriter tests to GeneratedDiagram.
 
 ### How to validate
 
 - Smoke with `./bin/dev run` at `/`. Select each machine, select ReviewLoopMachine, show the output-limit error and restore the drawing.
 - Expect all 11 drawings to render and the restored SVG to include ReviewGuards.FixPassLeft and ReviewActions.LaunchReview. Playwright verified both labels and the 10-character alert. Only favicon.ico returned 404.
-- `./bin/dev build` passed with 108 warnings and 0 errors.
+- `./bin/dev build` passed on the final fix with 24 warnings and 0 errors.
 - The changed test sources have no standalone JARIBU_MULTI guard. CI runs them as projects. Ran the Release test executables sequentially with these filters.
 - `adapter/example-diagrams.cs` passed 12 tests with `timewarp-ramani-pele-tests --filter-tag Adapter`.
-- `adapter/statement-writer.cs` passed 10 tests in the same Adapter run, including both mapping snapshots.
+- `adapter/generated-diagram.cs` passed 12 tests in the same Adapter run, including both mapping snapshots, label escaping and reference identity. Expect 24 Adapter tests to pass in total.
 - `adapter/mapping-machines.cs` supplies the generated fixtures for those tests and has no standalone cases.
+- `global-usings.cs` supplies XML types for the Adapter tests and has no standalone cases.
 - `component/state-machine-diagram.cs` passed 3 tests with `timewarp-ramani-pele-tests --filter-class StateMachineDiagram_Given_`.
 - `pele/package-diagram.cs` passed 7 tests with `timewarp-ramani-packages-tests --filter-class RamaniPackageDiagram_Given_`.
 - `reader/generator-models.cs` passed 5 tests with `timewarp-ramani-roslyn-tests --filter-class GeneratorModels_Given_`.
