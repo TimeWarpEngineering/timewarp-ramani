@@ -20,7 +20,7 @@
 // 060-007 revised the plan to put the deferred queue here: it holds signal objects, which need the
 // host's payload contract to store and rebuild, so it travels beside the configuration
 // (MachineStep.Deferred, MachineSnapshot.Deferred) and this record stays state names only.
-// The JSON shape (MachineJournalJsonContext) is { activeStates, history }. A row written before
+// The original JSON shape was { activeStates, history }. A row written before
 // 060-006 has no `history` member and reads back with an empty History.
 // Value equality compares both lists element by element (a record over IReadOnlyList would compare
 // the lists by reference), so "configuration after restore equals configuration before" is a plain
