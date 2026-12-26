@@ -44,7 +44,7 @@ ClassModel.Named("roles")
     .Attribute("Code", "string")
     .Apply(new AggregateRoot("roles", Persistence: Persistence.View)))
   .Class("Grant", static grant => grant.Attribute("Permission", "string"))
-  .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", static grants => grants.Apply(new Owned()))
+  .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", configure: static grants => grants.Apply(new Owned()))
   .Build();
 ```
 

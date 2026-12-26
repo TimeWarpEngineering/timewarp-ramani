@@ -3,10 +3,8 @@
 #endregion
 #region Design
 // Split from class-model-interpreter.cs to keep each file under the line limit. An association or a
-// generalization may end with a configure lambda, the argument after its strings. Only Apply is read there.
-// An association end lambda reads Apply and NonNavigable into an AssociationEndRead. With exactly seven
-// arguments and no bound method, the seventh is the association's configure lambda (the older overload);
-// otherwise the positional order is end1, end2, configure.
+// generalization may take a configure lambda that calls Apply. Association end lambdas accept Apply and
+// NonNavigable. Their positional order is end1, end2, configure even when the chain does not bind.
 //
 // ReadApply:
 // Adds one `.Apply(new X(...))` to the open element's stereotypes, or reports CM010 when no class or
@@ -27,40 +25,29 @@ internal static partial class ClassModelInterpreter
     CancellationToken cancellationToken
   )
   {
-    string? type1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
-    string? role1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
-    string? multiplicity1 = RequiredString(semanticModel, callInvocationExpressionSyntax, 2, diagnostics, cancellationToken);
-    string? type2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 3, diagnostics, cancellationToken);
-    string? role2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 4, diagnostics, cancellationToken);
-    string? multiplicity2 = RequiredString(semanticModel, callInvocationExpressionSyntax, 5, diagnostics, cancellationToken);
+    bool plain = classModelAssociationKind == ClassModelAssociationKind.None;
+    string? type1 = RequiredString(semanticModel, callInvocationExpressionSyntax, plain ? "type1" : "whole", 0, diagnostics, cancellationToken);
+    string? role1 = RequiredString(semanticModel, callInvocationExpressionSyntax, plain ? "role1" : "wholeRole", 1, diagnostics, cancellationToken);
+    string? multiplicity1 = RequiredString(semanticModel, callInvocationExpressionSyntax, plain ? "multiplicity1" : "wholeMultiplicity", 2, diagnostics, cancellationToken);
+    string? type2 = RequiredString(semanticModel, callInvocationExpressionSyntax, plain ? "type2" : "part", 3, diagnostics, cancellationToken);
+    string? role2 = RequiredString(semanticModel, callInvocationExpressionSyntax, plain ? "role2" : "partRole", 4, diagnostics, cancellationToken);
+    string? multiplicity2 = RequiredString(semanticModel, callInvocationExpressionSyntax, plain ? "multiplicity2" : "partMultiplicity", 5, diagnostics, cancellationToken);
     if (type1 is null || role1 is null || multiplicity1 is null || type2 is null || role2 is null || multiplicity2 is null)
     {
       return;
     }
 
     string label = classModelAssociationKind == ClassModelAssociationKind.None ? "Association" : classModelAssociationKind == ClassModelAssociationKind.Shared ? "Aggregation" : "Composition";
-    int count = callInvocationExpressionSyntax.ArgumentList.Arguments.Count;
-    List<ClassModelStereotype> stereotypes = [];
     AssociationEndRead end1AssociationEndRead = new();
     AssociationEndRead end2AssociationEndRead = new();
-    foreach (KeyValuePair<string, int> parameterKeyValuePair in ClassModelSyntax.Parameters(semanticModel, callInvocationExpressionSyntax, 6, (index, _) => AssociationParameter(count, index), cancellationToken))
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, plain ? "end1" : "wholeEnd", 6) is ArgumentSyntax firstArgumentSyntax)
     {
-      ExpressionSyntax argumentExpressionSyntax = callInvocationExpressionSyntax.ArgumentList.Arguments[parameterKeyValuePair.Value].Expression;
-      switch (parameterKeyValuePair.Key)
-      {
-        case "configure":
-          stereotypes.AddRange(ReadStereotypes(semanticModel, argumentExpressionSyntax, label, diagnostics, cancellationToken));
-          break;
-        case "end1" or "wholeEnd":
-          ReadEnd(semanticModel, argumentExpressionSyntax, label, diagnostics, end1AssociationEndRead, cancellationToken);
-          break;
-        case "end2" or "partEnd":
-          ReadEnd(semanticModel, argumentExpressionSyntax, label, diagnostics, end2AssociationEndRead, cancellationToken);
-          break;
-        default:
-          diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(argumentExpressionSyntax), label + " has an argument the interpreter does not read"));
-          break;
-      }
+      ReadEnd(semanticModel, firstArgumentSyntax.Expression, label, diagnostics, end1AssociationEndRead, cancellationToken);
+    }
+
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, plain ? "end2" : "partEnd", 7) is ArgumentSyntax secondArgumentSyntax)
+    {
+      ReadEnd(semanticModel, secondArgumentSyntax.Expression, label, diagnostics, end2AssociationEndRead, cancellationToken);
     }
 
     associations.Add
@@ -74,7 +61,7 @@ internal static partial class ClassModelInterpreter
         type2,
         role2,
         ClassModelMultiplicity.Parse(multiplicity2),
-        new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray()),
+        ReadConfiguredStereotypes(semanticModel, callInvocationExpressionSyntax, 8, label, diagnostics, cancellationToken),
         end1AssociationEndRead.IsNavigable,
         new EquatableArray<ClassModelStereotype>(end1AssociationEndRead.Stereotypes.ToImmutableArray()),
         end2AssociationEndRead.IsNavigable,
@@ -82,14 +69,6 @@ internal static partial class ClassModelInterpreter
       )
     );
   }
-
-  private static string AssociationParameter(int count, int index) =>
-    count == 7 ? "configure" : index switch
-    {
-      6 => "end1",
-      7 => "end2",
-      _ => "configure",
-    };
 
   private static void ReadEnd
   (
@@ -130,8 +109,8 @@ internal static partial class ClassModelInterpreter
     CancellationToken cancellationToken
   )
   {
-    string? specific = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
-    string? general = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
+    string? specific = RequiredString(semanticModel, callInvocationExpressionSyntax, "specific", 0, diagnostics, cancellationToken);
+    string? general = RequiredString(semanticModel, callInvocationExpressionSyntax, "general", 1, diagnostics, cancellationToken);
     if (specific is null || general is null)
     {
       return;
@@ -180,9 +159,9 @@ internal static partial class ClassModelInterpreter
   )
   {
     List<ClassModelStereotype> stereotypes = [];
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count > index)
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, "configure", index) is ArgumentSyntax configureArgumentSyntax)
     {
-      stereotypes = ReadStereotypes(semanticModel, callInvocationExpressionSyntax.ArgumentList.Arguments[index].Expression, kind, diagnostics, cancellationToken);
+      stereotypes = ReadStereotypes(semanticModel, configureArgumentSyntax.Expression, kind, diagnostics, cancellationToken);
     }
 
     return new EquatableArray<ClassModelStereotype>(stereotypes.ToImmutableArray());
@@ -225,6 +204,11 @@ internal static partial class ClassModelInterpreter
     Func<string?, InvocationExpressionSyntax, bool> read
   )
   {
+    if (ClassModelSyntax.Unwrap(argumentExpressionSyntax).IsKind(SyntaxKind.NullLiteralExpression))
+    {
+      return;
+    }
+
     if (!ClassModelSyntax.TryReadConfigure(argumentExpressionSyntax, diagnostics, kind, out List<InvocationExpressionSyntax> calls))
     {
       return;

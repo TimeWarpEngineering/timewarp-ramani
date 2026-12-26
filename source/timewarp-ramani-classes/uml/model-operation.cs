@@ -32,9 +32,6 @@
 // record. Such an operation has no conditions and is not guarded. It is legal only on a model whose records
 // are off (CM018), because Ramani's emitter writes operations only on the records it generates.
 //
-// IsConstrained:
-// Gets whether the operation has at least one precondition or postcondition.
-//
 // Metaclass:
 // Gets Metaclass.Operation.
 //
@@ -84,8 +81,6 @@ public sealed class ModelOperation : IStereotypedElement
   public bool IsGuarded { get; }
 
   public bool IsUntyped { get; }
-
-  public bool IsConstrained => Preconditions.Count > 0 || Postconditions.Count > 0;
 
   public Metaclass Metaclass => Metaclass.Operation;
 

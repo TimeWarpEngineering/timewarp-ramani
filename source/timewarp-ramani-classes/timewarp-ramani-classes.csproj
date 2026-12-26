@@ -16,6 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="timewarp-ramani-classes-tests" />
     <ProjectReference Include="../timewarp-ramani-classes-generators/timewarp-ramani-classes-generators.csproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <PrivateAssets>all</PrivateAssets>

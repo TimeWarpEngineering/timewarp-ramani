@@ -14,7 +14,7 @@
 // A shell has the same attribute values, empty collection navigations, and shells for its
 // single-valued navigations. Shells only reach shells, so they always end. Where single-valued
 // links loop (a one-to-one pair of required ends), the innermost shell's reference back to a shell
-// still being built is null: no immutable record can hold it.
+// still being built is null. InstanceReader.Reference checks IsBuildingShell before calling Resolve.
 // Full records are memoized, so two lines posted to one account share that account's record.
 // A non-navigable end has no property, so the generated Materialize never reads it, no navigation is
 // recorded for it, and no shell is built for it. Marking a composition's part end NonNavigable is how a
@@ -107,14 +107,7 @@ internal sealed class ObjectMaterializer
       return record;
     }
 
-    if (!BuildingShells.Add(name))
-    {
-      throw new InvalidOperationException
-      (
-        $"Instance '{name}' cannot be materialized: its single-valued links lead back to it, and an immutable record cannot hold a reference to itself before it exists."
-      );
-    }
-
+    BuildingShells.Add(name);
     try
     {
       record = instanceSpecification.MaterializeRecord(new InstanceReader(this, instanceSpecification, isShell: true));

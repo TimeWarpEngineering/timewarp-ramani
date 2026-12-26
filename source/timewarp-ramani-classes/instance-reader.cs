@@ -12,9 +12,6 @@
 // navigation is empty and a single navigation is a shell, or null when that shell is itself still
 // being built.
 //
-// InstanceName:
-// Gets the name of the instance being read.
-//
 // Value:
 // Reads a single-valued attribute or navigation.
 //
@@ -36,8 +33,6 @@ public sealed class InstanceReader
     InstanceSpecification = instanceSpecification;
     IsShell = isShell;
   }
-
-  public string InstanceName => InstanceSpecification.Name;
 
   public T Value<T>(string feature)
   {

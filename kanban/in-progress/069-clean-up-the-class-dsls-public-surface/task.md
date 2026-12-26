@@ -10,14 +10,14 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-dsl-03:** Constructed: an invariant that reads a back-reference is checked against incomplete data.
-- [ ] **RR-class-dsl-04:** Constructed: object models compare types by simple name.
-- [ ] **RR-class-dsl-06:** A broken invariant is an `Error` that does not reject the model.
-- [ ] **RR-class-dsl-08:** Six association overloads exist only for older callers.
-- [ ] **RR-class-dsl-10:** Six builders repeat the same `Apply` method.
-- [ ] **RR-class-dsl-11:** Some public members and one check have no use.
-- [ ] **RR-class-dsl-12:** Documentation drift: three Design regions do not match the code.
-- [ ] **RR-class-generator-09:** Constructed: some arguments are read by position when the compiler binds them by name or type.
+- [x] **RR-class-dsl-03:** Constructed: an invariant that reads a back-reference is checked against incomplete data.
+- [x] **RR-class-dsl-04:** Constructed: object models compare types by simple name.
+- [x] **RR-class-dsl-06:** A broken invariant is an `Error` that does not reject the model.
+- [x] **RR-class-dsl-08:** Six association overloads exist only for older callers.
+- [x] **RR-class-dsl-10:** Six builders repeat the same `Apply` method.
+- [x] **RR-class-dsl-11:** Some public members and one check have no use.
+- [x] **RR-class-dsl-12:** Documentation drift: three Design regions do not match the code.
+- [x] **RR-class-generator-09:** Constructed: some arguments are read by position when the compiler binds them by name or type.
 
 ## What to do
 

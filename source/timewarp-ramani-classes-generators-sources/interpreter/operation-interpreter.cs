@@ -44,14 +44,15 @@ internal static class OperationInterpreter
     }
 
     openClass.RejectUnfinishedOperation();
-    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
     }
 
     bool isUntyped = IsUntypedCall(callInvocationExpressionSyntax);
-    if (isUntyped && callInvocationExpressionSyntax.ArgumentList.Arguments.Count < 2)
+    ArgumentSyntax? configureArgumentSyntax = ClassModelSyntax.Argument(callInvocationExpressionSyntax, "configure", 1);
+    if (isUntyped && configureArgumentSyntax is null)
     {
       diagnostics.Add(Unreadable(callInvocationExpressionSyntax, "Operation '" + name + "' on class '" + openClass.Name + "' needs a configure lambda, or the class's record as its type argument, Operation<" + openClass.Name + ">"));
       return;
@@ -63,13 +64,13 @@ internal static class OperationInterpreter
     }
 
     OpenOperation openOperation = new(name, isUntyped, LocationInfo.From(callInvocationExpressionSyntax));
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count < 2)
+    if (configureArgumentSyntax is null)
     {
       openClass.OpenOperation = openOperation;
       return;
     }
 
-    if (!ClassModelSyntax.TryReadConfigure(callInvocationExpressionSyntax.ArgumentList.Arguments[1].Expression, diagnostics, "Operation", out List<InvocationExpressionSyntax> calls))
+    if (!ClassModelSyntax.TryReadConfigure(configureArgumentSyntax.Expression, diagnostics, "Operation", out List<InvocationExpressionSyntax> calls))
     {
       return;
     }
@@ -117,8 +118,8 @@ internal static class OperationInterpreter
     switch (method)
     {
       case "Parameter":
-        string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
-        string? typeName = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
+        string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
+        string? typeName = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, "typeName", 1, diagnostics, cancellationToken);
         ClassModelMultiplicity classModelMultiplicity = OptionalMultiplicity(semanticModel, callInvocationExpressionSyntax, 2, diagnostics, cancellationToken);
         if (name is not null && typeName is not null)
         {
@@ -127,7 +128,7 @@ internal static class OperationInterpreter
 
         break;
       case "Returns":
-        string? returnType = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+        string? returnType = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, "typeName", 0, diagnostics, cancellationToken);
         if (returnType is not null)
         {
           openOperation.ReturnType = returnType;
@@ -154,14 +155,14 @@ internal static class OperationInterpreter
     CancellationToken cancellationToken
   )
   {
-    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
     }
 
     int expected = classModelConditionKind == ClassModelConditionKind.Pre ? 1 : 2;
-    ArgumentSyntax? predicateArgumentSyntax = callInvocationExpressionSyntax.ArgumentList.Arguments.ElementAtOrDefault(1);
+    ArgumentSyntax? predicateArgumentSyntax = ClassModelSyntax.Argument(callInvocationExpressionSyntax, "predicate", 1);
     if (predicateArgumentSyntax is null || ClassModelSyntax.AsLambda(predicateArgumentSyntax.Expression) is not LambdaExpressionSyntax lambdaExpressionSyntax)
     {
       diagnostics.Add(Unreadable((SyntaxNode?)predicateArgumentSyntax ?? callInvocationExpressionSyntax, classModelConditionKind + " '" + name + "' predicate must be an inline lambda"));
@@ -358,12 +359,12 @@ internal static class OperationInterpreter
     CancellationToken cancellationToken
   )
   {
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count <= index)
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, "multiplicity", index) is null)
     {
       return ClassModelMultiplicity.OneClassModelMultiplicity;
     }
 
-    return ClassModelMultiplicity.Parse(ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, index, diagnostics, cancellationToken) ?? "1");
+    return ClassModelMultiplicity.Parse(ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, "multiplicity", index, diagnostics, cancellationToken) ?? "1");
   }
 
   private static DiagnosticInfo Unreadable(SyntaxNode syntaxNode, string message) =>

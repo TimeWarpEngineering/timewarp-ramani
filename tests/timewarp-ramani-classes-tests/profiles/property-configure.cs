@@ -69,7 +69,7 @@ public class PropertyConfigure_Given_
     await Task.CompletedTask;
   }
 
-  public static async Task OlderSevenArgumentOverload_Should_StillConfigureTheAssociation()
+  public static async Task NamedConfigure_Should_ApplyToTheAssociation()
   {
     Association association = Examples.Profiles.RolesModel.Definition().Associations.Single();
 

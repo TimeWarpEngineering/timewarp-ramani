@@ -143,7 +143,8 @@ public class Operations_Given_
     attachModelOperation.Parameters.Select(static operationParameter => operationParameter.TypeName).ShouldBe(["Gadget", "Finish", "decimal?", "DateOnly", "System.Guid"]);
     attachModelOperation.Parameters[0].Multiplicity.ShouldBe("0..*");
     attachModelOperation.ReturnTypeName.ShouldBeNull();
-    attachModelOperation.IsConstrained.ShouldBeFalse();
+    attachModelOperation.Preconditions.ShouldBeEmpty();
+    attachModelOperation.Postconditions.ShouldBeEmpty();
     attachModelOperation.IsGuarded.ShouldBeFalse();
     await Task.CompletedTask;
   }

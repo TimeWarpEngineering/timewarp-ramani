@@ -19,42 +19,30 @@ namespace TimeWarp.Ramani.Classes;
 
 public sealed class AssociationEndBuilder
 {
-  private readonly string Owner;
-  private readonly List<AppliedStereotype> Stereotypes = [];
+  private readonly StereotypeApplications StereotypeApplications;
   private bool IsNavigable = true;
-  private bool Completed;
 
   internal AssociationEndBuilder(string owner)
   {
-    Owner = owner;
+    StereotypeApplications = new(owner);
   }
 
   public AssociationEndBuilder Apply<[DynamicallyAccessedMembers(StereotypeReader.StereotypeDynamicallyAccessedMemberTypes)] TStereotype>(TStereotype stereotype)
     where TStereotype : Stereotype
   {
-    RequireOpen();
-    Stereotypes.Add(StereotypeReader.Apply(stereotype, Owner));
+    StereotypeApplications.Apply(stereotype);
     return this;
   }
 
   public AssociationEndBuilder NonNavigable()
   {
-    RequireOpen();
+    StereotypeApplications.RequireOpen();
     IsNavigable = false;
     return this;
   }
 
   internal (bool IsNavigable, IReadOnlyList<AppliedStereotype> Stereotypes) Complete()
   {
-    Completed = true;
-    return (IsNavigable, Stereotypes.ToArray());
-  }
-
-  private void RequireOpen()
-  {
-    if (Completed)
-    {
-      throw new InvalidOperationException($"{Owner} is already complete.");
-    }
+    return (IsNavigable, StereotypeApplications.Complete());
   }
 }

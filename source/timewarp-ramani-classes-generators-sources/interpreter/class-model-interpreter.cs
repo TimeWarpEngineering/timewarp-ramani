@@ -20,8 +20,7 @@
 // Apply calls from their configure lambda, the argument after the strings.
 // Attribute may end with a configure lambda that calls Apply and Derived. Association, Aggregation and
 // Composition may also take one lambda per end (end1 and end2, or wholeEnd and partEnd) that calls Apply
-// and NonNavigable. Arguments after the strings are matched to parameters through the bound method, so
-// named and positional forms read the same.
+// and NonNavigable. Named arguments are resolved before positional ones, including on unbound chains.
 // Records(RecordEmission.X) is read from the argument's constant value (the enum's underlying integer),
 // so it reads the same when a later call in the chain is unbound. A non-constant argument is CM010 and
 // leaves the setting as it was. The last Records call wins, as it does in ClassModelBuilder.
@@ -77,7 +76,7 @@ internal static partial class ClassModelInterpreter
       switch (method)
       {
         case "Named":
-          modelName = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken) ?? string.Empty;
+          modelName = RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken) ?? string.Empty;
           break;
         case "Class":
           Close(classes, enumerations, ref openClass, ref openEnum);
@@ -197,16 +196,16 @@ internal static partial class ClassModelInterpreter
     CancellationToken cancellationToken
   )
   {
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
     }
 
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count >= 2)
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, "configure", 1) is ArgumentSyntax configureArgumentSyntax)
     {
       string kind = isAbstract ? "Abstract" : "Class";
-      if (!ClassModelSyntax.TryReadConfigure(callInvocationExpressionSyntax.ArgumentList.Arguments[1].Expression, diagnostics, kind, out List<InvocationExpressionSyntax> calls))
+      if (!ClassModelSyntax.TryReadConfigure(configureArgumentSyntax.Expression, diagnostics, kind, out List<InvocationExpressionSyntax> calls))
       {
         return;
       }
@@ -268,15 +267,15 @@ internal static partial class ClassModelInterpreter
     CancellationToken cancellationToken
   )
   {
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
     }
 
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count >= 2)
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, "configure", 1) is ArgumentSyntax configureArgumentSyntax)
     {
-      if (!ClassModelSyntax.TryReadConfigure(callInvocationExpressionSyntax.ArgumentList.Arguments[1].Expression, diagnostics, "Enumeration", out List<InvocationExpressionSyntax> calls))
+      if (!ClassModelSyntax.TryReadConfigure(configureArgumentSyntax.Expression, diagnostics, "Enumeration", out List<InvocationExpressionSyntax> calls))
       {
         return;
       }
@@ -331,8 +330,8 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
-    string? predicate = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
+    string? predicate = RequiredString(semanticModel, callInvocationExpressionSyntax, "predicate", 1, diagnostics, cancellationToken);
     if (name is null || predicate is null)
     {
       return;
@@ -356,7 +355,7 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, "name", 0, diagnostics, cancellationToken);
     if (name is not null)
     {
       openEnum.Literals.Add(name);
@@ -393,13 +392,13 @@ internal static partial class ClassModelInterpreter
     CancellationToken cancellationToken
   )
   {
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
+    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1 || ClassModelSyntax.Argument(callInvocationExpressionSyntax, "recordEmission", 0) is not ArgumentSyntax argumentSyntax)
     {
       diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(callInvocationExpressionSyntax), "Records takes one RecordEmission argument"));
       return currentClassModelRecordEmission;
     }
 
-    ExpressionSyntax argumentExpressionSyntax = callInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
+    ExpressionSyntax argumentExpressionSyntax = argumentSyntax.Expression;
     Optional<object?> optional = semanticModel.GetConstantValue(argumentExpressionSyntax, cancellationToken);
     if (optional.HasValue && optional.Value is int value && value is (int)ClassModelRecordEmission.On or (int)ClassModelRecordEmission.Off)
     {
@@ -422,18 +421,19 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
+    string parameter,
     int index,
     List<DiagnosticInfo> diagnostics,
     CancellationToken cancellationToken
   )
   {
-    if (index >= callInvocationExpressionSyntax.ArgumentList.Arguments.Count)
+    if (ClassModelSyntax.Argument(callInvocationExpressionSyntax, parameter, index) is not ArgumentSyntax argumentSyntax)
     {
       diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(callInvocationExpressionSyntax), ClassModelSyntax.MethodName(callInvocationExpressionSyntax) + " is missing an argument"));
       return null;
     }
 
-    Optional<object?> optional = semanticModel.GetConstantValue(callInvocationExpressionSyntax.ArgumentList.Arguments[index].Expression, cancellationToken);
+    Optional<object?> optional = semanticModel.GetConstantValue(argumentSyntax.Expression, cancellationToken);
     if (optional.HasValue && optional.Value is string text && text.Length > 0)
     {
       return text;
@@ -444,7 +444,7 @@ internal static partial class ClassModelInterpreter
       DiagnosticInfo.Create
       (
         ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
-        LocationInfo.From(callInvocationExpressionSyntax.ArgumentList.Arguments[index].Expression.GetLocation()),
+        LocationInfo.From(argumentSyntax.Expression.GetLocation()),
         ClassModelSyntax.MethodName(callInvocationExpressionSyntax) + " argument " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " must be a non-empty constant string"
       )
     );

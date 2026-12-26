@@ -98,6 +98,28 @@ public class ClassModelGeneratorNavigability_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task ReorderedArgumentsAndPositionalFirstEnd_Should_MatchTheBuilder()
+  {
+    ClassModelGeneratorRun classModelGeneratorRun = Run
+    (
+      """
+      .Class(configure: static role => role.Attribute(typeName: "string", name: "Title"), name: "Role")
+      .Class("Grant", static grant => grant.Operation<Grant>("Check", static operation => operation
+        .Pre(predicate: static current => current.Owner.Title.Length > 0, name: "HasTitle")))
+      .Association("Role", "Grants", "0..*", "Grant", "Owner", "1", static end => end.NonNavigable())
+      """
+    );
+
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBeEmpty();
+    ClassModelClass roleClassModelClass = Model(classModelGeneratorRun).ClassesEquatableArray[0];
+    roleClassModelClass.Name.ShouldBe("Role");
+    roleClassModelClass.AttributesEquatableArray.Single().Name.ShouldBe("Title");
+    ClassModelAssociation classModelAssociation = Model(classModelGeneratorRun).AssociationsEquatableArray.Single();
+    classModelAssociation.IsNavigable1.ShouldBeFalse();
+    classModelAssociation.IsNavigable2.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
   public static async Task NamedEndArguments_Should_BindByName()
   {
     ClassModelGeneratorRun classModelGeneratorRun = Run
@@ -106,7 +128,7 @@ public class ClassModelGeneratorNavigability_Given_
       .ApplyProfile<GrantsProfile>()
       .Class("Auditor", static auditor => auditor.Attribute("Name", "string"))
       .Class("Role", static role => role.Attribute("Name", "string"))
-      .Association("Auditor", "Watches", "0..*", "Role", "Auditors", "0..*", end2: static end => end.NonNavigable().Apply(new GrantsProfile.Column()))
+      .Association(end2: static end => end.NonNavigable().Apply(new GrantsProfile.Column()), type2: "Role", role2: "Auditors", multiplicity2: "0..*", type1: "Auditor", role1: "Watches", multiplicity1: "0..*")
       .Aggregation("Role", "Leads", "0..*", "Auditor", "LeadOf", "0..1", partEnd: static end => end.NonNavigable(), configure: null)
       """
     );

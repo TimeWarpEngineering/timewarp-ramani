@@ -56,7 +56,7 @@ public sealed class ObjectModelBuilder
     IReadOnlyList<ConformanceDiagnostic> diagnostics = ObjectModelValidator.Validate(draftObjectModelDefinition);
     foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
     {
-      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error && conformanceDiagnostic.Id != ObjectModelValidator.InvariantId)
+      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
       {
         throw new InvalidOperationException(conformanceDiagnostic.Message);
       }

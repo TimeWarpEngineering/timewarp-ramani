@@ -2,7 +2,7 @@
 // A binary association, aggregation or composition in a built class model.
 #endregion
 #region Design
-// End1 is the whole when Kind is Shared or Composite. End2 is the part. A plain association has no whole.
+// End1 is the whole when AggregationKind is Shared or Composite. End2 is the part. A plain association has no whole.
 // Binary only: n-ary associations are outside the spike.
 //
 // AggregationKind:

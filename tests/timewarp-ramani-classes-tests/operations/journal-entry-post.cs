@@ -83,7 +83,6 @@ public class JournalEntryPost_Given_
     JournalEntry closedJournalEntry = LedgerObjects.ClosedPeriod().Materialize<JournalEntry>("je-3");
 
     postModelOperation.IsGuarded.ShouldBeTrue();
-    postModelOperation.IsConstrained.ShouldBeTrue();
     postModelOperation.ReturnTypeName.ShouldBe("JournalEntry");
     postModelOperation.Parameters.ShouldBeEmpty();
     postModelOperation.Preconditions.Select(static operationCondition => operationCondition.Name).ShouldBe(["Balanced", "PeriodOpen", "Draft"]);
