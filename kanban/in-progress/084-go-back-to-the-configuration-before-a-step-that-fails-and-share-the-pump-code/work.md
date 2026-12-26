@@ -26,7 +26,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Done
 ## Notes
 
 The current emitters still moved State to the parent, cleared orthogonal slots before effects and cleared the pool on failure. Restore checks the full path and the journal writes the reported configuration. Fixing the emitter keeps those checks intact. The decision selects the rollback branch of the spec.
@@ -93,3 +93,10 @@ Integrated origin/master at d21798ade. Kept the more recent task record and comb
   - `machine/send-step.cs` — `--filter-class SendStep_Given_` passed 16.
   - `uml-conformance/restore.cs` — `--filter-class Restore_Given_` passed 11.
 - `ganda repo audit --fix` passed 46 checks with zero failures and four advisories (build-code-style, kanban-landed for live task 085, pull-request-id-token and written-paths).
+
+### Review disposition
+
+- Outcome: accepted-exceptions after 2 rounds, effort 3, roster `general`. Zero findings are open.
+- Fixed: 4 bugs (M1 to M4), 1 suggestion (M5) and 1 nit (M6).
+- Wontfix: 1 nit (M7), a constructed trigger. A signal posted from another thread while `Start` is failing can still be dispatched on the unstarted do-activity machine. No org machine has a do-activity in its initial state together with a send from that activity.
+- Records: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
