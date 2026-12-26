@@ -6,9 +6,7 @@
 // TimeWarp.Ramani.Classes.Generators.Sources package ships), so the diagnostics are the CM ones the build
 // reports. ClassModelDefinition is that model replayed into the run-time ClassModelBuilder (ClassModelConversion), so a
 // host can use the ordinary ClassModelDefinition API; it is null when the model has an error.
-// ToClassDb draws the definition with RamaniClassDiagram and then adds what the replay cannot carry, because a
-// stereotype is a type in the target assembly: the applied stereotypes of classes, enumerations and attributes
-// as annotations, and the pre and post condition lines.
+// ToClassDb passes the writer the stereotype names, operation markers and condition names that replay cannot carry.
 //
 // ToClassDb:
 // The model as a Pele ClassDb.

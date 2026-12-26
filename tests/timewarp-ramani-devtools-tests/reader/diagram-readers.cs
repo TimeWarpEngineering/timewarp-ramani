@@ -41,6 +41,26 @@ public class DiagramReaders_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task Submachine_Should_LinkToDeclarationAfterInitialReference()
+  {
+    ModelReading modelReading = new RamaniStateMachineReader().Read(FixtureFiles.Inline("""
+      enum S { Walking }
+      class Child { }
+      class C { }
+      static class M
+      {
+        static object D() =>
+          Machine.Named<S, C>("parent")
+            .Initial(S.Walking)
+            .Submachine<Child>(S.Walking, static state => { })
+            .Build();
+      }
+      """)).ShouldHaveSingleItem();
+
+    modelReading.Elements["Walking"].ShouldBe("inline.cs:9 — Walking");
+    await Task.CompletedTask;
+  }
+
   public static async Task FixtureMachine_Should_HaveMermaidText()
   {
     string mermaid = new RamaniStateMachineReader().Read(FixtureFiles.Fixture(MachinePath)).ShouldHaveSingleItem().Mermaid.ShouldNotBeNull();
@@ -193,6 +213,25 @@ public class DiagramReaders_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task MissingRecord_Should_KeepReferencesAfterOperation()
+  {
+    ModelReading modelReading = new RamaniClassModelReader().Read(FixtureFiles.Inline("""
+      static class M
+      {
+        static object D() =>
+          ClassModel.Named("example")
+            .Class("C", c => c.Operation<C>("Run", op => op.Pre("Ready", static item => true)))
+            .Class("E").Done()
+            .Build();
+      }
+      """)).ShouldHaveSingleItem();
+
+    modelReading.Svg.ShouldNotBeNull();
+    modelReading.Diagnostics.Where(static diagramDiagnostic => diagramDiagnostic.IsError).ShouldBeEmpty();
+    modelReading.Elements["E"].ShouldBe("inline.cs:6 — E");
+    await Task.CompletedTask;
+  }
+
   public static async Task ClassModelRamaniRejects_Should_BeAnErrorAtTheChain()
   {
     ModelReading modelReading = new RamaniClassModelReader().Read(FixtureFiles.Inline("""
@@ -254,7 +293,8 @@ public class DiagramReaders_Given_
   {
     ModelReading[] modelReadings = [.. new RamaniObjectModelReader().Read(FixtureFiles.Example("tests/timewarp-ramani-classes-tests/examples/ledger-objects.cs"))];
 
-    modelReadings.ShouldNotBeEmpty();
+    ModelReading ledgerModelReading = modelReadings.ShouldHaveSingleItem();
+    ledgerModelReading.Elements["capital"].ShouldBe("tests/timewarp-ramani-classes-tests/examples/ledger-objects.cs:49 — capital");
     modelReadings.ShouldAllBe(static modelReading => modelReading.DiagramKind == RamaniDiagramKinds.ObjectModelDiagramKind);
     modelReadings.ShouldAllBe(static modelReading => modelReading.Svg != null);
     await Task.CompletedTask;

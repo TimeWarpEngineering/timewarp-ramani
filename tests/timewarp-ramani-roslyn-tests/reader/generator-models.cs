@@ -24,7 +24,7 @@ public class GeneratorModels_Given_
 
     public sealed record OpenDoor : ISignal;
 
-    public sealed class DoorContext { }
+    public sealed class DoorContext : System.Collections.Generic.List<string> { }
 
     public sealed partial class DoorMachine
     {
@@ -32,6 +32,7 @@ public class GeneratorModels_Given_
         Machine.Named<DoorState, DoorContext>("door")
           .Initial(DoorState.Opened)
           .State(DoorState.Opened)
+            .Entry(static log => log.Add("opened"))
             .On<CloseDoor>().GoTo(DoorState.Closed).Done()
             .Done()
           .State(DoorState.Closed)
@@ -53,6 +54,7 @@ public class GeneratorModels_Given_
     stateMachineReading.Name.ShouldBe("door");
     stateMachineReading.HasErrors.ShouldBeFalse();
     stateMachineReading.CanRender.ShouldBeTrue();
+    stateMachineReading.Elements.Select(static ramaniModelElement => ramaniModelElement.Kind).ShouldBe(["Initial", "State", "GoTo", "State", "GoTo"]);
     stateMachineReading.Elements.Where(static ramaniModelElement => ramaniModelElement.Kind == "State").Select(static ramaniModelElement => ramaniModelElement.Name).ShouldBe(["Opened", "Closed"]);
     stateMachineReading.Elements.First(static ramaniModelElement => ramaniModelElement.Kind == "State").RamaniSourceSpan.StartLine
       .ShouldBe(SourceCompilation.LineOfSource(DoorSource, ".State(DoorState.Opened)"));
@@ -95,6 +97,10 @@ public class GeneratorModels_Given_
     classModelReading.HasErrors.ShouldBeFalse();
     classModelReading.ClassModelDefinition.ShouldNotBeNull().Classes.Select(static umlModelClass => umlModelClass.Name).ShouldContain("JournalEntry");
     classModelReading.Elements.ShouldContain(static ramaniModelElement => ramaniModelElement.Kind == "Class" && ramaniModelElement.Name == "JournalEntry");
+    string[] methods = [.. classModelReading.ToClassDb().ClassesOrderedDictionary["JournalEntry"].Methods.Select(static classMember => classMember.Id)];
+    methods.ShouldContain(static line => line.EndsWith("{pre, post, guarded}", StringComparison.Ordinal));
+    methods.ShouldContain("pre Post.Balanced");
+    methods.ShouldContain("post Post.Immutable");
     string svg = classModelReading.Render().Svg;
     svg.ShouldContain("JournalEntry");
     svg.ShouldContain("ChartOfAccounts");
