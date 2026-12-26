@@ -12,11 +12,19 @@
 - **Fix:** start the location at the method name. The state machine reader already does this in `CallLocation` (`source/timewarp-ramani-generators/interpreter/machine-interpreter.cs:372-376`). Where one argument is wrong, point to that argument. Locations for the other rules are a second step.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+- M1. Describe the shared CM007 rule in CSharpNames and both validators and widen the descriptor title.
+- M2. Test operations named like their class or a reserved member in both validators and check the reported line for a nonconstant tag in a multiline Apply call.
 
 ## Session
 
 Implementing task 066 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:24:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session db666287-083e-4410-ba8a-85333d25bcc9, max-turns 120, artifacts verdict.json — 2026-12-26T22:29:33Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T22:32:18Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -28,10 +36,18 @@ The generator and runtime reject class-name collisions, reserved record members 
 
 ### How to validate
 
-Smoke the affected test classes with the Release test executables and the filters below. Expect CM007 with no generated source for invalid names, CM010 on the offending line and successful reading of the Door model. These are project tests without standalone JARIBU_MULTI guards. CI runs them as part of the suite.
+Smoke the affected test classes with the Release test executables and the filters below. Expect CM007 with no generated source for invalid names, CM010 on the offending line, CM015 on the line containing Holder.TableName() and successful reading of the Door model. These are project tests without standalone JARIBU_MULTI guards. CI runs them as part of the suite.
 
-- `./bin/dev build` passed with 0 errors and 213 warnings on the final build.
-- `generator/class-model-generator.member-names.cs` — `timewarp-ramani-classes-tests --filter-class ClassModelMemberNames` passed 3/3.
+- `./bin/dev build` passed with 0 errors and 162 warnings on the final build.
+- `generator/class-model-generator.member-names.cs` — `timewarp-ramani-classes-tests --filter-class ClassModelMemberNames` passed 4/4.
+- `generator/class-model-generator.profiles.cs` — `timewarp-ramani-classes-tests --filter-class ClassModelGeneratorProfiles` passed 17/17.
 - `generator/class-model-generator.diagnostics.cs` — `timewarp-ramani-classes-tests --filter-class ClassModelGeneratorDiagnostics` passed 18/18.
 - `reader/diagram-readers.cs` covers the text fixture `door-class-model.cs` — `timewarp-ramani-devtools-tests --filter-class DiagramReaders` passed 15/15.
-- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings.
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings (build-code-style and written-paths).
+
+### Review
+
+- Round 1: effort 2, roster `general`, reviewed 1b668bd2b97d5c6835e60588cc156116036dba99.
+- Findings: 2 suggestions open (M1 stale Purpose and Design text, M2 untested operation and `Apply` paths), 1 nit wontfix (M3, constructed trigger). No bugs.
+- Fix pass addressed M1 by documenting the shared name check and updating the CM007 title. For M2, both validators now have tests for operations named Entry and Clone on Entry, and the profile test checks the line of the nonconstant tag. Files are under `review/round-1/`.
+- Follow-up outside this claim: 13 fixture models in timewarp-dev-tools still use the swapped roles and report CM007 when that repository takes the next Ramani version.
