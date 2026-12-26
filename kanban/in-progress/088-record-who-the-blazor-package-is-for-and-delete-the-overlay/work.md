@@ -30,7 +30,7 @@
 ## Review
 
 - Round 1 requested changes on M1, M2 and M3. Fix pass 2 addressed all three.
-
+- Round 2: Done
 ## Notes
 
 - Task 079 already replaced the repeated demo records with DemoExample<TDefinition>. All six pages use DiagramStage for selection, caching, errors and the limit toggle, and share the demo-diagram CSS class.
@@ -51,6 +51,8 @@ Blazor authors can embed their compiled machines using the generated Diagram pro
 - M1 restores escaping coverage with entry and exit lambdas. The test checks exact Pele entities and the original text in the SVG. An initial assertion assumed a single line, so the final check joins XML text across wrapped spans.
 - M2 caches the generated definition so a parent render passes the same reference to Blazor. A regression test checks reference identity.
 - M3 documents both users of the Pele mapping and renames the former StatementWriter tests to GeneratedDiagram.
+- Round 2 (effort 2, roster general) reviewed d32c326. M1, M2 and M3 are fixed. One new nit, M4, is wontfix: the "Emitted surface" list in the Design region of `machine-emitter.cs` omits the Diagram property. The emitted XML summary and the Purpose of `mermaid-emitter.pele.cs` already describe it.
+- Final counts: 1 bug fixed, 1 suggestion fixed, 1 nit fixed, 1 nit wontfix, 0 open. Disposition: accepted-exceptions, in `review/disposition.md`. Findings are under `review/round-2/`.
 
 ### How to validate
 
