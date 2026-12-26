@@ -32,6 +32,9 @@
 //                       that both match one exception are on one inheritance chain, so the deeper one
 //                       is the more specific and is tried first.
 //
+// SourceOrdinal:
+// Declaration order at this state, before dispatch groups rows by trigger.
+//
 // ViaExitPoint:
 // The exit point whose ConnectionPointReference this `.ViaExit(name,...)` row leaves from.
 // TriggerId is negative and distinct per (source, exit point), so each binding group is its own group.
@@ -64,6 +67,8 @@ internal sealed record TransitionModel
   LocationInfo LocationInfo
 )
 {
+  public int SourceOrdinal { get; init; }
+
   public bool IsLocal { get; init; }
 
   public bool IsCompletion { get; init; }

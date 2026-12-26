@@ -187,7 +187,7 @@ internal static partial class MachineEmitter
             : "true";
           if (rowTransitionModel.TransitionTargetKind == TransitionTargetKind.Junction)
           {
-            string select = $"Select{JunctionIdentifier(machineModel, rowTransitionModel.Target)}(signal, out _)";
+            string select = $"Select{JunctionIdentifier(machineModel, rowTransitionModel.Target)}(signal, out _, out _)";
             enabled.Add(guard == "true" ? select : $"({guard} && {select})");
           }
           else

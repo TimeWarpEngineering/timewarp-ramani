@@ -4,9 +4,7 @@
 // declared traces, not every possible history.
 #endregion
 #region Design
-// The failure assumption of task 027 holds: every example machine has gaps. Ignored steps the traces
-// send on purpose (discard traces) are listed as unmatched; ambiguous steps and unproven transitions are
-// guarded rows the report cannot tell apart from configurations (documentation/trace-coverage.md).
+// Discard traces deliberately leave ignored signals in the report.
 //
 // OracleRun_Should_ReportItsGaps:
 // The doActivity pump runs beside the trace, so the order the ignored steps are first seen in varies.
@@ -27,11 +25,10 @@ public class ExampleTraceCoverage_Given_
   private static async Task<string[]> LinesAsync
   (
     StateMachineDefinition stateMachineDefinition,
-    Type tracesType,
-    IReadOnlyDictionary<Type, StateMachineDefinition>? submachines = null
+    Type tracesType
   )
   {
-    TraceCoverageReport traceCoverageReport = await TraceCoverageScope.RunAsync(stateMachineDefinition, tracesType, submachines);
+    TraceCoverageReport traceCoverageReport = await TraceCoverageScope.RunAsync(stateMachineDefinition, tracesType);
     return [.. traceCoverageReport.Lines];
   }
 
@@ -71,16 +68,6 @@ public class ExampleTraceCoverage_Given_
     ([
       "transition not exercised: Free --Claim--> Claimed",
       "transition not exercised: Reserved --Steal--> Claimed",
-      "transition not proven: Claimed --Claim [guard]--> (internal)",
-      "transition not proven: Claimed --Claim [guard]--> (internal) #2",
-      "transition not proven: Claimed --Claim [else]--> (internal)",
-      "transition not proven: Claimed --Steal [guard]--> Claimed",
-      "transition not proven: Claimed --Steal [else]--> (internal)",
-      "transition not proven: Claimed --UpdateLocation [guard]--> (internal)",
-      "transition not proven: Claimed --UpdateLocation [else]--> (internal)",
-      "step is ambiguous: Claimed + Claim: 3 explanations: Claimed --Claim [guard]--> (internal) | Claimed --Claim [guard]--> (internal) #2 | Claimed --Claim [else]--> (internal)",
-      "step is ambiguous: Claimed + Steal: 2 explanations: Claimed --Steal [guard]--> Claimed | Claimed --Steal [else]--> (internal)",
-      "step is ambiguous: Claimed + UpdateLocation: 2 explanations: Claimed --UpdateLocation [guard]--> (internal) | Claimed --UpdateLocation [else]--> (internal)",
     ]);
 
   public static async Task OracleRun_Should_ReportItsGaps() =>
@@ -96,17 +83,14 @@ public class ExampleTraceCoverage_Given_
       await LinesAsync
       (
         StackedTaskSetMachine.Definition(),
-        typeof(StackedTaskSetTrace_Given_),
-        new Dictionary<Type, StateMachineDefinition> { [typeof(TaskWorkMachine)] = TaskWorkMachine.Definition() }
+        typeof(StackedTaskSetTrace_Given_)
       )
     ).ShouldBe
     ([
       "transition not exercised: Walking.parked --via exit parked [guard]--> Walking",
       "transition not exercised: Walking.blocked --via exit blocked [else]--> Summarizing",
-      "transition not proven: Walking.failed --via exit failed [guard]--> Stopped",
-      "transition not proven: Walking.failed --via exit failed [else]--> Summarizing",
+      "transition not exercised: Walking.failed --via exit failed [else]--> Summarizing",
       "step matches no declaration: Walking + MasterMerged: ignored",
-      "step is ambiguous: Walking + NodeFailed: 2 explanations: Walking.failed --via exit failed [guard]--> Stopped | Walking.failed --via exit failed [else]--> Summarizing",
     ]);
 
   public static async Task TaskStores_Should_ReportItsGaps() =>
@@ -165,9 +149,6 @@ public class ExampleTraceCoverage_Given_
   public static async Task WorktreeGc_Should_ReportItsGaps() =>
     (await LinesAsync(WorktreeGcMachine.Definition(), typeof(WorktreeGcTrace_Given_))).ShouldBe
     ([
-      "transition not proven: Releasing --completion [guard]--> Removing",
-      "transition not proven: Releasing --completion [else]--> DeletingBranch",
-      "transition not proven: Removing --completion--> DeletingBranch",
       "step matches no declaration: Archived + GcRequest: ignored",
       "step matches no declaration: Merged + AbandonRequest: ignored",
     ]);

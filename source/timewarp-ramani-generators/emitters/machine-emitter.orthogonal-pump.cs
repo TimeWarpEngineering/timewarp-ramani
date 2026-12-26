@@ -134,6 +134,7 @@ internal static partial class MachineEmitter
       writer.Line("StepViolations.Clear();");
     }
 
+    writer.Line("BeginTransitions();");
     writer.Line("SettleStepStart();");
     writer.Line($"{OutcomeType} outcome = Dispatch(signal);");
     if (machineModel.HasDeferrals)

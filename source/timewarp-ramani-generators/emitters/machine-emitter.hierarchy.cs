@@ -265,6 +265,7 @@ internal static partial class MachineEmitter
       writer.Line($"// Default entry of {compositeStateModel.Name}: its region's initial transition (UML 2.5.1 14.2.3.4.5).");
       writer.Line($"private void EnterInitial_{compositeStateModel.Name}()");
       writer.Open();
+      EmitInitialRow(writer, initial);
       EmitEnterPath(writer, machineHierarchy, compositeStateModel.Name, initial);
       writer.Close();
       writer.Blank();
@@ -310,6 +311,8 @@ internal static partial class MachineEmitter
       writer.Indent();
       if (historyModel.Default is string @default)
       {
+        string historyKind = historyModel.IsDeep ? "DeepHistory" : "ShallowHistory";
+        writer.Line($"StepTransitions?.Add(new(\"{compositeStateModel.Name}\", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.{historyKind}));");
         EmitEnterPath(writer, machineHierarchy, compositeStateModel.Name, @default);
       }
       else

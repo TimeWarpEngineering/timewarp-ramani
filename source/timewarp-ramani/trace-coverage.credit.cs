@@ -1,5 +1,5 @@
 #region Purpose
-// TraceCoverage: crediting a step's explanations and refusal, and the text of listed steps.
+// TraceCoverage: crediting a step's refusal, and the text of listed steps.
 #endregion
 
 #region Design
@@ -17,42 +17,7 @@ namespace TimeWarp.Ramani;
 
 public sealed partial class TraceCoverage
 {
-  private void Credit(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, List<Explanation> explanations, string missing)
-  {
-    if (explanations.Count == 0)
-    {
-      AddStep(Unmatched, beforeMachineConfiguration, machineStep, missing);
-      return;
-    }
-
-    HashSet<Transition> shared = [.. explanations[0].All];
-    foreach (Explanation explanation in explanations)
-    {
-      shared.IntersectWith(explanation.All);
-      PossiblyExercised.UnionWith(explanation.All);
-    }
-
-    ExercisedTransitions.UnionWith(shared);
-    List<Explanation> distinct = [];
-    foreach (Explanation explanation in explanations)
-    {
-      if (!distinct.Any(seenExplanation => seenExplanation.Triggered.SequenceEqual(explanation.Triggered)))
-      {
-        distinct.Add(explanation);
-      }
-    }
-
-    if (distinct.Count > 1)
-    {
-      IEnumerable<string> choices = distinct.Select
-      (
-        explanation => explanation.Triggered.Count == 0 ? "no host transition" : string.Join(" then ", explanation.Triggered.Select(Describe))
-      );
-      AddStep(Ambiguous, beforeMachineConfiguration, machineStep, $"{distinct.Count} explanations: {string.Join(" | ", choices)}");
-    }
-  }
-
-  private void CreditRefusal(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, HashSet<string> after)
+  private void CreditRefusal(MachineConfiguration beforeMachineConfiguration, MachineStep machineStep)
   {
     Type signalType = machineStep.Signal?.GetType() ?? typeof(ISignal);
     IReadOnlyList<string> configuration = machineStep.MachineConfiguration.ActiveStates;
@@ -106,10 +71,7 @@ public sealed partial class TraceCoverage
       return;
     }
 
-    if (!AnySubmachine(after))
-    {
-      AddStep(Unmatched, beforeMachineConfiguration, machineStep, "refused, but no declared refusal covers it");
-    }
+    AddStep(Unmatched, beforeMachineConfiguration, machineStep, "refused, but no declared refusal covers it");
   }
 
   private void AddStep(List<TraceCoverageStep> steps, MachineConfiguration beforeMachineConfiguration, MachineStep machineStep, string reason)
@@ -159,30 +121,9 @@ public sealed partial class TraceCoverage
     _ => signal.GetType().Name,
   };
 
-  private static string OutcomeName(MachineStepOutcome machineStepOutcome) => machineStepOutcome switch
-  {
-    MachineStepOutcome.Ignored => "ignored",
-    MachineStepOutcome.Deferred => "deferred",
-    MachineStepOutcome.Refused => "refused",
-    _ => "taken",
-  };
-
-  private IReadOnlyList<Transition> Outgoing(Vertex vertex) => OutgoingBy.TryGetValue(vertex, out List<Transition>? outgoing) ? outgoing : [];
-
   private State? StateNamed(string name) => StatesByName.GetValueOrDefault(name);
 
   private static State? Parent(State state) => state.ContainerRegion?.State;
-
-  private static int Depth(State state)
-  {
-    int depth = 0;
-    for (State? parentState = Parent(state); parentState is not null; parentState = Parent(parentState))
-    {
-      depth++;
-    }
-
-    return depth;
-  }
 
   private static bool IsWithin(State state, State ancestorState)
   {

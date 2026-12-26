@@ -11,13 +11,13 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-machine-dsl-01:** Trace coverage never matches an internal transition on a composite state, and can credit the wrong row.
-- [ ] **RR-machine-dsl-02:** Trace coverage uses old history when a step leaves a composite and returns to it.
-- [ ] **RR-machine-dsl-03:** Trace coverage puts invariant violations at the wrong point in the step.
-- [ ] **RR-machine-dsl-04:** Trace coverage ignores how the machine orders rows by type, and can credit a fault row that did not run.
-- [ ] **RR-machine-dsl-05:** Trace coverage reports gaps that no trace can close.
-- [ ] **RR-machine-dsl-06:** Report the fired transitions from the machine, and delete the search that guesses them.
-- [ ] **RR-machine-dsl-10:** Documentation drift: Design regions describe earlier versions of the code.
+- [x] **RR-machine-dsl-01:** Trace coverage never matches an internal transition on a composite state, and can credit the wrong row.
+- [x] **RR-machine-dsl-02:** Trace coverage uses old history when a step leaves a composite and returns to it.
+- [x] **RR-machine-dsl-03:** Trace coverage puts invariant violations at the wrong point in the step.
+- [x] **RR-machine-dsl-04:** Trace coverage ignores how the machine orders rows by type, and can credit a fault row that did not run.
+- [x] **RR-machine-dsl-05:** Trace coverage reports gaps that no trace can close.
+- [x] **RR-machine-dsl-06:** Report the fired transitions from the machine, and delete the search that guesses them.
+- [x] **RR-machine-dsl-10:** Documentation drift: Design regions describe earlier versions of the code.
 
 ## What to do
 

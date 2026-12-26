@@ -245,6 +245,7 @@ internal static partial class MachineEmitter
       writer.Line("StepViolations.Clear();");
     }
 
+    writer.Line("BeginTransitions();");
     writer.Line("SettleStepStart();");
     writer.Line($"{OutcomeType} outcome = Dispatch(signal);");
     if (machineModel.HasDeferrals)
@@ -406,6 +407,9 @@ internal static partial class MachineEmitter
 
   private static void EmitNotifyStep(Writer writer, MachineModel machineModel)
   {
+    writer.Line("private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;");
+    writer.Line("private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();");
+    writer.Blank();
     writer.Line($"private {StepType}? NotifyStep({SignalType}? signal, {OutcomeType} outcome, bool required = false)");
     writer.Open();
     writer.Line("if (MachineStepObserver is null && !required)");
@@ -413,7 +417,7 @@ internal static partial class MachineEmitter
     writer.Line("return null;");
     writer.Close();
     writer.Blank();
-    List<string> members = [];
+    List<string> members = ["FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>()"];
     if (machineModel.HasDeferrals)
     {
       members.Add("Deferred = DeferredSnapshot()");
@@ -429,8 +433,9 @@ internal static partial class MachineEmitter
       members.Add(RefusalReasonMember);
     }
 
-    string initializer = members.Count == 0 ? string.Empty : " { " + string.Join(", ", members) + " }";
+    string initializer = " { " + string.Join(", ", members) + " }";
     writer.Line($"{StepType} step = new {StepType}(signal, outcome, MachineConfiguration){initializer};");
+    writer.Line("StepTransitions = null;");
     writer.Line("MachineStepObserver?.OnStep(step);");
     writer.Line("return step;");
     writer.Close();

@@ -96,6 +96,8 @@ stateDiagram-v2
     IsInStep = true;
     try
     {
+      BeginTransitions();
+      StepTransitions?.Add(new("Walking", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Walking();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
@@ -321,12 +323,16 @@ stateDiagram-v2
   private global::TimeWarp.Ramani.MachineStep? Step(PooledSignal pooled)
   {
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
+    BeginTransitions();
     SettleStepStart();
     global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
     SettleStepEnd();
     global::TimeWarp.Ramani.MachineStep? step = NotifyStep(signal, outcome, pooled.ReturnsStep);
     return step;
   }
+
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
 
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
@@ -335,7 +341,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { Reason = outcome == global::TimeWarp.Ramani.MachineStepOutcome.Refused ? StepRefusal : null };
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>(), Reason = outcome == global::TimeWarp.Ramani.MachineStepOutcome.Refused ? StepRefusal : null };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -485,6 +492,7 @@ stateDiagram-v2
       switch (State, signalId)
       {
         case (global::RamaniExamples.SetState.AwaitingMasterMerge, MasterMergedSignalId):
+          StepTransitions?.Add(new("AwaitingMasterMerge", 0));
           Exit_AwaitingMasterMerge();
           Enter_Cascading();
           return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
@@ -510,12 +518,14 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Walking", 0));
       Exit_Walking();
       global::RamaniExamples.SetActions.MergeIntoFeature(MachineContext);
       Enter_Walking();
       return true;
     }
 
+    StepTransitions?.Add(new("Walking", 1));
     Exit_Walking();
     global::RamaniExamples.SetActions.MergeIntoFeature(MachineContext);
     Enter_Summarizing();
@@ -528,12 +538,14 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Walking", 2));
       Exit_Walking();
       WalkingExitVia_parkedEffect0(MachineContext);
       Enter_Walking();
       return true;
     }
 
+    StepTransitions?.Add(new("Walking", 3));
     Exit_Walking();
     WalkingExitVia_parkedEffect1(MachineContext);
     Enter_Summarizing();
@@ -546,12 +558,14 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Walking", 4));
       Exit_Walking();
       WalkingExitVia_blockedEffect0(MachineContext);
       Enter_Walking();
       return true;
     }
 
+    StepTransitions?.Add(new("Walking", 5));
     Exit_Walking();
     WalkingExitVia_blockedEffect1(MachineContext);
     Enter_Summarizing();
@@ -569,6 +583,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Walking", 6));
       Exit_Walking();
       Enter_Stopped();
       return true;
@@ -576,12 +591,14 @@ stateDiagram-v2
 
     if (enabled1)
     {
+      StepTransitions?.Add(new("Walking", 7));
       Exit_Walking();
       WalkingExitVia_failedEffect1(MachineContext);
       Enter_Walking();
       return true;
     }
 
+    StepTransitions?.Add(new("Walking", 8));
     Exit_Walking();
     WalkingExitVia_failedEffect2(MachineContext);
     Enter_Summarizing();
@@ -594,11 +611,13 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Summarizing", 0));
       Exit_Summarizing();
       Enter_Stopped();
       return true;
     }
 
+    StepTransitions?.Add(new("Summarizing", 1));
     Exit_Summarizing();
     Enter_OpeningMasterPr();
     return true;
@@ -606,6 +625,7 @@ stateDiagram-v2
 
   private bool FireOpeningMasterPrCompletion()
   {
+    StepTransitions?.Add(new("OpeningMasterPr", 0));
     Exit_OpeningMasterPr();
     Enter_AwaitingMasterMerge();
     return true;
@@ -613,6 +633,7 @@ stateDiagram-v2
 
   private bool FireCascadingCompletion()
   {
+    StepTransitions?.Add(new("Cascading", 0));
     Exit_Cascading();
     global::RamaniExamples.SetActions.StackCascadeDone(MachineContext);
     Enter_Done();

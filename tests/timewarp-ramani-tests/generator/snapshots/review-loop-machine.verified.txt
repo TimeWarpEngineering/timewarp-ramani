@@ -133,6 +133,8 @@ stateDiagram-v2
     IsInStep = true;
     try
     {
+      BeginTransitions();
+      StepTransitions?.Add(new("Reviewing", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Reviewing();
       EnterInitial_Reviewing();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
@@ -436,6 +438,7 @@ stateDiagram-v2
     while (EventPool.Count > 0)
     {
       PooledSignal pooled = EventPool.Dequeue();
+      BeginTransitions();
       global::TimeWarp.Ramani.MachineStep? step = NotifyStep(pooled.Signal, Dispatch(pooled.Signal) ? global::TimeWarp.Ramani.MachineStepOutcome.Taken : global::TimeWarp.Ramani.MachineStepOutcome.Ignored, pooled.ReturnsStep);
       if (pooled.ReturnsStep)
       {
@@ -445,6 +448,9 @@ stateDiagram-v2
     return answer;
   }
 
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
+
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
     if (MachineStepObserver is null && !required)
@@ -452,7 +458,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>() };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -544,6 +551,7 @@ stateDiagram-v2
         switch (source, signalId)
         {
           case (global::RamaniExamples.ReviewState.Launch, ReviewReturnedSignalId):
+            StepTransitions?.Add(new("Launch", 0));
             Exit_Launch();
             global::RamaniExamples.ReviewActions.RecordReview(MachineContext, (global::RamaniExamples.ReviewReturned)signal);
             Enter_Classify();
@@ -563,6 +571,7 @@ stateDiagram-v2
 
             break;
           case (global::RamaniExamples.ReviewState.Land, LandedSignalId):
+            StepTransitions?.Add(new("Land", 0));
             Exit_Land();
             Exit_FixPass();
             LandOnLandedEffect(MachineContext, (global::RamaniExamples.Landed)signal);
@@ -570,11 +579,13 @@ stateDiagram-v2
             EnterInitial_ReviewRound();
             return true;
           case (global::RamaniExamples.ReviewState.ParkedExhausted, ResumeSignalId):
+            StepTransitions?.Add(new("ParkedExhausted", 0));
             Exit_ParkedExhausted();
             Enter_Reviewing();
             EnterHistory_Reviewing();
             return true;
           case (global::RamaniExamples.ReviewState.ParkedTerminal, ResumeSignalId):
+            StepTransitions?.Add(new("ParkedTerminal", 0));
             Exit_ParkedTerminal();
             global::RamaniExamples.ReviewActions.MovePastClosed(MachineContext, (global::RamaniExamples.Resume)signal);
             Enter_Reviewing();
@@ -582,6 +593,7 @@ stateDiagram-v2
             Enter_Launch();
             return true;
           case (global::RamaniExamples.ReviewState.ParkedFixBlocked, ResumeSignalId):
+            StepTransitions?.Add(new("ParkedFixBlocked", 0));
             Exit_ParkedFixBlocked();
             Enter_Reviewing();
             Enter_FixPass();
@@ -620,6 +632,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Classify", 0));
       global::RamaniExamples.ReviewState leaf = State;
       Exit_Classify();
       Exit_ReviewRound();
@@ -631,6 +644,7 @@ stateDiagram-v2
 
     if (enabled1)
     {
+      StepTransitions?.Add(new("Classify", 1));
       Exit_Classify();
       Exit_ReviewRound();
       global::RamaniExamples.ReviewActions.CloseForFix(MachineContext, signal);
@@ -641,6 +655,7 @@ stateDiagram-v2
 
     if (enabled2)
     {
+      StepTransitions?.Add(new("Classify", 2));
       global::RamaniExamples.ReviewState leaf = State;
       Exit_Classify();
       Exit_ReviewRound();
@@ -650,6 +665,7 @@ stateDiagram-v2
       return true;
     }
 
+    StepTransitions?.Add(new("Classify", 3));
     {
       global::RamaniExamples.ReviewState leaf = State;
       Exit_Classify();
@@ -668,6 +684,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("FixLaunch", 0));
       global::RamaniExamples.ReviewState leaf = State;
       Exit_FixLaunch();
       Exit_FixPass();
@@ -676,6 +693,7 @@ stateDiagram-v2
       return true;
     }
 
+    StepTransitions?.Add(new("FixLaunch", 1));
     Exit_FixLaunch();
     global::RamaniExamples.ReviewActions.JournalFixDone(MachineContext, signal);
     Enter_Land();
@@ -807,6 +825,7 @@ stateDiagram-v2
   // Default entry of Reviewing: its region's initial transition (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_Reviewing()
   {
+    StepTransitions?.Add(new("ReviewRound", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_ReviewRound();
     EnterInitial_ReviewRound();
   }
@@ -834,6 +853,7 @@ stateDiagram-v2
         Enter_Land();
         return;
       default:
+        StepTransitions?.Add(new("Reviewing", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.DeepHistory));
         Enter_ReviewRound();
         Enter_Classify();
         return;
@@ -843,12 +863,14 @@ stateDiagram-v2
   // Default entry of ReviewRound: its region's initial transition (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_ReviewRound()
   {
+    StepTransitions?.Add(new("Launch", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_Launch();
   }
 
   // Default entry of FixPass: its region's initial transition (UML 2.5.1 14.2.3.4.5).
   private void EnterInitial_FixPass()
   {
+    StepTransitions?.Add(new("FixLaunch", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
     Enter_FixLaunch();
   }
 

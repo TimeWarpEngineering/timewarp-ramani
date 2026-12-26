@@ -5,7 +5,7 @@
 #region Design
 // Guards, internal transitions, choice and junction, continued from
 // machine-emitter.dispatch.cs:
-// - junction (static, 14.2.3.7): `Select<Junction>(signal, out target)` evaluates the branch guards
+// - junction (static, 14.2.3.7): `Select<Junction>(signal, out target, out branch)` evaluates the branch guards
 //   while the group's guards are evaluated, before Exit_<source>; the transition is enabled only
 //   when a branch is (or the junction has Else). Then exit, effect, enter target.
 // - choice (dynamic, 14.2.3.7): exit and effect run first, then `Select<Choice>(signal)` evaluates
@@ -38,7 +38,7 @@ internal static partial class MachineEmitter
       writer.Line($"// {pseudostateModel.KindName} \"{name}\": guards evaluated {(pseudostateModel.IsChoice ? "after exit and effect (dynamic)" : "before exit (static)")}, UML 2.5.1 14.2.3.7.");
       writer.Line(pseudostateModel.IsChoice
         ? $"private {state} Select{pseudostateModel.Identifier}({SignalType} signal)"
-        : $"private bool Select{pseudostateModel.Identifier}({SignalType} signal, out {state} target)");
+        : $"private bool Select{pseudostateModel.Identifier}({SignalType} signal, out {state} target, out int branch)");
       writer.Open();
       List<int> guarded = [];
       int elseBranch = -1;
@@ -73,10 +73,12 @@ internal static partial class MachineEmitter
         writer.Open();
         if (pseudostateModel.IsChoice)
         {
+          writer.Line($"StepTransitions?.Add(new(\"{name}\", {i}, global::TimeWarp.Ramani.Uml.PseudostateKind.Choice));");
           writer.Line($"return {state}.{branches[i].Target};");
         }
         else
         {
+          writer.Line($"branch = {i};");
           writer.Line($"target = {state}.{branches[i].Target};");
           writer.Line("return true;");
         }
@@ -87,17 +89,24 @@ internal static partial class MachineEmitter
 
       if (pseudostateModel.IsChoice)
       {
+        if (elseBranch >= 0)
+        {
+          writer.Line($"StepTransitions?.Add(new(\"{name}\", {elseBranch}, global::TimeWarp.Ramani.Uml.PseudostateKind.Choice));");
+        }
+
         writer.Line(elseBranch >= 0
           ? $"return {state}.{branches[elseBranch].Target};"
           : $"throw new global::System.InvalidOperationException(\"Machine '{nameText}': no guard of choice '{name}' holds and it has no else, so the model is ill formed (UML 2.5.1 14.2.3.7).\");");
       }
       else if (elseBranch >= 0)
       {
+        writer.Line($"branch = {elseBranch};");
         writer.Line($"target = {state}.{branches[elseBranch].Target};");
         writer.Line("return true;");
       }
       else
       {
+        writer.Line("branch = default;");
         writer.Line("target = default;");
         writer.Line("return false;");
       }
