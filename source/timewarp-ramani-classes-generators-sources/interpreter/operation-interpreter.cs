@@ -26,7 +26,6 @@ internal static class OperationInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     OpenClass? openClass,
     CancellationToken cancellationToken
@@ -39,7 +38,7 @@ internal static class OperationInterpreter
     }
 
     openClass.CloseOperation();
-    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
+    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
@@ -78,7 +77,7 @@ internal static class OperationInterpreter
       }
       else if (IsOperationCall(method))
       {
-        Apply(semanticModel, invocationExpressionSyntax, method!, locationInfo, diagnostics, openOperation, cancellationToken);
+        Apply(semanticModel, invocationExpressionSyntax, method!, diagnostics, openOperation, cancellationToken);
       }
       else if (method == "Done")
       {
@@ -98,7 +97,6 @@ internal static class OperationInterpreter
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
     string method,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     OpenOperation? openOperation,
     CancellationToken cancellationToken
@@ -113,9 +111,9 @@ internal static class OperationInterpreter
     switch (method)
     {
       case "Parameter":
-        string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-        string? typeName = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
-        string multiplicity = OptionalMultiplicity(semanticModel, callInvocationExpressionSyntax, 2, locationInfo, diagnostics, cancellationToken);
+        string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+        string? typeName = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
+        string multiplicity = OptionalMultiplicity(semanticModel, callInvocationExpressionSyntax, 2, diagnostics, cancellationToken);
         if (name is not null && typeName is not null)
         {
           openOperation.Parameters.Add(new ClassModelParameter(name, typeName, multiplicity));
@@ -123,11 +121,11 @@ internal static class OperationInterpreter
 
         break;
       case "Returns":
-        string? returnType = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
+        string? returnType = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
         if (returnType is not null)
         {
           openOperation.ReturnType = returnType;
-          openOperation.ReturnMultiplicity = OptionalMultiplicity(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
+          openOperation.ReturnMultiplicity = OptionalMultiplicity(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
         }
 
         break;
@@ -135,7 +133,7 @@ internal static class OperationInterpreter
         openOperation.IsGuarded = true;
         break;
       default:
-        ReadCondition(semanticModel, callInvocationExpressionSyntax, method, locationInfo, diagnostics, openOperation, cancellationToken);
+        ReadCondition(semanticModel, callInvocationExpressionSyntax, method, diagnostics, openOperation, cancellationToken);
         break;
     }
   }
@@ -145,22 +143,22 @@ internal static class OperationInterpreter
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
     string kind,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     OpenOperation openOperation,
     CancellationToken cancellationToken
   )
   {
-    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
+    string? name = ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
     }
 
     int expected = kind == "Pre" ? 1 : 2;
-    if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count < 2 || ClassModelSyntax.AsLambda(callInvocationExpressionSyntax.ArgumentList.Arguments[1].Expression) is not LambdaExpressionSyntax lambdaExpressionSyntax)
+    ArgumentSyntax? predicateArgumentSyntax = callInvocationExpressionSyntax.ArgumentList.Arguments.ElementAtOrDefault(1);
+    if (predicateArgumentSyntax is null || ClassModelSyntax.AsLambda(predicateArgumentSyntax.Expression) is not LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      diagnostics.Add(Unreadable(callInvocationExpressionSyntax, kind + " '" + name + "' predicate must be an inline lambda"));
+      diagnostics.Add(Unreadable((SyntaxNode?)predicateArgumentSyntax ?? callInvocationExpressionSyntax, kind + " '" + name + "' predicate must be an inline lambda"));
       return;
     }
 
@@ -243,7 +241,7 @@ internal static class OperationInterpreter
         return true;
       }
 
-      diagnostics.Add(Unreadable(callInvocationExpressionSyntax, "Operation<" + named + "> on class '" + className + "' must name that class's record, Operation<" + className + ">"));
+      diagnostics.Add(Unreadable(genericNameSyntax.TypeArgumentList.Arguments[0], "Operation<" + named + "> on class '" + className + "' must name that class's record, Operation<" + className + ">"));
       return false;
     }
 
@@ -264,7 +262,6 @@ internal static class OperationInterpreter
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
     int index,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     CancellationToken cancellationToken
   )
@@ -274,7 +271,7 @@ internal static class OperationInterpreter
       return "1";
     }
 
-    return ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, index, locationInfo, diagnostics, cancellationToken) ?? "1";
+    return ClassModelInterpreter.RequiredString(semanticModel, callInvocationExpressionSyntax, index, diagnostics, cancellationToken) ?? "1";
   }
 
   private static DiagnosticInfo Unreadable(SyntaxNode syntaxNode, string message) =>

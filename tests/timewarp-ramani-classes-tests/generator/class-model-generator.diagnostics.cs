@@ -359,7 +359,8 @@ public class ClassModelGeneratorDiagnostics_Given_
       {
         public static void Define() =>
           ClassModel.Named("m")
-            .Class("A", static item => { item.Attribute("X", "int").ToString(); })
+            .Class("A", static item => { item.Attribute("X", "int")
+              .ToString(); })
             .Build();
       }
       """;
@@ -368,7 +369,29 @@ public class ClassModelGeneratorDiagnostics_Given_
 
     classModelGeneratorRun.Exception.ShouldBeNull();
     classModelGeneratorRun.GeneratorDiagnosticIds.ShouldContain("CM010");
+    classModelGeneratorRun.GeneratorDiagnostics.Single().Location.GetLineSpan().StartLinePosition.Line.ShouldBe(5);
+    Source.Substring(classModelGeneratorRun.GeneratorDiagnostics.Single().Location.SourceSpan.Start).ShouldStartWith("ToString()");
     classModelGeneratorRun.GeneratedSources.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task EmptyAttributeType_Should_PointToTheArgument()
+  {
+    const string Source = """
+      public static class EmptyAttributeType
+      {
+        public static void Define() =>
+          ClassModel.Named("m")
+            .Class("A", static item => item.Attribute("X",
+              ""))
+            .Build();
+      }
+      """;
+
+    ClassModelGeneratorRun classModelGeneratorRun = ClassModelGeneratorDriver.Run(Source);
+
+    classModelGeneratorRun.GeneratorDiagnosticIds.ShouldBe(["CM010"]);
+    classModelGeneratorRun.GeneratorDiagnostics.Single().Location.GetLineSpan().StartLinePosition.Line.ShouldBe(5);
     await Task.CompletedTask;
   }
 

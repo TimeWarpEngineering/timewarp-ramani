@@ -15,6 +15,9 @@
 // inherited attributes and roles count as members too, so a specific class may not reuse a name a
 // general declares. Ramani has no {redefines}, and a generated record that hid an inherited property
 // would initialize the name twice in Materialize and bind links by the wrong end (task 003 review M1).
+// Both validators use CSharpNames.MemberConflict for CM007 when a member has its class's name,
+// a reserved record name, or the name Violations on a class with invariants. CM007 also rejects
+// duplicate literals within an enumeration.
 // CM008, CM009 and CM018 (an untyped operation on a records-on model) are the operation rules. They live
 // in OperationRules.
 // CM013, CM014 and CM016 are the profile rules, and CM017 runs the stereotype constraints when nothing
@@ -78,6 +81,15 @@ public static class DefinitionValidator
       if (!names.Add(modelEnumeration.Name) || classes.ContainsKey(modelEnumeration.Name))
       {
         diagnostics.Add(Error("CM007", $"Enumeration '{modelEnumeration.Name}' reuses a classifier name."));
+      }
+
+      HashSet<string> literals = new(StringComparer.Ordinal);
+      foreach (string literal in modelEnumeration.Literals)
+      {
+        if (!literals.Add(literal))
+        {
+          diagnostics.Add(Error("CM007", $"Enumeration '{modelEnumeration.Name}' already has a literal '{literal}'."));
+        }
       }
     }
 
@@ -143,6 +155,18 @@ public static class DefinitionValidator
     {
       AddRole(diagnostics, members, association.End1AssociationEnd);
       AddRole(diagnostics, members, association.End2AssociationEnd);
+    }
+
+    foreach (ModelClass modelClass in classes.Values)
+    {
+      IEnumerable<string> operations = modelClass.Operations.Select(static modelOperation => modelOperation.Name);
+      foreach (string member in members[modelClass.Name].Concat(operations))
+      {
+        if (CSharpNames.MemberConflict(modelClass.Name, member, modelClass.Invariants.Count > 0) is string conflict)
+        {
+          diagnostics.Add(Error("CM007", conflict));
+        }
+      }
     }
   }
 

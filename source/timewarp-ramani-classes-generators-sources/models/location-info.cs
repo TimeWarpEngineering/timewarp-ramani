@@ -6,7 +6,16 @@ namespace TimeWarp.Ramani.Classes.Generators;
 
 internal sealed record LocationInfo(string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
 {
-  public static LocationInfo From(SyntaxNode syntaxNode) => From(syntaxNode.GetLocation());
+  public static LocationInfo From(SyntaxNode syntaxNode)
+  {
+    if (syntaxNode is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccessExpressionSyntax })
+    {
+      TextSpan textSpan = TextSpan.FromBounds(memberAccessExpressionSyntax.Name.SpanStart, syntaxNode.Span.End);
+      return From(Location.Create(syntaxNode.SyntaxTree, textSpan));
+    }
+
+    return From(syntaxNode.GetLocation());
+  }
 
   public static LocationInfo From(Location location)
   {

@@ -81,7 +81,7 @@ internal static class ClassModelDiagnostics
   public static readonly DiagnosticDescriptor DuplicateMemberDiagnosticDescriptor = new
   (
     id: "CM007",
-    title: "Duplicate member or classifier",
+    title: "Duplicate or reserved name",
     messageFormat: "Class model '{0}': {1}",
     category: Category,
     defaultSeverity: DiagnosticSeverity.Error,

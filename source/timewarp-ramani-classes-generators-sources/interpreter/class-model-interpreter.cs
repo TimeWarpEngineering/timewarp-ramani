@@ -77,31 +77,31 @@ internal static partial class ClassModelInterpreter
       switch (method)
       {
         case "Named":
-          modelName = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken) ?? string.Empty;
+          modelName = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken) ?? string.Empty;
           break;
         case "Class":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadClass(semanticModel, callInvocationExpressionSyntax, isAbstract: false, locationInfo, diagnostics, classes, ref openClass, cancellationToken);
+          ReadClass(semanticModel, callInvocationExpressionSyntax, isAbstract: false, diagnostics, classes, ref openClass, cancellationToken);
           break;
         case "Abstract":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadClass(semanticModel, callInvocationExpressionSyntax, isAbstract: true, locationInfo, diagnostics, classes, ref openClass, cancellationToken);
+          ReadClass(semanticModel, callInvocationExpressionSyntax, isAbstract: true, diagnostics, classes, ref openClass, cancellationToken);
           break;
         case "Enumeration":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadEnumeration(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, enumerations, ref openEnum, cancellationToken);
+          ReadEnumeration(semanticModel, callInvocationExpressionSyntax, diagnostics, enumerations, ref openEnum, cancellationToken);
           break;
         case "Attribute":
-          ReadAttribute(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, openClass, cancellationToken);
+          ReadAttribute(semanticModel, callInvocationExpressionSyntax, diagnostics, openClass, cancellationToken);
           break;
         case "Invariant":
-          ReadInvariant(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, openClass, cancellationToken);
+          ReadInvariant(semanticModel, callInvocationExpressionSyntax, diagnostics, openClass, cancellationToken);
           break;
         case "Literal":
-          ReadLiteral(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, openEnum, cancellationToken);
+          ReadLiteral(semanticModel, callInvocationExpressionSyntax, diagnostics, openEnum, cancellationToken);
           break;
         case "Operation":
-          OperationInterpreter.ReadOperation(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, openClass, cancellationToken);
+          OperationInterpreter.ReadOperation(semanticModel, callInvocationExpressionSyntax, diagnostics, openClass, cancellationToken);
           break;
         case "ApplyProfile":
           if (ProfileInterpreter.ReadProfile(semanticModel, callInvocationExpressionSyntax, diagnostics, cancellationToken) is ClassModelProfile classModelProfile)
@@ -126,13 +126,13 @@ internal static partial class ClassModelInterpreter
 
           break;
         case "Records":
-          classModelRecordEmission = ReadRecordEmission(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, classModelRecordEmission, cancellationToken);
+          classModelRecordEmission = ReadRecordEmission(semanticModel, callInvocationExpressionSyntax, diagnostics, classModelRecordEmission, cancellationToken);
           break;
         case "Apply":
           ReadApply(semanticModel, callInvocationExpressionSyntax, diagnostics, openClass?.OpenOperation is null ? openClass?.Stereotypes ?? openEnum?.Stereotypes : null, cancellationToken);
           break;
         case "Parameter" or "Returns" or "Pre" or "Post" or "Guarded":
-          OperationInterpreter.Apply(semanticModel, callInvocationExpressionSyntax, method, locationInfo, diagnostics, openClass?.OpenOperation, cancellationToken);
+          OperationInterpreter.Apply(semanticModel, callInvocationExpressionSyntax, method, diagnostics, openClass?.OpenOperation, cancellationToken);
           break;
         case "Done" when openClass?.OpenOperation is not null:
           openClass.CloseOperation();
@@ -142,19 +142,19 @@ internal static partial class ClassModelInterpreter
           break;
         case "Association":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "None", locationInfo, diagnostics, associations, cancellationToken);
+          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "None", diagnostics, associations, cancellationToken);
           break;
         case "Aggregation":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "Shared", locationInfo, diagnostics, associations, cancellationToken);
+          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "Shared", diagnostics, associations, cancellationToken);
           break;
         case "Composition":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "Composite", locationInfo, diagnostics, associations, cancellationToken);
+          ReadAssociation(semanticModel, callInvocationExpressionSyntax, "Composite", diagnostics, associations, cancellationToken);
           break;
         case "Generalization":
           Close(classes, enumerations, ref openClass, ref openEnum);
-          ReadGeneralization(semanticModel, callInvocationExpressionSyntax, locationInfo, diagnostics, generalizations, cancellationToken);
+          ReadGeneralization(semanticModel, callInvocationExpressionSyntax, diagnostics, generalizations, cancellationToken);
           break;
         case "Build":
           Close(classes, enumerations, ref openClass, ref openEnum);
@@ -191,14 +191,13 @@ internal static partial class ClassModelInterpreter
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
     bool isAbstract,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     List<ClassModelClass> classes,
     ref OpenClass? openClass,
     CancellationToken cancellationToken
   )
   {
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
@@ -218,16 +217,16 @@ internal static partial class ClassModelInterpreter
         switch (ClassModelSyntax.MethodName(invocationExpressionSyntax))
         {
           case "Attribute":
-            ReadAttribute(semanticModel, invocationExpressionSyntax, locationInfo, diagnostics, draftedOpenClass, cancellationToken);
+            ReadAttribute(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenClass, cancellationToken);
             break;
           case "Invariant":
-            ReadInvariant(semanticModel, invocationExpressionSyntax, locationInfo, diagnostics, draftedOpenClass, cancellationToken);
+            ReadInvariant(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenClass, cancellationToken);
             break;
           case "Operation":
-            OperationInterpreter.ReadOperation(semanticModel, invocationExpressionSyntax, locationInfo, diagnostics, draftedOpenClass, cancellationToken);
+            OperationInterpreter.ReadOperation(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenClass, cancellationToken);
             break;
           case string operationCall when OperationInterpreter.IsOperationCall(operationCall):
-            OperationInterpreter.Apply(semanticModel, invocationExpressionSyntax, operationCall, locationInfo, diagnostics, draftedOpenClass.OpenOperation, cancellationToken);
+            OperationInterpreter.Apply(semanticModel, invocationExpressionSyntax, operationCall, diagnostics, draftedOpenClass.OpenOperation, cancellationToken);
             break;
           case "Apply":
             ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenClass.OpenOperation is null ? draftedOpenClass.Stereotypes : null, cancellationToken);
@@ -263,14 +262,13 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     List<ClassModelEnum> enumerations,
     ref OpenEnum? openEnum,
     CancellationToken cancellationToken
   )
   {
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
     if (name is null)
     {
       return;
@@ -289,7 +287,7 @@ internal static partial class ClassModelInterpreter
         switch (ClassModelSyntax.MethodName(invocationExpressionSyntax))
         {
           case "Literal":
-            ReadLiteral(semanticModel, invocationExpressionSyntax, locationInfo, diagnostics, draftedOpenEnum, cancellationToken);
+            ReadLiteral(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenEnum, cancellationToken);
             break;
           case "Apply":
             ReadApply(semanticModel, invocationExpressionSyntax, diagnostics, draftedOpenEnum.Stereotypes, cancellationToken);
@@ -322,7 +320,6 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     OpenClass? openClass,
     CancellationToken cancellationToken
@@ -334,8 +331,8 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
-    string? predicate = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, locationInfo, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
+    string? predicate = RequiredString(semanticModel, callInvocationExpressionSyntax, 1, diagnostics, cancellationToken);
     if (name is null || predicate is null)
     {
       return;
@@ -348,7 +345,6 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     OpenEnum? openEnum,
     CancellationToken cancellationToken
@@ -360,7 +356,7 @@ internal static partial class ClassModelInterpreter
       return;
     }
 
-    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, locationInfo, diagnostics, cancellationToken);
+    string? name = RequiredString(semanticModel, callInvocationExpressionSyntax, 0, diagnostics, cancellationToken);
     if (name is not null)
     {
       openEnum.Literals.Add(name);
@@ -392,7 +388,6 @@ internal static partial class ClassModelInterpreter
   (
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     ClassModelRecordEmission currentClassModelRecordEmission,
     CancellationToken cancellationToken
@@ -400,7 +395,7 @@ internal static partial class ClassModelInterpreter
   {
     if (callInvocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
     {
-      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, locationInfo, "Records takes one RecordEmission argument"));
+      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(callInvocationExpressionSyntax), "Records takes one RecordEmission argument"));
       return currentClassModelRecordEmission;
     }
 
@@ -416,7 +411,7 @@ internal static partial class ClassModelInterpreter
       DiagnosticInfo.Create
       (
         ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
-        LocationInfo.From(callInvocationExpressionSyntax),
+        LocationInfo.From(argumentExpressionSyntax.GetLocation()),
         "Records argument must be a constant RecordEmission.On or RecordEmission.Off"
       )
     );
@@ -428,14 +423,13 @@ internal static partial class ClassModelInterpreter
     SemanticModel semanticModel,
     InvocationExpressionSyntax callInvocationExpressionSyntax,
     int index,
-    LocationInfo locationInfo,
     List<DiagnosticInfo> diagnostics,
     CancellationToken cancellationToken
   )
   {
     if (index >= callInvocationExpressionSyntax.ArgumentList.Arguments.Count)
     {
-      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, locationInfo, ClassModelSyntax.MethodName(callInvocationExpressionSyntax) + " is missing an argument"));
+      diagnostics.Add(DiagnosticInfo.Create(ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor, LocationInfo.From(callInvocationExpressionSyntax), ClassModelSyntax.MethodName(callInvocationExpressionSyntax) + " is missing an argument"));
       return null;
     }
 
@@ -450,7 +444,7 @@ internal static partial class ClassModelInterpreter
       DiagnosticInfo.Create
       (
         ClassModelDiagnostics.UnreadableChainDiagnosticDescriptor,
-        LocationInfo.From(callInvocationExpressionSyntax),
+        LocationInfo.From(callInvocationExpressionSyntax.ArgumentList.Arguments[index].Expression.GetLocation()),
         ClassModelSyntax.MethodName(callInvocationExpressionSyntax) + " argument " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " must be a non-empty constant string"
       )
     );

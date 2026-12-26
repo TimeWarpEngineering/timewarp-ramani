@@ -22,7 +22,7 @@ public static class DoorClassModel
         .Attribute("Code", "string", "0..1"))
       .Class("SmartLock", static smartLock => smartLock
         .Attribute("Firmware", "string"))
-      .Composition("Door", "Door", "1", "Lock", "Lock", "0..1")
+      .Composition("Door", "Lock", "1", "Lock", "Door", "0..1")
       .Generalization("SmartLock", "Lock")
       .Build();
 }

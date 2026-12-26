@@ -1,5 +1,5 @@
 #region Purpose
-// Checks that a model name can be a C# identifier in the generated records.
+// Checks C# identifiers and detects member names that conflict with the class or its generated record members.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;
@@ -16,6 +16,22 @@ internal static class CSharpNames
     "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof",
     "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
   };
+
+  public static string? MemberConflict(string owner, string member, bool hasInvariants)
+  {
+    if (member == owner)
+    {
+      return $"Member '{member}' cannot have the same name as its class. An association role belongs to the class beside it.";
+    }
+
+    if (member is "Clone" or "EqualityContract" or "ToString" or "Equals" or "GetHashCode" or "PrintMembers"
+      || (hasInvariants && member == "Violations"))
+    {
+      return $"Member '{member}' on '{owner}' conflicts with a reserved record member.";
+    }
+
+    return null;
+  }
 
   public static bool IsIdentifier(string name)
   {

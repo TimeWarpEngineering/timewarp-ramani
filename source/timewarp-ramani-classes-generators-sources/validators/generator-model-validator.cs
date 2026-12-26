@@ -9,6 +9,9 @@
 // CM003 reports each cycle once. CM006 is a class with more than one general.
 // CM007 also rejects a specific class that reuses an attribute or role name its general declares, so
 // Materialize never initializes a name twice and no generated property hides an inherited one.
+// Both validators use CSharpNames.MemberConflict for CM007 when a member has its class's name,
+// a reserved record name, or the name Violations on a class with invariants. CM007 also rejects
+// duplicate literals within an enumeration.
 // The operation rules (CM001, CM008, CM009 and the generator-only CM012) are GeneratorOperationValidator.
 // The profile rules (CM013, CM014, CM016) are GeneratorProfileValidator.
 #endregion
@@ -39,6 +42,15 @@ internal static class GeneratorModelValidator
       if (!enumerations.Add(enumerationClassModelEnum.Name) || classes.ContainsKey(enumerationClassModelEnum.Name))
       {
         diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, "enumeration '" + enumerationClassModelEnum.Name + "' reuses a classifier name"));
+      }
+
+      HashSet<string> literals = new(StringComparer.Ordinal);
+      foreach (string literal in enumerationClassModelEnum.LiteralsEquatableArray)
+      {
+        if (!literals.Add(literal))
+        {
+          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, $"Enumeration '{enumerationClassModelEnum.Name}' already has a literal '{literal}'."));
+        }
       }
     }
 
@@ -111,6 +123,18 @@ internal static class GeneratorModelValidator
 
         parts.TryGetValue(classModelAssociation.Type2, out int count);
         parts[classModelAssociation.Type2] = count + 1;
+      }
+    }
+
+    foreach (ClassModelClass classModelClass in classes.Values)
+    {
+      IEnumerable<string> operations = classModelClass.OperationsEquatableArray.Select(static classModelOperation => classModelOperation.Name);
+      foreach (string member in members[classModelClass.Name].Concat(operations))
+      {
+        if (CSharpNames.MemberConflict(classModelClass.Name, member, classModelClass.InvariantsEquatableArray.Length > 0) is string conflict)
+        {
+          diagnostics.Add(Detail(ClassModelDiagnostics.DuplicateMemberDiagnosticDescriptor, classModelModel, conflict));
+        }
       }
     }
 
