@@ -10,11 +10,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-class-generator-05:** A multiplicity stays a string, and five places parse it.
-- [ ] **RR-class-generator-06:** The emitter sorts classes and guards against cycles for no effect.
-- [ ] **RR-class-generator-07:** Closed sets of values are held as strings.
-- [ ] **RR-class-generator-10:** Constructed: pasted conditions and unqualified type names can fail to compile in the generated file.
-- [ ] **RR-class-generator-11:** Any change that moves a chain re-emits every model, and the readme says otherwise.
+- [x] **RR-class-generator-05:** A multiplicity stays a string, and five places parse it.
+- [x] **RR-class-generator-06:** The emitter sorts classes and guards against cycles for no effect.
+- [x] **RR-class-generator-07:** Closed sets of values are held as strings.
+- [x] **RR-class-generator-10:** Constructed: pasted conditions and unqualified type names can fail to compile in the generated file.
+- [x] **RR-class-generator-11:** Any change that moves a chain re-emits every model, and the readme says otherwise.
 
 ## What to do
 
