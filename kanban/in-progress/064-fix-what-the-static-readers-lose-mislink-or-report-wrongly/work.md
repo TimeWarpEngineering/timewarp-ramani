@@ -57,10 +57,13 @@ All three files lack the standalone JARIBU_MULTI guard. CI runs them as part of 
 
 ### Review
 
-- Round 1 (effort 2, axis `general`) at ad3a2298: 1 bug open (M1), 1 nit open (M2). No disposition yet; a fix pass is needed.
+- Round 1 (effort 2, axis `general`) at ad3a2298: 1 bug open (M1), 1 nit open (M2). A fix pass followed.
+- Round 2 (effort 1, axis `general`) at 2290b20a, fix delta only: M1 and M2 fixed, no new findings.
+- Final counts: 1 bug fixed, 1 nit fixed, 0 open, 0 wontfix. Disposition: clean.
 - The restated goal matches the card. No misread.
-- Findings are in `review/round-1/`.
+- Findings are in `review/round-1/` and `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
