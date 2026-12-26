@@ -3,6 +3,10 @@
 - Implementation: 01a2b3df-5882-7423-9a8a-ed7b8218259c (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:47:31Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:49:26Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f37d2382-bf33-4e01-86e2-f20cb9e64dc8, max-turns 200, artifacts verdict.json — 2026-12-26T19:51:16Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:53:03Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:56:10Z
+- Conflict: verify found origin/master (ddb2b29c1) conflicting in samples/ramani-blazor-demo/components/DiagramStage.razor; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T19:53:07Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +25,11 @@ Replace six Blazor components with one base, and respect the caller's font
 - **Fix:** one generic record for the six classes, and move the shared page code into `DiagramStage`. In the CSS, one shared class on all six diagram components would replace the list of names.
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Fix pass 2 addressed M1 by restoring the SVG, font and measurement rationale in DiagramBase. M2 removed _Imports.razor because the library has no remaining Razor components.
 
 ## Notes
 
@@ -44,3 +53,16 @@ All six Blazor diagrams now share a generic base that uses the caller's font for
 - Expect — Playwright confirmed SVG rendering, automatic overflow, a zero-margin alert, drawing recovery and selection on all applicable routes.
 - [State machines](evidence/page.png), [classes](evidence/classes.png), [objects](evidence/objects.png), [packages](evidence/packages.png), [sequences](evidence/sequences.png), [use cases](evidence/use-cases.png) and [capture notes](evidence/readme.md).
 - `ganda repo audit --fix` passed on both the implementation and the evidence correction with 47 checks, 0 failures and 3 advisories on build code style, PR token scope and the existing _Imports.cs path in .editorconfig.
+
+### Fix pass 2
+
+- `./bin/dev build` passed with 40 warnings and 0 errors.
+- No test files changed or were named in M1 or M2. The existing component results and screenshots cover the unchanged rendering code.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 advisories.
+
+### Verify conflict resolution
+
+- Integrated `origin/master` at `ddb2b29`. The DiagramStage comment now describes how all six pages share markup and CSS while keeping typed examples and page-local state. Kept the newer session and review entries from the task branch.
+- `./bin/dev build` passed with 60 warnings and 0 errors.
+- No test file targets DiagramStage or was named by verify. Repeated the Playwright smoke above and refreshed all six captures. All six routes rendered SVGs, scrolled automatically and recovered after showing a zero-margin alert. All five routes with multiple examples switched drawings. The demo returned 404 for favicon.ico.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 advisories.
