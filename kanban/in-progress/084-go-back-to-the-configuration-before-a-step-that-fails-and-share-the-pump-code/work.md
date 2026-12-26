@@ -6,6 +6,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:28:52Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:32:28Z
 - Conflict: verify found origin/master (d21798ade) conflicting in source/timewarp-ramani/i-machine-step-observer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T20:28:57Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:22:25Z
 
 ## Goal (implementer restatement)
 
@@ -100,3 +101,25 @@ Integrated origin/master at d21798ade. Kept the more recent task record and comb
 - Fixed: 4 bugs (M1 to M4), 1 suggestion (M5) and 1 nit (M6).
 - Wontfix: 1 nit (M7), a constructed trigger. A signal posted from another thread while `Start` is failing can still be dispatched on the unstarted do-activity machine. No org machine has a do-activity in its initial state together with a send from that activity.
 - Records: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
+
+### Resume after PR 66 conflicts
+
+Integrated origin/master at e670a84. The shared dispatch path starts transition tracking before settling or dispatching each signal. Startup and activity completion keep their own tracking. The eight snapshots include both fired transitions and rollback.
+
+- Smoke — observe startup, fail a step, then dispatch an ignored signal and restore the resulting configuration.
+- Expect — the observer sees only the current step's fired transitions and the configuration from before the failure.
+- `./bin/dev build` passed with 135 warnings and zero errors.
+- The affected tests have no `#if !JARIBU_MULTI` guard. CI runs the combined suite. Sequential local checks used `tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests`.
+- `generator/ramani-generator.emit.cs` — `--filter-class Emit_Given_` passed 23 after removing an extra BeginTransitions call from the task-work-submachine snapshot.
+- `--filter-tag Machine Uml` passed 387, with 219 excluded by tag.
+  - `machine/failed-step.cs` passed rollback and retry cases.
+  - `uml-conformance/deferral.cs` passed queued caller retention.
+  - `uml-conformance/do-activity-log-machines.cs` exercised activity cancellation.
+  - `uml-conformance/do-activity.cs` passed restart and completion cases.
+  - `uml-conformance/nest-log-machine.cs` exercised composite rollback.
+  - `uml-conformance/orthogonal-log-machines.cs` exercised region rollback.
+  - `uml-conformance/state-invariant.cs` passed invariant checks.
+  - `uml-conformance/step-log-machine.cs` exercised flat rollback.
+- `coverage/trace-coverage.cs` — `--filter-class TraceCoverage_Given_` passed 25 on repeat. The first run passed 24 and missed two ignored signals in the concurrent OracleRun example. Arrival order can vary against completion.
+- `coverage/example-trace-coverage.cs` — `--filter-class ExampleTraceCoverage_Given_` passed 9 in isolation, including OracleRun.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).
