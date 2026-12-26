@@ -103,6 +103,8 @@ stateDiagram-v2
     IsStarted = true;
     try
     {
+      BeginTransitions();
+      StepTransitions?.Add(new("Implementing", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));
       Enter_Implementing();
       SettleStepEnd();
       NotifyStep(null, global::TimeWarp.Ramani.MachineStepOutcome.Started);
@@ -303,6 +305,7 @@ stateDiagram-v2
     global::TimeWarp.Ramani.ISignal signal = pooled.Signal;
     try
     {
+      BeginTransitions();
       SettleStepStart();
       global::TimeWarp.Ramani.MachineStepOutcome outcome = Dispatch(signal);
       SettleStepEnd();
@@ -320,6 +323,9 @@ stateDiagram-v2
     }
   }
 
+  private global::System.Collections.Generic.List<global::TimeWarp.Ramani.FiredTransition>? StepTransitions;
+  private void BeginTransitions() => StepTransitions = MachineStepObserver is null ? null : new();
+
   private global::TimeWarp.Ramani.MachineStep? NotifyStep(global::TimeWarp.Ramani.ISignal? signal, global::TimeWarp.Ramani.MachineStepOutcome outcome, bool required = false)
   {
     if (MachineStepObserver is null && !required)
@@ -327,7 +333,8 @@ stateDiagram-v2
       return null;
     }
 
-    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration);
+    global::TimeWarp.Ramani.MachineStep step = new global::TimeWarp.Ramani.MachineStep(signal, outcome, MachineConfiguration) { FiredTransitions = StepTransitions?.ToArray() ?? global::System.Array.Empty<global::TimeWarp.Ramani.FiredTransition>() };
+    StepTransitions = null;
     MachineStepObserver?.OnStep(step);
     return step;
   }
@@ -467,6 +474,7 @@ stateDiagram-v2
       return null;
     }
 
+    BeginTransitions();
     SettleStepStart();
     global::TimeWarp.Ramani.MachineStepOutcome outcome;
     if (IsCurrentActivation(end))
@@ -675,17 +683,21 @@ stateDiagram-v2
       switch (State, signalId)
       {
         case (global::RamaniExamples.OracleState.Implementing, StopRequestedSignalId):
+          StepTransitions?.Add(new("Implementing", 6));
           Exit_Implementing();
           ImplementingOnStopRequestedEffect(MachineContext, (global::RamaniExamples.StopRequested)signal);
           Enter_Stopped();
           return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
         case (global::RamaniExamples.OracleState.Implementing, LivenessReportSignalId):
+          StepTransitions?.Add(new("Implementing", 7));
           global::RamaniExamples.OracleActions.RecordLiveness(MachineContext, (global::RamaniExamples.LivenessReport)signal);
           return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
         case (global::RamaniExamples.OracleState.Implementing, HeartbeatSignalId):
+          StepTransitions?.Add(new("Implementing", 8));
           global::RamaniExamples.OracleActions.WriteHeartbeat(MachineContext, (global::RamaniExamples.Heartbeat)signal);
           return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
         case (global::RamaniExamples.OracleState.ParkedBlocked, StopRequestedSignalId):
+          StepTransitions?.Add(new("ParkedBlocked", 0));
           Exit_ParkedBlocked();
           Enter_Stopped();
           return global::TimeWarp.Ramani.MachineStepOutcome.Taken;
@@ -720,6 +732,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Implementing", 4));
       Exit_Implementing();
       global::RamaniExamples.OracleActions.WriteMaxTurns(MachineContext, signal);
       Enter_Failed();
@@ -728,6 +741,7 @@ stateDiagram-v2
 
     if (enabled1)
     {
+      StepTransitions?.Add(new("Implementing", 5));
       Exit_Implementing();
       global::RamaniExamples.OracleActions.WriteFailed(MachineContext, signal);
       Enter_Failed();
@@ -749,6 +763,7 @@ stateDiagram-v2
 
     if (enabled0)
     {
+      StepTransitions?.Add(new("Implementing", 0));
       Exit_Implementing();
       ImplementingCompletionEffect0(MachineContext);
       Enter_Done();
@@ -757,6 +772,7 @@ stateDiagram-v2
 
     if (enabled1)
     {
+      StepTransitions?.Add(new("Implementing", 1));
       Exit_Implementing();
       Enter_ParkedBlocked();
       return true;
@@ -764,12 +780,14 @@ stateDiagram-v2
 
     if (enabled2)
     {
+      StepTransitions?.Add(new("Implementing", 2));
       Exit_Implementing();
       ImplementingCompletionEffect2(MachineContext);
       Enter_Implementing();
       return true;
     }
 
+    StepTransitions?.Add(new("Implementing", 3));
     Exit_Implementing();
     ImplementingCompletionEffect3(MachineContext);
     Enter_Failed();

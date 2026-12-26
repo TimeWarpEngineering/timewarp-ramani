@@ -161,6 +161,8 @@ internal static partial class MachineEmitter
       writer.Line("StepViolations.Clear();");
     }
 
+    writer.Line("BeginTransitions();");
+    EmitInitialRow(writer, machineModel.InitialState!);
     writer.Line($"Enter_{machineModel.InitialState}();");
     if (orthogonalLayout[machineModel.InitialState!].IsComposite)
     {

@@ -65,6 +65,7 @@ internal static partial class MachineEmitter
   private static void EmitRegionInitial(Writer writer, OrthogonalLayout orthogonalLayout, StateModel compositeStateModel, int region)
   {
     string initial = compositeStateModel.RegionInitials()[region]!;
+    EmitInitialRow(writer, initial);
     writer.Line($"Enter_{initial}();");
     if (orthogonalLayout[initial].IsComposite)
     {

@@ -1,19 +1,10 @@
 #region Purpose
-// Task 027: TraceCoverage on small machines: transitions and refusals exercised or not, ignored and
-// unexplained steps, a journal-style Record, and Observe's attach rules.
+// Trace coverage on small machines, including guarded rows with identical destinations.
 #endregion
-
 #region Design
-// GuardedSubstateRow_Should_NotHideItsContainersRow:
-// Review round 1, M1: Inner's GfGo row is guarded with no Else, so a failed guard hands GfGo to Outer.
-// Both rows reach Away; the step proves neither, and Outer's row is not reported as simply unexercised.
-//
 // OrthogonalRefusal_Should_CreditTheRefusalInConfigurationOrder:
 // Review round 1, M2: both regions refuse SrPing; the runtime answers with region a's (configuration
 // order), so that refusal is the exercised one even though region b's is deeper.
-//
-// Record_Should_ExplainJournaledSteps:
-// A host that holds the configurations already (a journal) records steps without a machine.
 //
 // Observe_AfterRestore_Should_StartFromTheRestoredConfiguration:
 // Restore reports no step, so attaching after it takes the restored configuration as "before".
@@ -112,9 +103,7 @@ public class TraceCoverage_Given_
     guardFallMachine.MachineConfiguration.ActiveStates.ShouldBe(["Away"]);
 
     TraceCoverageReport traceCoverageReport = traceCoverage.Report();
-    traceCoverageReport.UnprovenTransitions.Select(traceCoverage.Describe).ShouldBe(["Outer --GfGo--> Away", "Inner --GfGo [guard]--> Away"], ignoreOrder: true);
-    traceCoverageReport.UnexercisedTransitions.Select(traceCoverage.Describe).ShouldBe(["Away --GfBack--> Outer"]);
-    traceCoverageReport.AmbiguousSteps.ShouldHaveSingleItem().Description.ShouldStartWith("Inner + GfGo: 2 explanations");
+    traceCoverageReport.UnexercisedTransitions.Select(traceCoverage.Describe).ShouldBe(["Inner --GfGo [guard]--> Away", "Away --GfBack--> Outer"], ignoreOrder: true);
     await Task.CompletedTask;
   }
 
@@ -145,21 +134,142 @@ public class TraceCoverage_Given_
     }
   }
 
-  public static async Task Record_Should_ExplainJournaledSteps()
+  public static async Task CompoundTransitions_Should_ReportOnlyTheSelectedBranch()
   {
-    TraceCoverage traceCoverage = new(TaskPhaseMachine.Definition());
-    MachineConfiguration backlogMachineConfiguration = new(["Backlog"]);
-    MachineConfiguration toDoMachineConfiguration = new(["ToDo"]);
+    BranchLogMachine branchLogMachine = new();
+    TraceCoverage traceCoverage = new(BranchLogMachine.Definition());
+    traceCoverage.Observe(branchLogMachine);
+    branchLogMachine.Start(new BranchLog());
+    MachineStep junctionMachineStep = branchLogMachine.Send(new ViaJunction())!;
+    branchLogMachine.Send(new Reset());
+    MachineStep choiceMachineStep = branchLogMachine.Send(new ViaChoice())!;
 
-    traceCoverage.Record(MachineConfiguration.EmptyMachineConfiguration, new MachineStep(Signal: null, MachineStepOutcome.Started, backlogMachineConfiguration));
-    traceCoverage.Record(backlogMachineConfiguration, new MachineStep(new MoveToDo(), MachineStepOutcome.Taken, toDoMachineConfiguration));
-    traceCoverage.Record(toDoMachineConfiguration, new MachineStep(new MoveInProgress(), MachineStepOutcome.Taken, new MachineConfiguration(["InProgress"])));
+    junctionMachineStep.FiredTransitions.Select(static firedTransition => firedTransition.Source).ShouldBe(["Home", "static"]);
+    junctionMachineStep.FiredTransitions[1].Ordinal.ShouldBe(1);
+    choiceMachineStep.FiredTransitions.Select(static firedTransition => firedTransition.Source).ShouldBe(["Home", "dynamic"]);
+    choiceMachineStep.FiredTransitions[1].Ordinal.ShouldBe(0);
+    await Task.CompletedTask;
+  }
+
+  public static async Task StandaloneTraces_Should_CoverAllRowsExceptEntryAndExitPoints()
+  {
+    TraceCoverage traceCoverage = new(InnerLogMachine.Definition());
+    InnerLogMachine innerLogMachine = new();
+    traceCoverage.Observe(innerLogMachine);
+    innerLogMachine.Start(new SubCtx { Raise = signal => innerLogMachine.Send(signal) });
+    innerLogMachine.Send(new SubShared());
+    innerLogMachine.Send(new SubPing());
+
+    InnerLogMachine finishingInnerLogMachine = new();
+    traceCoverage.Observe(finishingInnerLogMachine);
+    finishingInnerLogMachine.Start(new SubCtx());
+    finishingInnerLogMachine.Send(new SubFinish());
 
     TraceCoverageReport traceCoverageReport = traceCoverage.Report();
-    traceCoverage.DeclaredTransitions.Count.ShouldBe(16);
-    traceCoverageReport.UnexercisedTransitions.Select(traceCoverage.Describe).ShouldNotContain("Backlog --MoveToDo--> ToDo");
-    traceCoverageReport.UnexercisedTransitions.Count.ShouldBe(15);
-    traceCoverageReport.UnmatchedSteps.ShouldHaveSingleItem().Description.ShouldBe("ToDo + MoveInProgress: taken, but no declared transition reaches InProgress");
+    traceCoverageReport.DeclaredTransitionCount.ShouldBe(4);
+    traceCoverageReport.UnexercisedTransitions.ShouldBeEmpty();
+    traceCoverageReport.IsComplete.ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  public static async Task FirstHistoryEntry_Should_CreditTheDefaultRow()
+  {
+    NestLogMachine nestLogMachine = new();
+    nestLogMachine.Restore(Nest.Out, new NestLog());
+    TraceCoverage traceCoverage = new(NestLogMachine.Definition());
+    traceCoverage.Observe(nestLogMachine);
+    Transition historyTransition = traceCoverage.DeclaredTransitions.Single(transition => traceCoverage.Describe(transition) == "Outer.H --> B");
+
+    nestLogMachine.Send(new NestBack());
+
+    traceCoverage.Report().UnexercisedTransitions.ShouldNotContain(historyTransition);
+    await Task.CompletedTask;
+  }
+
+  public static async Task ActivityEndingBeforeRegionFinal_Should_NotBeUnmatched()
+  {
+    TimeSpan timeout = TimeSpan.FromSeconds(10);
+    CompositeDoMachine compositeDoMachine = new();
+    CompositeDoCtx compositeDoCtx = new();
+    TraceCoverage traceCoverage = new(CompositeDoMachine.Definition());
+    TaskCompletionSource<MachineStep> activityEndTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    IMachineStepObserver coverageMachineStepObserver = traceCoverage.Observe(compositeDoMachine);
+    compositeDoMachine.MachineStepObserver = new LastStep(coverageMachineStepObserver, machineStep =>
+    {
+      if (machineStep.Signal is DoActivityCompleted)
+      {
+        activityEndTaskCompletionSource.SetResult(machineStep);
+      }
+    });
+    compositeDoMachine.Start(compositeDoCtx);
+    ProbeRun probeRun = await compositeDoCtx.ActivityProbe.RunAsync(0);
+    probeRun.ResultTaskCompletionSource.SetResult(1);
+
+    MachineStep endMachineStep = await activityEndTaskCompletionSource.Task.WaitAsync(timeout);
+    endMachineStep.FiredTransitions.ShouldBeEmpty();
+    traceCoverage.Report().UnmatchedSteps.ShouldBeEmpty();
+
+    await compositeDoMachine.SendAsync(new BoxNext()).WaitAsync(timeout);
+    await compositeDoMachine.Completion.WaitAsync(timeout);
+  }
+
+  public static async Task ChildRefusal_Should_NotBeUnmatchedInTheHost()
+  {
+    RsHostMachine rsHostMachine = new();
+    TraceCoverage traceCoverage = new(RsHostMachine.Definition());
+    traceCoverage.Observe(rsHostMachine);
+    rsHostMachine.Start(new RefusalLog());
+    rsHostMachine.Send(new RsEnter());
+
+    MachineStep machineStep = rsHostMachine.Send(new RsTap())!;
+
+    machineStep.Reason.ShouldBe("inner refuses tap");
+    traceCoverage.Report().UnmatchedSteps.ShouldBeEmpty();
+    await Task.CompletedTask;
+  }
+
+  public static async Task CompositeInternalAndParallelRows_Should_AllCount()
+  {
+    OrthoLogMachine orthoLogMachine = new();
+    TraceCoverage traceCoverage = new(OrthoLogMachine.Definition());
+    traceCoverage.Observe(orthoLogMachine);
+    orthoLogMachine.Start(new OrthoLog());
+    orthoLogMachine.Send(new OrthoGo());
+    orthoLogMachine.Send(new OrthoStep());
+    orthoLogMachine.Send(new OrthoTick());
+
+    string[] gaps = [.. traceCoverage.Report().UnexercisedTransitions.Select(traceCoverage.Describe)];
+    gaps.ShouldNotContain("Busy --OrthoTick--> (internal)");
+    gaps.ShouldNotContain("A1 --OrthoStep--> A2");
+    gaps.ShouldNotContain("B1 --OrthoStep--> B2");
+    await Task.CompletedTask;
+  }
+
+  public static async Task ViolationAfterCompletion_Should_FollowTheSignalInTheSameStep()
+  {
+    EntryBreakMachine entryBreakMachine = new();
+    TraceCoverage traceCoverage = new(EntryBreakMachine.Definition());
+    traceCoverage.Observe(entryBreakMachine);
+    entryBreakMachine.Start(new EntryBreakCtx());
+    MachineStep machineStep = entryBreakMachine.Send(new EntryBreakGo())!;
+
+    machineStep.FiredTransitions.Select(static firedTransition => firedTransition.Source).ShouldBe(["First", "Second", "Box"]);
+    traceCoverage.Report().UnexercisedTransitions.Count.ShouldBe(2);
+    await Task.CompletedTask;
+  }
+
+  public static async Task FiredTransitions_Should_OnlyBeCollectedWhileObserved()
+  {
+    GateLogMachine gateLogMachine = new();
+    Recorder recorder = new();
+    gateLogMachine.MachineStepObserver = recorder;
+    gateLogMachine.Start(new RefusalLog());
+    gateLogMachine.Send(new GateGo());
+    gateLogMachine.MachineStepObserver = null;
+
+    gateLogMachine.Send(new GateStop())!.FiredTransitions.ShouldBeEmpty();
+    recorder.Steps[0].FiredTransitions.Single().PseudostateKind.ShouldBe(TimeWarp.Ramani.Uml.PseudostateKind.Initial);
+    recorder.Steps[1].FiredTransitions.Single().Source.ShouldBe("Idle");
     await Task.CompletedTask;
   }
 

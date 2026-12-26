@@ -168,6 +168,7 @@ internal static partial class MachineEmitter
       {
         writer.Line($"case {i.ToString(System.Globalization.CultureInfo.InvariantCulture)}:");
         writer.Indent();
+        EmitStateRow(writer, transitions[i]);
         EmitOrthogonalRowBody(writer, orthogonalLayout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: false);
         writer.Line("return;");
         writer.Outdent();
@@ -197,6 +198,7 @@ internal static partial class MachineEmitter
 
       writer.Line($"case {i.ToString(System.Globalization.CultureInfo.InvariantCulture)}:");
       writer.Indent();
+      EmitStateRow(writer, transitions[i]);
       EmitOrthogonalRowBody(writer, orthogonalLayout, transitions[i], groupOf[transitions[i]], triggers, isOnEntry: true);
       writer.Line("return;");
       writer.Outdent();

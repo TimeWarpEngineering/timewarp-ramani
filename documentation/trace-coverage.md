@@ -25,8 +25,7 @@ report.Lines;                       // one line per gap
 ```
 
 `Observe` puts the collector in front of the machine's `MachineStepObserver` and still forwards each step to
-that observer. Attach it before `Start` or after `Restore`, because `Restore` reports no step. A host
-that already has the configurations, such as a journal reader, calls `Record(before, step)` for each row.
+that observer. Attach it before `Start` or after `Restore`, because `Restore` reports no step.
 
 One collector can watch many machines of the same definition, one per trace. The report covers all of
 them.
@@ -35,37 +34,23 @@ them.
 
 | List | Line | Meaning |
 |------|------|---------|
-| `UnexercisedTransitions` | `transition not exercised: Claimed --Archive--> Archived` | No observed step can have taken it. |
-| `UnprovenTransitions` | `transition not proven: Releasing --completion [guard]--> Removing` | A step may have taken it, but another branch reaches the same configuration, so no step proves it. |
+| `UnexercisedTransitions` | `transition not exercised: Claimed --Archive--> Archived` | No observed step took it. |
 | `UnexercisedRefusals` | `refusal not exercised: Locked: CloseDoor / refuse` | No step was refused by this `.Refuse<T>()` or `RefuseOthers`. |
-| `UnmatchedSteps` | `step matches no declaration: Backlog + MoveInProgress: ignored` | An ignored signal, or a step no declared transition explains. |
-| `AmbiguousSteps` | `step is ambiguous: Claimed + Claim: 3 explanations: ...` | Several declared transitions explain the step equally well, so none is credited. |
+| `UnmatchedSteps` | `step matches no declaration: Backlog + MoveInProgress: ignored` | An ignored signal or a refusal with no matching declaration while no child is active. |
 
-Every transition counts except a region's initial transition. `.Initial(...)` is structure. A trace
-does not choose it. Deferrals are not counted. A step that is ignored on purpose (a discard trace) still
-shows as an unmatched step, so the pinned report records that the trace meant it.
+## How a step counts
 
-## How a step is explained
+While an observer is attached, `MachineStep.FiredTransitions` lists rows in firing order.
+State rows use the state name and zero-based ordinal within that state's declarations, including
+exit bindings. Choice and junction branches use the pseudostate name and branch ordinal. History
+defaults use the composite name. The collector credits each row directly, even when several
+guards lead to the same destination or several regions respond to one signal.
 
-A generated machine reports each step as the signal, the outcome and the configuration after the step.
-It does not report which transition fired. The collector infers the transition. It searches the
-definition for declared transitions that lead from the configuration before the step to the one after
-it. The search follows completion transitions, choices and junctions, history, composite entry,
-invariant-violation handlers and doActivity completions and faults.
-
-That inference has limits, and the report names them rather than guessing:
-
-- **Guards are not evaluated.** Two guarded rows that end in the same configuration cannot be told
-  apart. Internal rows on one signal are the common case (the claim machine's `Claim` rows). These show
-  as ambiguous steps and unproven transitions. The same holds across levels: when a substate's rows on a
-  signal are all `.When` guards (no unguarded row, no `Else`), a failed guard hands the signal to the
-  container, so a substate row and a container row that reach the same configuration are both unproven.
-- **Submachines.** A signal a submachine state takes belongs to the submachine. Pass the submachine's
-  definition so the host can tell which exit point it left by:
-  `new TraceCoverage(definition, new Dictionary<Type, StateMachineDefinition> { [typeof(TaskWorkMachine)] = TaskWorkMachine.Definition() })`.
-  Without it, every exit that fits counts as a possible explanation. The report covers the host's
-  declarations only, not the submachine's.
-- **Orthogonal regions.** A signal that two regions take in one step is reported as ambiguous.
+Initial rows identify their target and are excluded from coverage. Rows from entry points or to exit
+points run only inside a containing machine and are also excluded. A host counts its own exit bindings. It skips
+refusal credit when a submachine is active because the refusal may belong to the child.
+Deferrals and activity ends without a transition leave the transition counts unchanged.
+Deliberately ignored signals still appear in the report.
 
 ## The example machines
 

@@ -1,49 +1,9 @@
 #region Purpose
-// The result of a TraceCoverage: what the observed traces left unexercised in a machine's declaration,
-// and which observed steps the declaration does not explain.
+// Lists unexercised declarations in declaration order and unmatched steps in first-seen order.
 #endregion
 #region Design
-// Five lists, each in declaration (or first-seen) order, and Lines, one line per entry, so a test can
-// pin a machine's gaps with one ShouldBe. A complete report has five empty lists. The report covers
-// the steps that were observed: it says nothing about histories no trace ran.
-//
-// StepCount:
-// Gets the number of observed steps.
-//
-// DeclaredTransitionCount:
-// Gets the number of declared transitions (every transition except a region's initial transition).
-//
-// DeclaredRefusalCount:
-// Gets the number of declared refusals.
-//
-// UnexercisedTransitions:
-// Gets the declared transitions no observed step took, in declaration order.
-//
-// UnprovenTransitions:
-// Gets the declared transitions that some explanation of an observed step uses but no step proves:
-// the step could also have run another branch to the same configuration (a guarded completion, for
-// example).
-//
-// UnexercisedRefusals:
-// Gets the declared refusals no observed step used, in declaration order.
-//
-// UnmatchedSteps:
-// Gets the observed steps no declaration explains: ignored signals, and taken or refused steps the
-// declaration cannot account for.
-//
-// AmbiguousSteps:
-// Gets the observed steps that more than one declared transition explains, so none of them is
-// counted as exercised.
-//
-// IsComplete:
-// Gets a value indicating whether every declaration was proven exercised and every step was
-// explained once.
-//
-// Lines:
-// Gets one line per entry of the five lists, in that order.
-//
-// ToString:
-// Returns Lines, one per line, after a summary line.
+// Lines gives one description per gap for trace assertions. A complete report covers only
+// the observed traces and makes no claim about other histories.
 #endregion
 
 namespace TimeWarp.Ramani;
@@ -57,10 +17,8 @@ public sealed class TraceCoverageReport
     int declaredTransitionCount,
     int declaredRefusalCount,
     IReadOnlyList<Transition> unexercisedTransitions,
-    IReadOnlyList<Transition> unprovenTransitions,
     IReadOnlyList<DeclaredRefusal> unexercisedRefusals,
     IReadOnlyList<TraceCoverageStep> unmatchedSteps,
-    IReadOnlyList<TraceCoverageStep> ambiguousSteps,
     Func<Transition, string> describe
   )
   {
@@ -69,19 +27,12 @@ public sealed class TraceCoverageReport
     DeclaredTransitionCount = declaredTransitionCount;
     DeclaredRefusalCount = declaredRefusalCount;
     UnexercisedTransitions = unexercisedTransitions;
-    UnprovenTransitions = unprovenTransitions;
     UnexercisedRefusals = unexercisedRefusals;
     UnmatchedSteps = unmatchedSteps;
-    AmbiguousSteps = ambiguousSteps;
     List<string> lines = [];
     foreach (Transition transition in unexercisedTransitions)
     {
       lines.Add($"transition not exercised: {describe(transition)}");
-    }
-
-    foreach (Transition transition in unprovenTransitions)
-    {
-      lines.Add($"transition not proven: {describe(transition)}");
     }
 
     foreach (DeclaredRefusal declaredRefusal in unexercisedRefusals)
@@ -92,11 +43,6 @@ public sealed class TraceCoverageReport
     foreach (TraceCoverageStep traceCoverageStep in unmatchedSteps)
     {
       lines.Add($"step matches no declaration: {traceCoverageStep.Description}");
-    }
-
-    foreach (TraceCoverageStep traceCoverageStep in ambiguousSteps)
-    {
-      lines.Add($"step is ambiguous: {traceCoverageStep.Description}");
     }
 
     Lines = lines;
@@ -112,20 +58,14 @@ public sealed class TraceCoverageReport
 
   public IReadOnlyList<Transition> UnexercisedTransitions { get; }
 
-  public IReadOnlyList<Transition> UnprovenTransitions { get; }
-
   public IReadOnlyList<DeclaredRefusal> UnexercisedRefusals { get; }
 
   public IReadOnlyList<TraceCoverageStep> UnmatchedSteps { get; }
 
-  public IReadOnlyList<TraceCoverageStep> AmbiguousSteps { get; }
-
   public bool IsComplete =>
     UnexercisedTransitions.Count == 0
-    && UnprovenTransitions.Count == 0
     && UnexercisedRefusals.Count == 0
-    && UnmatchedSteps.Count == 0
-    && AmbiguousSteps.Count == 0;
+    && UnmatchedSteps.Count == 0;
 
   public IReadOnlyList<string> Lines { get; }
 

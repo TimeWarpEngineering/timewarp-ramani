@@ -40,6 +40,12 @@ namespace TimeWarp.Ramani.Generators;
 
 internal static partial class MachineEmitter
 {
+  private static void EmitInitialRow(Writer writer, string target) =>
+    writer.Line($"StepTransitions?.Add(new(\"{target}\", 0, global::TimeWarp.Ramani.Uml.PseudostateKind.Initial));");
+
+  private static void EmitStateRow(Writer writer, TransitionModel rowTransitionModel) =>
+    writer.Line($"StepTransitions?.Add(new(\"{rowTransitionModel.Source}\", {rowTransitionModel.SourceOrdinal}));");
+
   private static void EmitFireMethods
   (
     Writer writer,
@@ -123,7 +129,8 @@ internal static partial class MachineEmitter
       if (rowTransitionModel.TransitionTargetKind == TransitionTargetKind.Junction)
       {
         writer.Line($"{state} target{i} = default;");
-        string select = $"Select{JunctionIdentifier(machineModel, rowTransitionModel.Target)}(signal, out target{i})";
+        writer.Line($"int target{i}Branch = default;");
+        string select = $"Select{JunctionIdentifier(machineModel, rowTransitionModel.Target)}(signal, out target{i}, out target{i}Branch)";
         writer.Line($"bool enabled{i} = {(guard == "true" ? select : $"{guard} && {select}")};");
       }
       else
@@ -177,7 +184,7 @@ internal static partial class MachineEmitter
     }
     else if (rows[elseRow].TransitionTargetKind == TransitionTargetKind.Junction)
     {
-      writer.Line($"if (!Select{JunctionIdentifier(machineModel, rows[elseRow].Target)}(signal, out {state} elseTarget))");
+      writer.Line($"if (!Select{JunctionIdentifier(machineModel, rows[elseRow].Target)}(signal, out {state} elseTarget, out int elseTargetBranch))");
       writer.Open();
       writer.Line("return false;");
       writer.Close();
@@ -210,6 +217,12 @@ internal static partial class MachineEmitter
   )
   {
     TransitionModel rowTransitionModel = rows[i];
+    EmitStateRow(writer, rowTransitionModel);
+    if (rowTransitionModel.TransitionTargetKind == TransitionTargetKind.Junction)
+    {
+      writer.Line($"StepTransitions?.Add(new(\"{InLiteral(rowTransitionModel.Target)}\", {targetVariable}Branch, global::TimeWarp.Ramani.Uml.PseudostateKind.Junction));");
+    }
+
     if (rowTransitionModel.IsSignalRow && machineModel.HasDeferrals)
     {
       writer.Line("ReleasedInFlight = null;");

@@ -87,6 +87,8 @@ internal static partial class MachineEmitter
       writer.Line("StepViolations.Clear();");
     }
 
+    writer.Line("BeginTransitions();");
+    EmitInitialRow(writer, machineModel.InitialState!);
     writer.Line($"Enter_{machineModel.InitialState}();");
     if (machineHierarchy is not null && machineHierarchy[machineModel.InitialState!].IsComposite)
     {
@@ -337,6 +339,7 @@ internal static partial class MachineEmitter
     writer.Line("while (EventPool.Count > 0)");
     writer.Open();
     writer.Line("PooledSignal pooled = EventPool.Dequeue();");
+    writer.Line("BeginTransitions();");
     string outcome = machineModel.DispatchReturnsOutcome
       ? "Dispatch(pooled.Signal)"
       : $"Dispatch(pooled.Signal) ? {OutcomeType}.Taken : {OutcomeType}.Ignored";
