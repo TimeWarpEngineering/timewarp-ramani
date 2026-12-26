@@ -21,6 +21,7 @@ Task 075 implementation in the claimed worktree.
 
 Confirmed the array-wide output, the three duplicate model files and the repeated trigger, receiver, name and connection point helpers on the claimed branch. Task 074 is in its history. The Roslyn reader already imports the canonical models through shared-reader.props. Removing the machine copies leaves one definition of each.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:20:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0911124e-c35e-4a29-a8a7-94d6ca2f2ff3, max-turns 120, artifacts verdict.json — 2026-12-26T19:23:14Z
 
 ## Results
 
@@ -34,3 +35,11 @@ Compare 14 machine chains against both the runtime builder and SM023. Thirteen f
 - `generator/ramani-generator.machine-rules.cs` has no standalone JARIBU_MULTI guard. Both tests passed in the compiled suite.
 - `generator/ramani-generator-driver.cs` is shared test support with no standalone guard. The compiled suite exercised it. CI runs the full project.
 - `ganda repo audit --fix` passed 47 checks with no failures. Warnings covered build-code-style, pull-request-id-token and written-paths.
+
+### Review
+
+- Round 1, roster general, effort 2, at 5ffab842. Two findings open: M1 suggestion (the parity table leaves out most of the duplicated rules), M2 nit (the `ReadName` Design note is out of date). No disposition yet.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
