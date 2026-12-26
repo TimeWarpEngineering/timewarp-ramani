@@ -26,7 +26,7 @@ Fix the cycle rules for use cases and packages, and say more in package violatio
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Addressed M1–M3 in the Design regions. UC002 follows playback, the builder rejects duplicate declarations, and PK005 uses the same isolation-aware allowances as conformance. No runtime behavior changed.
@@ -38,6 +38,13 @@ Fix the cycle rules for use cases and packages, and say more in package violatio
 ## Results
 
 UC002 now follows extensions in playback order. PK005 checks inherited allowances with their original cycle marks and respects sibling isolation. The builders and traces reject duplicate relationships, invalid gates and unknown names. Package violations carry the observed dependency, and Depends preserves an optional reason through Roslyn replay. Updated the three Design comments and added regression coverage.
+
+### Review disposition
+
+- Disposition: clean after two rounds with one general reviewer (effort 2, then effort 1).
+- Final counts: 0 open, 3 fixed (M1 suggestion, M2 nit, M3 nit), 0 wontfix.
+- The round 1 fixes changed Design text and removed one inline comment. They changed no behavior.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
