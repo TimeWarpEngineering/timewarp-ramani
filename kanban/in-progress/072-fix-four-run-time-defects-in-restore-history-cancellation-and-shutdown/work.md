@@ -12,6 +12,11 @@ Fix four run-time defects in restore, history, cancellation and shutdown
 
 - Implementation on 2026-12-27 in the task 072 claim worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:35:37Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2d67f2b2-740c-447f-82ed-f6db9c442fa9, max-turns 80, artifacts verdict.json — 2026-12-26T23:37:54Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -33,3 +38,7 @@ Expect — Both restores complete. Send faults Completion and the activity unwin
 - `generator/ramani-generator.emit.cs` — `$runner --filter-class RamaniGeneratorTests.Emit_Given_` passed 23/23 including both updated snapshots.
 - `uml-conformance/history.cs` — `$runner --filter-class RamaniUmlConformance.History_Given_` passed 14/14.
 - `ganda repo audit --fix` passed with 47 checks passed, 0 failures and 3 warnings.
+
+### Review
+
+- Round 1 (effort 1, `general`): no behavior defect found. 0 bugs, 1 suggestion open (M1, no test for the host-token release), 1 nit open (M2, idle and failure text is out of date). No disposition yet; a fix pass is requested. See `review/round-1/`.
