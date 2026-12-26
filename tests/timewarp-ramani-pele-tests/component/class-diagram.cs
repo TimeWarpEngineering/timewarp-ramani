@@ -48,6 +48,19 @@ public class ClassDiagram_Given_
     html.ShouldContain("<svg");
   }
 
+  public static async Task FontFamily_Should_SetTheWrapperFontBeforeCallerStyles()
+  {
+    string html = await Render(new Dictionary<string, object?>
+    {
+      [nameof(ClassDiagram.Definition)] = Pair(),
+      [nameof(ClassDiagram.RenderOptions)] = new RenderOptions { FontFamily = "Georgia, serif" },
+      ["style"] = "max-width:40rem",
+    });
+
+    html.ShouldContain("style=\"--pele-font: Georgia, serif;max-width:40rem\"");
+    html.ShouldContain("<svg");
+  }
+
   public static async Task OutputLimit_Should_ShowTheError()
   {
     string html = await Render(new Dictionary<string, object?>

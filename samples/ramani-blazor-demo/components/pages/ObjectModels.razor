@@ -10,29 +10,16 @@
   The models are the ledger objects, compiled from the class tests.
 *@
 
-@code {
-  private static readonly IReadOnlyList<string> Names =
-  [
-    .. DemoObjectModels.All.Select(static model => model.Name),
-  ];
-
-  private static ObjectModelDefinition BuildModel(string name)
-  {
-    return DemoObjectModels.All.First(model => model.Name == name).Build();
-  }
-}
-
 <DemoShell>
   <DiagramStage TDefinition="ObjectModelDefinition"
-                Names="Names"
-                Build="BuildModel"
+                Examples="DemoObjectModels.All"
                 InitialName="Balanced"
                 ListLabel="Object models"
                 ItemAttribute="data-model"
                 StoryName="Balanced"
                 Story="A journal entry in an open period debits 100 EUR to cash and credits 50 USD to capital at rate 2. Its lines, accounts, period and amounts are instances; the links join them.">
     <Diagram Context="stage">
-      <ObjectDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+      <ObjectDiagram class="demo-diagram" Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
     </Diagram>
   </DiagramStage>
 </DemoShell>

@@ -3,12 +3,9 @@
 
 @*
   Purpose: the shared list and drawing stage for a demo diagram page.
-  Design: Each demo page passes its diagram as a fragment so the pages share
-  this markup and CSS. Selection,
-  the output-limit toggle, and the error boundary stay here. They are page-local
-  UI state, the same choice task 015 recorded for the demo. The canvas rules name
-  the state, class, use case, and sequence wrapper classes. A new diagram kind
-  adds its wrapper class to DiagramStage.razor.css.
+  Design: Each demo page supplies typed examples and a diagram fragment so all six
+  pages share this markup and CSS. The stage keeps selection, lazy definition
+  caching, the output-limit toggle and the error boundary local to the page.
 *@
 
 @code {
@@ -24,13 +21,9 @@
 
   private bool ShowOutputLimit;
 
-  /// <summary>Gets or sets the names shown in the list, in list order.</summary>
+  /// <summary>Gets or sets the examples in list order.</summary>
   [Parameter, EditorRequired]
-  public IReadOnlyList<string> Names { get; set; } = [];
-
-  /// <summary>Gets or sets the builder for the definition of a name. Called once per name.</summary>
-  [Parameter, EditorRequired]
-  public Func<string, TDefinition> Build { get; set; } = default!;
+  public IReadOnlyList<DemoExample<TDefinition>> Examples { get; set; } = [];
 
   /// <summary>Gets or sets the name selected on the first render.</summary>
   [Parameter, EditorRequired]
@@ -71,7 +64,7 @@
 
   protected override void OnInitialized()
   {
-    ArgumentNullException.ThrowIfNull(Build);
+    ArgumentNullException.ThrowIfNull(Examples);
     ArgumentNullException.ThrowIfNull(Diagram);
     ArgumentException.ThrowIfNullOrEmpty(InitialName);
     ArgumentException.ThrowIfNullOrEmpty(ListLabel);
@@ -86,7 +79,7 @@
       return definition;
     }
 
-    definition = Build(name);
+    definition = Examples.First(example => example.Name == name).Build();
     Definitions[name] = definition;
     return definition;
   }
@@ -114,8 +107,9 @@
 
 <div class="demo">
   <nav class="demo-list" aria-label="@ListLabel">
-    @foreach (string name in Names)
+    @foreach (DemoExample<TDefinition> example in Examples)
     {
+      string name = example.Name;
       <button @attributes="AttributesFor(name)"
               type="button"
               class="demo-list__item"

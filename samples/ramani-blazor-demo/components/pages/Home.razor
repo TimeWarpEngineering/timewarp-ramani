@@ -9,29 +9,16 @@
   TaskPhaseMachine pairs with TaskPhaseModel on the class page. Chrome is DemoShell.
 *@
 
-@code {
-  private static readonly IReadOnlyList<string> Names =
-  [
-    .. DemoMachines.All.Select(static machine => machine.Name),
-  ];
-
-  private static StateMachineDefinition BuildMachine(string name)
-  {
-    return DemoMachines.All.First(machine => machine.Name == name).Build();
-  }
-}
-
 <DemoShell>
   <DiagramStage TDefinition="StateMachineDefinition"
-                Names="Names"
-                Build="BuildMachine"
+                Examples="DemoMachines.All"
                 InitialName="TaskPhaseMachine"
                 ListLabel="Example machines"
                 ItemAttribute="data-machine"
                 StoryName="TaskPhaseMachine"
                 Story="This machine moves a task through its columns. The class page draws that task, its claim, the worktree the claim owns, and its pull request.">
     <Diagram Context="stage">
-      <StateMachineDiagram Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
+      <StateMachineDiagram class="demo-diagram" Definition="stage.Definition" RenderOptions="stage.RenderOptions" />
     </Diagram>
   </DiagramStage>
 </DemoShell>
