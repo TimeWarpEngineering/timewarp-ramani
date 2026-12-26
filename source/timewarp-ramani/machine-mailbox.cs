@@ -231,7 +231,11 @@ public sealed class MachineMailbox
     }
   }
 
-  public void Complete() => TaskCompletionSource.TrySetResult();
+  public void Complete()
+  {
+    HostCancellationTokenRegistration.Dispose();
+    TaskCompletionSource.TrySetResult();
+  }
 
   public async Task WhenIdleAsync()
   {
@@ -421,6 +425,7 @@ public sealed class MachineMailbox
       doneTaskCompletionSource.TrySetException(stoppedInvalidOperationException);
     }
 
+    HostCancellationTokenRegistration.Dispose();
     TaskCompletionSource.TrySetException(exception);
   }
 

@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-machine-emit-02:** Restore into a final state never completes `Completion`.
-- [ ] **RR-machine-emit-04:** Deep history can remember the composite itself after a throw, and the snapshot is then refused.
-- [ ] **RR-machine-emit-06:** The host-token registration is never released.
-- [ ] **RR-x-02:** Evidence gap: nothing stops a running do-activity when the machine's pump fails.
+- [x] **RR-machine-emit-02:** Restore into a final state never completes `Completion`.
+- [x] **RR-machine-emit-04:** Deep history can remember the composite itself after a throw, and the snapshot is then refused.
+- [x] **RR-machine-emit-06:** The host-token registration is never released.
+- [x] **RR-x-02:** Evidence gap: nothing stops a running do-activity when the machine's pump fails.
 
 ## What to do
 

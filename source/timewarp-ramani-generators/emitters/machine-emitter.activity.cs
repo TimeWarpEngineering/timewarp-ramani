@@ -41,6 +41,7 @@
 //   disposed once they ran) and hands the task to WhenIdleAsync.
 // - ProcessPumpItem is the mailbox's step: a host signal joins the run-to-completion pool, an
 //   activity end is StepActivityEnd; then the pool drains (behavior-sent and released signals).
+//   An unwaited failure stops the pump, so abort every activity left running or restarted by rollback.
 // - StepActivityEnd drops a stale end (DroppedActivityEnds) before anything runs; otherwise it is a
 //   step like Step: invariants, DispatchActivityEnd, completions, report, deferred release.
 // - DispatchActivityEnd: a completion clears the activation, runs the result behavior and queues the
@@ -183,6 +184,11 @@ internal static partial class MachineEmitter
     writer.Line("pooled.Waiter?.TrySetException(stopped);");
     writer.Close();
     writer.Line("EventPool.Clear();");
+    foreach (StateModel stateModel in doStates)
+    {
+      writer.Line($"Abort{stateModel.Name}Activity();");
+    }
+
     writer.Line("throw;");
     writer.Close();
     writer.Close();

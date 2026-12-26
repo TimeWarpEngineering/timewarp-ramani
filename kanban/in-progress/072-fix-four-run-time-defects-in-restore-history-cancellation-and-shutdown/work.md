@@ -1,0 +1,34 @@
+## Goal (implementer restatement)
+
+Fix four run-time defects in restore, history, cancellation and shutdown
+- **Restore:** complete the pump when a machine is restored into its final state.
+- **Deep history:** always emit the `IsComposite` guard. This is right under either answer to question 5.
+- **Host token:** dispose its registration in `Complete` and `Fail`.
+- **Failed pump:** cancel the running activities, because nothing else can stop them.
+- Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation on 2026-12-27 in the task 072 claim worktree.
+
+## Notes
+
+The current generator already rolls back failed dispatches. The unwaited failure handler aborts all activity slots after rollback, including any restarted activity. The existing abort path tracks unwinding and schedules cancellation callbacks off the pump. Waited failures still reach the caller and leave the activity running. The mailbox disposes the host registration before publishing success or failure. Registration release was checked by source inspection.
+
+## Results
+
+Restoring a final state now completes the pump for both state and snapshot restores. Deep history retains the last leaf when an exit sees a composite, including on machines without invariants. Completion and failure release the host cancellation registration. A failed pump cancels outstanding activities and tracks their shutdown through WhenIdleAsync.
+
+### How to validate
+
+Smoke — Restore a final state by enum and snapshot. Send a throwing signal during an activity with Send and SendAsync on separate machines. Inspect the ReviewLoop snapshot for the deep-history guard.
+
+Expect — Both restores complete. Send faults Completion and the activity unwinds by idle. SendAsync faults only its caller and leaves the activity running. Deep history stores only leaves.
+
+- `./bin/dev build` passed with 91 warnings and 0 errors on the final build.
+- These files have no `#if !JARIBU_MULTI` guard. CI runs them as part of the suite. Local checks ran serially with `runner=tests/timewarp-ramani-tests/bin/Release/net11.0/timewarp-ramani-tests`.
+- `uml-conformance/do-activity.cs` — `$runner --filter-class DoActivity_Given_` passed 29/29.
+- `generator/ramani-generator.emit.cs` — `$runner --filter-class RamaniGeneratorTests.Emit_Given_` passed 23/23 including both updated snapshots.
+- `uml-conformance/history.cs` — `$runner --filter-class RamaniUmlConformance.History_Given_` passed 14/14.
+- `ganda repo audit --fix` passed with 47 checks passed, 0 failures and 3 warnings.

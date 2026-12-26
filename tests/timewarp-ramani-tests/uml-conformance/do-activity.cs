@@ -375,7 +375,7 @@ public class DoActivity_Given_
   public static async Task FailedStepSentWithSendAsync_Should_FaultTheCallerOnly()
   {
     (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
-    await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
     InvalidOperationException failureInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(doLogMachine.SendAsync(new DoBoom()).WaitAsync(Timeout));
     failureInvalidOperationException.Message.ShouldBe("boom");
@@ -383,17 +383,22 @@ public class DoActivity_Given_
     await doLogMachine.SendAsync(new DoPing()).WaitAsync(Timeout);
     contextDoLogCtx.SyncLog.Snapshot().ShouldContain("ping");
     doLogMachine.Completion.IsCompleted.ShouldBeFalse();
+    probeRun.CancellationToken.IsCancellationRequested.ShouldBeFalse();
+    await doLogMachine.SendAsync(new DoLeave()).WaitAsync(Timeout);
   }
 
   public static async Task FailedStepSentWithSend_Should_FailTheMachine()
   {
     (DoLogMachine doLogMachine, DoLogCtx contextDoLogCtx, _) = Started();
-    await contextDoLogCtx.ActivityProbe.RunAsync(0);
+    ProbeRun probeRun = await contextDoLogCtx.ActivityProbe.RunAsync(0);
 
     doLogMachine.Send(new DoBoom());
 
     InvalidOperationException failureInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(doLogMachine.Completion.WaitAsync(Timeout));
     failureInvalidOperationException.Message.ShouldBe("boom");
+    probeRun.CancellationToken.IsCancellationRequested.ShouldBeTrue();
+    await doLogMachine.WhenIdleAsync().WaitAsync(Timeout);
+    probeRun.UnwoundTaskCompletionSource.Task.IsCompleted.ShouldBeTrue();
     Should.Throw<InvalidOperationException>(() => doLogMachine.Send(new DoPing()));
   }
 
@@ -407,6 +412,17 @@ public class DoActivity_Given_
     Should.NotThrow(() => machineMailbox.PostActivityEnd(new DoActivityFaulted("Working", 2, new InvalidOperationException("late"))));
     machineMailbox.QueuedCount.ShouldBe(0);
     Should.Throw<InvalidOperationException>(() => machineMailbox.Post(new DoActivityCompleted("Working", 3, null)));
+  }
+
+  public static async Task RestoreFinalState_Should_CompleteBothRestoreForms()
+  {
+    DoLogMachine fromStateDoLogMachine = new();
+    fromStateDoLogMachine.Restore(DoLog.Finished, new DoLogCtx());
+    await fromStateDoLogMachine.Completion.WaitAsync(Timeout);
+
+    DoLogMachine fromSnapshotDoLogMachine = new();
+    fromSnapshotDoLogMachine.Restore(new MachineSnapshot(DoLogMachine.DefinitionHash, new MachineConfiguration(["Finished"])), new DoLogCtx());
+    await fromSnapshotDoLogMachine.Completion.WaitAsync(Timeout);
   }
 
   public static async Task Restore_Should_RestartTheDoActivityWithoutTheEntryBehavior()

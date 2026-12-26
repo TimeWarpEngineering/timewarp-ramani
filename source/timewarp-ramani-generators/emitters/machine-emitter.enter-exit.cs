@@ -98,7 +98,7 @@ internal static partial class MachineEmitter
     writer.Blank();
   }
 
-  private static void EmitExit(Writer writer, MachineModel machineModel, StateModel stateModel, string state, MachineHierarchy? machineHierarchy)
+  private static void EmitExit(Writer writer, StateModel stateModel, string state, MachineHierarchy? machineHierarchy)
   {
     writer.Line(stateModel.HistoryModel is null ? $"private void Exit_{stateModel.Name}()" : $"private void Exit_{stateModel.Name}({state} leaf)");
     writer.Open();
@@ -120,16 +120,12 @@ internal static partial class MachineEmitter
 
     if (stateModel.HistoryModel is HistoryModel historyModel && machineHierarchy is not null)
     {
-      if (historyModel.IsDeep && machineModel.HasInvariants)
+      if (historyModel.IsDeep)
       {
         writer.Line("if (!IsComposite(leaf))");
         writer.Open();
         writer.Line($"{stateModel.Name}History = leaf;");
         writer.Close();
-      }
-      else if (historyModel.IsDeep)
-      {
-        writer.Line($"{stateModel.Name}History = leaf;");
       }
       else
       {

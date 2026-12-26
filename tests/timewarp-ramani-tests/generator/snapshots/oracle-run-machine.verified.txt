@@ -144,7 +144,14 @@ stateDiagram-v2
     State = state;
     IsStarted = true;
     PumpMailbox.ObserveHostCancellation(HostCancellation);
-    ResumeActivities();
+    if (IsCompleted)
+    {
+      PumpMailbox.Complete();
+    }
+    else
+    {
+      ResumeActivities();
+    }
   }
 
   /// <summary>
@@ -188,7 +195,14 @@ stateDiagram-v2
     State = state;
     IsStarted = true;
     PumpMailbox.ObserveHostCancellation(HostCancellation);
-    ResumeActivities();
+    if (IsCompleted)
+    {
+      PumpMailbox.Complete();
+    }
+    else
+    {
+      ResumeActivities();
+    }
   }
 
   private static string StateNameOf(global::RamaniExamples.OracleState state) => state switch
@@ -475,6 +489,7 @@ stateDiagram-v2
         pooled.Waiter?.TrySetException(stopped);
       }
       EventPool.Clear();
+      AbortImplementingActivity();
       throw;
     }
   }

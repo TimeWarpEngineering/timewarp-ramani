@@ -274,7 +274,14 @@ internal static partial class MachineEmitter
     if (machineModel.HasDoActivities)
     {
       writer.Line("PumpMailbox.ObserveHostCancellation(HostCancellation);");
+      writer.Line("if (IsCompleted)");
+      writer.Open();
+      writer.Line("PumpMailbox.Complete();");
+      writer.Close();
+      writer.Line("else");
+      writer.Open();
       writer.Line("ResumeActivities();");
+      writer.Close();
     }
   }
 }
