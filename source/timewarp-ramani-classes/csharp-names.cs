@@ -1,5 +1,5 @@
 #region Purpose
-// Checks that a model name can be a C# identifier in the generated records.
+// Checks C# identifiers and detects member names that conflict with the class or its generated record members.
 #endregion
 
 namespace TimeWarp.Ramani.Classes;

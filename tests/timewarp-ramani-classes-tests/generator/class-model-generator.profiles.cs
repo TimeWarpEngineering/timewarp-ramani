@@ -178,11 +178,16 @@ public class ClassModelGeneratorProfiles_Given_
     (
       """
       .ApplyProfile<DomainProfile>()
-      .Class("Role", static role => role.Apply(new DomainProfile.AggregateRoot(Holder.TableName())))
+      .Class("Role", static role => role.Apply(
+        new DomainProfile.AggregateRoot(
+          Holder.TableName())))
       """
     );
 
     Cm015(classModelGeneratorRun).ShouldContain("tag 'Table' of «AggregateRoot» must be a compile-time constant");
+    Location location = classModelGeneratorRun.GeneratorDiagnostics.Single().Location;
+    int line = location.GetLineSpan().StartLinePosition.Line;
+    location.SourceTree!.GetText().Lines[line].ToString().Trim().ShouldBe("Holder.TableName())))");
     await Task.CompletedTask;
   }
 

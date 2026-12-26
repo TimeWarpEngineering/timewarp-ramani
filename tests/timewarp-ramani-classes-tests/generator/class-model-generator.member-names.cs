@@ -25,6 +25,24 @@ public class ClassModelMemberNames_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task ReservedOperation_Should_ReportCm007()
+  {
+    string[] names = ["Entry", "Clone"];
+    foreach (string name in names)
+    {
+      CheckGenerator($"""
+        .Records(RecordEmission.Off)
+        .Class("Entry", static item => item.Operation("{name}", static operation => operation.Returns("int")))
+        """);
+
+      ClassModelBuilder classModelBuilder = ClassModel.Named("bad").Records(RecordEmission.Off);
+      classModelBuilder.Class("Entry", itemClassBuilder => itemClassBuilder.Operation(name, static operationSignatureBuilder => operationSignatureBuilder.Returns("int")));
+      Should.Throw<InvalidOperationException>(() => classModelBuilder.Build()).Message.ShouldContain("CM007");
+    }
+
+    await Task.CompletedTask;
+  }
+
   public static async Task RoleNamedLikeItsClass_Should_ExplainOwnership()
   {
     const string Hint = "role belongs to the class beside it";

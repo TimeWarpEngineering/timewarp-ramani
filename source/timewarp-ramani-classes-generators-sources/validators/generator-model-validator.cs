@@ -9,6 +9,9 @@
 // CM003 reports each cycle once. CM006 is a class with more than one general.
 // CM007 also rejects a specific class that reuses an attribute or role name its general declares, so
 // Materialize never initializes a name twice and no generated property hides an inherited one.
+// Both validators use CSharpNames.MemberConflict for CM007 when a member has its class's name,
+// a reserved record name, or the name Violations on a class with invariants. CM007 also rejects
+// duplicate literals within an enumeration.
 // The operation rules (CM001, CM008, CM009 and the generator-only CM012) are GeneratorOperationValidator.
 // The profile rules (CM013, CM014, CM016) are GeneratorProfileValidator.
 #endregion
