@@ -3,7 +3,13 @@
 #endregion
 #region Design
 // Definitions and options are immutable inputs. Attribute changes update the wrapper without
-// redrawing the SVG. Inline the drawing font even when the host omits the scoped CSS bundle.
+// redrawing the SVG.
+// AddMarkupContent emits the SVG unencoded because Pele escapes all text and drops unsafe links.
+// RenderOptions.FontFamily replaces the Arial default when supplied.
+// Pin the font inline so a page font cannot change measured label widths even without scoped CSS,
+// then append the caller's style last to allow an intentional override.
+// A JS interop measurer would make prerendered markup differ from hydrated markup, so the
+// default measurer runs in C#.
 #endregion
 
 namespace TimeWarp.Ramani.Blazor;

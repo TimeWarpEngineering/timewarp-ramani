@@ -26,6 +26,7 @@ Replace six Blazor components with one base, and respect the caller's font
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Fix pass 2 addressed M1 by restoring the SVG, font and measurement rationale in DiagramBase. M2 removed _Imports.razor because the library has no remaining Razor components.
 
 ## Notes
 
@@ -49,3 +50,9 @@ All six Blazor diagrams now share a generic base that uses the caller's font for
 - Expect — Playwright confirmed SVG rendering, automatic overflow, a zero-margin alert, drawing recovery and selection on all applicable routes.
 - [State machines](evidence/page.png), [classes](evidence/classes.png), [objects](evidence/objects.png), [packages](evidence/packages.png), [sequences](evidence/sequences.png), [use cases](evidence/use-cases.png) and [capture notes](evidence/readme.md).
 - `ganda repo audit --fix` passed on both the implementation and the evidence correction with 47 checks, 0 failures and 3 advisories on build code style, PR token scope and the existing _Imports.cs path in .editorconfig.
+
+### Fix pass 2
+
+- `./bin/dev build` passed with 40 warnings and 0 errors.
+- No test files changed or were named in M1 or M2. The existing component results and screenshots cover the unchanged rendering code.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 advisories.
