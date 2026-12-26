@@ -22,7 +22,7 @@ Test that the static readers keep up with the builders and the other writers
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 MachinePeleWriter and PeleSourceWriter share PeleWriter.Write. The runtime adapter calls the generated factory. MermaidEmitter.Diagram independently maps the machine to text. Compare that text with the generated statements before SetRootDoc resolves [*], then compare the resolved document with the static reader. Omit labels and generated divider IDs. The seven builder dispatch tables still use name switches, with InteractionBuilder dispatched in a separate method. The test checks names per receiver, so overloads share coverage.
@@ -30,6 +30,8 @@ MachinePeleWriter and PeleSourceWriter share PeleWriter.Write. The runtime adapt
 ## Results
 
 Added two Roslyn regression tests. One compares the structure of Pele statements from the static reader and generated diagrams with the independent Mermaid output across ten example machines. The other reflects over seven builders and checks each public method name except Build against its receiver's replay cases.
+
+Review: two rounds, effort 1, roster `general`. Disposition `clean`: 1 bug fixed (M1), 0 open, 0 wontfix. See `review/review-framework.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
