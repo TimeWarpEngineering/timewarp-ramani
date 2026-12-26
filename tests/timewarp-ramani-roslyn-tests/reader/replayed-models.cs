@@ -112,6 +112,44 @@ public class ReplayedModels_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task UseCaseChainWithTwoErrors_Should_ReportEachRuleInOrder()
+  {
+    const string source = """
+      using TimeWarp.Ramani.UseCases;
+
+      public static class Broken
+      {
+        public static UseCaseModelDefinition Definition() =>
+          UseCaseModel.Named("broken")
+            .UseCase("a").Done()
+            .Associate("ghost", "a")
+            .Include("a", "a")
+            .Build();
+      }
+      """;
+
+    UseCaseModelReading useCaseModelReading = SourceCompilation.Read(SourceCompilation.FromSource(source)).OfType<UseCaseModelReading>().ShouldHaveSingleItem();
+
+    IReadOnlyList<RamaniReadDiagnostic> diagnostics = useCaseModelReading.Diagnostics;
+    diagnostics.Count.ShouldBe(2);
+    diagnostics[0].Id.ShouldBe("UC001");
+    diagnostics[0].Message.ShouldBe("Association 'ghost' to 'a' names 'ghost', which is not a declared actor.");
+    diagnostics[1].Id.ShouldBe("UC002");
+    diagnostics[1].Message.ShouldBe("Use case 'a' reaches itself through include and extend: a -> a.");
+    diagnostics[1].RamaniSourceSpan.ShouldBe(diagnostics[0].RamaniSourceSpan.ShouldNotBeNull());
+    await Task.CompletedTask;
+  }
+
+  public static async Task BuilderRefusalWithoutARule_Should_KeepTheWholeMessage()
+  {
+    const string message = "Builder refused the call.\r\nAdditional detail.";
+    RamaniReadDiagnostic ramaniReadDiagnostic = ReaderDiagnostics.FromBuilder(new InvalidOperationException(message), null).ShouldHaveSingleItem();
+
+    ramaniReadDiagnostic.Id.ShouldBe("RMR009");
+    ramaniReadDiagnostic.Message.ShouldBe(message);
+    await Task.CompletedTask;
+  }
+
   public static async Task PackageChainWithAnError_Should_ReportTheRule()
   {
     const string source = """

@@ -77,11 +77,11 @@ internal static class ClassModelChainReader
       }
       catch (InvalidOperationException invalidOperationException)
       {
-        diagnostics.Add(ReaderDiagnostics.FromBuilder(invalidOperationException, RamaniSourceSpan.From(buildInvocationExpressionSyntax)));
+        diagnostics.AddRange(ReaderDiagnostics.FromBuilder(invalidOperationException, RamaniSourceSpan.From(buildInvocationExpressionSyntax)));
       }
       catch (ArgumentException argumentException)
       {
-        diagnostics.Add(ReaderDiagnostics.FromBuilder(argumentException, RamaniSourceSpan.From(buildInvocationExpressionSyntax)));
+        diagnostics.AddRange(ReaderDiagnostics.FromBuilder(argumentException, RamaniSourceSpan.From(buildInvocationExpressionSyntax)));
       }
     }
 

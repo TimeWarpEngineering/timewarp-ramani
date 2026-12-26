@@ -186,20 +186,7 @@ public sealed class ClassModelBuilder
     IReadOnlyList<ProfileApplication> profileApplications = ProfileApplications.ToArray();
     ClassModelDefinition draftClassModelDefinition = new(Name, classes, enumerations, associations, generalizations, profileApplications, [], RecordEmission);
     IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftClassModelDefinition);
-    ConformanceDiagnostic? errorConformanceDiagnostic = null;
-    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
-    {
-      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
-      {
-        errorConformanceDiagnostic = conformanceDiagnostic;
-        break;
-      }
-    }
-
-    if (errorConformanceDiagnostic is not null)
-    {
-      throw new InvalidOperationException(errorConformanceDiagnostic.Message);
-    }
+    BuildErrors.ThrowIfAny(diagnostics);
 
     return new ClassModelDefinition(Name, classes, enumerations, associations, generalizations, profileApplications, diagnostics.ToArray(), RecordEmission);
   }

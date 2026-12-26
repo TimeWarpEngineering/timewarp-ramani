@@ -27,6 +27,8 @@ Clean up the class DSL's public surface
 
 ## Notes
 
+Verify fix — Integrated origin/master at 87049c9be. Both builders use BuildErrors.ThrowIfAny. The helper now filters by severity alone because OM009 is a warning.
+
 Task 068 was merged before this claim. The review still described the overloads and the seven-argument fallback. With those overloads removed, every positional seventh lambda configures the first end. Callers that apply a stereotype to the relationship itself must use `configure:`. The public relationship builder is now `StereotypeBuilder`.
 
 The card limits OM004 to prefix normalization. Runtime type identity is still name-based. A shell still exposes empty collections, so an invariant cannot reliably count links through a back-reference.
@@ -48,3 +50,26 @@ The class generator now reads named arguments before positional arguments even w
 - `tests/timewarp-ramani-classes-tests/operations/journal-entry-post.cs` has no `#if !JARIBU_MULTI` guard. CI runs it with the test project.
 - `tests/timewarp-ramani-classes-tests/profiles/property-configure.cs` has no `#if !JARIBU_MULTI` guard. CI runs it with the test project.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Advisories covered build code style and the unmatched `_Imports.cs` pattern in `.editorconfig`.
+
+#### Verify fix
+
+- Smoke — Build two unknown classifiers and an unbalanced ledger.
+- Expect — Both classifier errors appear on separate lines in validator order. The ledger builds with one OM009 warning.
+- `./bin/dev build` passed with 236 warnings and zero errors.
+- `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests --filter-tag Objects Conformance` passed 85 tests with 148 skipped by the filter. These files lack the standalone `#if !JARIBU_MULTI` guard and also run in CI.
+- `tests/timewarp-ramani-classes-tests/conformance/abstract-leaf.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/composition.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/generalization.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/inherited-members.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/multiplicity.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/operations.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/profiles.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/conformance/untyped-operations.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/classifier-conformance.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/grants-objects.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/ledger-objects.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/link-conformance.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/object-builder.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/roster-materialize.cs` passed in the filtered run.
+- `tests/timewarp-ramani-classes-tests/objects/slot-conformance.cs` passed in the filtered run.
+- `ganda repo audit --fix` passed 48 checks with zero failures and two warnings (build-code-style and written-paths).
