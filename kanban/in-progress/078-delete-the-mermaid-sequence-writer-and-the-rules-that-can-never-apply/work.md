@@ -21,10 +21,16 @@ Delete the Mermaid sequence writer and the rules that can never apply
 
 - Implementation: Codex, task 078, 2026-12-26.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:26:47Z
+- Review round 1: Claude Code (claude-opus-5-6), general axis, effort 3, reviewed 661f64b42, 2026-12-27.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a52357b0-c0c7-494b-8dca-15e051d0d93e, max-turns 200, artifacts verdict.json — 2026-12-26T19:29:06Z
 
 ## Spec corrections
 
 - “make the three `Validate` methods internal and remove the default catalog” conflicts with What to do. Task 057’s final disposition for RR-uml-dsls-07 explicitly retains public validation and adds collaborators to the default catalog. Follow that accepted fix.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -57,3 +63,9 @@ Pele now checks callback and operand activation order directly against the seque
 - `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` passed 20/20.
 - `node --check tests/mermaid-parse/parse-mermaid.mjs` passed. After `npm ci --prefix tests/mermaid-parse --no-audit --no-fund --prefer-offline --fetch-retries=1`, `node tests/mermaid-parse/parse-mermaid.mjs tests/timewarp-ramani-tests/generator/snapshots` passed 12/12.
 - `ganda repo audit --fix` passed with 46 checks passed, 0 failures and 4 advisories covering build style, another live task, CI token scope and the existing _Imports.cs pattern.
+
+### Review
+
+- Round 1, general reviewer, effort 3: 0 bugs, 1 suggestion and 2 nits open (M1 to M3). Disposition is pending a fix pass. The findings are in `review/round-1/`.
+- The restated goal matches the card. Keeping `Validate` public follows task 057's final disposition.
+- Downstream follow-up: timewarp-architecture reads the removed `PackageModelDefinition.Diagnostics` in `tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs:36`. That line must go when it moves past its current TimeWarp.Ramani.Packages version.
