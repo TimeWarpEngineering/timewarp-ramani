@@ -3,13 +3,13 @@
 #endregion
 #region Design
 // ClassName is optional. When it is set, DefinitionValidator requires a bound class model that
-// declares that class (IN009). IsActor selects Mermaid `actor` rather than `participant`.
+// declares that class (IN009). IsActor selects Pele `actor` rather than `participant`.
 //
 // ClassName:
 // Gets the class that types this lifeline, or null when the lifeline is untyped.
 //
 // IsActor:
-// Gets whether Mermaid draws this lifeline as an actor.
+// Gets whether Pele draws this lifeline as an actor.
 #endregion
 
 namespace TimeWarp.Ramani.Interactions.Uml;

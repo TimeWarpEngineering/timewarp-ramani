@@ -1,9 +1,8 @@
 // #region Purpose
 // Test-only (063-001, 063-004): parse every .mmd file in a directory with Mermaid and check what it built.
 // Usage: node parse-mermaid.mjs <directory>. Prints "ok <file>" or "fail <file>: <message>" per file,
-// then "parsed <ok>/<total>", and exits 1 when any file fails. Three diagram types are accepted: Ramani's
-// state diagrams (stateDiagram), Taratibu routine flowcharts (flowchart-v2), and sequence diagrams
-// (sequence). A sequence diagram is accepted when mermaid.parse accepts it. Anything else fails.
+// then "parsed <ok>/<total>", and exits 1 when any file fails. The parser accepts Ramani's
+// state diagrams (stateDiagram) and Taratibu routine flowcharts (flowchart-v2).
 // #endregion
 //
 // #region Design
@@ -154,10 +153,8 @@ for (const name of files) {
       summary = checkState(text, diagram);
     } else if (result.diagramType === 'flowchart-v2') {
       summary = checkFlowchart(text, diagram);
-    } else if (result.diagramType === 'sequence') {
-      summary = 'sequenceDiagram';
     } else {
-      throw new Error(`diagram type is ${result.diagramType}, not stateDiagram, flowchart-v2, or sequence`);
+      throw new Error(`diagram type is ${result.diagramType}, not stateDiagram or flowchart-v2`);
     }
 
     console.log(`ok ${name} (${result.diagramType}, ${summary})`);

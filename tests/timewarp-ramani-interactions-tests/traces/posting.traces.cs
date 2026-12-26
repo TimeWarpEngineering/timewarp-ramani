@@ -23,7 +23,6 @@ public class PostingTrace_Given_
     InteractionDefinition postingInteractionDefinition = PostingFlow.Definition();
 
     postingInteractionDefinition.Name.ShouldBe("PostJournalEntry");
-    postingInteractionDefinition.Diagnostics.ShouldBeEmpty();
     postingInteractionDefinition.ClassModelDefinition.ShouldNotBeNull();
     postingInteractionDefinition.ClassModelDefinition.Name.ShouldBe("ledger");
     postingInteractionDefinition.Lifelines.Count.ShouldBe(4);

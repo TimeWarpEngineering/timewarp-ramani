@@ -1,5 +1,5 @@
 #region Purpose
-// The built interaction: lifelines, messages, fragments, uses, and conformance findings.
+// The built interaction: lifelines, messages, fragments, and uses.
 #endregion
 #region Design
 // Names are strings rather than object cycles so an ill-formed model can still be handed to
@@ -39,9 +39,6 @@
 //
 // Collaborators:
 // Gets the interactions declared with InteractionBuilder.Also.
-//
-// Diagnostics:
-// Gets the conformance findings. Errors never appear here: InteractionBuilder.Build throws first.
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -62,8 +59,7 @@ public sealed class InteractionDefinition
     IReadOnlyList<InteractionUse> uses,
     IReadOnlyList<StateInvariant> invariants,
     IReadOnlyList<Gate> gates,
-    IReadOnlyList<InteractionDefinition> collaborators,
-    IReadOnlyList<ConformanceDiagnostic> diagnostics
+    IReadOnlyList<InteractionDefinition> collaborators
   )
   {
     Name = name;
@@ -77,7 +73,6 @@ public sealed class InteractionDefinition
     Invariants = invariants;
     Gates = gates;
     Collaborators = collaborators;
-    Diagnostics = diagnostics;
   }
 
   public string Name { get; }
@@ -102,5 +97,17 @@ public sealed class InteractionDefinition
 
   public IReadOnlyList<InteractionDefinition> Collaborators { get; }
 
-  public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
+  internal Dictionary<string, InteractionDefinition> CreateCatalog()
+  {
+    Dictionary<string, InteractionDefinition> catalog = new(StringComparer.Ordinal)
+    {
+      [Name] = this,
+    };
+    foreach (InteractionDefinition collaboratorInteractionDefinition in Collaborators)
+    {
+      catalog[collaboratorInteractionDefinition.Name] = collaboratorInteractionDefinition;
+    }
+
+    return catalog;
+  }
 }

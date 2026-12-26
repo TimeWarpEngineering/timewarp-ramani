@@ -36,7 +36,7 @@ public class Create_Given_
         .Operand("right", "q", static rightOperandBuilder => rightOperandBuilder.Create("made", "a", "b")))
       .Build();
 
-    interactionDefinition.Diagnostics.ShouldBeEmpty();
+    interactionDefinition.Messages.Count.ShouldBe(2);
     await Task.CompletedTask;
   }
 }

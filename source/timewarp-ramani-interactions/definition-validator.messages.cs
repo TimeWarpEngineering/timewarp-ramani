@@ -252,8 +252,7 @@ public static partial class DefinitionValidator
   {
     List<string?> chain = [];
     string? current = operand;
-    int steps = 0;
-    while (current is not null && steps++ <= places.Count)
+    while (current is not null)
     {
       chain.Add(current);
       current = places.TryGetValue(current, out OperandPlace operandPlace) ? operandPlace.Parent : null;

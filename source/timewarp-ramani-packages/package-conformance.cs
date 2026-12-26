@@ -217,9 +217,8 @@ public static class PackageConformance
 
   private static string? Slice(Dictionary<string, Package> byName, Package package, string isolatedParent)
   {
-    Package? currentPackage = package;
-    HashSet<string> seen = new(StringComparer.Ordinal);
-    while (currentPackage is not null && seen.Add(currentPackage.Name))
+    Package currentPackage = package;
+    while (true)
     {
       if (currentPackage.Parent == isolatedParent)
       {
@@ -233,8 +232,6 @@ public static class PackageConformance
 
       currentPackage = parentPackage;
     }
-
-    return null;
   }
 
   private static bool IsAllowed
@@ -273,8 +270,7 @@ public static class PackageConformance
       package == clientPackage || !byName.TryGetValue(target, out Package? targetPackage)
       || IsolatedBoundary(packageModelDefinition, byName, clientPackage, targetPackage) is null;
 
-    HashSet<string> visiting = new(StringComparer.Ordinal);
-    while (visiting.Add(package.Name))
+    while (true)
     {
       foreach (PackageImport packageImport in packageModelDefinition.Imports)
       {

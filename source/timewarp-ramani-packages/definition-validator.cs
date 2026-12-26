@@ -13,6 +13,7 @@
 // AllowCycle. Only a Depends edge can be marked. An import or a merge is always unmarked, so a
 // cycle that contains one cannot be kept. A cycle whose every edge is a marked Depends is kept.
 // A self-relationship is PK004 and is left out of this graph.
+// Skip PK005 when PK002 fails because tracing inherited allowances requires an acyclic parent chain.
 // Rules after PK001 skip ends that do not resolve, so one bad name is reported once.
 //
 // Validate:
@@ -28,15 +29,19 @@ public static class DefinitionValidator
     ArgumentNullException.ThrowIfNull(packageModelDefinition);
     List<ConformanceDiagnostic> diagnostics = [];
     CheckReferences(packageModelDefinition, diagnostics);
-    CheckNesting(packageModelDefinition, diagnostics);
+    bool acyclic = CheckNesting(packageModelDefinition, diagnostics);
     CheckBoundNames(packageModelDefinition, diagnostics);
     CheckSelfRelationships(packageModelDefinition, diagnostics);
-    CheckDependencyCycles(packageModelDefinition, diagnostics);
+    if (acyclic)
+    {
+      CheckDependencyCycles(packageModelDefinition, diagnostics);
+    }
+
     return diagnostics;
   }
 
   private static ConformanceDiagnostic Error(string id, string text) =>
-    new(id, ConformanceSeverity.Error, id + ": " + text);
+    new(id, id + ": " + text);
 
   private static void CheckReferences(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
@@ -83,8 +88,9 @@ public static class DefinitionValidator
     }
   }
 
-  private static void CheckNesting(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
+  private static bool CheckNesting(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)
   {
+    int before = diagnostics.Count;
     foreach (Package startPackage in packageModelDefinition.Packages)
     {
       List<string> path = [startPackage.Name];
@@ -108,6 +114,8 @@ public static class DefinitionValidator
         currentPackage = parentPackage;
       }
     }
+
+    return diagnostics.Count == before;
   }
 
   private static void CheckBoundNames(PackageModelDefinition packageModelDefinition, List<ConformanceDiagnostic> diagnostics)

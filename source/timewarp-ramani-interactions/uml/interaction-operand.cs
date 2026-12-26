@@ -3,7 +3,6 @@
 #endregion
 #region Design
 // Messages includes nested coverage, so a child operand's message is also listed on its ancestors.
-// IN005 treats two operands as overlapping when they share a message and neither contains the other.
 //
 // Guard:
 // Gets the guard text, or null when the operand has none. `else` is the default alt operand.

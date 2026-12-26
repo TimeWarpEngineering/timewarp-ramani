@@ -94,31 +94,22 @@ public sealed class PackageModelBuilder
 
   public PackageModelDefinition Build()
   {
-    Package[] packages = Packages.ToArray();
-    PackageImport[] imports = Imports.ToArray();
-    PackageMerge[] merges = Merges.ToArray();
-    Dependency[] dependencies = Dependencies.ToArray();
-    string[] isolatedParents = IsolatedParents.ToArray();
-    PackageModelDefinition draftPackageModelDefinition = new(Name, packages, imports, merges, dependencies, isolatedParents, []);
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(draftPackageModelDefinition);
-    foreach (ConformanceDiagnostic conformanceDiagnostic in diagnostics)
-    {
-      if (conformanceDiagnostic.ConformanceSeverity == ConformanceSeverity.Error)
-      {
-        throw new InvalidOperationException(conformanceDiagnostic.Message);
-      }
-    }
-
-    return new PackageModelDefinition
+    PackageModelDefinition packageModelDefinition = new
     (
       Name,
-      packages,
-      imports,
-      merges,
-      dependencies,
-      isolatedParents,
-      [.. diagnostics]
+      Packages.ToArray(),
+      Imports.ToArray(),
+      Merges.ToArray(),
+      Dependencies.ToArray(),
+      IsolatedParents.ToArray()
     );
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(packageModelDefinition);
+    if (diagnostics.Count > 0)
+    {
+      throw new InvalidOperationException(diagnostics[0].Message);
+    }
+
+    return packageModelDefinition;
   }
 
   internal void AddPackage(Package package) => Packages.Add(package);

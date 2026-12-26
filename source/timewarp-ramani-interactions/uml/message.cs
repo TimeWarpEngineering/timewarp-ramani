@@ -7,7 +7,7 @@
 // among fragments and notes. EnclosingOperand is the innermost operand, or null at the top level.
 //
 // Name:
-// Gets the message name. Mermaid uses it as the arrow label.
+// Gets the message name. Pele uses it as the arrow label.
 //
 // Sender:
 // Gets the sender lifeline, or null for a found message.

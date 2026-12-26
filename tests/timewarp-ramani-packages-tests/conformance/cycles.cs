@@ -103,7 +103,7 @@ public class Cycles_Given_
       .Message.ShouldContain("PK005");
     Should.Throw<InvalidOperationException>(static () => Start().Import("A", "B").Depends("A", "B", allowCycle: true).Build())
       .Message.ShouldContain("PK005");
-    Start().Depends("A", "B", allowCycle: true).Build().Diagnostics.ShouldBeEmpty();
+    Should.NotThrow(static () => Start().Depends("A", "B", allowCycle: true).Build());
     await Task.CompletedTask;
   }
 }

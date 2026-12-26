@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // The fluent chain is the only front end, the same decision the class-model DSL records on ClassModel.
-// Build produces an InteractionDefinition for tests, validation, traces, and Mermaid export.
+// Build produces an InteractionDefinition for tests, validation, traces, and Pele rendering.
 // There is no source generator in this package: an interaction is a model, not a record shape.
 //
 // Named:

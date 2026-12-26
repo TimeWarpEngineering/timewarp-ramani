@@ -2,8 +2,7 @@
 // One interaction that names every sequence operator the diagram page has to draw.
 #endregion
 #region Design
-// The mermaid fixture and the Pele snapshot both call Definition, so the page cannot drift from
-// either check. The body is the operator example that used to live inline in the mermaid test.
+// The diagram page and Pele snapshot use the same interaction.
 //
 // Definition:
 // The coverage interaction: create, callbacks, combined fragments, ends, a gate, delete, and a

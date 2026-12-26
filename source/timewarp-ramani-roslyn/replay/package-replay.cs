@@ -20,10 +20,7 @@ internal static class PackageReplay
       static name => PackageModel.Named(name),
       Dispatch,
       static packageModelBuilder => packageModelBuilder.Build(),
-      packageModelDefinition => packageModelDefinition.Diagnostics.Select
-      (
-        conformanceDiagnostic => ReaderDiagnostics.FromConformance(conformanceDiagnostic.Id, conformanceDiagnostic.ConformanceSeverity == TimeWarp.Ramani.Packages.ConformanceSeverity.Error, conformanceDiagnostic.Message, chainContext.RamaniSourceSpan)
-      )
+      static _ => []
     );
     return new PackageModelReading(name, chainContext.RamaniSourceSpan, elements, diagnostics, packageModelDefinition);
   }
