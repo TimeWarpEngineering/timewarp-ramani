@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-static-readers-07:** Three writers hold the same state diagram mapping, and no test compares the static one.
-- [ ] **RR-static-readers-08:** Nothing checks that the replay tables cover every builder method.
+- [x] **RR-static-readers-07:** Three writers hold the same state diagram mapping, and no test compares the static one.
+- [x] **RR-static-readers-08:** Nothing checks that the replay tables cover every builder method.
 
 ## What to do
 
