@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 088 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:49:33Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fbd916e7-ecb2-4e2f-99f1-79f57b8a3334, max-turns 200, artifacts verdict.json — 2026-12-26T20:51:56Z
 
 ## Goal (implementer restatement)
 
@@ -23,6 +24,10 @@
 - Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+
 ## Notes
 
 - Task 079 already replaced the repeated demo records with DemoExample<TDefinition>. All six pages use DiagramStage for selection, caching, errors and the limit toggle, and share the demo-diagram CSS class.
@@ -35,6 +40,10 @@
 Blazor authors can embed their compiled machines using the generated Diagram property. It preserves source labels for guards and behaviors and replaces the runtime delegate renderer in the demo and AOT sample. Package diagrams now draw declared relationships only. Observed dependencies remain available for conformance checks. Task 079 already supplied the shared demo stage and typed example record.
 
 [ReviewLoopMachine on the demo home page](evidence/page.png)
+
+### Review
+
+- Round 1 (effort 3, roster general) reviewed 16293ea: 1 bug, 1 suggestion and 1 nit open (M1, M2, M3). Disposition is pending a fix pass. Findings are under `review/round-1/`.
 
 ### How to validate
 
