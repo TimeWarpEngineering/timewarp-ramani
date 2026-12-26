@@ -2,6 +2,7 @@
 
 - Implementation: Codex task-work 074 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:51:05Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3aa2a061-e356-4657-a19a-592edb31360b, max-turns 120, artifacts verdict.json — 2026-12-26T18:53:44Z
 
 ## Goal (implementer restatement)
 
@@ -42,3 +43,7 @@ The generator now skips point and context checks against a failed child, rejects
 - `generator/ramani-generator.submachine-diagnostics.scope.cs` — `"$runner" --filter-class RamaniGeneratorTests.SubmachineDiagnostics_Given_` passed 26/26.
 - Expect SM022 without secondary point or context errors for an unreadable child, SM025 for either history kind inside a child, and successful generation for shallow history over a child. Expect legal property patterns to compile, invalid behaviors to suppress emission, both violation forms to emit identical code, and a dead handler to warn without preventing generation. ExitVia on either special row must produce SM023 and throw at Done().
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
