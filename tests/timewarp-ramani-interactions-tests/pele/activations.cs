@@ -66,16 +66,15 @@ public class Activations_Given_
     List<string> events = [];
     foreach (SequenceMessage sequenceMessage in RamaniSequenceDiagram.ToSequenceDb(interactionDefinition).Messages)
     {
-      switch (sequenceMessage.Type)
+      switch (sequenceMessage.SequenceMessageKind)
       {
-        case SequenceLineType.ActiveStart:
+        case SequenceMessageKind.ActiveStart:
           events.Add("+" + sequenceMessage.From);
           break;
-        case SequenceLineType.ActiveEnd:
+        case SequenceMessageKind.ActiveEnd:
           events.Add("-" + sequenceMessage.From);
           break;
-        case SequenceLineType.Solid:
-        case SequenceLineType.Dotted:
+        case SequenceMessageKind.Arrow when sequenceMessage.SequenceArrow is SequenceArrow.Solid or SequenceArrow.Dotted:
           events.Add(sequenceMessage.Message ?? string.Empty);
           break;
       }

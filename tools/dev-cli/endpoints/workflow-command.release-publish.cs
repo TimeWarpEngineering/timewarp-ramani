@@ -97,7 +97,7 @@ public sealed partial class WorkflowCommand
 
         Terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {runCiRunSummary.DatabaseId} ({runCiRunSummary.Event})...");
 
-        int exitCode = await Gh.Run().Download(runCiRunSummary.DatabaseId.ToString(CultureInfo.InvariantCulture))
+        int exitCode = await Gh.Run().Download(runCiRunSummary.DatabaseId)
           .WithName(runArtifact.Name)
           .WithDirectory(artifactsDir)
           .WithWorkingDirectory(repoRoot)

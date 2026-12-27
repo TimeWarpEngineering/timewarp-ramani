@@ -56,7 +56,7 @@ internal static class SequenceSnapshots
     foreach (KeyValuePair<string, SequenceActor> actorKeyValuePair in sequenceDb.ActorsOrderedDictionary)
     {
       stringBuilder.Append("actor ").Append(actorKeyValuePair.Key).Append(" \"").Append(actorKeyValuePair.Value.Description).Append("\" ")
-        .Append(actorKeyValuePair.Value.Type).Append('\n');
+        .Append(actorKeyValuePair.Value.SequenceParticipant.ToString().ToLowerInvariant()).Append('\n');
     }
 
     foreach (KeyValuePair<string, int> createdKeyValuePair in sequenceDb.CreatedActorsOrderedDictionary)
@@ -73,7 +73,7 @@ internal static class SequenceSnapshots
 
     foreach (SequenceMessage sequenceMessage in sequenceDb.Messages)
     {
-      stringBuilder.Append(sequenceMessage.Id).Append(' ').Append(NameOf(sequenceMessage.Type));
+      stringBuilder.Append(sequenceMessage.Id).Append(' ').Append(NameOf(sequenceMessage));
       if (sequenceMessage.From is not null || sequenceMessage.To is not null)
       {
         stringBuilder.Append(' ').Append(sequenceMessage.From ?? "-").Append(" -> ").Append(sequenceMessage.To ?? "-");
@@ -90,33 +90,33 @@ internal static class SequenceSnapshots
     return stringBuilder.ToString();
   }
 
-  private static string NameOf(int? type) => type switch
+  private static string NameOf(SequenceMessage sequenceMessage) => sequenceMessage switch
   {
-    SequenceLineType.Solid => "solid",
-    SequenceLineType.Dotted => "dotted",
-    SequenceLineType.Note => "note",
-    SequenceLineType.SolidCross => "cross",
-    SequenceLineType.SolidPoint => "open",
-    SequenceLineType.LoopStart => "loop",
-    SequenceLineType.LoopEnd => "end loop",
-    SequenceLineType.AltStart => "alt",
-    SequenceLineType.AltElse => "else",
-    SequenceLineType.AltEnd => "end alt",
-    SequenceLineType.OptStart => "opt",
-    SequenceLineType.OptEnd => "end opt",
-    SequenceLineType.ActiveStart => "activate",
-    SequenceLineType.ActiveEnd => "deactivate",
-    SequenceLineType.ParStart => "par",
-    SequenceLineType.ParAnd => "and",
-    SequenceLineType.ParEnd => "end par",
-    SequenceLineType.CriticalStart => "critical",
-    SequenceLineType.CriticalOption => "option",
-    SequenceLineType.CriticalEnd => "end critical",
-    SequenceLineType.BreakStart => "break",
-    SequenceLineType.BreakEnd => "end break",
-    SequenceLineType.RectStart => "rect",
-    SequenceLineType.RectEnd => "end rect",
-    _ => type?.ToString(CultureInfo.InvariantCulture) ?? "none",
+    { SequenceMessageKind: SequenceMessageKind.Arrow, SequenceArrow: SequenceArrow.Solid } => "solid",
+    { SequenceMessageKind: SequenceMessageKind.Arrow, SequenceArrow: SequenceArrow.Dotted } => "dotted",
+    { SequenceMessageKind: SequenceMessageKind.Note } => "note",
+    { SequenceMessageKind: SequenceMessageKind.Arrow, SequenceArrow: SequenceArrow.SolidCross } => "cross",
+    { SequenceMessageKind: SequenceMessageKind.Arrow, SequenceArrow: SequenceArrow.SolidPoint } => "open",
+    { SequenceBlock: SequenceBlock.LoopStart } => "loop",
+    { SequenceBlock: SequenceBlock.LoopEnd } => "end loop",
+    { SequenceBlock: SequenceBlock.AltStart } => "alt",
+    { SequenceBlock: SequenceBlock.AltElse } => "else",
+    { SequenceBlock: SequenceBlock.AltEnd } => "end alt",
+    { SequenceBlock: SequenceBlock.OptStart } => "opt",
+    { SequenceBlock: SequenceBlock.OptEnd } => "end opt",
+    { SequenceMessageKind: SequenceMessageKind.ActiveStart } => "activate",
+    { SequenceMessageKind: SequenceMessageKind.ActiveEnd } => "deactivate",
+    { SequenceBlock: SequenceBlock.ParStart } => "par",
+    { SequenceBlock: SequenceBlock.ParAnd } => "and",
+    { SequenceBlock: SequenceBlock.ParEnd } => "end par",
+    { SequenceBlock: SequenceBlock.CriticalStart } => "critical",
+    { SequenceBlock: SequenceBlock.CriticalOption } => "option",
+    { SequenceBlock: SequenceBlock.CriticalEnd } => "end critical",
+    { SequenceBlock: SequenceBlock.BreakStart } => "break",
+    { SequenceBlock: SequenceBlock.BreakEnd } => "end break",
+    { SequenceBlock: SequenceBlock.RectStart } => "rect",
+    { SequenceBlock: SequenceBlock.RectEnd } => "end rect",
+    _ => sequenceMessage.SequenceMessageKind.ToString(),
   };
 
   private static string FindRepoRoot()

@@ -6,7 +6,7 @@
 // - A lifeline is an actor. A class name that differs from the lifeline name is the visible label.
 //   An actor lifeline uses Pele's actor figure. Ids are the lifeline names.
 // - A call or a create is a solid arrow. A reply is dotted. A signal is an open arrow
-//   (SequenceLineType.SolidPoint). SolidOpen draws a line with no head, so it is not the signal arrow.
+//   (SequenceArrow.SolidPoint). SolidOpen draws a line with no head, so it is not the signal arrow.
 //   Delete and lost are a cross. A found or lost end with no gate is the participant [found] or [lost],
 //   labeled found or lost, so a lifeline named Found or Lost stays distinct. A gate name is that end.
 // - Create records CreatedActors at the create message, and delete records DestroyedActors at the
@@ -49,8 +49,8 @@ internal sealed partial class SequenceDiagramWriter
     foreach (Lifeline lifeline in InteractionDefinition.Lifelines)
     {
       string label = lifeline.ClassName ?? lifeline.Name;
-      string type = lifeline.IsActor ? "actor" : "participant";
-      SequenceDb.AddActor(lifeline.Name, lifeline.Name, new SequenceText(label, null), type);
+      SequenceParticipant sequenceParticipant = lifeline.IsActor ? SequenceParticipant.Actor : SequenceParticipant.Participant;
+      SequenceDb.AddActor(lifeline.Name, lifeline.Name, new SequenceText(label, null), sequenceParticipant);
     }
 
     AddEnds();
@@ -81,7 +81,7 @@ internal sealed partial class SequenceDiagramWriter
     }
 
     string label = name == FoundId ? FoundLabel : name == LostId ? LostLabel : name;
-    SequenceDb.AddActor(name, name, new SequenceText(label, null), "participant");
+    SequenceDb.AddActor(name, name, new SequenceText(label, null), SequenceParticipant.Participant);
   }
 
   private string EndId(Message message, bool found)
@@ -176,18 +176,18 @@ internal sealed partial class SequenceDiagramWriter
     WriteBars(message);
   }
 
-  private static int LineType(Message message)
+  private static SequenceArrow LineType(Message message)
   {
     if (message.MessageKind == MessageKind.Lost || message.MessageSort == MessageSort.Delete)
     {
-      return SequenceLineType.SolidCross;
+      return SequenceArrow.SolidCross;
     }
 
     return message.MessageSort switch
     {
-      MessageSort.Reply => SequenceLineType.Dotted,
-      MessageSort.AsynchronousSignal => SequenceLineType.SolidPoint,
-      _ => SequenceLineType.Solid,
+      MessageSort.Reply => SequenceArrow.Dotted,
+      MessageSort.AsynchronousSignal => SequenceArrow.SolidPoint,
+      _ => SequenceArrow.Solid,
     };
   }
 
@@ -217,56 +217,56 @@ internal sealed partial class SequenceDiagramWriter
     switch (combinedFragment.InteractionOperator)
     {
       case InteractionOperator.Alt:
-        WriteGuarded(combinedFragment, SequenceLineType.AltStart, SequenceLineType.AltElse, SequenceLineType.AltEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceBlock.AltStart, SequenceBlock.AltElse, SequenceBlock.AltEnd, restore: true);
         break;
       case InteractionOperator.Opt:
-        WriteGuarded(combinedFragment, SequenceLineType.OptStart, SequenceLineType.AltElse, SequenceLineType.OptEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceBlock.OptStart, SequenceBlock.AltElse, SequenceBlock.OptEnd, restore: true);
         break;
       case InteractionOperator.Break:
-        WriteGuarded(combinedFragment, SequenceLineType.BreakStart, SequenceLineType.AltElse, SequenceLineType.BreakEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceBlock.BreakStart, SequenceBlock.AltElse, SequenceBlock.BreakEnd, restore: true);
         break;
       case InteractionOperator.Par:
-        WriteGuarded(combinedFragment, SequenceLineType.ParStart, SequenceLineType.ParAnd, SequenceLineType.ParEnd, restore: false);
+        WriteGuarded(combinedFragment, SequenceBlock.ParStart, SequenceBlock.ParAnd, SequenceBlock.ParEnd, restore: false);
         break;
       case InteractionOperator.Critical:
-        WriteGuarded(combinedFragment, SequenceLineType.CriticalStart, SequenceLineType.CriticalOption, SequenceLineType.CriticalEnd, restore: true);
+        WriteGuarded(combinedFragment, SequenceBlock.CriticalStart, SequenceBlock.CriticalOption, SequenceBlock.CriticalEnd, restore: true);
         break;
       case InteractionOperator.Loop:
-        Mark(SequenceLineType.LoopStart, LoopLabel(combinedFragment));
+        Mark(SequenceBlock.LoopStart, LoopLabel(combinedFragment));
         foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
         {
           WriteScope(interactionOperand.Name);
         }
 
-        Mark(SequenceLineType.LoopEnd, null);
+        Mark(SequenceBlock.LoopEnd, null);
         break;
       default:
-        Mark(SequenceLineType.RectStart, RectColor(combinedFragment.InteractionOperator));
+        Mark(SequenceBlock.RectStart, RectColor(combinedFragment.InteractionOperator));
         NoteOver(NoteTargets(combinedFragment), combinedFragment.InteractionOperator.ToString().ToLowerInvariant() + " " + combinedFragment.Name);
         foreach (InteractionOperand interactionOperand in combinedFragment.Operands)
         {
           WriteScope(interactionOperand.Name);
         }
 
-        Mark(SequenceLineType.RectEnd, null);
+        Mark(SequenceBlock.RectEnd, null);
         break;
     }
   }
 
-  private void WriteGuarded(CombinedFragment combinedFragment, int start, int divider, int end, bool restore)
+  private void WriteGuarded(CombinedFragment combinedFragment, SequenceBlock startSequenceBlock, SequenceBlock dividerSequenceBlock, SequenceBlock endSequenceBlock, bool restore)
   {
     List<string>? entry = restore ? ActivationBars.Snapshot() : null;
     for (int index = 0; index < combinedFragment.Operands.Count; index++)
     {
       InteractionOperand interactionOperand = combinedFragment.Operands[index];
-      int type = index == 0 ? start : divider;
+      SequenceBlock sequenceBlock = index == 0 ? startSequenceBlock : dividerSequenceBlock;
       string? guard = interactionOperand.Guard;
-      if (index > 0 && divider == SequenceLineType.AltElse && string.Equals(guard, "else", StringComparison.Ordinal))
+      if (index > 0 && dividerSequenceBlock == SequenceBlock.AltElse && string.Equals(guard, "else", StringComparison.Ordinal))
       {
         guard = null;
       }
 
-      Mark(type, string.IsNullOrEmpty(guard) ? null : guard);
+      Mark(sequenceBlock, string.IsNullOrEmpty(guard) ? null : guard);
       if (entry is not null && index > 0)
       {
         ActivationBars.Restore(entry);
@@ -275,7 +275,7 @@ internal sealed partial class SequenceDiagramWriter
       WriteScope(interactionOperand.Name);
     }
 
-    Mark(end, null);
+    Mark(endSequenceBlock, null);
   }
 
   private static string LoopLabel(CombinedFragment combinedFragment)
@@ -310,10 +310,10 @@ internal sealed partial class SequenceDiagramWriter
 
   private void WriteUse(InteractionUse interactionUse)
   {
-    Mark(SequenceLineType.RectStart, "rgb(245, 245, 245)");
+    Mark(SequenceBlock.RectStart, "rgb(245, 245, 245)");
     IReadOnlyList<string> covered = interactionUse.Lifelines.Count > 0 ? interactionUse.Lifelines : LifelineNames();
     NoteOver(Order(covered), "ref " + interactionUse.RefersTo);
-    Mark(SequenceLineType.RectEnd, null);
+    Mark(SequenceBlock.RectEnd, null);
   }
 
   private void NoteOver(IReadOnlyList<string> names, string text)
@@ -407,10 +407,10 @@ internal sealed partial class SequenceDiagramWriter
     }
   }
 
-  private void Mark(int type, string? text)
+  private void Mark(SequenceBlock sequenceBlock, string? text)
   {
     SequenceText? messageSequenceText = text is null ? null : new SequenceText(text, null);
-    SequenceDb.AddSignal(null, null, messageSequenceText, type);
+    SequenceDb.AddBlock(sequenceBlock, messageSequenceText);
   }
 
   private enum PieceKind

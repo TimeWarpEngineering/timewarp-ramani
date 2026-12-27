@@ -34,7 +34,7 @@ internal sealed class PackageDiagramWriter
     PackageDiagram packageDiagram = new();
     if (packageDiagramOptions.Direction.Length > 0)
     {
-      packageDiagram.Direction = packageDiagramOptions.Direction;
+      packageDiagram.Direction = Enum.Parse<TimeWarp.Pele.Direction>(packageDiagramOptions.Direction, ignoreCase: true);
     }
 
     if (packageDiagramOptions.ShowTitle)

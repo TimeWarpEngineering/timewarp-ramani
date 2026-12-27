@@ -101,12 +101,12 @@ public class MachineStatements_Given_
       yield return stmt switch
       {
         RelationStmt relationStmt => $"edge {relationStmt.State1StateStmt.Id} -> {relationStmt.State2StateStmt.Id}",
-        StateStmt { StateNote: { } stateNote } stateStmt => $"note {stateNote.Position} {stateStmt.Id}",
-        StateStmt { Type: "divider" } => "--",
-        StateStmt stateStmt => $"state {stateStmt.Id} {stateStmt.Type}",
+        StateStmt { StateNote: { } stateNote } stateStmt => $"note {(stateNote.NotePosition == NotePosition.LeftOf ? "left of" : "right of")} {stateStmt.Id}",
+        StateStmt { StateType: StateType.Divider } => "--",
+        StateStmt stateStmt => $"state {stateStmt.Id} {stateStmt.StateType.ToString().ToLowerInvariant()}",
         ClassDefStmt classDefStmt => $"classDef {classDefStmt.Id} {classDefStmt.Classes}",
         ApplyClassStmt applyClassStmt => $"class {applyClassStmt.Id} {applyClassStmt.StyleClass}",
-        DirectionStmt directionStmt => $"direction {directionStmt.Value}",
+        DirectionStmt directionStmt => $"direction {directionStmt.Direction}",
         _ => throw new InvalidOperationException(stmt.GetType().Name),
       };
 

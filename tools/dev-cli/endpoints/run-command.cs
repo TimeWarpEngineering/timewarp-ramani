@@ -53,7 +53,7 @@ public sealed class RunCommand : ICommand<Unit>
           Terminal.WriteLine(url);
 
         CommandResult demoCommandResult = DotNet.Run()
-          .WithProject(Path.Combine("samples", "ramani-blazor-demo"))
+          .WithTarget(RunTarget.Project(Path.Combine("samples", "ramani-blazor-demo")))
           .WithWorkingDirectory(root)
           .WithNoValidation()
           .Build();

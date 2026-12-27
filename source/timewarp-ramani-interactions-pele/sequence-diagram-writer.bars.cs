@@ -31,13 +31,13 @@ internal sealed partial class SequenceDiagramWriter
         return;
       }
 
-      SequenceDb.AddSignal(lifeline, null, null, SequenceLineType.ActiveEnd);
+      SequenceDb.Deactivate(lifeline);
     }
 
     public void Open(string lifeline)
     {
       Active.Add(lifeline);
-      SequenceDb.AddSignal(lifeline, null, null, SequenceLineType.ActiveStart);
+      SequenceDb.Activate(lifeline);
     }
 
     public List<string> Snapshot() => new(Active);
