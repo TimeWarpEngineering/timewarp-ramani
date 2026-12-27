@@ -27,7 +27,7 @@ public class RamaniPackageDiagram_Given_
     PackageDiagram packageDiagram = RamaniPackageDiagram.ToPackageDiagram(LayeredApplication.Definition());
 
     packageDiagram.Title.ShouldBe("layered-application");
-    packageDiagram.Direction.ShouldBe("TB");
+    packageDiagram.Direction.ShouldBe(TimeWarp.Pele.Direction.TB);
     packageDiagram.Packages.Select(static packageNode => packageNode.Id).ShouldBe(["Domain", "Application", "Infrastructure", "Features", "Orders", "Billing", "Shipping"]);
     packageDiagram.Packages.Single(static packageNode => packageNode.Id == "Orders").ParentId.ShouldBe("Features");
     packageDiagram.Packages.Single(static packageNode => packageNode.Id == "Domain").ParentId.ShouldBeNull();
@@ -75,7 +75,7 @@ public class RamaniPackageDiagram_Given_
     PackageDiagram packageDiagram = RamaniPackageDiagram.ToPackageDiagram(packageModelDefinition, new PackageDiagramOptions { ShowTitle = false, Direction = "LR" });
 
     packageDiagram.Title.ShouldBeNull();
-    packageDiagram.Direction.ShouldBe("LR");
+    packageDiagram.Direction.ShouldBe(TimeWarp.Pele.Direction.LR);
     packageDiagram.Edges.Count.ShouldBe(5);
     packageDiagram.Edges[0].ShouldSatisfyAllConditions
     (

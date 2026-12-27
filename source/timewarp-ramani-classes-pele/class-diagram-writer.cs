@@ -75,7 +75,7 @@ internal sealed class ClassDiagramWriter
     ClassDb classDb = new();
     if (classDiagramOptions.Direction.Length > 0)
     {
-      classDb.SetDirection(classDiagramOptions.Direction);
+      classDb.SetDirection(Enum.Parse<TimeWarp.Pele.Direction>(classDiagramOptions.Direction, ignoreCase: true));
     }
 
     foreach (ModelEnumeration modelEnumeration in ClassModelDefinition.Enumerations)
@@ -169,9 +169,9 @@ internal sealed class ClassDiagramWriter
             Title = RelationTitle(generalization),
             ClassRelationEnds = new ClassRelationEnds
             {
-              Type1RelationEnd = RelationEnd.NoneRelationEnd,
-              Type2RelationEnd = new RelationEnd(ClassDb.RelationExtension),
-              LineType = ClassDb.LineSolid,
+              Type1EndMarker = EndMarker.None,
+              Type2EndMarker = EndMarker.Extension,
+              RelationLine = RelationLine.Solid,
             },
           }
         );
@@ -186,16 +186,16 @@ internal sealed class ClassDiagramWriter
       }
 
       bool oneWay = association.End1AssociationEnd.IsNavigable != association.End2AssociationEnd.IsNavigable;
-      RelationEnd wholeRelationEnd = association.AggregationKind switch
+      EndMarker wholeEndMarker = association.AggregationKind switch
       {
-        AggregationKind.Composite => new RelationEnd(ClassDb.RelationComposition),
-        AggregationKind.Shared => new RelationEnd(ClassDb.RelationAggregation),
-        _ when oneWay && association.End2AssociationEnd.IsNavigable => new RelationEnd(ClassDb.RelationDependency),
-        _ => RelationEnd.NoneRelationEnd,
+        AggregationKind.Composite => EndMarker.Composition,
+        AggregationKind.Shared => EndMarker.Aggregation,
+        _ when oneWay && association.End2AssociationEnd.IsNavigable => EndMarker.Dependency,
+        _ => EndMarker.None,
       };
-      RelationEnd partRelationEnd = oneWay && association.End1AssociationEnd.IsNavigable
-        ? new RelationEnd(ClassDb.RelationDependency)
-        : RelationEnd.NoneRelationEnd;
+      EndMarker partEndMarker = oneWay && association.End1AssociationEnd.IsNavigable
+        ? EndMarker.Dependency
+        : EndMarker.None;
       classDb.AddRelation
       (
         new ClassRelation
@@ -207,9 +207,9 @@ internal sealed class ClassDiagramWriter
           Title = RelationTitle(association),
           ClassRelationEnds = new ClassRelationEnds
           {
-            Type1RelationEnd = wholeRelationEnd,
-            Type2RelationEnd = partRelationEnd,
-            LineType = ClassDb.LineSolid,
+            Type1EndMarker = wholeEndMarker,
+            Type2EndMarker = partEndMarker,
+            RelationLine = RelationLine.Solid,
           },
         }
       );
@@ -308,5 +308,5 @@ internal sealed class ClassDiagramWriter
     return classDb.ClassesOrderedDictionary[name];
   }
 
-  private static ClassMember Line(string text) => new("", "attribute") { Id = text };
+  private static ClassMember Line(string text) => new("", MemberKind.Attribute) { Id = text };
 }

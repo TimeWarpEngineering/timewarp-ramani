@@ -6,8 +6,6 @@
 // PeleRenderer.RenderSequence, which Pele 1.0.0-beta.3 added. The font is pinned to Arial, the family
 // Pele's measurer describes, the same pin RamaniStateDiagram uses. The definition is mapped directly.
 // Mermaid text is not an intermediate.
-// RenderOptions has init-only properties and no copy method, so PinFont copies them one by one; a property
-// added to RenderOptions must be added there.
 //
 // FontFamily:
 // The font family the diagram is drawn in. The widths match Pele's default text measurer.
@@ -52,28 +50,6 @@ public static class RamaniSequenceDiagram
       return renderOptions;
     }
 
-    return new RenderOptions
-    {
-      TextMeasurer = renderOptions.TextMeasurer,
-      FontSize = renderOptions.FontSize,
-      MaxWidth = renderOptions.MaxWidth,
-      AutoDirection = renderOptions.AutoDirection,
-      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
-      Padding = renderOptions.Padding,
-      OutputLimit = renderOptions.OutputLimit,
-      IconResolver = renderOptions.IconResolver,
-      MathResolver = renderOptions.MathResolver,
-      PeleConfig = renderOptions.PeleConfig,
-      FontFamily = FontFamily,
-      FontFamilyMono = renderOptions.FontFamilyMono,
-      Monospace = renderOptions.Monospace,
-      IdPrefix = renderOptions.IdPrefix,
-      Responsive = renderOptions.Responsive,
-      LinkSchemes = renderOptions.LinkSchemes,
-      ImageSchemes = renderOptions.ImageSchemes,
-      Links = renderOptions.Links,
-      Images = renderOptions.Images,
-      LinkRel = renderOptions.LinkRel,
-    };
+    return renderOptions with { FontFamily = FontFamily };
   }
 }

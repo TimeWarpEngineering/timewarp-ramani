@@ -33,7 +33,7 @@ internal sealed class UseCaseDiagramWriter
     TimeWarp.Pele.Diagrams.UseCase.UseCaseModel useCaseModel = new();
     if (useCaseDiagramOptions.Direction.Length > 0)
     {
-      useCaseModel.Direction = useCaseDiagramOptions.Direction;
+      useCaseModel.Direction = Enum.Parse<TimeWarp.Pele.Direction>(useCaseDiagramOptions.Direction, ignoreCase: true);
     }
 
     if (useCaseDiagramOptions.ShowTitle)
@@ -43,24 +43,30 @@ internal sealed class UseCaseDiagramWriter
 
     foreach (Actor actor in UseCaseModelDefinition.Actors)
     {
-      useCaseModel.ActorsOrderedDictionary[actor.Name] = new UseCaseActor
-      {
-        Id = actor.Name,
-        Label = actor.Label,
-        UseCaseLabelType = UseCaseLabelType.Text,
-        UseCaseActorType = UseCaseActorType.Normal,
-      };
+      useCaseModel.ActorsKeyedCollection.Add
+      (
+        new UseCaseActor
+        {
+          Id = actor.Name,
+          Label = actor.Label,
+          UseCaseLabelType = UseCaseLabelType.Text,
+          UseCaseActorType = UseCaseActorType.Normal,
+        }
+      );
     }
 
     foreach (Subject subject in UseCaseModelDefinition.Subjects)
     {
-      useCaseModel.SystemBoundariesOrderedDictionary[subject.Name] = new UseCaseBoundary
-      {
-        Id = subject.Name,
-        Label = subject.Label,
-        UseCaseLabelType = UseCaseLabelType.Text,
-        UseCaseBoundaryType = UseCaseBoundaryType.Rect,
-      };
+      useCaseModel.SystemBoundariesKeyedCollection.Add
+      (
+        new UseCaseBoundary
+        {
+          Id = subject.Name,
+          Label = subject.Label,
+          UseCaseLabelType = UseCaseLabelType.Text,
+          UseCaseBoundaryType = UseCaseBoundaryType.Rect,
+        }
+      );
       if (subject.Classifier is { } classifier && classifier != subject.Label)
       {
         AddNote(useCaseModel, subject.Name, "classifier: " + classifier);
@@ -70,20 +76,22 @@ internal sealed class UseCaseDiagramWriter
     foreach (UseCase useCase in UseCaseModelDefinition.UseCases)
     {
       string? parent = null;
-      if (useCase.Subjects.Count > 0 && useCaseModel.SystemBoundariesOrderedDictionary.ContainsKey(useCase.Subjects[0]))
+      if (useCase.Subjects.Count > 0 && useCaseModel.SystemBoundariesKeyedCollection.Contains(useCase.Subjects[0]))
       {
         parent = useCase.Subjects[0];
-        useCaseModel.SystemBoundariesOrderedDictionary[parent].Members.Add(useCase.Name);
       }
 
-      useCaseModel.UseCasesOrderedDictionary[useCase.Name] = new UseCaseNode
-      {
-        Id = useCase.Name,
-        Label = useCase.Label,
-        UseCaseLabelType = UseCaseLabelType.Text,
-        UseCaseShape = UseCaseShape.Ellipse,
-        ParentId = parent,
-      };
+      useCaseModel.UseCasesKeyedCollection.Add
+      (
+        new UseCaseNode
+        {
+          Id = useCase.Name,
+          Label = useCase.Label,
+          UseCaseLabelType = UseCaseLabelType.Text,
+          UseCaseShape = UseCaseShape.Ellipse,
+          ParentId = parent,
+        }
+      );
 
       if (useCase.ExtensionPoints.Count > 0)
       {
@@ -174,12 +182,15 @@ internal sealed class UseCaseDiagramWriter
   {
     string id = "note-" + NoteCount.ToString(CultureInfo.InvariantCulture);
     NoteCount++;
-    useCaseModel.NotesOrderedDictionary[id] = new UseCaseNote
-    {
-      Id = id,
-      Target = target,
-      Label = label,
-      UseCaseLabelType = UseCaseLabelType.Text,
-    };
+    useCaseModel.NotesKeyedCollection.Add
+    (
+      new UseCaseNote
+      {
+        Id = id,
+        Target = target,
+        Label = label,
+        UseCaseLabelType = UseCaseLabelType.Text,
+      }
+    );
   }
 }

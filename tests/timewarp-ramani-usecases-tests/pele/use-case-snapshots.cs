@@ -53,23 +53,23 @@ internal static class UseCaseSnapshots
       stringBuilder.Append("title ").Append(title).Append('\n');
     }
 
-    foreach (UseCaseActor useCaseActor in useCaseModel.ActorsOrderedDictionary.Values)
+    foreach (UseCaseActor useCaseActor in useCaseModel.ActorsKeyedCollection)
     {
       stringBuilder.Append("actor ").Append(useCaseActor.Id).Append(" \"").Append(useCaseActor.Label).Append("\" ")
         .Append(useCaseActor.UseCaseActorType.ToString().ToLowerInvariant()).Append('\n');
     }
 
-    foreach (UseCaseBoundary useCaseBoundary in useCaseModel.SystemBoundariesOrderedDictionary.Values)
+    foreach (UseCaseBoundary useCaseBoundary in useCaseModel.SystemBoundariesKeyedCollection)
     {
       stringBuilder.Append("boundary ").Append(useCaseBoundary.Id).Append(" \"").Append(useCaseBoundary.Label).Append("\" ")
         .Append(useCaseBoundary.UseCaseBoundaryType.ToString().ToLowerInvariant()).Append('\n');
-      foreach (string member in useCaseBoundary.Members)
+      foreach (UseCaseNode useCaseNode in useCaseModel.UseCasesKeyedCollection.Where(memberUseCaseNode => memberUseCaseNode.ParentId == useCaseBoundary.Id))
       {
-        stringBuilder.Append("  member ").Append(member).Append('\n');
+        stringBuilder.Append("  member ").Append(useCaseNode.Id).Append('\n');
       }
     }
 
-    foreach (UseCaseNode useCaseNode in useCaseModel.UseCasesOrderedDictionary.Values)
+    foreach (UseCaseNode useCaseNode in useCaseModel.UseCasesKeyedCollection)
     {
       stringBuilder.Append("usecase ").Append(useCaseNode.Id).Append(" \"").Append(useCaseNode.Label).Append("\" ")
         .Append(useCaseNode.UseCaseShape.ToString().ToLowerInvariant());
@@ -88,7 +88,7 @@ internal static class UseCaseSnapshots
         .Append(useCaseRelationship.UseCaseRelationshipType.ToString().ToLowerInvariant()).Append('\n');
     }
 
-    foreach (UseCaseNote useCaseNote in useCaseModel.NotesOrderedDictionary.Values)
+    foreach (UseCaseNote useCaseNote in useCaseModel.NotesKeyedCollection)
     {
       stringBuilder.Append("note ").Append(useCaseNote.Id).Append(' ').Append(useCaseNote.Target).Append(" \"")
         .Append(useCaseNote.Label).Append("\"\n");

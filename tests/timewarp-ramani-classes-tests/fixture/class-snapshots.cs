@@ -74,8 +74,8 @@ internal static class ClassSnapshots
 
     foreach (ClassRelation classRelation in classDb.Relations)
     {
-      stringBuilder.Append(classRelation.Id1).Append(' ').Append(End(classRelation.ClassRelationEnds.Type1RelationEnd)).Append("--")
-        .Append(End(classRelation.ClassRelationEnds.Type2RelationEnd)).Append(' ').Append(classRelation.Id2);
+      stringBuilder.Append(classRelation.Id1).Append(' ').Append(End(classRelation.ClassRelationEnds.Type1EndMarker)).Append("--")
+        .Append(End(classRelation.ClassRelationEnds.Type2EndMarker)).Append(' ').Append(classRelation.Id2);
       if (classRelation.RelationTitle1.Length > 0 || classRelation.RelationTitle2.Length > 0)
       {
         stringBuilder.Append(" : \"").Append(classRelation.RelationTitle1).Append("\" \"").Append(classRelation.RelationTitle2).Append('"');
@@ -92,15 +92,15 @@ internal static class ClassSnapshots
     return stringBuilder.ToString();
   }
 
-  private static string End(RelationEnd relationEnd) => relationEnd.Type switch
+  private static string End(EndMarker endMarker) => endMarker switch
   {
-    null => "",
-    ClassDb.RelationAggregation => "aggregation",
-    ClassDb.RelationExtension => "extension",
-    ClassDb.RelationComposition => "composition",
-    ClassDb.RelationDependency => "dependency",
-    ClassDb.RelationLollipop => "lollipop",
-    int other => other.ToString(System.Globalization.CultureInfo.InvariantCulture),
+    EndMarker.None => "",
+    EndMarker.Aggregation => "aggregation",
+    EndMarker.Extension => "extension",
+    EndMarker.Composition => "composition",
+    EndMarker.Dependency => "dependency",
+    EndMarker.Lollipop => "lollipop",
+    _ => endMarker.ToString(),
   };
 
   private static string FindRepoRoot()

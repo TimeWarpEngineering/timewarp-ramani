@@ -76,11 +76,11 @@ internal static class Snapshots
           stringBuilder.Append('\n');
           break;
         case StateStmt { StateNote: { } stateNote } stateStmt:
-          stringBuilder.Append(indent).Append("note ").Append(stateNote.Position).Append(' ').Append(stateStmt.Id).Append(" : ")
+          stringBuilder.Append(indent).Append("note ").Append((stateNote.NotePosition == NotePosition.LeftOf ? "left of" : "right of")).Append(' ').Append(stateStmt.Id).Append(" : ")
             .Append(stateNote.Text.Replace("\n", " | ", StringComparison.Ordinal)).Append('\n');
           break;
         case StateStmt stateStmt:
-          stringBuilder.Append(indent).Append("state ").Append(stateStmt.Id).Append(" <").Append(stateStmt.Type).Append('>');
+          stringBuilder.Append(indent).Append("state ").Append(stateStmt.Id).Append(" <").Append(stateStmt.StateType.ToString().ToLowerInvariant()).Append('>');
           if (stateStmt.StateDescription is { } stateDescription)
           {
             stringBuilder.Append(" \"").Append(stateDescription.Text ?? string.Join("\", \"", stateDescription.Lines!)).Append('"');
@@ -102,7 +102,7 @@ internal static class Snapshots
           stringBuilder.Append(indent).Append("class ").Append(applyClassStmt.Id).Append(' ').Append(applyClassStmt.StyleClass).Append('\n');
           break;
         case DirectionStmt directionStmt:
-          stringBuilder.Append(indent).Append("direction ").Append(directionStmt.Value).Append('\n');
+          stringBuilder.Append(indent).Append("direction ").Append(directionStmt.Direction).Append('\n');
           break;
         default:
           stringBuilder.Append(indent).Append(statementStmt.GetType().Name).Append('\n');

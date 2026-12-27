@@ -45,28 +45,6 @@ public static class RamaniPackageDiagram
       return renderOptions;
     }
 
-    return new RenderOptions
-    {
-      TextMeasurer = renderOptions.TextMeasurer,
-      FontSize = renderOptions.FontSize,
-      MaxWidth = renderOptions.MaxWidth,
-      AutoDirection = renderOptions.AutoDirection,
-      DirectionBreakpoint = renderOptions.DirectionBreakpoint,
-      Padding = renderOptions.Padding,
-      OutputLimit = renderOptions.OutputLimit,
-      IconResolver = renderOptions.IconResolver,
-      MathResolver = renderOptions.MathResolver,
-      PeleConfig = renderOptions.PeleConfig,
-      FontFamily = FontFamily,
-      FontFamilyMono = renderOptions.FontFamilyMono,
-      Monospace = renderOptions.Monospace,
-      IdPrefix = renderOptions.IdPrefix,
-      Responsive = renderOptions.Responsive,
-      LinkSchemes = renderOptions.LinkSchemes,
-      ImageSchemes = renderOptions.ImageSchemes,
-      Links = renderOptions.Links,
-      Images = renderOptions.Images,
-      LinkRel = renderOptions.LinkRel,
-    };
+    return renderOptions with { FontFamily = FontFamily };
   }
 }

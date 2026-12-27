@@ -75,7 +75,7 @@ public class GeneratedDiagram_Given_
 
     StateStmt noteStateStmt = statements.OfType<StateStmt>().Single(static stateStmt => stateStmt.StateNote is not null);
     noteStateStmt.Id.ShouldBe("Open");
-    noteStateStmt.StateNote!.Position.ShouldBe("left of");
+    noteStateStmt.StateNote!.NotePosition.ShouldBe(NotePosition.LeftOf);
     noteStateStmt.StateNote.Text.ShouldBe("«machine» others / refuse");
     statements.OfType<StateStmt>().Where(static stateStmt => stateStmt.StateDescription?.Text == "others / refuse").Select(static stateStmt => stateStmt.Id).ShouldBe(["Shut"]);
     await Task.CompletedTask;
@@ -119,7 +119,7 @@ public class GeneratedDiagram_Given_
   {
     StateDb acrossStateDb = RamaniStateDiagram.ToStateDb(NestMachine.Diagram, new RamaniDiagramOptions { Direction = "LR", ShowTitle = false });
     acrossStateDb.Title.ShouldBeNull();
-    acrossStateDb.Direction.ShouldBe("LR");
+    acrossStateDb.Direction.ShouldBe(TimeWarp.Pele.Direction.LR);
     RamaniStateDiagram.ToStateDb(NestMachine.Diagram).Title.ShouldBe("nest");
     await Task.CompletedTask;
   }
@@ -151,9 +151,7 @@ public class GeneratedDiagram_Given_
       IdPrefix = "x",
       Responsive = false,
       LinkSchemes = ["https"],
-      ImageSchemes = ["https"],
       Links = false,
-      Images = false,
       LinkRel = "",
     };
 

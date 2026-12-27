@@ -40,7 +40,7 @@ internal sealed class ObjectDiagramWriter
     List<Stmt> doc = [];
     if (objectDiagramOptions.Direction.Length > 0)
     {
-      doc.Add(new DirectionStmt(objectDiagramOptions.Direction));
+      doc.Add(new DirectionStmt(Enum.Parse<TimeWarp.Pele.Direction>(objectDiagramOptions.Direction, ignoreCase: true)));
     }
 
     foreach (ObjectDiagramInstance objectDiagramInstance in Instances)

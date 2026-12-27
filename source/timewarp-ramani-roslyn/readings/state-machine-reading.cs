@@ -43,7 +43,7 @@ public sealed class StateMachineReading : RamaniModelReading
     List<Stmt> statements = new MachinePeleWriter(MachineModel!, stateDb).Write();
     if (direction is not null)
     {
-      statements.Insert(0, new DirectionStmt(direction));
+      statements.Insert(0, new DirectionStmt(Enum.Parse<TimeWarp.Pele.Direction>(direction, ignoreCase: true)));
     }
 
     stateDb.SetRootDoc(statements);

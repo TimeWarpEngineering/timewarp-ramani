@@ -138,7 +138,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private async Task<bool> SelfInstallAsync()
     {
       int exitCode = await DotNet.Run()
-        .WithFile("tools/dev-cli/dev.cs")
+        .WithTarget(RunTarget.File("tools/dev-cli/dev.cs"))
         .WithArguments("self-install")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()

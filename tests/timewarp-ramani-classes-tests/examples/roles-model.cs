@@ -32,7 +32,7 @@ public static class RolesModel
       .Class("Grant", static grantClassBuilder => grantClassBuilder
         .Attribute("Permission", "string")
         .Apply(new ValueObject()))
-      .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", configure: static grantsAssociationBuilder => grantsAssociationBuilder.Apply(new Owned()))
-      .Generalization("Role", "Principal", static generalizationBuilder => generalizationBuilder.Apply(new Specializes()))
+      .Composition("Role", "Grants", "0..*", "Grant", "Role", "1", configure: static grantsStereotypeBuilder => grantsStereotypeBuilder.Apply(new Owned()))
+      .Generalization("Role", "Principal", static generalizationStereotypeBuilder => generalizationStereotypeBuilder.Apply(new Specializes()))
       .Build();
 }

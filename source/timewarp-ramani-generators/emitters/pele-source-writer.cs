@@ -17,18 +17,18 @@ internal sealed class PeleSourceWriter(MachineModel machineModel) : MermaidEmitt
   protected override string Line(string id, string text, List<string>? children = null)
   {
     string doc = children is null ? "" : $", Doc = [{string.Join(", ", children)}]";
-    return $"new {Prefix}StateStmt({Literal(id)}) {{ Type = \"default\", StateDescription = {Literal(text)}{doc} }}";
+    return $"new {Prefix}StateStmt({Literal(id)}) {{ StateType = {Prefix}StateType.Default, StateDescription = {Literal(text)}{doc} }}";
   }
 
   protected override string Edge(string from, string to, string? label) =>
     $"new {Prefix}RelationStmt({Line(from, "")}, {Line(to, "")}, {(label is null ? "null" : Literal(label))})";
 
   protected override string Note(string id, string text, string position) =>
-    $"new {Prefix}StateStmt({Literal(id)}) {{ StateNote = new {Prefix}StateNote({Literal(text)}, {Literal(position)}) }}";
+    $"new {Prefix}StateStmt({Literal(id)}) {{ StateNote = new {Prefix}StateNote({Literal(text)}, {Prefix}NotePosition.{(position == "left of" ? "LeftOf" : "RightOf")}) }}";
 
-  protected override string Choice(string id) => $"new {Prefix}StateStmt({Literal(id)}) {{ Type = \"choice\" }}";
+  protected override string Choice(string id) => $"new {Prefix}StateStmt({Literal(id)}) {{ StateType = {Prefix}StateType.Choice }}";
 
-  protected override string Divider() => $"new {Prefix}StateStmt(db.GetDividerId()) {{ Type = \"divider\" }}";
+  protected override string Divider() => $"new {Prefix}StateStmt(db.GetDividerId()) {{ StateType = {Prefix}StateType.Divider }}";
 
   protected override string ClassDefinition(string id, string style) => $"new {Prefix}ClassDefStmt({Literal(id)}, {Literal(style)})";
 

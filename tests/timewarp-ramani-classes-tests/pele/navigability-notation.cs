@@ -44,8 +44,8 @@ public class NavigabilityNotation_Given_
   {
     ClassRelation classRelation = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).Relations.Single(static relationClassRelation => relationClassRelation.Id2 == "PermissionGrant");
 
-    classRelation.ClassRelationEnds.Type1RelationEnd.Type.ShouldBe(ClassDb.RelationComposition);
-    classRelation.ClassRelationEnds.Type2RelationEnd.Type.ShouldBe(ClassDb.RelationDependency);
+    classRelation.ClassRelationEnds.Type1EndMarker.ShouldBe(EndMarker.Composition);
+    classRelation.ClassRelationEnds.Type2EndMarker.ShouldBe(EndMarker.Dependency);
     classRelation.RelationTitle1.ShouldBe("Role 1");
     classRelation.RelationTitle2.ShouldBe("«OwnedEnd» Permissions 0..*");
     await Task.CompletedTask;
@@ -54,8 +54,8 @@ public class NavigabilityNotation_Given_
   public static async Task OneWayAssociation_Should_PointAtTheNavigableType()
   {
     ClassRelation forwardClassRelation = RamaniClassDiagram.ToClassDb(GrantsModel.Definition()).Relations.Single(static classRelation => classRelation.Id1 == "Auditor");
-    forwardClassRelation.ClassRelationEnds.Type1RelationEnd.IsNone.ShouldBeTrue();
-    forwardClassRelation.ClassRelationEnds.Type2RelationEnd.Type.ShouldBe(ClassDb.RelationDependency);
+    forwardClassRelation.ClassRelationEnds.Type1EndMarker.ShouldBe(EndMarker.None);
+    forwardClassRelation.ClassRelationEnds.Type2EndMarker.ShouldBe(EndMarker.Dependency);
 
     ClassModelBuilder classModelBuilder = ClassModel.Named("reverse");
     ClassModelDefinition classModelDefinition = classModelBuilder
@@ -65,8 +65,8 @@ public class NavigabilityNotation_Given_
       .Build();
     ClassRelation reverseClassRelation = RamaniClassDiagram.ToClassDb(classModelDefinition).Relations.Single();
 
-    reverseClassRelation.ClassRelationEnds.Type1RelationEnd.Type.ShouldBe(ClassDb.RelationDependency);
-    reverseClassRelation.ClassRelationEnds.Type2RelationEnd.IsNone.ShouldBeTrue();
+    reverseClassRelation.ClassRelationEnds.Type1EndMarker.ShouldBe(EndMarker.Dependency);
+    reverseClassRelation.ClassRelationEnds.Type2EndMarker.ShouldBe(EndMarker.None);
     await Task.CompletedTask;
   }
 
