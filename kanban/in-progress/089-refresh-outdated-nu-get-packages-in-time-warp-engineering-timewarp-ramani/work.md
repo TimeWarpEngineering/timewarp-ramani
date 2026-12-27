@@ -2,6 +2,8 @@
 
 - Implementation for wave 20261227T201055Z-924303, task 089.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:51:47Z
+- Review oracle, round 1: reviewer (Claude Code, vendor anthropic, model claude-opus-5-6), effort 2, axis general.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a0907db2-a1db-4d98-9df8-b6e874ccc4a8, max-turns 120, artifacts verdict.json — 2026-12-27T21:55:29Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +19,10 @@
 - After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`. When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff. Hand-fix only the ids it reports with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
 - Edit Directory.Packages.props in this repo only.
 - Version: set <Version> in source/Directory.Build.props from 1.0.0-beta.37 to 1.0.0-beta.38 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -52,3 +58,10 @@ Smoke with `./bin/dev build`, then run each affected test executable from its pr
 - `tests/timewarp-ramani-usecases-tests/pele/use-case-snapshots.cs` covered by the passing project run.
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed after the initial audit found CS1061 and CS1503 in the CLI. The rebuilt CLI also passed the build. No test files reference RunCommand or WorkflowCommand.
 - `ganda repo audit --fix` passed after the CLI fix with 48 checks passed, zero failures and two advisories (build-code-style and written-paths for _Imports.cs).
+
+### Review
+
+- Round 1, effort 2, roster `general`, commit a94e104. Findings: 0 bug, 0 suggestion, 0 nit.
+- Disposition: `clean`. The restatement matches the task.
+- The gates were not re-run. One targeted probe outside the repository checked a suspected break: Jaribu beta.27 and Nuru beta.31 are compiled against Amuru beta.18, and beta.19 moved the builder methods they call to a generic base class. Calls compiled against beta.18 ran correctly on beta.19.
+- Files: `review/review-framework.md` and `review/round-1/`.
