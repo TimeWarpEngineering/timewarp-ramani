@@ -16,7 +16,7 @@
 
 ## Results
 
-Updated TimeWarp.Pele from 1.0.0-beta.9 to 1.0.0-beta.10 and set Ramani to 1.0.0-beta.39 for the release wave. Refreshed the ledger and roster SVG snapshots for the new layout. Both class model dumps still match, and XML comparisons confirmed unchanged labels, element counts and CSS class counts. Adapted release tooling to the audit-installed Nuru.DevCli beta.33 using its typed CI run lookup and the version handler’s own failure reporting.
+Updated TimeWarp.Pele from 1.0.0-beta.9 to 1.0.0-beta.10 and set Ramani to 1.0.0-beta.39 for the release wave. Refreshed the ledger and roster SVG snapshots for the new layout. In the ledger, `Accounts 1..*` and `Account 1` now overlap each other and the AssetAccount generalization beside Account. Their baselines are only 6 units apart at font size 13. [Pele task 089](https://github.com/TimeWarpEngineering/timewarp-pele/tree/cac72b231d010896bd5ab6fdf25285b683ee53c2/kanban/to-do/089-prevent-overlapping-role-labels-on-edges-sharing-a-class-side) tracks the layout fix. Both class model dumps still match, and XML comparisons confirmed unchanged labels, element counts and CSS class counts. Adapted release tooling to the audit-installed Nuru.DevCli beta.33 using its typed CI run lookup and the version handler’s own failure reporting.
 
 ### How to validate
 
@@ -53,6 +53,14 @@ Smoke — run the filtered project executables below from the repository root. E
 - `./bin/dev check-version --strict` passed for all 14 packages. Expect one prerelease increment above beta.38.
 - The build and all four filtered suites passed again after the audit dependency updates. The release pipeline itself was not run.
 - `ganda repo audit --fix` initially failed verify-build on removed Nuru.DevCli APIs (CS0103 and CS1061). After migration it passed 50 checks with no failures and three warnings (build-code-style, build-settings, gitignore-scope).
+
+#### Round 1 fixes
+
+- M1 — Published timewarp-pele task 089 with the ledger reproduction and a request for cross-edge label checks in ClassLayoutSpec. Kept beta.10 and the generated SVG unchanged.
+- M2 — Removed the stale editorconfig explanation and unused RCS1046 and RCS1194 suppressions from the dev CLI.
+- Smoke — `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded. `./bin/dev build` passed with 0 warnings and 0 errors.
+- `tests/timewarp-ramani-classes-tests/pele/class-diagram-snapshots.cs` — `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests --filter-method Ledger_Should_MatchTheSnapshots` passed 1 of 1. Expect the model and SVG to match the fixtures, including the known overlap.
+- `ganda repo audit --fix` removed both CLI entries from the suppression baseline. 50 checks passed, 0 failed, with warnings for build-code-style, build-settings and gitignore-scope.
 
 ### Review
 
