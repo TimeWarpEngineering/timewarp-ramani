@@ -12,6 +12,7 @@
 
 - 2026-12-29 · Implement task 090 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T10:55:47Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3dd7592f-91eb-4ffb-b5fc-530a0e49b4bb, max-turns 120, artifacts verdict.json — 2026-12-29T10:58:09Z
 
 ## Results
 
@@ -52,3 +53,12 @@ Smoke — run the filtered project executables below from the repository root. E
 - `./bin/dev check-version --strict` passed for all 14 packages. Expect one prerelease increment above beta.38.
 - The build and all four filtered suites passed again after the audit dependency updates. The release pipeline itself was not run.
 - `ganda repo audit --fix` initially failed verify-build on removed Nuru.DevCli APIs (CS0103 and CS1061). After migration it passed 50 checks with no failures and three warnings (build-code-style, build-settings, gitignore-scope).
+
+### Review
+
+- Round 1 (effort 2, roster `general`, reviewed 0ce2f79): 1 bug open (M1), 1 nit open (M2), 1 nit wontfix (M3, constructed trigger). Disposition pending a fix pass.
+- M1: the refreshed ledger snapshot pins two role labels drawn on top of each other (`Accounts 1..*` and `Account 1`), a layout defect in Pele beta.10 that these Results do not mention. M2: a comment in `tools/dev-cli/Directory.Build.props` cites an `.editorconfig` rule this change removed. M3: a missing `gh` binary is reported as a failed `gh run list`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
