@@ -1,0 +1,53 @@
+## Goal (implementer restatement)
+
+- Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-ramani.
+- Filter: TimeWarp.Pele
+- Outdated:
+- TimeWarp.Pele 1.0.0-beta.9 -> 1.0.0-beta.10 (library: source/timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj has no PrivateAssets=all)
+- After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`. When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff. Hand-fix only the ids it reports with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
+- Edit Directory.Packages.props in this repo only.
+- Version: set <Version> in source/Directory.Build.props from 1.0.0-beta.38 to 1.0.0-beta.39 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
+
+## Session
+
+- 2026-12-29 · Implement task 090 in the claimed worktree.
+
+## Results
+
+Updated TimeWarp.Pele from 1.0.0-beta.9 to 1.0.0-beta.10 and set Ramani to 1.0.0-beta.39 for the release wave. Refreshed the ledger and roster SVG snapshots for the new layout. Both class model dumps still match, and XML comparisons confirmed unchanged labels, element counts and CSS class counts. Adapted release tooling to the audit-installed Nuru.DevCli beta.33 using its typed CI run lookup and the version handler’s own failure reporting.
+
+### How to validate
+
+Smoke — run `./bin/dev build`. Expect a successful build and TimeWarp.Pele/1.0.0-beta.10 in the classes adapter project.assets.json. Both passed with 0 errors and 285 build warnings. No new diagnostic IDs attributable to the bump were identified.
+
+Smoke — run the filtered project executables below from the repository root. Expect 52 passing tests and no snapshot differences. These test files lack the `#if !JARIBU_MULTI` standalone guard. CI runs the full projects. The first classes run failed only the two SVG comparisons, then passed after updating those fixtures.
+
+`tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests --filter-tag Pele` passed 19 tests.
+
+- `tests/timewarp-ramani-classes-tests/pele/class-diagram-snapshots.cs` passed.
+- `tests/timewarp-ramani-classes-tests/pele/ledger-diagram.cs` passed.
+- `tests/timewarp-ramani-classes-tests/pele/ledger-object-diagram.cs` passed.
+- `tests/timewarp-ramani-classes-tests/pele/navigability-notation.cs` passed.
+- `tests/timewarp-ramani-classes-tests/pele/operations-compartment.cs` passed.
+- `tests/timewarp-ramani-classes-tests/pele/stereotype-notation.cs` passed.
+- `tests/timewarp-ramani-classes-tests/pele/unsafe-id.cs` passed.
+
+`tests/timewarp-ramani-interactions-tests/bin/Release/net11.0/timewarp-ramani-interactions-tests --filter-tag Pele` passed 6 tests.
+
+- `tests/timewarp-ramani-interactions-tests/pele/activations.cs` passed.
+- `tests/timewarp-ramani-interactions-tests/pele/sequence-diagram-snapshots.cs` passed.
+
+`tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests --filter-tag Pele` passed 3 tests.
+
+- `tests/timewarp-ramani-usecases-tests/pele/ledger-diagram.cs` passed.
+- `tests/timewarp-ramani-usecases-tests/pele/use-case-diagram-snapshots.cs` passed.
+
+`tests/timewarp-ramani-pele-tests/bin/Release/net11.0/timewarp-ramani-pele-tests --filter-tag Adapter` passed 24 tests.
+
+- `tests/timewarp-ramani-pele-tests/adapter/example-diagrams.cs` passed.
+- `tests/timewarp-ramani-pele-tests/adapter/generated-diagram.cs` passed.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded after migrating the release commands. No tests reference WorkflowCommand directly.
+- `./bin/dev check-version --strict` passed for all 14 packages. Expect one prerelease increment above beta.38.
+- The build and all four filtered suites passed again after the audit dependency updates. The release pipeline itself was not run.
+- `ganda repo audit --fix` initially failed verify-build on removed Nuru.DevCli APIs (CS0103 and CS1061). After migration it passed 50 checks with no failures and three warnings (build-code-style, build-settings, gitignore-scope).
