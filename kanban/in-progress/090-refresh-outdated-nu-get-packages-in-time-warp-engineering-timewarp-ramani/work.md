@@ -65,9 +65,14 @@ Smoke — run the filtered project executables below from the repository root. E
 
 ### Review
 
-- Round 1 (effort 2, roster `general`, reviewed 0ce2f79): 1 bug open (M1), 1 nit open (M2), 1 nit wontfix (M3, constructed trigger). Disposition pending a fix pass.
-- M1: the refreshed ledger snapshot pins two role labels drawn on top of each other (`Accounts 1..*` and `Account 1`), a layout defect in Pele beta.10 that these Results do not mention. M2: a comment in `tools/dev-cli/Directory.Build.props` cites an `.editorconfig` rule this change removed. M3: a missing `gh` binary is reported as a failed `gh run list`.
+- Round 1 (effort 2, roster `general`, reviewed 0ce2f79): 1 bug open (M1), 1 nit open (M2), 1 nit wontfix (M3, constructed trigger).
+- Round 2 (effort 1, roster `general`, reviewed 48582a4): M1 and M2 fixed, M3 still wontfix, no new findings. Final counts: 0 open, 2 fixed (1 bug, 1 nit), 1 wontfix (nit).
+- Disposition: `accepted-exceptions`. Records are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+- M1: the refreshed ledger snapshot pins two role labels drawn on top of each other (`Accounts 1..*` and `Account 1`), a layout defect in Pele beta.10. These Results now state it, and timewarp-pele task 089 tracks the layout fix. The overlap itself still ships in beta.39.
+- M2: a comment in `tools/dev-cli/Directory.Build.props` cited an `.editorconfig` rule this change removed. The comment and both unused suppressions are gone.
+- M3 (wontfix): a missing `gh` binary is reported as a failed `gh run list`. No org machine or runner is known to lack `gh`, and the release still stops before any push.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
