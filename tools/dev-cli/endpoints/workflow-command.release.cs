@@ -127,9 +127,7 @@ public sealed partial class WorkflowCommand
         PackableProjectService);
       if (!await RunStepAsync("Check Version", checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken)))
       {
-        AbortPipeline(CheckVersionAbort.FormatAbortReason(
-          checkVersionHandler.LastCheckVersionOutcome,
-          checkVersionHandler.GitHubPackageFeedUnreadableException));
+        AbortPipeline("check-version failed");
         return;
       }
 
