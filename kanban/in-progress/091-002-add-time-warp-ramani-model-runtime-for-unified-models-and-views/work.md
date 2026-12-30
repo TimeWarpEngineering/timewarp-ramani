@@ -27,6 +27,7 @@ The contract is `documentation/unified-model.md`. Implement the sections "Packag
 Implement the runtime against the unified model contract in the 091-002 claim.
 
 The runtime uses the TimeWarp.Ramani.Models namespace so Model.Named is unambiguous in sibling namespaces. Each underlying DSL keeps its own validator. Class, package and use-case definitions project their validated elements directly. Interaction pins travel on lifelines, including inside Also. Compose checks static signatures, repeat calls and builder identity. Source syntax such as a delegate variable versus a method group belongs to the 091-003 reader.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:43:24Z
 
 ## Results
 
