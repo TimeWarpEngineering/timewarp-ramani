@@ -86,4 +86,19 @@ public sealed class PackageModelDefinition
 
     return null;
   }
+
+  public PackageModelDefinition Project(IReadOnlySet<string> names)
+  {
+    ArgumentNullException.ThrowIfNull(names);
+    return new PackageModelDefinition
+    (
+      Name,
+      Packages.Where(package => names.Contains(package.Name))
+        .Select(package => package.Parent is null || names.Contains(package.Parent) ? package : new Package(package.Name, null, package.BoundName)).ToArray(),
+      Imports.Where(packageImport => names.Contains(packageImport.ImportingPackage) && names.Contains(packageImport.ImportedPackage)).ToArray(),
+      Merges.Where(packageMerge => names.Contains(packageMerge.ReceivingPackage) && names.Contains(packageMerge.MergedPackage)).ToArray(),
+      Dependencies.Where(dependency => names.Contains(dependency.Client) && names.Contains(dependency.Supplier)).ToArray(),
+      IsolatedParents.Where(names.Contains).ToArray()
+    );
+  }
 }

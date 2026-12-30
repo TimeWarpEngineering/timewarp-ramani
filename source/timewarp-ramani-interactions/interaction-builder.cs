@@ -339,4 +339,33 @@ public sealed partial class InteractionBuilder
       throw new InvalidOperationException($"Interaction '{Name}' is already complete.");
     }
   }
+
+  public InteractionBuilder AsPackage() => Pin(LifelineTarget.Package);
+
+  public InteractionBuilder AsClass() => Pin(LifelineTarget.Class);
+
+  public InteractionBuilder AsActor() => Pin(LifelineTarget.Actor);
+
+  private InteractionBuilder Pin(LifelineTarget lifelineTarget)
+  {
+    RequireOpen();
+    if (Lifelines.Count == 0 || Lifelines[^1] is not { LifelineTarget: null, ClassName: null, IsActor: false } lifeline)
+    {
+      throw new InvalidOperationException($"Interaction '{Name}' requires an unqualified lifeline to pin.");
+    }
+
+    Lifelines[^1] = new Lifeline(lifeline.Name, null, false) { LifelineTarget = lifelineTarget };
+    return this;
+  }
+
+  public InteractionDefinition Build(ClassModelDefinition classModelDefinition)
+  {
+    BoundTo(classModelDefinition);
+    foreach (InteractionBuilder collaboratorInteractionBuilder in Collaborators)
+    {
+      collaboratorInteractionBuilder.ClassModelDefinition = classModelDefinition;
+    }
+
+    return Build();
+  }
 }

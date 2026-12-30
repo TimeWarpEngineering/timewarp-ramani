@@ -73,4 +73,20 @@ public sealed class ClassModelDefinition
   public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
 
   public RecordEmission RecordEmission { get; }
+
+  public ClassModelDefinition Project(IReadOnlySet<string> names, bool hideEnumerations = false)
+  {
+    ArgumentNullException.ThrowIfNull(names);
+    ModelClass[] shown = Classes.Where(modelClass => names.Contains(modelClass.Name)).ToArray();
+    HashSet<string> types = shown.SelectMany(modelClass => modelClass.Attributes)
+      .Select(modelAttribute => ModelTypes.Bare(modelAttribute.TypeName)).ToHashSet(StringComparer.Ordinal);
+    return new ClassModelDefinition
+    (
+      Name, shown,
+      hideEnumerations ? [] : Enumerations.Where(modelEnumeration => names.Contains(modelEnumeration.Name) || types.Contains(modelEnumeration.Name)).ToArray(),
+      Associations.Where(association => names.Contains(association.End1AssociationEnd.TypeName) && names.Contains(association.End2AssociationEnd.TypeName)).ToArray(),
+      Generalizations.Where(generalization => names.Contains(generalization.Specific) && names.Contains(generalization.General)).ToArray(),
+      ProfileApplications, Diagnostics, RecordEmission
+    );
+  }
 }

@@ -120,4 +120,21 @@ public sealed class UseCaseModelDefinition
 
     return null;
   }
+
+  public UseCaseModelDefinition Project(IReadOnlySet<string> names)
+  {
+    ArgumentNullException.ThrowIfNull(names);
+    return new UseCaseModelDefinition
+    (
+      Name, Actors.Where(actor => names.Contains(actor.Name)).ToArray(),
+      Subjects.Where(subject => names.Contains(subject.Name)).ToArray(),
+      UseCases.Where(useCase => names.Contains(useCase.Name)).Select(useCase => useCase.Subjects.All(names.Contains)
+        ? useCase : new UseCase(useCase.Name, useCase.Label, useCase.Subjects.Where(names.Contains).ToArray(), useCase.ExtensionPoints)).ToArray(),
+      Associations.Where(association => names.Contains(association.Actor) && names.Contains(association.UseCase)).ToArray(),
+      Includes.Where(include => names.Contains(include.IncludingCase) && names.Contains(include.Addition)).ToArray(),
+      Extends.Where(extend => names.Contains(extend.Extension) && names.Contains(extend.ExtendedCase)).ToArray(),
+      Generalizations.Where(generalization => names.Contains(generalization.Specific) && names.Contains(generalization.General)).ToArray(),
+      Diagnostics
+    );
+  }
 }

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>TimeWarp.Ramani.Model</AssemblyName>
+    <RootNamespace>TimeWarp.Ramani.Models</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <Description>Unified UML models with package ownership, typed links and named views.</Description>
+    <PackageTags>timewarp;ramani;uml;model;views;aot</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../timewarp-ramani-classes/model-types.cs" Link="linked/model-types.cs" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani/timewarp-ramani.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-classes/timewarp-ramani-classes.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-usecases/timewarp-ramani-usecases.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-interactions/timewarp-ramani-interactions.csproj" />
+    <ProjectReference Include="$(SourceDirectory)timewarp-ramani-packages/timewarp-ramani-packages.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(RepositoryRoot)readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>
