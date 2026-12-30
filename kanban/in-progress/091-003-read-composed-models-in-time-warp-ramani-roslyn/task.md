@@ -20,19 +20,19 @@ The contract is `documentation/unified-model.md`, section "Readers", plus the re
 
 ## Checklist
 
-- [ ] Add `RamaniModelKind.Model`
-- [ ] `Read(Compilation)` and `Read(SemanticModel)` stay `IReadOnlyList<RamaniModelReading>` and return no `UnifiedModelReading`
-- [ ] `ReadUnified` returns `UnifiedCompilationReading`: `Fragments` matches `Read`, and `Models` has one `UnifiedModelReading` per composed model
-- [ ] Follow a `Compose` method group into another tree. A method group in any other argument stays RMR002
-- [ ] Reject a contribution body that is not one fluent chain, a repeated `Compose` of the same method, and a cycle on the compose stack
-- [ ] A `Build()` nested inside a contribution is not a second top-level model
-- [ ] Element spans carry the contribution file on `RamaniSourceSpan.FilePath`
-- [ ] Partial read: absent machine is a warning, that state view has `CanRender` false, and class views still draw
-- [ ] `MachineLinkResolution.Required`: absent machine is an error
-- [ ] Unresolved `Compose`: every view has `CanRender` false and the host is not given a partial SVG
-- [ ] Fragment readers and their one-file behavior stay as they are
-- [ ] Multi-file reader tests cover a resolved `Compose`, an unresolved `Compose`, a partial missing machine, and a `Required` missing machine
-- [ ] A mixed-fragment and unified-model test: one compilation holds a standalone fragment chain and a `Model.Named` chain. `Read` returns the fragment only. `ReadUnified.Fragments` is that same list. `ReadUnified.Models` contains the unified reading
+- [x] Add `RamaniModelKind.Model`
+- [x] `Read(Compilation)` and `Read(SemanticModel)` stay `IReadOnlyList<RamaniModelReading>` and return no `UnifiedModelReading`
+- [x] `ReadUnified` returns `UnifiedCompilationReading`: `Fragments` matches `Read`, and `Models` has one `UnifiedModelReading` per composed model
+- [x] Follow a `Compose` method group into another tree. A method group in any other argument stays RMR002
+- [x] Reject a contribution body that is not one fluent chain, a repeated `Compose` of the same method, and a cycle on the compose stack
+- [x] A `Build()` nested inside a contribution is not a second top-level model
+- [x] Element spans carry the contribution file on `RamaniSourceSpan.FilePath`
+- [x] Partial read: absent machine is a warning, that state view has `CanRender` false, and class views still draw
+- [x] `MachineLinkResolution.Required`: absent machine is an error
+- [x] Unresolved `Compose`: every view has `CanRender` false and the host is not given a partial SVG
+- [x] Fragment readers and their one-file behavior stay as they are
+- [x] Multi-file reader tests cover a resolved `Compose`, an unresolved `Compose`, a partial missing machine, and a `Required` missing machine
+- [x] A mixed-fragment and unified-model test: one compilation holds a standalone fragment chain and a `Model.Named` chain. `Read` returns the fragment only. `ReadUnified.Fragments` is that same list. `ReadUnified.Models` contains the unified reading
 
 ## Notes
 
