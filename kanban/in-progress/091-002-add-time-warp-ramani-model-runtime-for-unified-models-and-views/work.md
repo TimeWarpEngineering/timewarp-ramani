@@ -36,6 +36,7 @@ The runtime uses the TimeWarp.Ramani.Models namespace so Model.Named is unambigu
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 017a1004-99b3-4d1e-83db-6228ef0cc0cd, max-turns 200, artifacts verdict.json — 2026-12-30T10:46:47Z
 
 Round 1 fixes addressed M1–M6. The existing interaction reader now replays all three lifeline pins. Use cases publish their realization links on Done(), and Build() identifies unfinished use cases. ApplyProfile forwards profile metadata to the class builder. Model publishes after Interactions. The contract and Design regions explain the namespace, projections, pins and collaborator binding.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T10:50:26Z
 
 ## Results
 
