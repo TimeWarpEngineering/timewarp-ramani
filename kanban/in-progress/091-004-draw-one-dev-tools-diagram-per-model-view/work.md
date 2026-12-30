@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T11:32:37Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d13597a1-a8bb-4645-8f47-ac03c83d3b94, max-turns 120, artifacts verdict.json — 2026-12-30T11:35:45Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T11:39:03Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T11:43:46Z
 
 ## Goal (implementer restatement)
 
@@ -28,9 +29,14 @@
 - M3 Show warning-only readings when no view survives.
 - M4 Clarify where lifeline references work.
 
+## Fix pass 3
+
+- M5 Collect syntax errors from the root chain and every contribution the model composes in this file. Give that set to every view and to the no-views root entry.
+- M6 Let Roslyn decide which bound Model.Named roots to skip inside contributions.
+
 ## Results
 
-DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine disables only its own view. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. DevTools keeps unbound roots and skipped-view warnings visible. Syntax errors in the root or the view’s contribution prevent drawing regardless of call order. The readme limits lifeline references to interaction fragments. The six fragment readers continue to use `Read`.
+DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine disables only its own view. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. DevTools keeps unbound roots and skipped-view warnings visible. Syntax errors in the root or any contribution it composes in the file prevent drawing every view of that model. Unrelated models still render. DevTools uses Roslyn’s root classifier to distinguish unbound chains from deliberately omitted roots. The readme limits lifeline references to interaction fragments. The six fragment readers continue to use `Read`.
 
 ### How to validate
 
@@ -53,6 +59,15 @@ DevTools now lists each unified model view under Model Views as `model — view`
 - `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` — `timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_` passed 15/15.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
 
+#### Fix pass 3
+
+- Smoke — Omit a comma in a composed package with the view on the root or a sibling contribution. Try a nested broken contribution on a model without views alongside a clean model.
+- Expect — Each affected entry shows one CS1003 and no SVG. The independent model still draws. A bound root inside a contribution stays hidden.
+- `./bin/dev build` passed with zero errors and 27 warnings in unchanged files (TW0007, RS2000, TWA0053).
+- `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` — `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests --filter-class ModelViews_Given_` passed 8/8. The CLI has no test files parameter and the file has no standalone Jaribu guard. CI runs the project.
+- `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Blocked — open M5, M6
