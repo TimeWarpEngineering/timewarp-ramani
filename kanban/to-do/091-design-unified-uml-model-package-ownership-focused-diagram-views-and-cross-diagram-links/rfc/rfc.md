@@ -1,6 +1,6 @@
 # RFC: Unified Model, Package ownership, focused Diagram Views, and cross-diagram links
 
-> **Working material, not a rule.** Ballots are in. Decisions 1, 2, and 5 are unanimous for option A and are not folded, because Decisions 3 and 4 dissent. Fold-in waits on the maintainer. Do not implement the runtime from this file.
+> **Working material, not a rule.** Decisions are resolved and folded into [`documentation/unified-model.md`](../../../../documentation/unified-model.md) on 2026-12-30. This file is the ballot record. Implement from that spec. Tasks 091-001, 091-002, 091-003, and 091-004 carry the runtime, in that order. Do not implement the runtime from this file.
 
 - **Host task:** `091` in `timewarp-ramani`
 - **Date:** 2026-12-30
@@ -468,11 +468,11 @@ Claude's note that `web-domain-tests` may not set `TimeWarpSliceRoot` was not re
 
 | # | Topic | Opus 5.6 | Codex (adversarial) | Grok | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Model vs View | A | A | A | 3–0 A. Not folded. |
-| 2 | Multi-file composition | A | A | A | 3–0 A. Not folded. |
-| 3 | Package ownership | Third: structural edges only, not lifelines | Third: participation is not a dependency unless declared | A, lifelines are references | Resolved 2026-12-30 (Steven): structural edges only; lifelines are collaboration/navigation links, not `Depends` edges; support model-level shared enumerations. |
-| 4 | Typed links | A, and lifelines are not dependencies | Third: staged validation | A | Resolved 2026-12-30 (Steven): staged validation (error in `CheckLinkedMachines` and complete compilations; non-fatal warning on partial/single-file reads). |
-| 5 | Reader contract | A | A | A | 3–0 A. Ready for fold-in. |
+| 1 | Model vs View | A | A | A | Folded 2026-12-30. 3–0 A, plus `ShowPackage`. |
+| 2 | Multi-file composition | A | A | A | Folded 2026-12-30. 3–0 A. The method is `Compose`. |
+| 3 | Package ownership | Third: structural edges only, not lifelines | Third: participation is not a dependency unless declared | A, lifelines are references | Folded 2026-12-30. Steven: structural edges only, lifelines are navigation links, model-level shared enumerations. |
+| 4 | Typed links | A, and lifelines are not dependencies | Third: staged validation | A | Folded 2026-12-30. Steven: staged validation. |
+| 5 | Reader contract | A | A | A | Folded 2026-12-30. 3–0 A. The Roslyn type is `UnifiedModelReading`. |
 
 ### Maintainer resolution (2026-12-30, Steven)
 
@@ -481,6 +481,8 @@ Claude's note that `web-domain-tests` may not set `TimeWarpSliceRoot` was not re
 3. **All verified ballot constraints below stand** for fold-in (use `Compose` rather than `Include`, public/IVT allow-set API, distinct Roslyn type name with per-view render contract, filter validated model on Class views omitting hidden-endpoint associations, non-`*-model.cs` slice contribution naming, `ChartOfAccounts` disambiguation, `Associate` on model). Proceed with fold-in into `documentation/` and mint ordered implementation child tasks via `ganda kanban reserve --parent 091 --title ...` (`Lands-with: 091`). Do not implement the new runtime/Roslyn/DevTools packages in this PR.
 
 ### What the maintainer decides
+
+Resolved on 2026-12-30. The answers are the maintainer resolution above, and they are the rules in `documentation/unified-model.md`. The questions are kept so a reader can see what was open.
 
 1. **Decision 3.** When an interaction lifeline names a package (or a class in another package), is that a dependency the allow-set must permit (author A, Grok), or is it participation that does not require `Depends` (Opus and Codex)? On the proving ground, `RecordAndPostEvent` names both `ReaEvents` and `Ledger`, and the declared edge is only `ReaEvents → Ledger`. Treating both directions as dependencies is a PK005 cycle unless those edges are marked `allowCycle`. `CloseAndLockPeriod` matches the existing edges only when `Reconciliation` owns it. `FiscalPeriods` has no edge to `Ledger` or `Reconciliation`.
 

@@ -31,7 +31,7 @@ Run a `tw-rfc-ballot` RFC (`rfc/rfc.md`) with independent multi-model ballots to
 - [x] Draft `rfc/rfc.md` with concrete `timewarp-financial` C# DSL sketches and the 5 numbered decisions (options, trade-offs, author leans)
 - [x] Collect independent multi-model reviewer ballots (including an adversarial review) under `## Reviewer opinions` in `rfc/rfc.md`
 - [x] Re-verify falsifiable claims against the codebase and complete the tally table in `rfc/rfc.md`
-- [ ] Fold unanimous decisions into an authoritative design spec under `documentation/` (or pause for maintainer resolution on any dissent) and outline the ordered implementation breakdown (`timewarp-ramani` → `timewarp-dev-tools-app` → `timewarp-financial`)
+- [x] Fold unanimous decisions into an authoritative design spec under `documentation/` (or pause for maintainer resolution on any dissent) and outline the ordered implementation breakdown (`timewarp-ramani` → `timewarp-dev-tools-app` → `timewarp-financial`)
 
 ## Session
 

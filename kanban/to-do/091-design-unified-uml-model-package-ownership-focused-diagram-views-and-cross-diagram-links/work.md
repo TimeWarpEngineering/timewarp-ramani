@@ -16,40 +16,41 @@ Design a lightweight C#-native unified Model, Package ownership, focused Diagram
 - Ballot: Claude Opus 5.6, `claude -p`, 2026-12-30
 - Ballot: Codex adversarial, model gpt-6.3-astra, session `01a2c5b7-3511-7f12-a389-6338f6ed556d`, 2026-12-30
 - Ballot: Grok reviewer subagent, 2026-12-30
+- Fold-in: Grok, ganda task-work body tw-rfc-ballot, after Steven's resolution (2026-12-30)
 
 ## Notes
 
-- `rfc/rfc.md` holds the evidence, the five decisions, the three ballots, the re-verification, and the tally.
-- Decisions 1, 2, and 5 are 3–0 for option A. Decisions 3 and 4 dissent. Nothing is folded into `documentation/`. No child task is reserved.
-- Maintainer decides whether an interaction lifeline is a package dependency, and whether a Roslyn reading errors when the linked machine chain is absent from that compilation.
+- `rfc/rfc.md` holds the evidence, the five decisions, the three ballots, the re-verification, and the tally. Its banner now points at the folded spec.
+- Decisions 1, 2, and 5 were 3–0 for option A. Steven resolved Decision 3 (structural edges only, plus model-level `Currency` and `Side`) and Decision 4 (staged machine validation) on 2026-12-30.
+- The folded contract is `documentation/unified-model.md`. The composition method is `Compose`. The Roslyn type is `UnifiedModelReading`.
+- Implementation children, in order, with `Lands-with: 091`: `091-001` allow-set, `091-002` runtime package, `091-003` Roslyn reader, `091-004` DevTools per-view diagrams. `Depends on` is written in those kitchens. `ganda kanban depend` was not run, because that command lands the kitchen on the default branch.
+- Downstream work stays in the other repos. `timewarp-dev-tools-app` (after this task merges, and after that repo's task 063 for a project compilation) and `timewarp-financial` (after the package ships) are named in the spec and are not reserved here.
+- Deferred on purpose: `Records(On)` and the class generator reading `Model` chains, object-model views, a box-count diagnostic, and a Blazor component for `ModelDefinition`.
+- The 2026-12-30 block (open dissents on Decisions 3 and 4) is cleared by the resume note. This walk folds the resolution.
 
 ## Results
 
-The ballot is in `rfc/rfc.md`. Decisions 1, 2, and 5 are 3–0 for option A. Decisions 3 and 4 dissent, so this walk does not write `documentation/` and does not reserve a child task. `ganda repo audit --fix` set the package version in `source/Directory.Build.props` from `1.0.0-beta.39` to `1.0.0-beta.40`.
+Steven resolved the two dissents, and this walk folded the ballot into `documentation/unified-model.md`. Decisions 1, 2, and 5 stay option A (`Model` plus views, `Compose` across slice namespaces, an additive `UnifiedModelReading` with one render per view). Decision 3 validates structural edges only and allows model-level shared enumerations. Decision 4 errors in `CheckLinkedMachines` and on a complete Roslyn read, and warns when a partial read cannot see `Machine.Named`. Ordered children `091-001` through `091-004` carry the implementation and land with this task. The runtime, Roslyn, and DevTools packages are not implemented here. An earlier audit on this branch set the package version in `source/Directory.Build.props` to `1.0.0-beta.40`.
 
 ### How to validate
 
 **Smoke**
 
-Open `kanban/to-do/091-design-unified-uml-model-package-ownership-focused-diagram-views-and-cross-diagram-links/rfc/rfc.md` and read the tally table.
+Open `documentation/unified-model.md` and the tally in `kanban/to-do/091-design-unified-uml-model-package-ownership-focused-diagram-views-and-cross-diagram-links/rfc/rfc.md`.
 
 **Expect**
 
-Decisions 3 and 4 are marked dissent. Checklist item 5 in `task.md` is still open. There is no `documentation/unified-model.md`.
+The tally status column says folded. The spec uses `Compose`, model-level `Currency` and `Side`, lifelines that are not `Depends` edges, and `MachineLinkResolution.Required` for a complete read. Checklist item 5 in `task.md` is ticked. Kitchens `091-001`, `091-002`, `091-003`, and `091-004` each contain `Lands-with: 091`. `091-002` depends on `091-001`, `091-003` on `091-002`, and `091-004` on `091-003`.
 
 **Automated**
 
-`./bin/dev build` — exit 0, 0 errors (2026-12-30). No test file was added or edited, so no test file was run.
-`ganda repo audit --fix` — 50 passed, 0 failed, 3 warnings.
+`./bin/dev build` — exit 0, 0 warnings, 0 errors (2026-12-30).
+`ganda repo audit --fix` — exit 0, 50 passed, 0 failed, 3 advisory warnings (`build-code-style`, `build-settings`, `gitignore-scope`). Those three are the existing MSBuild and readme advisories. No test file was added or edited, and no production C# changed, so no test file was run.
 
-**Not in scope:** the `TimeWarp.Ramani.Model` runtime, the Roslyn reader, and the DevTools reader.
+**Not in scope:** implementing `TimeWarp.Ramani.Model`, the Roslyn reader, or the DevTools reader.
 
 ## Spec corrections
 
 - The brief says five diagram builders. `RamaniModelKind` has six values. `ObjectModel` is the sixth and stays out of this design. The five named in the brief are the ones the decisions cover.
 - The brief's example paths `features/ledger/`, `features/rea-events/`, and `features/reconciliation/` are not on the task 016 tree. The package model binds those names as namespaces. The nine chains live in `financial-models/`.
 - "Include edges only" on the use-case model was wrong. The file has 26 `Associate` edges and 6 `Include` edges. Corrected in the RFC evidence row.
-
-## Blocked
-
-2026-12-30: A maintainer must resolve two dissents in rfc/rfc.md before fold-in. Decision 3: is an interaction lifeline that names a package a Depends edge (author A), or participation that does not require one (Opus and Codex)? On the task 016 edges, RecordAndPostEvent names both ReaEvents and Ledger while only ReaEvents → Ledger is declared, so both directions are a PK005 cycle unless allowCycle. Decision 4: when the Roslyn compilation does not contain the linked Machine.Named chain, is that an error (author A) or only an error when the compilation is complete enough to prove the machine is absent (Codex)? A one-file read cannot see journal-entry-machine.cs.
