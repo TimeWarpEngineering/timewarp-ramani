@@ -3,7 +3,7 @@
 #endregion
 #region Design
 // A host (an IDE extension, DevTools over MSBuildWorkspace, a test) passes a Compilation or one SemanticModel and
-// gets one RamaniModelReading per `...Build()` chain whose root names a Ramani model:
+// uses Read to get one RamaniModelReading per `...Build()` chain whose root names a Ramani model:
 //   Machine.Named         (TimeWarp.Ramani)            -> StateMachineReading
 //   ClassModel.Named      (TimeWarp.Ramani.Classes)    -> ClassModelReading
 //   ObjectModel.Of        (TimeWarp.Ramani.Classes)    -> ObjectModelReading
@@ -24,12 +24,64 @@
 //
 // Read(Compilation):
 // Chains in every syntax tree of the compilation, tree by tree.
+//
+// ReadUnified:
+// Keep Read's fragments in order and replay Model.Named roots separately. A Build inside a contribution
+// belongs to that method, so it cannot publish another root. Missing machines warn in partial mode and
+// fail in Required mode. Collect all roots before replay so a later tree can supply a machine.
+// An unbound Machine.Named supplies a link diagnostic only. Fragment hosts need the omitted chain
+// to surface the original compiler errors.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
 
 public static class RamaniModelReader
 {
+  public static UnifiedCompilationReading ReadUnified(Compilation compilation, CancellationToken cancellationToken = default) =>
+    ReadUnified(compilation, MachineLinkResolution.Partial, cancellationToken);
+
+  public static UnifiedCompilationReading ReadUnified(Compilation compilation, MachineLinkResolution machineLinkResolution, CancellationToken cancellationToken = default)
+  {
+    IReadOnlyList<RamaniModelReading> fragments = Read(compilation, cancellationToken);
+    List<StateMachineReading> machines = [.. fragments.OfType<StateMachineReading>()];
+    List<ChainContext> modelRoots = [];
+    foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
+    {
+      SemanticModel semanticModel = compilation.GetSemanticModel(syntaxTree);
+      foreach (InvocationExpressionSyntax invocationExpressionSyntax in syntaxTree.GetRoot(cancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>().Where(ChainSyntax.IsBuildCall))
+      {
+        cancellationToken.ThrowIfCancellationRequested();
+        List<InvocationExpressionSyntax> calls = ChainSyntax.Calls(invocationExpressionSyntax);
+        RamaniModelKind? ramaniModelKind = Classify(calls[0], semanticModel, cancellationToken);
+        if (ramaniModelKind == RamaniModelKind.StateMachine && semanticModel.GetSymbolInfo(calls[0], cancellationToken).Symbol is null)
+        {
+          ChainContext machineChainContext = new(invocationExpressionSyntax, calls, semanticModel, cancellationToken);
+          RamaniReadDiagnostic ramaniReadDiagnostic = ReaderDiagnostics.Error(ReaderDiagnostics.UnboundCall,
+            "'Named' does not bind. Check the machine type arguments and name.", ChainSyntax.CallSpan(calls[0]));
+          machines.Add(new StateMachineReading(NameArgument(machineChainContext), machineChainContext.RamaniSourceSpan, [], [ramaniReadDiagnostic], null));
+        }
+
+        if (ramaniModelKind != RamaniModelKind.Model)
+          continue;
+
+        if (invocationExpressionSyntax.Ancestors().Any(syntaxNode => syntaxNode is MethodDeclarationSyntax or LocalFunctionStatementSyntax &&
+            semanticModel.GetDeclaredSymbol(syntaxNode, cancellationToken) is IMethodSymbol enclosingMethodSymbol && UnifiedReplay.IsContribution(enclosingMethodSymbol)))
+          continue;
+
+        modelRoots.Add(new(invocationExpressionSyntax, calls, semanticModel, cancellationToken));
+      }
+    }
+
+    List<UnifiedModelReading> models = [];
+    foreach (ChainContext chainContext in modelRoots)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      models.Add(new UnifiedReplay(chainContext).Read(machines, machineLinkResolution));
+    }
+
+    return new(fragments, models);
+  }
+
   public static IReadOnlyList<RamaniModelReading> Read(Compilation compilation, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(compilation);
@@ -56,7 +108,7 @@ public static class RamaniModelReader
       }
 
       List<InvocationExpressionSyntax> calls = ChainSyntax.Calls(buildInvocationExpressionSyntax);
-      if (calls.Count < 2 || Classify(calls[0], semanticModel, cancellationToken) is not RamaniModelKind ramaniModelKind)
+      if (calls.Count < 2 || Classify(calls[0], semanticModel, cancellationToken) is not RamaniModelKind ramaniModelKind || ramaniModelKind == RamaniModelKind.Model)
       {
         continue;
       }
@@ -150,6 +202,7 @@ public static class RamaniModelReader
     string namespaceName = containingNamedTypeSymbol.ContainingNamespace.ToDisplayString();
     return (namespaceName, containingNamedTypeSymbol.Name, methodSymbol.Name) switch
     {
+      ("TimeWarp.Ramani.Models", "Model", "Named") => RamaniModelKind.Model,
       ("TimeWarp.Ramani", "Machine", "Named") => RamaniModelKind.StateMachine,
       ("TimeWarp.Ramani.Classes", "ClassModel", "Named") => RamaniModelKind.ClassModel,
       ("TimeWarp.Ramani.Classes", "ObjectModel", "Of") => RamaniModelKind.ObjectModel,
@@ -163,6 +216,10 @@ public static class RamaniModelReader
   private static string NameArgument(ChainContext chainContext)
   {
     SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = chainContext.RootInvocationExpressionSyntax.ArgumentList.Arguments;
-    return argumentsSeparatedSyntaxList.Count > 0 ? argumentsSeparatedSyntaxList[0].Expression.ToString() : "?";
+    if (argumentsSeparatedSyntaxList.Count == 0)
+      return "?";
+
+    ExpressionSyntax expressionSyntax = argumentsSeparatedSyntaxList[0].Expression;
+    return chainContext.SemanticModel.GetConstantValue(expressionSyntax, chainContext.CancellationToken).Value as string ?? expressionSyntax.ToString();
   }
 }

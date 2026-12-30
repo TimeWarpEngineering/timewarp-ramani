@@ -1,5 +1,5 @@
 #region Purpose
-// The reader's own diagnostics (RMR001 to RMR009) and the mapping of the models' own diagnostics to
+// The reader's own diagnostics (RMR001 to RMR015) and the mapping of the models' own diagnostics to
 // RamaniReadDiagnostic.
 #endregion
 #region Design
@@ -16,6 +16,13 @@
 //   drawn without association ends.
 // RMR008 Warning: an object link names a role no association end has, or a target no instance has.
 // RMR009 Error: a builder refused a call or the Build, and its message carries no rule id.
+//
+// RMR010 Error: a contribution has no source in this compilation.
+// RMR011 Error: a contribution has the wrong shape, repeats or forms a cycle.
+// RMR012 Warning: a partial read lacks a linked machine.
+// RMR013 Error: a required machine is absent.
+// RMR014 Error: the linked enumeration and machine disagree on state ids.
+// RMR015 Error: a single-diagram view selects multiple machines or interactions.
 //
 // FromBuilder:
 // Each line starting with "XX000: " begins a diagnostic at the same call. Continuation lines stay with
@@ -38,6 +45,12 @@ internal static class ReaderDiagnostics
   public const string UnreadableClassModel = "RMR007";
   public const string UnresolvedLink = "RMR008";
   public const string Refused = "RMR009";
+  public const string MissingContribution = "RMR010";
+  public const string InvalidContribution = "RMR011";
+  public const string MissingMachine = "RMR012";
+  public const string RequiredMachine = "RMR013";
+  public const string StateMismatch = "RMR014";
+  public const string MultipleDefinitions = "RMR015";
 
   private static readonly Regex RuleIdRegex = new(@"(?:\A|\r?\n)([A-Z]{2,3}[0-9]{3}): ", RegexOptions.CultureInvariant);
 

@@ -31,7 +31,7 @@ internal static class InteractionReplay
     return new InteractionReading(name, chainContext.RamaniSourceSpan, elements, diagnostics, interactionDefinition);
   }
 
-  private static object? Dispatch(ChainContext chainContext, ChainReplayer chainReplayer, object receiver, ReplayCall replayCall) => receiver switch
+  internal static object? Dispatch(ChainContext chainContext, ChainReplayer chainReplayer, object receiver, ReplayCall replayCall) => receiver switch
   {
     InteractionBuilder interactionBuilder => DispatchInteraction(chainContext, chainReplayer, interactionBuilder, replayCall),
     FragmentBuilder fragmentBuilder => replayCall.Name switch

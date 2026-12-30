@@ -1,5 +1,5 @@
 #region Purpose
-// The six Ramani model kinds the static readers find.
+// Fragment kinds and the view of a unified model.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
@@ -17,4 +17,6 @@ public enum RamaniModelKind
   Interaction,
 
   PackageModel,
+
+  Model,
 }

@@ -203,7 +203,9 @@ internal sealed class ChainReplayer
   private ReplayCall Bind(InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
     RamaniSourceSpan ramaniSourceSpan = ChainSyntax.CallSpan(callInvocationExpressionSyntax);
-    if (SemanticModel.GetOperation(callInvocationExpressionSyntax, CancellationToken) is not IInvocationOperation invocationOperation)
+    SemanticModel semanticModel = callInvocationExpressionSyntax.SyntaxTree == SemanticModel.SyntaxTree
+      ? SemanticModel : SemanticModel.Compilation.GetSemanticModel(callInvocationExpressionSyntax.SyntaxTree);
+    if (semanticModel.GetOperation(callInvocationExpressionSyntax, CancellationToken) is not IInvocationOperation invocationOperation)
     {
       throw Abort
       (
@@ -215,7 +217,7 @@ internal sealed class ChainReplayer
     (
       callInvocationExpressionSyntax,
       invocationOperation.TargetMethod,
-      StaticArgument.Bind(invocationOperation, SemanticModel, CancellationToken),
+      StaticArgument.Bind(invocationOperation, semanticModel, CancellationToken),
       ramaniSourceSpan
     );
   }
