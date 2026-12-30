@@ -20,7 +20,7 @@ The contract is `documentation/unified-model.md`. Implement the sections "Packag
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Done
 ## Notes
 
 - Out of scope: the Roslyn follower (091-003), the DevTools reader (091-004), the class generator reading `Model` chains, object-model views, a box-count diagnostic, and Blazor.
@@ -53,3 +53,10 @@ Added TimeWarp.Ramani.Model so slices can contribute to one model and expose nam
 - `tests/timewarp-ramani-packages-tests/bin/Release/net11.0/timewarp-ramani-packages-tests` passed 53/53.
 - `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests` passed 48/48.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings for build-code-style, build-settings and gitignore-scope.
+
+### Review disposition
+
+- Two rounds, one `general` reviewer. Round 1 ran at effort 3, round 2 at effort 2 on the fix delta (`fe14cf5..eb51eef`).
+- Final counts: 0 open. 6 fixed (2 bugs, 2 suggestions, 2 nits: M1 to M6). 1 wontfix (nit M7).
+- Disposition: accepted-exceptions. M7: `documentation/unified-model.md` does not mention `ApplyProfile` or the error for a use case without `Done()`. The runtime is correct, so the reviewer did not hold the walk for it. Task 091-003 reads that contract and needs both facts.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
