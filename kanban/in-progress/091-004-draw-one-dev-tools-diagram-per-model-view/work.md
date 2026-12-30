@@ -34,9 +34,14 @@
 - M5 Collect syntax errors from the root chain and every contribution the model composes in this file. Give that set to every view and to the no-views root entry.
 - M6 Let Roslyn decide which bound Model.Named roots to skip inside contributions.
 
+## Fix pass 4
+
+- M7 Report syntax errors from a local linked machine only on the view that uses it.
+- M8 Run and record UnifiedModels_Given_, DiagramReaders_Given_ and ModelViews_Given_ after the fix.
+
 ## Results
 
-DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine disables only its own view. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. DevTools keeps unbound roots and skipped-view warnings visible. Syntax errors in the root or any contribution it composes in the file prevent drawing every view of that model. Unrelated models still render. DevTools uses Roslyn’s root classifier to distinguish unbound chains from deliberately omitted roots. The readme limits lifeline references to interaction fragments. The six fragment readers continue to use `Read`.
+DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine or a syntax error in its local chain disables only the view that uses it. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. DevTools keeps unbound roots and skipped-view warnings visible. Syntax errors in the root or any contribution it composes in the file prevent drawing every view of that model. Unrelated models still render. DevTools uses Roslyn’s root classifier to distinguish unbound chains from deliberately omitted roots. The readme limits lifeline references to interaction fragments. The six fragment readers continue to use `Read`.
 
 ### How to validate
 
@@ -65,6 +70,17 @@ DevTools now lists each unified model view under Model Views as `model — view`
 - Expect — Each affected entry shows one CS1003 and no SVG. The independent model still draws. A bound root inside a contribution stays hidden.
 - `./bin/dev build` passed with zero errors and 27 warnings in unchanged files (TW0007, RS2000, TWA0053).
 - `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` — `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests --filter-class ModelViews_Given_` passed 8/8. The CLI has no test files parameter and the file has no standalone Jaribu guard. CI runs the project.
+- `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
+
+#### Fix pass 4
+
+- Smoke — In the Books fixture, leave the Door transition guard at `c.` and read both views.
+- Expect — Core draws without diagnostics. Lifecycle reports one CS1001 and has no SVG.
+- `./bin/dev build` passed with zero errors and 27 warnings in unchanged files.
+- The CLI has no test files parameter. These files have no standalone Jaribu guard, so the following runs use project executables. CI runs the projects.
+- `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` — `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_` passed 15/15.
+- `tests/timewarp-ramani-devtools-tests/reader/diagram-readers.cs` — `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests --filter-class DiagramReaders_Given_` passed 17/17.
+- `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` — `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests --filter-class ModelViews_Given_` passed 9/9.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
 
 ## Review

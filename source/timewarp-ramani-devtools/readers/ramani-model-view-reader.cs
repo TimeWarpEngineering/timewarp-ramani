@@ -6,6 +6,7 @@
 // unrelated views draw even when a machine lives elsewhere. A missing contribution can hide all
 // view declarations. Keep the root whenever there are diagnostics but no views.
 // Every view shares syntax errors from the root and all contributions followed in this file.
+// Only views that use a linked machine inherit syntax errors from its local chain.
 // ReadUnified deliberately omits bound roots inside contributions. Recover only unbound roots.
 #endregion
 
@@ -42,7 +43,13 @@ public sealed class RamaniModelViewReader : RamaniDiagramModelReader
 
       foreach (ModelViewReading modelViewReading in unifiedModelReading.Views)
       {
-        readings.Add(ToModelReading(sourceFile, modelViewReading, $"{unifiedModelReading.Name} — {modelViewReading.Name}", syntaxErrors));
+        IEnumerable<DiagramDiagnostic> viewErrors = syntaxErrors;
+        if (modelViewReading.LinkedMachineRamaniSourceSpan is { } machineRamaniSourceSpan && machineRamaniSourceSpan.FilePath == sourceFile.SyntaxTree.FilePath)
+        {
+          viewErrors = syntaxErrors.Union(sourceFile.SyntaxErrors(ChainNode(sourceFile, machineRamaniSourceSpan)));
+        }
+
+        readings.Add(ToModelReading(sourceFile, modelViewReading, $"{unifiedModelReading.Name} — {modelViewReading.Name}", viewErrors));
       }
     }
 

@@ -43,6 +43,7 @@ public sealed class ModelViewReading : RamaniModelReading
   {
     ViewKind = viewKind;
     ModelView = modelView;
+    LinkedMachineRamaniSourceSpan = stateMachineReading?.RamaniSourceSpan;
     Draw = modelView switch
     {
       { ClassModelDefinition: { } classModelDefinition } when classModelDefinition.Classes.Count + classModelDefinition.Enumerations.Count > 0 =>
@@ -58,6 +59,7 @@ public sealed class ModelViewReading : RamaniModelReading
 
   public ViewKind ViewKind { get; }
   public ModelView? ModelView { get; }
+  public RamaniSourceSpan? LinkedMachineRamaniSourceSpan { get; }
   public override bool CanRender => Draw is not null;
   private protected override RenderResult RenderModel(RenderOptions? renderOptions) => Draw!(renderOptions);
 

@@ -25,6 +25,29 @@ public class ModelViews_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ModelViews_Given_>();
 
+  public static async Task BrokenMachine_Should_OnlyBlockItsStateMachineView()
+  {
+    SourceFile sourceFile = FixtureFiles.Inline(Books + """
+
+      enum Status { Open }
+      static class Door
+      {
+        static object Definition() => Machine.Named<Status, object>("Door")
+          .Initial(Status.Open).State(Status.Open)
+          .On<Go>().When(static (c, _) => c.).GoTo(Status.Open).Done().Done().Build();
+      }
+      """);
+    ModelReading[] readings = [.. new RamaniModelViewReader().Read(sourceFile)];
+    readings.Select(modelReading => modelReading.Name).ShouldBe(["Books — Core", "Books — Lifecycle"]);
+    readings[0].Svg.ShouldNotBeNull();
+    readings[0].Diagnostics.ShouldBeEmpty();
+    readings[1].Svg.ShouldBeNull();
+    DiagramDiagnostic diagramDiagnostic = readings[1].Diagnostics.ShouldHaveSingleItem();
+    diagramDiagnostic.IsError.ShouldBeTrue();
+    diagramDiagnostic.Message.ShouldStartWith("CS1001");
+    await Task.CompletedTask;
+  }
+
   public static async Task LocalMachine_Should_DrawBothViewsAndKeepTheFragment()
   {
     SourceFile sourceFile = FixtureFiles.Inline(Books + """
