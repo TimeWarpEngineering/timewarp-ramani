@@ -21,7 +21,7 @@
 //
 // References are built once per process. The framework set is the trusted platform assemblies in the directory
 // that holds System.Private.CoreLib. The Ramani set starts at the assembly of each model root (Machine,
-// ClassModel, UseCaseModel, Interaction, PackageModel) and follows their references outside the framework. An
+// ClassModel, UseCaseModel, Interaction, PackageModel, Model) and follows their references outside the framework. An
 // assembly with no file on disk (a single-file host) is skipped.
 //
 // Create:
@@ -36,7 +36,7 @@ internal static class RamaniSourceCompilation
     "global using System; global using System.Collections.Generic; global using System.Linq; " +
     "global using System.IO; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks; " +
     "global using TimeWarp.Ramani; global using TimeWarp.Ramani.Classes; global using TimeWarp.Ramani.UseCases; " +
-    "global using TimeWarp.Ramani.Interactions; global using TimeWarp.Ramani.Packages;";
+    "global using TimeWarp.Ramani.Interactions; global using TimeWarp.Ramani.Packages; global using TimeWarp.Ramani.Models;";
 
   private static readonly Lazy<ImmutableArray<MetadataReference>> ReferencesLazy = new(LoadReferences);
 
@@ -164,6 +164,7 @@ internal static class RamaniSourceCompilation
         typeof(TimeWarp.Ramani.UseCases.UseCaseModel).Assembly,
         typeof(TimeWarp.Ramani.Interactions.Interaction).Assembly,
         typeof(TimeWarp.Ramani.Packages.PackageModel).Assembly,
+        typeof(TimeWarp.Ramani.Models.Model).Assembly,
       ]
     );
     while (pending.TryDequeue(out Assembly? assembly))

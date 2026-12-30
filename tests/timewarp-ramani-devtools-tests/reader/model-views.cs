@@ -1,0 +1,88 @@
+#region Purpose
+// Exercise the catalog's one-file boundary for model views and their linked fragments.
+#endregion
+
+namespace TimeWarp.Ramani.DevTools.Tests;
+
+[TestTag("DevTools")]
+public class ModelViews_Given_
+{
+  private const string Books = """
+    static class Books
+    {
+      static object Definition() => Model.Named("Books")
+        .Package("Ledger", p => p
+          .Class("Entry", c => c.Attribute("State", "Status"))
+          .Class("Hidden", c => c.Attribute("Name", "string"))
+          .Enumeration("Status", e => e.Literal("Open"))
+          .StateMachine("Door", "Entry", "Status"))
+        .View("Core", ViewKind.Class, v => v.Show("Entry"))
+        .View("Lifecycle", ViewKind.StateMachine, v => v.Show("Door"))
+        .Build();
+    }
+    """;
+
+  [ModuleInitializer]
+  internal static void Register() => RegisterTests<ModelViews_Given_>();
+
+  public static async Task LocalMachine_Should_DrawBothViewsAndKeepTheFragment()
+  {
+    SourceFile sourceFile = FixtureFiles.Inline(Books + """
+
+      enum Status { Open }
+      static class Door
+      {
+        static object Definition() => Machine.Named<Status, object>("Door")
+          .Initial(Status.Open).State(Status.Open).Done().Build();
+      }
+      """);
+    ModelReading[] readings = [.. new RamaniModelViewReader().Read(sourceFile)];
+    readings.Select(modelReading => modelReading.Name).ShouldBe(["Books — Core", "Books — Lifecycle"]);
+    readings.ShouldAllBe(modelReading => modelReading.DiagramKind == RamaniDiagramKinds.ModelViewDiagramKind);
+    readings[0].Svg.ShouldNotBeNull().ShouldContain("Entry");
+    readings[0].Svg.ShouldNotBeNull().ShouldNotContain("Hidden");
+    readings[0].Elements["Entry"].ShouldBe("inline.cs:5 — Entry");
+    readings[1].Svg.ShouldNotBeNull().ShouldContain("Open");
+    new RamaniStateMachineReader().Read(sourceFile).ShouldHaveSingleItem().Name.ShouldBe("Door");
+    await Task.CompletedTask;
+  }
+
+  public static async Task MissingMachine_Should_LeaveTheClassViewDrawable()
+  {
+    ModelReading[] readings = [.. new RamaniModelViewReader().Read(FixtureFiles.Inline(Books))];
+    readings.Length.ShouldBe(2);
+    readings[0].Svg.ShouldNotBeNull().ShouldContain("Entry");
+    readings[1].Svg.ShouldBeNull();
+    DiagramDiagnostic diagramDiagnostic = readings[1].Diagnostics.ShouldHaveSingleItem();
+    diagramDiagnostic.IsError.ShouldBeFalse();
+    diagramDiagnostic.Message.ShouldContain("RMR012");
+    await Task.CompletedTask;
+  }
+
+  public static async Task MissingContribution_Should_ReportAnErrorEvenWithoutVisibleViews()
+  {
+    foreach (string views in new[] { "", """.View("Core", ViewKind.Class, v => v.Show("Entry"))""" })
+    {
+      SourceFile sourceFile = FixtureFiles.Inline($$"""
+        static class Root
+        {
+          static object Definition() => Model.Named("Books").Compose(Slice.Add){{views}}.Build();
+        }
+        """);
+      ModelReading modelReading = new RamaniModelViewReader().Read(sourceFile).ShouldHaveSingleItem();
+      modelReading.Name.ShouldBe(views.Length == 0 ? "Books" : "Books — Core");
+      modelReading.Svg.ShouldBeNull();
+      modelReading.Diagnostics.ShouldContain(diagramDiagnostic => diagramDiagnostic.IsError && diagramDiagnostic.Message.Contains("RMR010", StringComparison.Ordinal));
+    }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task FragmentOnly_Should_NotPublishModelViews()
+  {
+    SourceFile sourceFile = FixtureFiles.Fixture("source/door-model/door-class-model.cs");
+    new RamaniModelViewReader().Read(sourceFile).ShouldBeEmpty();
+    new RamaniClassModelReader().Read(sourceFile).ShouldHaveSingleItem().Svg.ShouldNotBeNull();
+    await Task.CompletedTask;
+  }
+}

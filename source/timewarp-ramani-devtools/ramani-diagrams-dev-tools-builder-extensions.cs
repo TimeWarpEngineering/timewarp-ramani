@@ -22,7 +22,8 @@ public static class RamaniDiagramsDevToolsBuilderExtensions
       .AddDiagramModelReader<RamaniUseCaseModelReader>()
       .AddDiagramModelReader<RamaniInteractionReader>()
       .AddDiagramModelReader<RamaniObjectModelReader>()
-      .AddDiagramModelReader<RamaniPackageModelReader>();
+      .AddDiagramModelReader<RamaniPackageModelReader>()
+      .AddDiagramModelReader<RamaniModelViewReader>();
     return devToolsBuilder;
   }
 }

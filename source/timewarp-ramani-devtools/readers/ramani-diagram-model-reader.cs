@@ -11,7 +11,7 @@
 //   `Ramani: RMR002: ...`), each at its 1-based line in the file.
 // - Svg is drawn only when no diagnostic is an error and the reading has a model. With an error the page keeps the
 //   last good drawing, dimmed, so a broken edit never blanks the viewport. A reading that has no model and no error
-//   gets one error that says so, so a reading never has neither a drawing nor a reason.
+//   gets an error unless a view already explains why it cannot draw (a missing machine warns in partial mode).
 // - Mermaid is the subclass's text (state machines only), or null.
 // - Elements maps each name the SVG draws as a data-id to `path:line — name` for the call that declares it. A
 //   declaring call (State, Class, Actor, Package, ...) wins over a call that only refers to the name; with no
@@ -65,7 +65,11 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
       return [];
     }
 
-    CSharpCompilation cSharpCompilation = RamaniSourceCompilation.Create(sourceFile);
+    return ReadCompilation(sourceFile, RamaniSourceCompilation.Create(sourceFile));
+  }
+
+  private protected virtual IEnumerable<ModelReading> ReadCompilation(SourceFile sourceFile, CSharpCompilation cSharpCompilation)
+  {
     SemanticModel semanticModel = cSharpCompilation.GetSemanticModel(sourceFile.SyntaxTree);
     IReadOnlyList<RamaniModelReading> ramaniModelReadings = RamaniModelReader.Read(semanticModel);
     List<ModelReading> modelReadings =
@@ -88,7 +92,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
 
   private protected virtual string? Mermaid(RamaniModelReading ramaniModelReading) => null;
 
-  private ModelReading ToModelReading(SourceFile sourceFile, RamaniModelReading ramaniModelReading)
+  private protected ModelReading ToModelReading(SourceFile sourceFile, RamaniModelReading ramaniModelReading, string? entryName = null)
   {
     RamaniSourceSpan chainRamaniSourceSpan = ramaniModelReading.RamaniSourceSpan;
     int line = chainRamaniSourceSpan.StartLine;
@@ -114,7 +118,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
           diagnostics.Add(DiagramDiagnostic.Error("Pele: " + peleException.Message, sourceFile.RelativePath, line));
         }
       }
-      else
+      else if (diagnostics.Count == 0 || ramaniModelReading is not ModelViewReading)
       {
         diagnostics.Add(DiagramDiagnostic.Error($"Ramani: '{ramaniModelReading.Name}' has no model to draw.", sourceFile.RelativePath, line));
       }
@@ -123,7 +127,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
     return new ModelReading
     (
       DiagramKind,
-      ramaniModelReading.Name,
+      entryName ?? ramaniModelReading.Name,
       line,
       svg,
       mermaid,
@@ -205,7 +209,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
       : nameExpressionSyntax.ToString();
   }
 
-  private static DiagramDiagnostic ToDiagramDiagnostic(SourceFile sourceFile, RamaniReadDiagnostic ramaniReadDiagnostic, int chainLine)
+  private protected static DiagramDiagnostic ToDiagramDiagnostic(SourceFile sourceFile, RamaniReadDiagnostic ramaniReadDiagnostic, int chainLine)
   {
     RamaniSourceSpan? ramaniSourceSpan = ramaniReadDiagnostic.RamaniSourceSpan;
     bool isThisFile = ramaniSourceSpan is not null && ramaniSourceSpan.StartLine > 0

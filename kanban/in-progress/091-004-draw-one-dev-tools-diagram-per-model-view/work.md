@@ -1,0 +1,33 @@
+## Session
+
+- Implementation under ganda task work 091-004 on 2026-12-30.
+
+## Goal (implementer restatement)
+
+- Draw one DevTools diagram per model view
+- Register a seventh Ramani reader in `AddRamaniDiagrams`. That reader calls `RamaniModelReader.ReadUnified` on the file's compilation. It does not look for a unified model in the list `Read` returns. Each `ModelViewReading` becomes one DevTools diagram entry and one SVG, produced by filtering the lowered definition and calling the existing Pele writer. The entry name carries the model name and the view name. Fragment readers keep calling `Read`.
+- An unresolved `Compose` is an error reading: diagnostics are set and no SVG pretends to be the whole model. A one-file `Model` chain with no `Compose` still reads. Fragment readers keep their one-file behavior.
+- The contract is `documentation/unified-model.md`, section "Readers". This task stops at `TimeWarp.Ramani.DevTools`. Model Explorer's tree and `Related` panel change in `timewarp-dev-tools-app`, in a task filed there after 091 merges.
+- `AddRamaniDiagrams` registers the model reader beside the six fragment readers. The model reader calls `ReadUnified`. Fragment readers keep calling `Read`
+- One diagram entry per view, each calling the existing writer for that `ViewKind`
+- A state-machine view renders from the linked machine chain when the compilation has it, and does not render when that view's `CanRender` is false
+- Unresolved `Compose` produces no SVG
+- A model with no `Compose` still produces one SVG per view
+- Fragment readings are unchanged, including repositories that have no `Model`
+- Update `source/timewarp-ramani-devtools/readme.md` to describe the seventh reader and the per-view entry
+- One-file DevTools compilations stay partial machine resolution.
+- Leave `Lands-with: 091` in place.
+
+## Results
+
+DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine disables only its own view. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. The six fragment readers continue to use `Read`.
+
+### How to validate
+
+- Smoke — Read the Books fixture in `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` with and without the Door chain, then try a missing contribution.
+- Expect — Core shows Entry and omits Hidden. Lifecycle shows Open only with Door present. Without Door, Lifecycle reports RMR012. A missing contribution reports RMR010 and produces no SVG.
+- `./bin/dev build` passed with zero errors and zero warnings on the final incremental build.
+- `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests` passed all 23 tests. Neither changed file has a standalone `#if !JARIBU_MULTI` guard. CI runs them in the project.
+- `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` passed in the project, including filtering, machine resolution, missing contributions and fragment isolation.
+- `tests/timewarp-ramani-devtools-tests/reader/provider-registration.cs` passed in the project, including repeated registration and sidebar ordering.
+- `ganda repo audit --fix` passed with 50 checks passed, zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
