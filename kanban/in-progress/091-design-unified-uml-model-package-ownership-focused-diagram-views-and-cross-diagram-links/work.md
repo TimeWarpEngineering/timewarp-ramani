@@ -21,12 +21,13 @@ Design a lightweight C#-native unified Model, Package ownership, focused Diagram
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-30T07:26:25Z
 - Fix pass 2: Grok, implement-fix-2, review round 1 M1 M2 M3 M4 (2026-12-30)
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2c5d7-deab-7462-bcf1-60d57fea6283, max-turns 500, Done — 2026-12-30T07:35:01Z
+- Review round 2 (2026-12-30) — Codex, general, effort 2, uncapped, with a read-only cross-check by gpt-6-luna.
 
 ## Review
 
 - Round 1: Changes requested — open M1, M2, M3, M4
-- Fix pass 2 corrected M1 (additive `ReadUnified`), M2 (workspace discovery evidence and the app-task handoff), M3 (the `ChartOfAccounts` collision is in the worked example, and `Ledger` is the unique match), and M4 (task 091 plus kitchen-relative `rfc/rfc.md`). Round 2 has not run.
-
+- Fix pass 2 corrected M1 (additive `ReadUnified`), M2 (workspace discovery evidence and the app-task handoff), M3 (the `ChartOfAccounts` collision is in the worked example, and `Ledger` is the unique match), and M4 (task 091 plus kitchen-relative `rfc/rfc.md`). Round 2 verified all four fixes.
+- Round 2: Done
 ## Notes
 
 - `rfc/rfc.md` holds the evidence, the five decisions, the three ballots, the re-verification, and the tally. Its banner now points at the folded spec.
@@ -44,7 +45,9 @@ Steven resolved the two dissents, and this walk folded the ballot into `document
 
 ### Review disposition
 
-Round 1 (general, effort 3) requested a fix pass for M1, M2, M3, and M4. Fix pass 2 applies those four corrections in `documentation/unified-model.md`, the RFC evidence matrix, and child tasks `091-002`, `091-003`, and `091-004`. See [framework](review/review-framework.md) and the host-generated [round 1 review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json). Round 2 has not run. The review used the recorded gates and did not rerun them. This pass reran the build and the audit on the corrected tree.
+Round 1 (general, effort 3) requested a fix pass for M1, M2, M3, and M4. Fix pass 2 applies those four corrections in `documentation/unified-model.md`, the RFC evidence matrix, and child tasks `091-002`, `091-003`, and `091-004`. See [framework](review/review-framework.md) and the host-generated [round 1 review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json). The implementer reran the build and audit on the corrected tree. Both reviews used the recorded gates.
+
+Round 2 (general, effort 2) verified the corrections against the existing reader signatures, the workspace evidence, the worked example and the child checklists. The disposition is **clean** after two rounds. Three bugs (M1–M3) and one nit (M4) are fixed, with zero suggestions, open findings or exceptions. See the host-generated [round 2 review](review/round-2/merged.md) and [verdict](review/round-2/verdict.json).
 
 ### How to validate
 
