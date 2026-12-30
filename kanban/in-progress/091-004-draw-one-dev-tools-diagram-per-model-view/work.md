@@ -84,8 +84,15 @@ DevTools now lists each unified model view under Model Views as `model — view`
 - `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` — `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests --filter-class ModelViews_Given_` passed 9/9.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
 
+### Review disposition
+
+- Clean after four rounds with one `general` reviewer (effort 2). No findings are open and none were accepted as exceptions.
+- Fixed: five bugs or suggestions (M1, M2, M3, M5, M7) and three nits (M4, M6, M8).
+- Records: `review/review-framework.md` and `review/round-1/` to `review/round-4/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5, M6
 - Round 3: Blocked — open M7, M8
+- Round 4: Done
