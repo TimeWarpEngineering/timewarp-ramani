@@ -9,6 +9,7 @@ public sealed class ModelUseCaseBuilder<TParent>
   private readonly TParent Parent;
   private readonly ModelBuilder ModelBuilder;
   private readonly UseCaseBuilder UseCaseBuilder;
+  private readonly List<ModelLink> Realizations = [];
   private readonly string Name;
   private readonly string? Owner;
 
@@ -18,7 +19,7 @@ public sealed class ModelUseCaseBuilder<TParent>
     ModelBuilder = modelBuilder;
     Name = name;
     Owner = owner;
-    UseCaseBuilder = modelBuilder.UseCaseModelBuilder.UseCase(name, label);
+    UseCaseBuilder = modelBuilder.BeginUseCase(name, label);
   }
 
   public ModelUseCaseBuilder<TParent> In(string subject)
@@ -35,20 +36,20 @@ public sealed class ModelUseCaseBuilder<TParent>
 
   public ModelUseCaseBuilder<TParent> RealizedBy(string interaction)
   {
-    ModelBuilder.Realize(Name, ElementKind.Interaction, interaction);
+    Realizations.Add(new ModelLink(ElementKind.UseCase, Name, ElementKind.Interaction, interaction));
     return this;
   }
 
   public ModelUseCaseBuilder<TParent> RealizedByPackage(string package)
   {
-    ModelBuilder.Realize(Name, ElementKind.Package, package);
+    Realizations.Add(new ModelLink(ElementKind.UseCase, Name, ElementKind.Package, package));
     return this;
   }
 
   public TParent Done()
   {
     UseCaseBuilder.Done();
-    ModelBuilder.Declare(ElementKind.UseCase, Name, Owner);
+    ModelBuilder.CompleteUseCase(Name, Owner, Realizations);
     return Parent;
   }
 }

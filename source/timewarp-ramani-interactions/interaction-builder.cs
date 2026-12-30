@@ -22,6 +22,10 @@
 // Participant:
 // Declares a lifeline drawn as a participant.
 //
+// AsPackage, AsClass, AsActor:
+// Pin the last unqualified participant to a package, class or actor. Only a unified model
+// uses this pin when resolving the lifeline name.
+//
 // Note:
 // Declares a state invariant. Pele draws it as a note on the lifeline.
 //
@@ -37,6 +41,10 @@
 //
 // Build:
 // Builds the interaction. Throws when DefinitionValidator reports an error.
+//
+// Build(ClassModelDefinition):
+// Replaces any earlier BoundTo on the root and each Also collaborator so all typed
+// lifelines resolve against the same classes.
 #endregion
 
 using TimeWarp.Ramani.Classes;

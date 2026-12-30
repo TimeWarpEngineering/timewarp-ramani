@@ -5,6 +5,10 @@
 // Ends are names rather than object references so an ill-formed model can still be handed to
 // DefinitionValidator. Build copies every list. The definition does not share the builder's storage.
 //
+// Project:
+// Keeps visible actors, subjects, use cases and relations and drops hidden subject memberships.
+// The view filters a validated model without running DefinitionValidator again.
+//
 // Name:
 // Gets the model name given to UseCaseModel.Named.
 //

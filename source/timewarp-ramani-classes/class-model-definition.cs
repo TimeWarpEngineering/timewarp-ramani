@@ -7,6 +7,10 @@
 // the definition, warnings included, when the model is usable.
 // Build copies every list. The definition does not share the builder's storage.
 //
+// Project:
+// Keeps visible classes and relations, including attribute enumerations unless hidden.
+// The view filters a validated model without running DefinitionValidator again.
+//
 // Name:
 // Gets the model name given to ClassModel.Named.
 //

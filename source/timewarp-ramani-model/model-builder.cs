@@ -2,6 +2,8 @@
 // Collect ownership alongside the existing DSLs and resolve forward references at Build.
 #endregion
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace TimeWarp.Ramani.Models;
 
 public sealed partial class ModelBuilder
@@ -14,6 +16,7 @@ public sealed partial class ModelBuilder
   private readonly List<ModelElement> Elements = [];
   private readonly List<MachineLink> Machines = [];
   private readonly List<InteractionBuilder> Interactions = [];
+  private readonly List<string> PendingUseCases = [];
   private readonly List<ModelLink> Realizations = [];
   private readonly List<ViewBuilder> Views = [];
   private readonly List<string> Errors = [];
@@ -41,6 +44,13 @@ public sealed partial class ModelBuilder
       throw new InvalidOperationException($"Contribution '{contribute.Method.Name}' must return model '{Name}'.");
     }
 
+    return this;
+  }
+
+  public ModelBuilder ApplyProfile<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicNestedTypes)] TProfile>()
+    where TProfile : Profile
+  {
+    ClassModelBuilder.ApplyProfile<TProfile>();
     return this;
   }
 
@@ -109,8 +119,21 @@ public sealed partial class ModelBuilder
     }
   }
 
-  internal void Realize(string name, ElementKind targetElementKind, string target) =>
-    Realizations.Add(new ModelLink(ElementKind.UseCase, name, targetElementKind, target));
+  internal UseCaseBuilder BeginUseCase(string name, string? label)
+  {
+    UseCaseBuilder useCaseBuilder = UseCaseModelBuilder.UseCase(name, label);
+    PendingUseCases.Add(name);
+    return useCaseBuilder;
+  }
+
+  internal void CompleteUseCase(string name, string? owner, List<ModelLink> realizations)
+  {
+    PendingUseCases.Remove(name);
+    if (Declare(ElementKind.UseCase, name, owner))
+    {
+      Realizations.AddRange(realizations);
+    }
+  }
 
   public ModelBuilder View(string name, ViewKind viewKind, Action<ViewBuilder> configure)
   {
@@ -132,6 +155,11 @@ public sealed partial class ModelBuilder
     if (Errors.Count > 0)
     {
       throw new InvalidOperationException(string.Join(Environment.NewLine, Errors));
+    }
+
+    if (PendingUseCases.Count > 0)
+    {
+      throw new InvalidOperationException($"Use case '{PendingUseCases[0]}' requires Done().");
     }
 
     ClassModelDefinition classModelDefinition = ClassModelBuilder.Build();

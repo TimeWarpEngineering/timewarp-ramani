@@ -35,6 +35,30 @@ public class UnifiedModel_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task UnfinishedUseCase_Should_RequireDoneBeforePublishingLinks()
+  {
+    ModelBuilder modelBuilder = Model.Named("Books").Package("Reports", static modelPackageBuilder =>
+      modelPackageBuilder.UseCase("Print").RealizedBy("Generate").RealizedByPackage("Reports"));
+    Reject("Use case 'Print' requires Done()", modelBuilder);
+    await Task.CompletedTask;
+  }
+
+  public abstract class LedgerProfile : Classes.Profile
+  {
+    [Classes.Extends(Classes.Metaclass.Class)]
+    public sealed record Audited : Classes.Stereotype;
+  }
+
+  public static async Task AppliedProfile_Should_AllowClassStereotype()
+  {
+    ModelDefinition modelDefinition = Model.Named("Books").ApplyProfile<LedgerProfile>()
+      .Package("Ledger", static modelPackageBuilder => modelPackageBuilder.Class("Entry",
+        static classBuilder => classBuilder.Apply(new LedgerProfile.Audited())))
+      .Build();
+    modelDefinition.ClassModelDefinition.Classes.Single().Stereotypes.Count.ShouldBe(1);
+    await Task.CompletedTask;
+  }
+
   private enum EntryState { Draft, Posted, Reversed }
 
   public static async Task Views_Should_OmitHiddenEnds()

@@ -35,12 +35,20 @@ The runtime uses the TimeWarp.Ramani.Models namespace so Model.Named is unambigu
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:43:24Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 017a1004-99b3-4d1e-83db-6228ef0cc0cd, max-turns 200, artifacts verdict.json — 2026-12-30T10:46:47Z
 
+Round 1 fixes addressed M1–M6. The existing interaction reader now replays all three lifeline pins. Use cases publish their realization links on Done(), and Build() identifies unfinished use cases. ApplyProfile forwards profile metadata to the class builder. Model publishes after Interactions. The contract and Design regions explain the namespace, projections, pins and collaborator binding.
+
 ## Results
 
-Added TimeWarp.Ramani.Model so slices can contribute to one model and expose named diagrams without duplicating declarations. Structural links use the existing package allow-set. Navigation links resolve separately, and machine chains can be checked after the model builds. Registered the package for release and added the financial example and runtime regression tests.
+Added TimeWarp.Ramani.Model so slices can contribute to one model and expose named diagrams without duplicating declarations. Structural links use the existing package allow-set. Navigation links resolve separately, and machine chains can be checked after the model builds. Registered the package for release and added the financial example and runtime regression tests. The model supports class profiles and rejects unfinished use cases. The Roslyn interaction reader preserves lifeline pins.
 
 ### How to validate
 
-- Smoke with `./bin/dev build`. Passed with zero errors. Expect the solution to build the runtime and its test project.
-- `tests/timewarp-ramani-model-tests/unified-model.cs` has no `#if !JARIBU_MULTI` guard. CI runs it in the test project. Local smoke with `tests/timewarp-ramani-model-tests/bin/Release/net11.0/timewarp-ramani-model-tests` passed 8/8. Expect the ledger view to include three referenced enumerations, hidden ends to disappear, and invalid ownership, references and machine links to fail with UM diagnostics.
-- `ganda repo audit --fix` passed 50 checks with zero failures. Warnings covered build-code-style, build-settings and gitignore-scope.
+- Smoke with `./bin/dev build` after `dotnet run --file tools/dev-cli/dev.cs -- self-install`. Passed with 27 warnings and zero errors.
+- Expect all six affected test projects to pass in sequence. The CLI has no test files parameter. Neither named test file has a `#if !JARIBU_MULTI` guard, so each ran in its project executable. CI runs the full suite.
+- `tests/timewarp-ramani-model-tests/bin/Release/net11.0/timewarp-ramani-model-tests` passed 10/10. `unified-model.cs` covers the financial example, filtered views, machine checks, missing Done() and a profiled class.
+- `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` passed 26/26. `reader/replay-coverage.cs` checks all three pin methods in PublicBuilderMethods_Should_HaveReplayCases.
+- `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests` passed 234/234.
+- `tests/timewarp-ramani-interactions-tests/bin/Release/net11.0/timewarp-ramani-interactions-tests` passed 34/34.
+- `tests/timewarp-ramani-packages-tests/bin/Release/net11.0/timewarp-ramani-packages-tests` passed 53/53.
+- `tests/timewarp-ramani-usecases-tests/bin/Release/net11.0/timewarp-ramani-usecases-tests` passed 48/48.
+- `ganda repo audit --fix` passed 50 checks with zero failures and three warnings for build-code-style, build-settings and gitignore-scope.

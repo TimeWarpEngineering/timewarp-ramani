@@ -72,6 +72,9 @@ internal static class InteractionReplay
 
   private static object? DispatchInteraction(ChainContext chainContext, ChainReplayer chainReplayer, InteractionBuilder interactionBuilder, ReplayCall replayCall) => replayCall.Name switch
   {
+    "AsPackage" => interactionBuilder.AsPackage(),
+    "AsClass" => interactionBuilder.AsClass(),
+    "AsActor" => interactionBuilder.AsActor(),
     "BoundTo" => interactionBuilder.BoundTo(ClassModelArgument.Definition(chainReplayer.Argument(replayCall, 0), chainContext)),
     "Lifeline" when replayCall.ParameterCount == 1 => interactionBuilder.Lifeline(chainReplayer.String(replayCall, 0)),
     "Lifeline" => interactionBuilder.Lifeline(chainReplayer.String(replayCall, 0), chainReplayer.OptionalString(replayCall, 1), chainReplayer.Bool(replayCall, 2)),

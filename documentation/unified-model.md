@@ -24,6 +24,8 @@ These constraints are part of the contract.
 
 New package `TimeWarp.Ramani.Model`, project `source/timewarp-ramani-model`. It references `TimeWarp.Ramani`, `TimeWarp.Ramani.Classes`, `TimeWarp.Ramani.UseCases`, `TimeWarp.Ramani.Interactions`, and `TimeWarp.Ramani.Packages`. Those projects do not reference it. `TimeWarp.Ramani.Packages` does not gain a reference to Classes.
 
+Import `TimeWarp.Ramani.Models` to use `Model.Named`. The plural namespace keeps `Model` unambiguous in sibling namespaces.
+
 Task `091-002` adds the project to `timewarp-ramani.slnx`, the readme package table, `documentation/developer/guides/releasing.md`, `third-party-notices.md`, and `NuGetOrgPackageIds` in `tools/dev-cli/endpoints/public-package-publish.cs`.
 
 ## Model and views
