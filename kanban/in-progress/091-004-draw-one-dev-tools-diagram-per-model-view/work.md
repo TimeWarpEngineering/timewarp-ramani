@@ -28,9 +28,14 @@
 - M3 Show warning-only readings when no view survives.
 - M4 Clarify where lifeline references work.
 
+## Fix pass 3
+
+- M5 Collect syntax errors from the root chain and every contribution the model composes in this file. Give that set to every view and to the no-views root entry.
+- M6 Let Roslyn decide which bound Model.Named roots to skip inside contributions.
+
 ## Results
 
-DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine disables only its own view. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. DevTools keeps unbound roots and skipped-view warnings visible. Syntax errors in the root or the view’s contribution prevent drawing regardless of call order. The readme limits lifeline references to interaction fragments. The six fragment readers continue to use `Read`.
+DevTools now lists each unified model view under Model Views as `model — view`. The seventh reader uses `ReadUnified` and the existing per-view Pele writers. A missing machine disables only its own view. An unresolved contribution reports diagnostics without drawing a partial model, even when the missing contribution hides all views. DevTools keeps unbound roots and skipped-view warnings visible. Syntax errors in the root or any contribution it composes in the file prevent drawing every view of that model. Unrelated models still render. DevTools uses Roslyn’s root classifier to distinguish unbound chains from deliberately omitted roots. The readme limits lifeline references to interaction fragments. The six fragment readers continue to use `Read`.
 
 ### How to validate
 
@@ -51,6 +56,14 @@ DevTools now lists each unified model view under Model Views as `model — view`
 - `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` — `timewarp-ramani-devtools-tests --filter-class ModelViews_Given_` passed 7/7.
 - `tests/timewarp-ramani-devtools-tests/reader/diagram-readers.cs` — `timewarp-ramani-devtools-tests --filter-class DiagramReaders_Given_` passed 17/17.
 - `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` — `timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_` passed 15/15.
+- `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
+
+#### Fix pass 3
+
+- Smoke — Omit a comma in a composed package with the view on the root or a sibling contribution. Try a nested broken contribution on a model without views alongside a clean model.
+- Expect — Each affected entry shows one CS1003 and no SVG. The independent model still draws. A bound root inside a contribution stays hidden.
+- `./bin/dev build` passed with zero errors and 27 warnings in unchanged files (TW0007, RS2000, TWA0053).
+- `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` — `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests --filter-class ModelViews_Given_` passed 8/8. The CLI has no test files parameter and the file has no standalone Jaribu guard. CI runs the project.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
 
 ## Review

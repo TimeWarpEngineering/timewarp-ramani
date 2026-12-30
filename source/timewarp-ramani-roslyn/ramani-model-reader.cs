@@ -190,6 +190,13 @@ public static class RamaniModelReader
     );
   }
 
+  public static bool IsModelRoot(InvocationExpressionSyntax rootInvocationExpressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(rootInvocationExpressionSyntax);
+    ArgumentNullException.ThrowIfNull(semanticModel);
+    return Classify(rootInvocationExpressionSyntax, semanticModel, cancellationToken) == RamaniModelKind.Model;
+  }
+
   private static RamaniModelKind? Classify(InvocationExpressionSyntax rootInvocationExpressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(rootInvocationExpressionSyntax, cancellationToken);

@@ -93,7 +93,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
     HashSet<int> readStarts = [.. starts];
     foreach ((InvocationExpressionSyntax chainInvocationExpressionSyntax, InvocationExpressionSyntax rootInvocationExpressionSyntax) in MarkerChains(sourceFile.SyntaxTree.GetRoot()))
     {
-      if (!readStarts.Contains(chainInvocationExpressionSyntax.SpanStart) && skip?.Invoke(chainInvocationExpressionSyntax) != true)
+      if (!readStarts.Contains(chainInvocationExpressionSyntax.SpanStart) && skip?.Invoke(rootInvocationExpressionSyntax) != true)
       {
         modelReadings.Add(UnreadChain(sourceFile, semanticModel, chainInvocationExpressionSyntax, rootInvocationExpressionSyntax));
       }
@@ -180,7 +180,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
     }
   }
 
-  private protected static SyntaxNode OuterChain(SyntaxNode syntaxNode)
+  private static SyntaxNode OuterChain(SyntaxNode syntaxNode)
   {
     while (syntaxNode.Parent is InvocationExpressionSyntax or MemberAccessExpressionSyntax)
     {

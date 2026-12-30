@@ -108,7 +108,9 @@ public class ModelViews_Given_
       (view + broken, ""),
       (broken + view, ""),
       (".Compose(Add)" + broken, view),
-      (".Compose(Add)", view + broken)
+      (".Compose(Add)", view + broken),
+      (".Compose(Add)" + view, broken),
+      (".Compose(Add).Compose(Other)", view)
     })
     {
       SourceFile sourceFile = FixtureFiles.Inline($$"""
@@ -116,6 +118,7 @@ public class ModelViews_Given_
         {
           static object Definition() => Model.Named("Books"){{root}}.Build();
           static ModelBuilder Add(ModelBuilder model) => model{{contribution}};
+          static ModelBuilder Other(ModelBuilder model) => model{{broken}};
         }
         """);
       ModelReading modelReading = new RamaniModelViewReader().Read(sourceFile).ShouldHaveSingleItem();
@@ -124,6 +127,26 @@ public class ModelViews_Given_
       modelReading.Diagnostics.Where(diagramDiagnostic => diagramDiagnostic.Message.StartsWith("CS1003", StringComparison.Ordinal)).ShouldHaveSingleItem().IsError.ShouldBeTrue();
     }
 
+    await Task.CompletedTask;
+  }
+
+  public static async Task BrokenContribution_Should_OnlyAffectModelsThatComposeIt()
+  {
+    SourceFile sourceFile = FixtureFiles.Inline("""
+      static class Root
+      {
+        static object Broken() => Model.Named("Broken").Compose(Add).Build();
+        static ModelBuilder Add(ModelBuilder model) => model.Compose(Other);
+        static ModelBuilder Other(ModelBuilder model) => model.Package("Ledger", p => p.Class("Entry", c => c.Attribute("State" "string")));
+        static object Clean() => Model.Named("Clean").Package("Ledger", p => p.Class("Entry", c => c.Attribute("State", "string")))
+          .View("Core", ViewKind.Class, v => v.Show("Entry")).Build();
+      }
+      """);
+    ModelReading[] readings = [.. new RamaniModelViewReader().Read(sourceFile)];
+    readings.Select(modelReading => modelReading.Name).ShouldBe(["Broken", "Clean — Core"]);
+    readings[0].Svg.ShouldBeNull();
+    readings[0].Diagnostics.Where(diagramDiagnostic => diagramDiagnostic.Message.StartsWith("CS1003", StringComparison.Ordinal)).ShouldHaveSingleItem().IsError.ShouldBeTrue();
+    readings[1].Svg.ShouldNotBeNull();
     await Task.CompletedTask;
   }
 

@@ -26,6 +26,7 @@ public sealed record UnifiedModelReading
   IReadOnlyList<ModelViewReading> Views
 )
 {
+  public IReadOnlyList<RamaniSourceSpan> ContributionSpans { get; init; } = [];
   public IReadOnlyList<Package> Packages => ModelDefinition?.Packages ?? [];
   public IReadOnlyList<ModelLink> Links => ModelDefinition?.Links ?? [];
   public bool HasErrors => Diagnostics.Any(ramaniReadDiagnostic => ramaniReadDiagnostic.RamaniReadSeverity == RamaniReadSeverity.Error);
