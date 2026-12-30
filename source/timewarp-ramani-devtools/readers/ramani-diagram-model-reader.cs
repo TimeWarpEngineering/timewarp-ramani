@@ -11,7 +11,7 @@
 //   `Ramani: RMR002: ...`), each at its 1-based line in the file.
 // - Svg is drawn only when no diagnostic is an error and the reading has a model. With an error the page keeps the
 //   last good drawing, dimmed, so a broken edit never blanks the viewport. A reading that has no model and no error
-//   gets one error that says so, so a reading never has neither a drawing nor a reason.
+//   gets an error unless a view already explains why it cannot draw (a missing machine warns in partial mode).
 // - Mermaid is the subclass's text (state machines only), or null.
 // - Elements maps each name the SVG draws as a data-id to `path:line — name` for the call that declares it. A
 //   declaring call (State, Class, Actor, Package, ...) wins over a call that only refers to the name; with no
@@ -65,7 +65,11 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
       return [];
     }
 
-    CSharpCompilation cSharpCompilation = RamaniSourceCompilation.Create(sourceFile);
+    return ReadCompilation(sourceFile, RamaniSourceCompilation.Create(sourceFile));
+  }
+
+  private protected virtual IEnumerable<ModelReading> ReadCompilation(SourceFile sourceFile, CSharpCompilation cSharpCompilation)
+  {
     SemanticModel semanticModel = cSharpCompilation.GetSemanticModel(sourceFile.SyntaxTree);
     IReadOnlyList<RamaniModelReading> ramaniModelReadings = RamaniModelReader.Read(semanticModel);
     List<ModelReading> modelReadings =
@@ -74,9 +78,22 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
         .Where(ramaniModelReading => ramaniModelReading.RamaniModelKind == RamaniModelKind)
         .Select(ramaniModelReading => ToModelReading(sourceFile, ramaniModelReading)),
     ];
+    return WithUnreadChains(sourceFile, semanticModel, modelReadings, ramaniModelReadings.Select(ramaniModelReading => ramaniModelReading.RamaniSourceSpan.Start));
+  }
+
+  private protected IEnumerable<ModelReading> WithUnreadChains
+  (
+    SourceFile sourceFile,
+    SemanticModel semanticModel,
+    List<ModelReading> modelReadings,
+    IEnumerable<int> starts,
+    Func<InvocationExpressionSyntax, bool>? skip = null
+  )
+  {
+    HashSet<int> readStarts = [.. starts];
     foreach ((InvocationExpressionSyntax chainInvocationExpressionSyntax, InvocationExpressionSyntax rootInvocationExpressionSyntax) in MarkerChains(sourceFile.SyntaxTree.GetRoot()))
     {
-      if (!ramaniModelReadings.Any(ramaniModelReading => ramaniModelReading.RamaniSourceSpan.Start == chainInvocationExpressionSyntax.SpanStart))
+      if (!readStarts.Contains(chainInvocationExpressionSyntax.SpanStart) && skip?.Invoke(rootInvocationExpressionSyntax) != true)
       {
         modelReadings.Add(UnreadChain(sourceFile, semanticModel, chainInvocationExpressionSyntax, rootInvocationExpressionSyntax));
       }
@@ -88,12 +105,20 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
 
   private protected virtual string? Mermaid(RamaniModelReading ramaniModelReading) => null;
 
-  private ModelReading ToModelReading(SourceFile sourceFile, RamaniModelReading ramaniModelReading)
+  private protected static SyntaxNode ChainNode(SourceFile sourceFile, RamaniSourceSpan ramaniSourceSpan) =>
+    sourceFile.SyntaxTree.GetRoot().FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(ramaniSourceSpan.Start, ramaniSourceSpan.Length));
+
+  private protected ModelReading ToModelReading
+  (
+    SourceFile sourceFile,
+    RamaniModelReading ramaniModelReading,
+    string? entryName = null,
+    IEnumerable<DiagramDiagnostic>? syntaxErrors = null
+  )
   {
     RamaniSourceSpan chainRamaniSourceSpan = ramaniModelReading.RamaniSourceSpan;
     int line = chainRamaniSourceSpan.StartLine;
-    SyntaxNode chainSyntaxNode = sourceFile.SyntaxTree.GetRoot().FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(chainRamaniSourceSpan.Start, chainRamaniSourceSpan.Length));
-    List<DiagramDiagnostic> diagnostics = [.. sourceFile.SyntaxErrors(chainSyntaxNode)];
+    List<DiagramDiagnostic> diagnostics = [.. syntaxErrors ?? sourceFile.SyntaxErrors(ChainNode(sourceFile, chainRamaniSourceSpan))];
     diagnostics.AddRange(ramaniModelReading.Diagnostics.Select(ramaniReadDiagnostic => ToDiagramDiagnostic(sourceFile, ramaniReadDiagnostic, line)));
 
     string? svg = null;
@@ -114,7 +139,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
           diagnostics.Add(DiagramDiagnostic.Error("Pele: " + peleException.Message, sourceFile.RelativePath, line));
         }
       }
-      else
+      else if (diagnostics.Count == 0 || ramaniModelReading is not ModelViewReading)
       {
         diagnostics.Add(DiagramDiagnostic.Error($"Ramani: '{ramaniModelReading.Name}' has no model to draw.", sourceFile.RelativePath, line));
       }
@@ -123,7 +148,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
     return new ModelReading
     (
       DiagramKind,
-      ramaniModelReading.Name,
+      entryName ?? ramaniModelReading.Name,
       line,
       svg,
       mermaid,
@@ -147,17 +172,22 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
         continue;
       }
 
-      SyntaxNode chainSyntaxNode = rootInvocationExpressionSyntax;
-      while (chainSyntaxNode.Parent is InvocationExpressionSyntax or MemberAccessExpressionSyntax)
-      {
-        chainSyntaxNode = chainSyntaxNode.Parent;
-      }
-
+      SyntaxNode chainSyntaxNode = OuterChain(rootInvocationExpressionSyntax);
       if (chainSyntaxNode is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Build" }, ArgumentList.Arguments.Count: 0 } chainInvocationExpressionSyntax)
       {
         yield return (chainInvocationExpressionSyntax, rootInvocationExpressionSyntax);
       }
     }
+  }
+
+  private static SyntaxNode OuterChain(SyntaxNode syntaxNode)
+  {
+    while (syntaxNode.Parent is InvocationExpressionSyntax or MemberAccessExpressionSyntax)
+    {
+      syntaxNode = syntaxNode.Parent;
+    }
+
+    return syntaxNode;
   }
 
   private ModelReading UnreadChain
@@ -205,7 +235,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
       : nameExpressionSyntax.ToString();
   }
 
-  private static DiagramDiagnostic ToDiagramDiagnostic(SourceFile sourceFile, RamaniReadDiagnostic ramaniReadDiagnostic, int chainLine)
+  private protected static DiagramDiagnostic ToDiagramDiagnostic(SourceFile sourceFile, RamaniReadDiagnostic ramaniReadDiagnostic, int chainLine)
   {
     RamaniSourceSpan? ramaniSourceSpan = ramaniReadDiagnostic.RamaniSourceSpan;
     bool isThisFile = ramaniSourceSpan is not null && ramaniSourceSpan.StartLine > 0

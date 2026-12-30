@@ -1,5 +1,5 @@
 #region Purpose
-// AddRamaniDiagrams registers the six Ramani readers, each with its own DiagramKind, once however often it is called.
+// AddRamaniDiagrams registers the seven Ramani readers, each with its own DiagramKind, once however often it is called.
 #endregion
 #region Design
 // The kinds keep the slugs and titles the Diagrams plugin used before timewarp-dev-tools task 017, so entry ids stay
@@ -25,9 +25,9 @@ public class ProviderRegistration_Given_
 
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     IDiagramModelReader[] diagramModelReaders = [.. serviceProvider.GetServices<IDiagramModelReader>()];
-    diagramModelReaders.Length.ShouldBe(6);
+    diagramModelReaders.Length.ShouldBe(7);
     diagramModelReaders.Select(static diagramModelReader => diagramModelReader.Marker)
-      .ShouldBe(["Machine.Named", "ClassModel.Named", "UseCaseModel.Named", "Interaction.Named", "ObjectModel.Of", "PackageModel.Named"], ignoreOrder: true);
+      .ShouldBe(["Machine.Named", "ClassModel.Named", "UseCaseModel.Named", "Interaction.Named", "ObjectModel.Of", "PackageModel.Named", "Model.Named"], ignoreOrder: true);
     await Task.CompletedTask;
   }
 
@@ -41,10 +41,11 @@ public class ProviderRegistration_Given_
       RamaniDiagramKinds.InteractionDiagramKind,
       RamaniDiagramKinds.ObjectModelDiagramKind,
       RamaniDiagramKinds.DeclaredPackageDiagramKind,
+      RamaniDiagramKinds.ModelViewDiagramKind,
     ];
 
     diagramKinds.Select(static diagramKind => diagramKind.Slug)
-      .ShouldBe(["state-machine", "class-model", "use-case", "interaction", "object-model", "declared-package"]);
+      .ShouldBe(["state-machine", "class-model", "use-case", "interaction", "object-model", "declared-package", "model-view"]);
     RamaniDiagramKinds.StateMachineDiagramKind.Title.ShouldBe("State Machines");
     RamaniDiagramKinds.ClassModelDiagramKind.Title.ShouldBe("Class Models");
     diagramKinds.ShouldAllBe(static diagramKind => diagramKind.Order >= 10);

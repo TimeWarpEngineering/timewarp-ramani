@@ -14,6 +14,7 @@ namespace TimeWarp.Ramani.Roslyn;
 internal sealed partial class UnifiedReplay(ChainContext chainContext)
 {
   private readonly HashSet<IMethodSymbol> Contributions = new(SymbolEqualityComparer.Default);
+  private readonly List<RamaniSourceSpan> ContributionSpans = [];
   private readonly List<InvocationExpressionSyntax> Calls = [];
   private readonly List<RamaniReadDiagnostic> Errors = [];
   private readonly List<(string Name, ViewKind Kind, RamaniSourceSpan Span)> Views = [];
@@ -28,7 +29,8 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       string label = nameExpressionSyntax is null ? "?" :
         chainContext.SemanticModel.GetConstantValue(nameExpressionSyntax, chainContext.CancellationToken).Value as string ?? nameExpressionSyntax.ToString();
       return new(label, chainContext.RamaniSourceSpan, null, [], Errors,
-        [.. Views.Select(view => new ModelViewReading(view.Name, view.Kind, view.Span, Errors, null, null, Spans))]);
+        [.. Views.Select(view => new ModelViewReading(view.Name, view.Kind, view.Span, Errors, null, null, Spans))])
+      { ContributionSpans = ContributionSpans };
     }
 
     (ModelDefinition? modelDefinition, string name, List<RamaniReadDiagnostic> diagnostics) = ChainReplayer.ReadModel<ModelBuilder, ModelDefinition>(
@@ -90,7 +92,8 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       readings.Add(new(viewName, viewKind, ramaniSourceSpan, local, modelView, stateMachineReading, Spans));
     }
 
-    return new(name, chainContext.RamaniSourceSpan, modelDefinition, elements, diagnostics, readings);
+    return new(name, chainContext.RamaniSourceSpan, modelDefinition, elements, diagnostics, readings)
+    { ContributionSpans = ContributionSpans };
   }
 
   internal static bool IsContribution(IMethodSymbol methodSymbol) =>
@@ -156,6 +159,7 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       return;
     }
 
+    ContributionSpans.Add(RamaniSourceSpan.From(syntaxNode));
     ExpressionSyntax? bodyExpressionSyntax = syntaxNode switch
     {
       MethodDeclarationSyntax methodDeclarationSyntax => Body(methodDeclarationSyntax.ExpressionBody, methodDeclarationSyntax.Body),
