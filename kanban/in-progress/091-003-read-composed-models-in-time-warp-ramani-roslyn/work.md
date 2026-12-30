@@ -2,6 +2,7 @@
 
 2026-12-30 • Implement composed model reading in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T11:06:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 86d8f8ff-9e34-4931-bf98-654569525cf3, max-turns 120, artifacts verdict.json — 2026-12-30T11:09:58Z
 
 ## Goal (implementer restatement)
 
@@ -40,6 +41,10 @@ Added `ReadUnified` to follow static contributions across Roslyn syntax trees an
 - Smoke test `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_`. All eight passed. This is a project test without a standalone JARIBU_MULTI guard. CI runs it with the project.
 - Expect SVG for all five view kinds with valid inputs, contribution file paths on elements, unchanged fragments, RMR010–RMR014 for composition and machine failures, and no partial SVG for invalid composition.
 - `ganda repo audit --fix` passed 50 checks with zero failures. Warnings covered build code style, build settings and gitignore scope.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 
 ## Notes
 
