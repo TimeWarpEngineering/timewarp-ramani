@@ -27,11 +27,11 @@ Run a `tw-rfc-ballot` RFC (`rfc/rfc.md`) with independent multi-model ballots to
 
 ## Checklist
 
-- [ ] Inventory current `timewarp-ramani` builders (`Classes`, `StateMachine`, `Interactions`, `UseCases`, `Packages`, `Roslyn`, `DevTools`) and `timewarp-dev-tools-app` `ModelIndex`/`ModelWorkspace` as the evidence matrix
-- [ ] Draft `rfc/rfc.md` with concrete `timewarp-financial` C# DSL sketches and the 5 numbered decisions (options, trade-offs, author leans)
-- [ ] Collect independent multi-model reviewer ballots (including an adversarial review) under `## Reviewer opinions` in `rfc/rfc.md`
-- [ ] Re-verify falsifiable claims against the codebase and complete the tally table in `rfc/rfc.md`
-- [ ] Fold unanimous decisions into an authoritative design spec under `documentation/` (or pause for maintainer resolution on any dissent) and outline the ordered implementation breakdown (`timewarp-ramani` → `timewarp-dev-tools-app` → `timewarp-financial`)
+- [x] Inventory current `timewarp-ramani` builders (`Classes`, `StateMachine`, `Interactions`, `UseCases`, `Packages`, `Roslyn`, `DevTools`) and `timewarp-dev-tools-app` `ModelIndex`/`ModelWorkspace` as the evidence matrix
+- [x] Draft `rfc/rfc.md` with concrete `timewarp-financial` C# DSL sketches and the 5 numbered decisions (options, trade-offs, author leans)
+- [x] Collect independent multi-model reviewer ballots (including an adversarial review) under `## Reviewer opinions` in `rfc/rfc.md`
+- [x] Re-verify falsifiable claims against the codebase and complete the tally table in `rfc/rfc.md`
+- [x] Fold unanimous decisions into an authoritative design spec under `documentation/` (or pause for maintainer resolution on any dissent) and outline the ordered implementation breakdown (`timewarp-ramani` → `timewarp-dev-tools-app` → `timewarp-financial`)
 
 ## Session
 
@@ -41,3 +41,7 @@ Run a `tw-rfc-ballot` RFC (`rfc/rfc.md`) with independent multi-model ballots to
 
 - Proving ground: `timewarp-financial` task 016 (`source/container-apps/web/financial-models/`) currently parked on PR #60 waiting for this design decision.
 - Secondary consumer ergonomics: focused 4–6 element Diagram Views must be readable on small/mobile screens as well as desktop Model Explorer, and keep C# DSL authoring compact for both humans and coding agents (high compression, low boilerplate).
+
+## Resume note
+
+Maintainer (Steven, 2026-12-30) resolved both dissents in `rfc/rfc.md`: Decision 3 = structural edges only (lifelines are collaboration/navigation links, not `Depends` edges) plus model-level shared enumerations (`Currency`, `Side`); Decision 4 = staged validation (error in `CheckLinkedMachines` and complete compilations, non-fatal warning on partial/single-file Roslyn reads). Keep all verified ballot constraints (`Compose` instead of `Include`, etc.), fold the approved design spec into `documentation/`, update `rfc/rfc.md` banner to folded/resolved, and mint the ordered `timewarp-ramani` implementation child tasks via `ganda kanban reserve --parent 091 --title ...` (`Lands-with: 091`). Do not implement the new packages in this PR.
