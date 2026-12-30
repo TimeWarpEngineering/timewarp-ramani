@@ -28,7 +28,9 @@
 // ReadUnified:
 // Keep Read's fragments in order and replay Model.Named roots separately. A Build inside a contribution
 // belongs to that method, so it cannot publish another root. Missing machines warn in partial mode and
-// fail in Required mode. A candidate Named symbol keeps a chain visible during an edit.
+// fail in Required mode. Collect all roots before replay so a later tree can supply a machine.
+// An unbound Machine.Named supplies a link diagnostic only. Fragment hosts need the omitted chain
+// to surface the original compiler errors.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
@@ -41,7 +43,8 @@ public static class RamaniModelReader
   public static UnifiedCompilationReading ReadUnified(Compilation compilation, MachineLinkResolution machineLinkResolution, CancellationToken cancellationToken = default)
   {
     IReadOnlyList<RamaniModelReading> fragments = Read(compilation, cancellationToken);
-    List<UnifiedModelReading> models = [];
+    List<StateMachineReading> machines = [.. fragments.OfType<StateMachineReading>()];
+    List<ChainContext> modelRoots = [];
     foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
     {
       SemanticModel semanticModel = compilation.GetSemanticModel(syntaxTree);
@@ -49,16 +52,31 @@ public static class RamaniModelReader
       {
         cancellationToken.ThrowIfCancellationRequested();
         List<InvocationExpressionSyntax> calls = ChainSyntax.Calls(invocationExpressionSyntax);
-        if (Classify(calls[0], semanticModel, cancellationToken) != RamaniModelKind.Model)
+        RamaniModelKind? ramaniModelKind = Classify(calls[0], semanticModel, cancellationToken);
+        if (ramaniModelKind == RamaniModelKind.StateMachine && semanticModel.GetSymbolInfo(calls[0], cancellationToken).Symbol is null)
+        {
+          ChainContext machineChainContext = new(invocationExpressionSyntax, calls, semanticModel, cancellationToken);
+          RamaniReadDiagnostic ramaniReadDiagnostic = ReaderDiagnostics.Error(ReaderDiagnostics.UnboundCall,
+            "'Named' does not bind. Check the machine type arguments and name.", ChainSyntax.CallSpan(calls[0]));
+          machines.Add(new StateMachineReading(NameArgument(machineChainContext), machineChainContext.RamaniSourceSpan, [], [ramaniReadDiagnostic], null));
+        }
+
+        if (ramaniModelKind != RamaniModelKind.Model)
           continue;
 
         if (invocationExpressionSyntax.Ancestors().Any(syntaxNode => syntaxNode is MethodDeclarationSyntax or LocalFunctionStatementSyntax &&
             semanticModel.GetDeclaredSymbol(syntaxNode, cancellationToken) is IMethodSymbol enclosingMethodSymbol && UnifiedReplay.IsContribution(enclosingMethodSymbol)))
           continue;
 
-        ChainContext chainContext = new(invocationExpressionSyntax, calls, semanticModel, cancellationToken);
-        models.Add(new UnifiedReplay(chainContext).Read(fragments.OfType<StateMachineReading>(), machineLinkResolution));
+        modelRoots.Add(new(invocationExpressionSyntax, calls, semanticModel, cancellationToken));
       }
+    }
+
+    List<UnifiedModelReading> models = [];
+    foreach (ChainContext chainContext in modelRoots)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      models.Add(new UnifiedReplay(chainContext).Read(machines, machineLinkResolution));
     }
 
     return new(fragments, models);
@@ -131,13 +149,7 @@ public static class RamaniModelReader
     );
     if (machineExtraction is null)
     {
-      InvocationExpressionSyntax rootInvocationExpressionSyntax = chainContext.RootInvocationExpressionSyntax;
-      if (chainContext.SemanticModel.GetSymbolInfo(rootInvocationExpressionSyntax, chainContext.CancellationToken).Symbol is not null)
-        return null;
-
-      RamaniReadDiagnostic ramaniReadDiagnostic = ReaderDiagnostics.Error(ReaderDiagnostics.UnboundCall,
-        "'Named' does not bind. Check the machine type arguments and name.", ChainSyntax.CallSpan(rootInvocationExpressionSyntax));
-      return new StateMachineReading(NameArgument(chainContext), chainContext.RamaniSourceSpan, elements, [ramaniReadDiagnostic], null);
+      return null;
     }
 
     Compilation compilation = chainContext.SemanticModel.Compilation;

@@ -210,6 +210,26 @@ public class UnifiedModels_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task UnboundMachine_Should_OnlyReportTheLinkedErrorInUnifiedModels()
+  {
+    string source = MachineSource.Replace("(\"Door\")", "(\"Door\", 1)", StringComparison.Ordinal);
+    CSharpCompilation cSharpCompilation = Compile(Root, Slice, source);
+    RamaniModelReader.Read(cSharpCompilation).ShouldBeEmpty();
+    RamaniModelReader.Read(cSharpCompilation.GetSemanticModel(cSharpCompilation.SyntaxTrees.Last())).ShouldBeEmpty();
+    foreach (MachineLinkResolution machineLinkResolution in Enum.GetValues<MachineLinkResolution>())
+    {
+      UnifiedCompilationReading unifiedCompilationReading = RamaniModelReader.ReadUnified(cSharpCompilation, machineLinkResolution);
+      unifiedCompilationReading.Fragments.ShouldBeEmpty();
+      UnifiedModelReading unifiedModelReading = unifiedCompilationReading.Models.Single();
+      unifiedModelReading.Diagnostics.Single().Id.ShouldBe("RMR003");
+      unifiedModelReading.Views[0].CanRender.ShouldBeTrue();
+      unifiedModelReading.Views[1].CanRender.ShouldBeFalse();
+      unifiedModelReading.Views[1].Diagnostics.Single().Id.ShouldBe("RMR003");
+    }
+
+    await Task.CompletedTask;
+  }
+
   public static async Task MissingStateEnum_Should_ForwardMachineDiagnostics()
   {
     string source = MachineSource.Replace("enum Status { Open }", "", StringComparison.Ordinal);
