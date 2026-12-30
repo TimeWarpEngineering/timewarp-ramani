@@ -12,10 +12,10 @@ The contract is `documentation/unified-model.md`, section "Structural edges". Th
 
 ## Checklist
 
-- [ ] Add `AllowsReference` as a wrapper over the existing allow-set (own `Depends` / `Import` / `Merge`, inherited allow when the package declares no `Depends`, `IsolateChildren` / PK012 unchanged, not transitive through a supplier)
-- [ ] Same package name returns true. Differing names return false when either package is absent. Null or empty names throw
-- [ ] Tests cover a direct `Depends`, a missing edge, an inherited allow, a supplier that is not transitive, and an isolated boundary
-- [ ] `PackageConformance.Check` and its observed-edge results stay as they are
+- [x] Add `AllowsReference` as a wrapper over the existing allow-set (own `Depends` / `Import` / `Merge`, inherited allow when the package declares no `Depends`, `IsolateChildren` / PK012 unchanged, not transitive through a supplier)
+- [x] Same package name returns true. Differing names return false when either package is absent. Null or empty names throw
+- [x] Tests cover a direct `Depends`, a missing edge, an inherited allow, a supplier that is not transitive, and an isolated boundary
+- [x] `PackageConformance.Check` and its observed-edge results stay as they are
 
 ## Notes
 
