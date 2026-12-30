@@ -78,9 +78,22 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
         .Where(ramaniModelReading => ramaniModelReading.RamaniModelKind == RamaniModelKind)
         .Select(ramaniModelReading => ToModelReading(sourceFile, ramaniModelReading)),
     ];
+    return WithUnreadChains(sourceFile, semanticModel, modelReadings, ramaniModelReadings.Select(ramaniModelReading => ramaniModelReading.RamaniSourceSpan.Start));
+  }
+
+  private protected IEnumerable<ModelReading> WithUnreadChains
+  (
+    SourceFile sourceFile,
+    SemanticModel semanticModel,
+    List<ModelReading> modelReadings,
+    IEnumerable<int> starts,
+    Func<InvocationExpressionSyntax, bool>? skip = null
+  )
+  {
+    HashSet<int> readStarts = [.. starts];
     foreach ((InvocationExpressionSyntax chainInvocationExpressionSyntax, InvocationExpressionSyntax rootInvocationExpressionSyntax) in MarkerChains(sourceFile.SyntaxTree.GetRoot()))
     {
-      if (!ramaniModelReadings.Any(ramaniModelReading => ramaniModelReading.RamaniSourceSpan.Start == chainInvocationExpressionSyntax.SpanStart))
+      if (!readStarts.Contains(chainInvocationExpressionSyntax.SpanStart) && skip?.Invoke(chainInvocationExpressionSyntax) != true)
       {
         modelReadings.Add(UnreadChain(sourceFile, semanticModel, chainInvocationExpressionSyntax, rootInvocationExpressionSyntax));
       }
@@ -92,12 +105,20 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
 
   private protected virtual string? Mermaid(RamaniModelReading ramaniModelReading) => null;
 
-  private protected ModelReading ToModelReading(SourceFile sourceFile, RamaniModelReading ramaniModelReading, string? entryName = null)
+  private protected static SyntaxNode ChainNode(SourceFile sourceFile, RamaniSourceSpan ramaniSourceSpan) =>
+    sourceFile.SyntaxTree.GetRoot().FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(ramaniSourceSpan.Start, ramaniSourceSpan.Length));
+
+  private protected ModelReading ToModelReading
+  (
+    SourceFile sourceFile,
+    RamaniModelReading ramaniModelReading,
+    string? entryName = null,
+    IEnumerable<DiagramDiagnostic>? syntaxErrors = null
+  )
   {
     RamaniSourceSpan chainRamaniSourceSpan = ramaniModelReading.RamaniSourceSpan;
     int line = chainRamaniSourceSpan.StartLine;
-    SyntaxNode chainSyntaxNode = sourceFile.SyntaxTree.GetRoot().FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(chainRamaniSourceSpan.Start, chainRamaniSourceSpan.Length));
-    List<DiagramDiagnostic> diagnostics = [.. sourceFile.SyntaxErrors(chainSyntaxNode)];
+    List<DiagramDiagnostic> diagnostics = [.. syntaxErrors ?? sourceFile.SyntaxErrors(ChainNode(sourceFile, chainRamaniSourceSpan))];
     diagnostics.AddRange(ramaniModelReading.Diagnostics.Select(ramaniReadDiagnostic => ToDiagramDiagnostic(sourceFile, ramaniReadDiagnostic, line)));
 
     string? svg = null;
@@ -151,17 +172,22 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
         continue;
       }
 
-      SyntaxNode chainSyntaxNode = rootInvocationExpressionSyntax;
-      while (chainSyntaxNode.Parent is InvocationExpressionSyntax or MemberAccessExpressionSyntax)
-      {
-        chainSyntaxNode = chainSyntaxNode.Parent;
-      }
-
+      SyntaxNode chainSyntaxNode = OuterChain(rootInvocationExpressionSyntax);
       if (chainSyntaxNode is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Build" }, ArgumentList.Arguments.Count: 0 } chainInvocationExpressionSyntax)
       {
         yield return (chainInvocationExpressionSyntax, rootInvocationExpressionSyntax);
       }
     }
+  }
+
+  private protected static SyntaxNode OuterChain(SyntaxNode syntaxNode)
+  {
+    while (syntaxNode.Parent is InvocationExpressionSyntax or MemberAccessExpressionSyntax)
+    {
+      syntaxNode = syntaxNode.Parent;
+    }
+
+    return syntaxNode;
   }
 
   private ModelReading UnreadChain

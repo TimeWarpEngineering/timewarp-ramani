@@ -78,6 +78,73 @@ public class ModelViews_Given_
     await Task.CompletedTask;
   }
 
+  public static async Task UnboundRoot_Should_KeepCompilerErrorsAndSkipContributionRoots()
+  {
+    SourceFile sourceFile = FixtureFiles.Inline("""
+      static class Root
+      {
+        static object Broken() => Ramani.Modls.Model.Named("Books").Build();
+        static ModelBuilder Add(ModelBuilder model)
+        {
+          _ = Model.Named("Nested").Build();
+          return model;
+        }
+      }
+      """ + Environment.NewLine + Books);
+    ModelReading[] readings = [.. new RamaniModelViewReader().Read(sourceFile)];
+    readings.Select(modelReading => modelReading.Name).ShouldBe(["Books", "Books — Core", "Books — Lifecycle"]);
+    readings[0].Svg.ShouldBeNull();
+    readings[0].Diagnostics.ShouldContain(diagramDiagnostic => diagramDiagnostic.IsError && diagramDiagnostic.Message.StartsWith("CS", StringComparison.Ordinal));
+    readings[0].Diagnostics.ShouldContain(diagramDiagnostic => diagramDiagnostic.Message.Contains("Model.Named chain does not read", StringComparison.Ordinal));
+    await Task.CompletedTask;
+  }
+
+  public static async Task SyntaxError_Should_BlockViewsAcrossTheRootAndContribution()
+  {
+    const string view = """.View("Core", ViewKind.Class, v => v.Show("Entry"))""";
+    const string broken = """.Package("Ledger", p => p.Class("Entry", c => c.Attribute("State" "string")))""";
+    foreach ((string root, string contribution) in new[]
+    {
+      (view + broken, ""),
+      (broken + view, ""),
+      (".Compose(Add)" + broken, view),
+      (".Compose(Add)", view + broken)
+    })
+    {
+      SourceFile sourceFile = FixtureFiles.Inline($$"""
+        static class Root
+        {
+          static object Definition() => Model.Named("Books"){{root}}.Build();
+          static ModelBuilder Add(ModelBuilder model) => model{{contribution}};
+        }
+        """);
+      ModelReading modelReading = new RamaniModelViewReader().Read(sourceFile).ShouldHaveSingleItem();
+      modelReading.Name.ShouldBe("Books — Core");
+      modelReading.Svg.ShouldBeNull();
+      modelReading.Diagnostics.Where(diagramDiagnostic => diagramDiagnostic.Message.StartsWith("CS1003", StringComparison.Ordinal)).ShouldHaveSingleItem().IsError.ShouldBeTrue();
+    }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task SkippedView_Should_ExplainTheMissingDrawing()
+  {
+    SourceFile sourceFile = FixtureFiles.Inline("""
+      static class Root
+      {
+        static object Definition() => Model.Named("Books")
+          .Package("Ledger", p => p.Class("Entry", c => c.Attribute("State", "string")))
+          .View(System.Environment.NewLine, ViewKind.Class, v => v.Show("Entry")).Build();
+        static object Empty() => Model.Named("Empty").Build();
+      }
+      """);
+    ModelReading modelReading = new RamaniModelViewReader().Read(sourceFile).ShouldHaveSingleItem();
+    modelReading.Name.ShouldBe("Books");
+    modelReading.Svg.ShouldBeNull();
+    modelReading.Diagnostics.ShouldContain(diagramDiagnostic => !diagramDiagnostic.IsError && diagramDiagnostic.Message.Contains("RMR001", StringComparison.Ordinal));
+    await Task.CompletedTask;
+  }
+
   public static async Task FragmentOnly_Should_NotPublishModelViews()
   {
     SourceFile sourceFile = FixtureFiles.Fixture("source/door-model/door-class-model.cs");
