@@ -1,6 +1,6 @@
 # Unified model
 
-Authoritative contract for one UML model that owns its packages and elements, and for the named views that draw subsets of it. Folded from task 091 on 2026-12-30. The ballot record is `kanban/to-do/091-design-unified-uml-model-package-ownership-focused-diagram-views-and-cross-diagram-links/rfc/rfc.md`.
+Authoritative contract for one UML model that owns its packages and elements, and for the named views that draw subsets of it. Folded from task 091 on 2026-12-30. The ballot record is task 091, file `rfc/rfc.md` in that task's kitchen.
 
 Decisions 1, 2, and 5 were unanimous for option A. Steven resolved Decision 3 (structural edges, model-level shared enumerations) and Decision 4 (staged machine validation) the same day. Tasks `091-001`, `091-002`, `091-003`, and `091-004` implement this document in that order. They do not reopen the five decisions.
 
@@ -138,8 +138,8 @@ Interaction lifelines and participants are collaboration and navigation links. T
 | State machine → enumeration | Optional `enumeration:` name. When set, the enumeration is in the model. The enumeration's literals and the machine's state ids are the same set when the machine is supplied. | Unknown enumeration is an error. Omitted enumeration is legal. A set mismatch is an error where the machine is supplied (below). |
 | State machine present | `Build()` does not load the machine. The chain may land in a later edit. | `Build()` does not fail for absence. |
 | `CheckLinkedMachines` | `ModelDefinition.CheckLinkedMachines(params StateMachineDefinition[] definitions)` is the test hook. The domain tests pass the three machine definitions. Extra definitions are ignored. | Error when a registered name is absent. Error when the enumeration is set and the state ids differ from its literals. |
-| Roslyn, partial read | `RamaniModelReader.Read(Compilation)` is partial. A one-file DevTools read is partial. A `Compilation` has no bit that means "this is the whole project", so partial is the default. | The machine chain is absent: warning. The state-machine view for that machine does not draw. Other views still draw. The chain is present and the state sets differ: error. |
-| Roslyn, complete read | `Read(Compilation, MachineLinkResolution.Required)`. A host that built the project compilation passes `Required`. Task 063 in `timewarp-dev-tools-app` is that host. This contract does not implement task 063. | The machine chain is absent: error. The chain is present and the state sets differ: error. |
+| Roslyn, partial read | `RamaniModelReader.ReadUnified(Compilation)` is partial. A one-file DevTools read is partial. A `Compilation` has no bit that means "this is the whole project", so partial is the default. | The machine chain is absent: warning. The state-machine view for that machine does not draw. Other views still draw. The chain is present and the state sets differ: error. |
+| Roslyn, complete read | `ReadUnified(Compilation, MachineLinkResolution.Required)`. A host that built the project compilation passes `Required`. Task 063 in `timewarp-dev-tools-app` is that host. This contract does not implement task 063. | The machine chain is absent: error. The chain is present and the state sets differ: error. |
 | Use case → interaction | Optional `.RealizedBy("RecordAndPostEvent")`. | Unknown name is an error. Absence of the call is legal. |
 | Use case → package | Optional `.RealizedByPackage("Ledger")`. | Unknown name is an error. Absence of the call is legal. |
 | Lifeline or participant | An unqualified name matches exactly one package, class, or model-level actor. `.AsPackage()`, `.AsClass()`, or `.AsActor()` pins it. A lifeline `className` still means a class, and IN009 applies against the model's class definition. `ChartOfAccounts` is both a package and a class, so an unqualified lifeline of that name is an error until it is pinned. | Ambiguous name is an error. Zero matches is a warning, so a sketch still builds. |
@@ -152,17 +152,36 @@ Lifeline checks are navigation. They do not add a row to the structural-edge lis
 
 ## Readers
 
-Roslyn gains `RamaniModelKind.Model`. `RamaniModelReader.Read` returns fragment readings as it does today, plus one `UnifiedModelReading` per `Model.Named` chain whose `Compose` targets were followed. The type is not named `ModelReading`. DevTools already uses `ModelReading` for one diagram (`ramani-diagram-model-reader.cs`). `UnifiedModelReading` is not a `RamaniModelReading`, because `RamaniModelReading` has one `CanRender` and one `Render()`.
+`RamaniModelReader.Read(Compilation)` and `Read(SemanticModel)` stay `IReadOnlyList<RamaniModelReading>` (`ramani-model-reader.cs`). Both return the six fragment kinds only. `UnifiedModelReading` is not a `RamaniModelReading`: `RamaniModelReading` has one `CanRender` and one `Render()`, and a unified model has one of each per view. It cannot be an element of that list. DevTools fragment readers call `Read(SemanticModel)` and consume that list (`ramani-diagram-model-reader.cs`). A `Model.Named` chain adds nothing to it. Those two overloads do not gain a `MachineLinkResolution` parameter.
+
+The composed read is additive:
+
+```csharp
+public static UnifiedCompilationReading ReadUnified(
+  Compilation compilation,
+  CancellationToken cancellationToken = default)
+
+public static UnifiedCompilationReading ReadUnified(
+  Compilation compilation,
+  MachineLinkResolution machineLinkResolution,
+  CancellationToken cancellationToken = default)
+```
+
+`UnifiedCompilationReading` exposes `Fragments` and `Models`. `Fragments` is the list `Read(compilation)` returns for that compilation, in that order. `Models` is one `UnifiedModelReading` per `Model.Named` chain whose `Compose` targets were followed. The overload with no `MachineLinkResolution` is the partial read. `ReadUnified(compilation, MachineLinkResolution.Required)` is the complete read.
+
+Roslyn gains `RamaniModelKind.Model` for the view readings below. The unified type is not named `ModelReading`. DevTools already uses `ModelReading` for one diagram (`ramani-diagram-model-reader.cs`).
 
 `UnifiedModelReading` carries the model name, packages, elements (kind, name, owning package or model-level, span), links (resolved, or a diagnostic), diagnostics, and one `ModelViewReading` per view. Each element span is a `RamaniSourceSpan`. That type already carries `FilePath`. An element declared in a contribution carries the contribution file's path.
 
-`ModelViewReading` extends `RamaniModelReading` with `RamaniModelKind.Model`. Its `CanRender` and `Render()` draw that one view by filtering the lowered definition and calling the existing Pele writer. A state-machine view renders from the linked machine chain when the compilation contains it.
+`ModelViewReading` extends `RamaniModelReading` with `RamaniModelKind.Model`. Its `CanRender` and `Render()` draw that one view by filtering the lowered definition and calling the existing Pele writer. A state-machine view renders from the linked machine chain when the compilation contains it. A `ModelViewReading` is not inserted into `Read`'s list or into `Fragments`. A host reaches it only from `UnifiedModelReading`.
 
 `CanRender` follows the fragment rule: true when that view has a model to draw, including when the reading has warnings. False when an error applies to the model as a whole (unresolved `Compose`, a structural-edge error, an unknown realize target, an ambiguous lifeline, a duplicate name) or when that view itself has nothing to draw (a state-machine view whose chain is absent). A partial missing-machine warning does not turn class, interaction, use-case, or package views off. A `Required` missing-machine error turns the state-machine view off and is an error on the reading. Other views still draw when their own input is intact. `Render()` on a view with `CanRender` false throws, as `RamaniModelReading.Render` does today.
 
 A compilation that contains `Compose` and does not contain the target method is an error reading. Every view has `CanRender` false. The host does not draw an SVG of a partial model. A one-file `Model` chain with no `Compose` still reads. Fragment readers keep their one-file behavior.
 
-`TimeWarp.Ramani.DevTools` registers a seventh reader in `AddRamaniDiagrams` (task `091-004`). Each view is one diagram entry and one SVG. The entry name is the model name and the view name. Fragment chains are still read as they are today. This repo does not change Model Explorer's folder grouping. The app does that, in its own task, and only for an index that contains a `UnifiedModelReading`.
+`TimeWarp.Ramani.DevTools` registers a seventh reader in `AddRamaniDiagrams` (task `091-004`). That reader calls `ReadUnified` on the file's compilation. It does not look for a unified model in the list `Read` returns. Each view is one diagram entry and one SVG. The entry name is the model name and the view name. Fragment chains are still read as they are today, through `Read`.
+
+This repo does not change Model Explorer. The app does that, in its own task, after the workspace actually supplies the model files. `ModelWorkspace` drops a file before `ModelIndex` runs unless the text contains one of five fragment markers (`model-workspace-server.cs`, inventoried in the task 091 evidence matrix). The worked `Model.Named` root and its contribution match none of them. An index change cannot discover a file that filter already dropped, and `ModelIndex.Read` compiles one file per reader call, so a root that does arrive still lacks its contribution. The app task discovers `Model.Named` roots and contribution files for the current tree and for the comparison commit, and it passes both texts into `ReadUnified`. Until that task supplies the contribution, a one-file `Compose` stays the error reading above.
 
 A repository with no `Model` keeps folder grouping and `Related`. `Related` is the name-overlap heuristic in `timewarp-dev-tools-app`. When the index contains a `UnifiedModelReading`, the tree is model, then package, then elements, plus a views node, and cross-references are the reading's links. Fragment diagrams in that repository keep folder grouping. The app's DevTools host today does not call `AddRamaniDiagrams`. That wiring is the app's task. The contract here is the reader and the reading shape.
 
@@ -170,7 +189,7 @@ On a model, lifelines resolve inside the model, so `Interaction.BoundTo(ClassMod
 
 ## Worked example
 
-Abbreviated on purpose. Ellipses in the earlier RFC sketch hid declarations the rules require. This example is a legal subset: `EntryState` is declared, `Currency` and `Side` are model-level, the navigable association has a `Depends`, the lifeline does not, and `Associate` has a home. It is not a port of all 14 classes.
+Abbreviated on purpose. Ellipses in the earlier RFC sketch hid declarations the rules require. This example is a legal subset: `EntryState` is declared, `Currency` and `Side` are model-level, the navigable association has a `Depends`, the lifeline does not, and `Associate` has a home. It is not a port of all 14 classes. It does declare class `ChartOfAccounts` inside package `ChartOfAccounts`. The full `books-model.cs` has that namesake class. Leaving it out of this example made `Participant("ChartOfAccounts")` a unique package match, which is the opposite of the collision the lifeline rule names. `Ledger` stays the unique match: a package, and no class of that name.
 
 Composition root, outside SliceRoot:
 
@@ -217,6 +236,8 @@ internal static class LedgerModels
         .Actor("Bookkeeper").Participant("ReaEvents").Participant("Ledger")
         .Call("ApplyPostingRule", "ReaEvents", "Ledger")))
     .Package("ChartOfAccounts", static package => package
+      .Class("ChartOfAccounts", static chartOfAccounts => chartOfAccounts
+        .Attribute("Name", "string"))
       .Class("Account", static account => account.Attribute("Side", "Side")))
     .Depends("Ledger", "ChartOfAccounts")
     .Association(
@@ -226,9 +247,9 @@ internal static class LedgerModels
 }
 ```
 
-`JournalLine.Account` navigates to `Account`, owned by `ChartOfAccounts`, so `Depends("Ledger", "ChartOfAccounts")` is required. The reverse end is non-navigable, so it is not a second edge. `Currency` and `Side` are model-level, so `JournalLine` and `Account` do not need a dependency for them. `Participant("ReaEvents")` does not need `Depends("Ledger", "ReaEvents")`. `Participant("ChartOfAccounts")` would be an ambiguity error until `.AsPackage()`.
+`JournalLine.Account` navigates to `Account`, owned by `ChartOfAccounts`, so `Depends("Ledger", "ChartOfAccounts")` is required. The reverse end is non-navigable, so it is not a second edge. `Currency` and `Side` are model-level, so `JournalLine` and `Account` do not need a dependency for them. `Participant("ReaEvents")` does not need `Depends("Ledger", "ReaEvents")`. `Participant("Ledger")` matches that package and no class or actor, so it resolves with no pin. `Participant("ChartOfAccounts")` matches the package and the class of that name, so it is an ambiguity error until `.AsPackage()` or `.AsClass()`.
 
-`View("Ledger core")` draws `JournalEntry`, `JournalLine`, `Account`, and the enumerations those attributes name: `EntryState`, `Currency`, and `Side`. It omits any association whose other class is hidden. The domain tests call `Definition().CheckLinkedMachines(...)` with `JournalEntryMachine`'s `StateMachineDefinition`. `Build()` alone accepts the model before that call.
+`View("Ledger core")` draws `JournalEntry`, `JournalLine`, `Account`, and the enumerations those attributes name: `EntryState`, `Currency`, and `Side`. Class `ChartOfAccounts` is not in the shown set, so the view does not draw it. The view omits any association whose other class is hidden. The domain tests call `Definition().CheckLinkedMachines(...)` with `JournalEntryMachine`'s `StateMachineDefinition`. `Build()` alone accepts the model before that call.
 
 ## Diagnostics the implementer allocates
 
@@ -260,12 +281,25 @@ Task `091-002` allocates `UM` ids, in this order, on the model package. Task `09
 | --- | --- | --- |
 | 1 | `091-001` in this repo | Public `PackageConformance.AllowsReference`, one implementation with the existing allow-set. |
 | 2 | `091-002` in this repo | `TimeWarp.Ramani.Model` runtime: `Compose`, ownership, model-level enumerations, views, links, `CheckLinkedMachines`. Depends on `091-001`. |
-| 3 | `091-003` in this repo | Roslyn `UnifiedModelReading`, per-view `ModelViewReading`, `Compose` across trees, staged machine resolution. Depends on `091-002`. |
-| 4 | `091-004` in this repo | DevTools seventh reader, one diagram entry per view. Depends on `091-003`. |
-| 5 | A task filed in `timewarp-dev-tools-app` after `091` merges | When the index contains a `UnifiedModelReading`, the tree is model, package, elements, and views, and cross-references are the reading's links. Fragments keep folder grouping and, in a repository with no unified model, `Related`. A composed model is complete only when the compilation contains the contributions. Feeding DevTools a project compilation stays that repo's task 063. Until then, a one-file `Compose` is an error reading. |
+| 3 | `091-003` in this repo | Roslyn `ReadUnified` returns `UnifiedCompilationReading`. Existing `Read` overloads stay fragment lists. Per-view `ModelViewReading`, `Compose` across trees, staged machine resolution. Depends on `091-002`. |
+| 4 | `091-004` in this repo | DevTools seventh reader calls `ReadUnified`, one diagram entry per view. Depends on `091-003`. |
+| 5 | A task filed in `timewarp-dev-tools-app` after `091` merges | Discover `Model.Named` roots and contribution files in the working tree and in the comparison commit, and pass both texts to `ReadUnified`, as "Workspace discovery" requires. Then the tree is model, package, elements, and views, and cross-references are the reading's links. Fragments keep folder grouping and, in a repository with no unified model, `Related`. Feeding DevTools a project compilation stays that repo's task 063. Until the workspace supplies the contribution, a one-file `Compose` is an error reading. |
 | 6 | A task filed in `timewarp-financial` after the package ships | Move the task 016 chains onto this DSL. Domain tests call `CheckLinkedMachines`. Contribution files under a feature tree do not use the `*-model.cs` suffix. PR 60 stays the consumer. This repo does not edit it. |
 
 `Depends on` in each child kitchen is the schedule. `ganda kanban depend` lands a kitchen on the default branch, so these children record the edge in `task.md` and keep `Lands-with: 091`.
+
+## Workspace discovery
+
+This is the handoff for the `timewarp-dev-tools-app` task in row 5. This repo does not implement it.
+
+`ModelWorkspace` builds the current source map and the comparison source map before `ModelIndex.Read` or `ModelIndex.Compare` runs. Both maps keep a `.cs` file only when its text contains one of `ClassModel.Named`, `Machine.Named`, `Interaction.Named`, `UseCaseModel.Named`, or `PackageModel.Named`, or when the file name is one of the two profile exceptions. The comparison commit is found with `git grep -F` for those five markers plus `DomainProfile` and `class ProfileAvatarLimits`, and the same predicate runs again. The worked composition root contains `Model.Named`. The worked contribution contains `ModelBuilder Contribute`. Neither string is in that set, so neither file is passed to `ModelIndex`. `ModelIndex.Read` also compiles one file at a time and runs a reader only when that file contains the reader's marker. A contribution file has no fragment marker and no `Model.Named`, so it never starts a reader of its own. The root's composed read has to be given the contribution text.
+
+The app task therefore does all of the following.
+
+- The current-tree filter admits a file whose text contains `Model.Named` (a unified root) or `ModelBuilder Contribute` (a contribution). The comparison `git grep -F` pattern list admits the same two strings, and the comparison predicate keeps those files. The five fragment markers stay.
+- For a root, the current read and the comparison read each call `ReadUnified` with a compilation that contains that root and every contribution file discovered for that same tree or that same commit. A root compiled without its contribution is the unresolved-`Compose` error, not a drawing of the model.
+- After that reading exists, the explorer tree for a `UnifiedModelReading` is model, then package, then elements, plus a views node, and cross-references are the reading's links. Fragments keep folder grouping. A repository with no unified model keeps `Related`.
+- One test uses two files: a composition root (`Model.Named` and `Compose`, and none of the five fragment markers) and a contribution (`ModelBuilder Contribute`, and neither `Model.Named` nor a fragment marker). Discovery for the current tree returns both files. Discovery for a comparison commit that contains the same two files returns both files. The current `ReadUnified` and the comparison `ReadUnified` are each handed both texts. The test fails if either file is dropped, or if either read sees the root without the contribution.
 
 ## Deferred
 

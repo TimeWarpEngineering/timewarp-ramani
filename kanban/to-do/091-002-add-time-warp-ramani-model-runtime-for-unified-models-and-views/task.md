@@ -22,10 +22,10 @@ The contract is `documentation/unified-model.md`. Implement the sections "Packag
 - [ ] Package-owned classes, state machines, interactions, and use cases. Model-level enumerations are not a dependency edge
 - [ ] A navigable cross-package association without an allow edge throws. A lifeline that names another package does not. `RealizedBy` does not
 - [ ] The package does not reference Pele. A view exposes its filtered definition. A class view omits an association whose other class is hidden, and that filter does not re-run CM005
-- [ ] Unqualified `ChartOfAccounts` is an ambiguity error. `.AsPackage()` pins it
+- [ ] Unqualified `ChartOfAccounts` is an ambiguity error because the example declares that package and a class of the same name. `.AsPackage()` and `.AsClass()` pin it. Unqualified `Ledger` matches the package only and resolves with no pin
 - [ ] `CheckLinkedMachines` throws when a registered machine is absent and when a set enumeration's literals differ from the machine's state ids. `Build()` does not throw for absence
 - [ ] `Records(On)` throws. Omitted `Records` means `Off`
-- [ ] Tests cover the worked example's rules: shared `Currency`, `Depends` only for the navigable end, `Associate`, and a warning for an unresolved lifeline
+- [ ] Tests cover the worked example's rules: shared `Currency`, `Depends` only for the navigable end, `Associate`, a warning for an unresolved lifeline, the unique `Ledger` match, the `ChartOfAccounts` collision, and both pins (`.AsPackage()` and `.AsClass()`)
 
 ## Notes
 
