@@ -17,6 +17,12 @@ Design a lightweight C#-native unified Model, Package ownership, focused Diagram
 - Ballot: Codex adversarial, model gpt-6.3-astra, session `01a2c5b7-3511-7f12-a389-6338f6ed556d`, 2026-12-30
 - Ballot: Grok reviewer subagent, 2026-12-30
 - Fold-in: Grok, ganda task-work body tw-rfc-ballot, after Steven's resolution (2026-12-30)
+- Review round 1 (2026-12-30) — Codex, general, effort 3, with a read-only source check by gpt-6-luna.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-30T07:26:25Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -31,6 +37,10 @@ Design a lightweight C#-native unified Model, Package ownership, focused Diagram
 ## Results
 
 Steven resolved the two dissents, and this walk folded the ballot into `documentation/unified-model.md`. Decisions 1, 2, and 5 stay option A (`Model` plus views, `Compose` across slice namespaces, an additive `UnifiedModelReading` with one render per view). Decision 3 validates structural edges only and allows model-level shared enumerations. Decision 4 errors in `CheckLinkedMachines` and on a complete Roslyn read, and warns when a partial read cannot see `Machine.Named`. Ordered children `091-001` through `091-004` carry the implementation and land with this task. The runtime, Roslyn, and DevTools packages are not implemented here. An earlier audit on this branch set the package version in `source/Directory.Build.props` to `1.0.0-beta.40`.
+
+### Review disposition
+
+Round 1 (general, effort 3) requests a fix pass. Three bugs remain open (M1–M3) and one nit remains open (M4). The reader return type, workspace discovery, worked example, and ballot path need correction. No findings are fixed or waived. See [framework](review/review-framework.md) and the host-generated [round 1 review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json). The review used the recorded gates and did not rerun them.
 
 ### How to validate
 
