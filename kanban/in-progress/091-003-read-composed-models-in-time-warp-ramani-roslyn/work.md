@@ -57,7 +57,7 @@ The reader reports missing source for contributions in referenced projects and p
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10
 ## Notes
 
 The existing Pele sequence and state writers each render one definition. Views selecting multiple interactions or multiple machines expose their projection but have `CanRender` false and report RMR015. The unified reader skips profiles, stereotypes and executable operation conditions without loading target code.
