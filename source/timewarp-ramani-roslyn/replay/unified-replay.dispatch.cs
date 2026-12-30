@@ -2,10 +2,28 @@
 // Replay only known builder calls. Use the runtime for ownership, links, validation and projections.
 #endregion
 
+#region Design
+// Record declarations before entering nested builders so a projection can link back to its contribution.
+// Records are off in unified models. Replay typed signatures as untyped operations, buffering the open
+// form until Done. Profile types and executable conditions belong to the target assembly. Warn and skip
+// those calls without loading that assembly. Interaction lambdas share the fragment dispatcher.
+#endregion
+
 namespace TimeWarp.Ramani.Roslyn;
 
 internal sealed partial class UnifiedReplay
 {
+  private sealed record OpenOperation(ClassBuilder ClassBuilder, string Name)
+  {
+    public List<InvocationExpressionSyntax> Calls { get; } = [];
+
+    public OpenOperation Append(ReplayCall replayCall)
+    {
+      Calls.Add(replayCall.InvocationExpressionSyntax);
+      return this;
+    }
+  }
+
   private object? Dispatch(ChainReplayer chainReplayer, object receiver, ReplayCall replayCall)
   {
     string Text(int index) => chainReplayer.String(replayCall, index);
@@ -13,6 +31,13 @@ internal sealed partial class UnifiedReplay
     Action<T> Configure<T>(int index) where T : class => chainReplayer.Configure<T>(replayCall, index);
     Action<T>? Option<T>(int index) where T : class =>
       chainReplayer.Argument(replayCall, index) is { StaticArgumentKind: StaticArgumentKind.Value, Value: null } ? null : Configure<T>(index);
+
+    object Skip()
+    {
+      chainReplayer.Diagnostics.Add(ReaderDiagnostics.Warning(ReaderDiagnostics.SkippedCall,
+        $"The unified reader skips {replayCall.Name} because it requires a target profile or record.", replayCall.RamaniSourceSpan));
+      return receiver;
+    }
 
     if (receiver is ModelBuilder or ModelPackageBuilder)
     {
@@ -25,6 +50,7 @@ internal sealed partial class UnifiedReplay
     {
       ModelBuilder modelBuilder => replayCall.Name switch
       {
+        "ApplyProfile" => Skip(),
         "Records" => modelBuilder.Records((RecordEmission)chainReplayer.Int(replayCall, 0)),
         "Package" => modelBuilder.Package(Text(0), Configure<ModelPackageBuilder>(1)),
         "Enumeration" => modelBuilder.Enumeration(Text(0), Configure<EnumerationBuilder>(1)),
@@ -76,20 +102,57 @@ internal sealed partial class UnifiedReplay
         "HideEnumerations" => viewBuilder.HideEnumerations(),
         _ => null
       },
-      EnumerationBuilder enumerationBuilder when replayCall.Name == "Literal" => enumerationBuilder.Literal(Text(0)),
+      EnumerationBuilder enumerationBuilder => replayCall.Name switch
+      {
+        "Literal" => enumerationBuilder.Literal(Text(0)),
+        "Apply" => Skip(),
+        "Done" => enumerationBuilder.Done(),
+        _ => null
+      },
       ClassBuilder classBuilder => replayCall.Name switch
       {
         "Attribute" when replayCall.ParameterCount == 4 => classBuilder.Attribute(Text(0), Text(1), Text(2), Configure<AttributeBuilder>(3)),
         "Attribute" when chainReplayer.HasParameterOfType(replayCall, 2, SpecialType.System_String) => classBuilder.Attribute(Text(0), Text(1), Text(2)),
         "Attribute" => classBuilder.Attribute(Text(0), Text(1), Configure<AttributeBuilder>(2)),
+        "Apply" => Skip(),
+        "Done" => classBuilder.Done(),
         "Invariant" => classBuilder.Invariant(Text(0), Text(1)),
-        "Operation" when replayCall.MethodSymbol is { IsGenericMethod: false } => classBuilder.Operation(Text(0), Configure<OperationSignatureBuilder>(1)),
+        "Operation" when replayCall.ParameterCount == 1 => new OpenOperation(classBuilder, Text(0)),
+        "Operation" => classBuilder.Operation(Text(0), Configure<OperationSignatureBuilder>(1)),
         _ => null
       },
-      OperationSignatureBuilder operationSignatureBuilder when replayCall.Name == "Parameter" => operationSignatureBuilder.Parameter(Text(0), Text(1), Text(2)),
-      OperationSignatureBuilder operationSignatureBuilder when replayCall.Name == "Returns" => operationSignatureBuilder.Returns(Text(0), Text(1)),
-      AttributeBuilder attributeBuilder when replayCall.Name == "Derived" => attributeBuilder.Derived(),
-      AssociationEndBuilder associationEndBuilder when replayCall.Name == "NonNavigable" => associationEndBuilder.NonNavigable(),
+      OpenOperation openOperation => replayCall.Name switch
+      {
+        "Parameter" => openOperation.Append(replayCall),
+        "Returns" => openOperation.Append(replayCall),
+        "Pre" or "Post" or "Guarded" => Skip(),
+        "Done" => openOperation.ClassBuilder.Operation(openOperation.Name, operationSignatureBuilder => chainReplayer.Run(operationSignatureBuilder, openOperation.Calls)),
+        _ => null
+      },
+      OperationSignatureBuilder operationSignatureBuilder => replayCall.Name switch
+      {
+        "Parameter" => operationSignatureBuilder.Parameter(Text(0), Text(1), Text(2)),
+        "Returns" => operationSignatureBuilder.Returns(Text(0), Text(1)),
+        "Pre" or "Post" or "Guarded" => Skip(),
+        _ => null
+      },
+      AttributeBuilder attributeBuilder => replayCall.Name switch
+      {
+        "Derived" => attributeBuilder.Derived(),
+        "Apply" => Skip(),
+        _ => null
+      },
+      AssociationEndBuilder associationEndBuilder => replayCall.Name switch
+      {
+        "NonNavigable" => associationEndBuilder.NonNavigable(),
+        "Apply" => Skip(),
+        _ => null
+      },
+      StereotypeBuilder => replayCall.Name switch
+      {
+        "Apply" => Skip(),
+        _ => null
+      },
       _ => InteractionReplay.Dispatch(chainContext with
       {
         SemanticModel = chainContext.SemanticModel.Compilation.GetSemanticModel(replayCall.InvocationExpressionSyntax.SyntaxTree)

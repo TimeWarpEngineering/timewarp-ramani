@@ -43,7 +43,7 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Materialize | Build the generated records from an object model. One direction of each link holds the full record; the back-reference holds a shell. |
 | Shell | A record built for a back-reference during materialization: the same attribute values, empty collection navigations, and shells for its single navigations. An invariant that follows a back-reference to a shell sees empty collections even when the full record has links. |
 | Pele | The SVG diagram renderer. A class model is drawn by filling a Pele `ClassDb` and calling `PeleRenderer.RenderClass`. An object model is still drawn as state statements with `PeleRenderer.RenderState`. A package model is drawn by filling a Pele `PackageDiagram` and calling `PeleRenderer.RenderPackage` (`RamaniPackageDiagram`). |
-| Static reader | `RamaniModelReader` in `TimeWarp.Ramani.Roslyn`: finds each Ramani model chain in a Roslyn `Compilation` and reads it without running the target code. Each reading carries source spans, diagnostics (the model's own rules, plus RMR001 to RMR009 for what source alone cannot say) and a Pele diagram. |
+| Static reader | `RamaniModelReader` in `TimeWarp.Ramani.Roslyn` reads source without running target code. `Read` returns one reading per fragment chain. `ReadUnified` also reads composed models with one drawing per view. Readings carry source spans, model diagnostics and reader diagnostics RMR001 to RMR015. |
 | Diagrams provider | `TimeWarp.Ramani.DevTools`: the `IDiagramModelReader`s a TimeWarp DevTools host adds with `AddRamaniDiagrams()`, so its Diagrams page draws each Ramani model kind. Each reader builds a one-file `Compilation` and reads it with the static reader. |
 
 ## Acronyms

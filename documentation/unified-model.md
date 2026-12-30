@@ -179,6 +179,8 @@ Roslyn gains `RamaniModelKind.Model` for the view readings below. The unified ty
 
 `CanRender` follows the fragment rule: true when that view has a model to draw, including when the reading has warnings. False when an error applies to the model as a whole (unresolved `Compose`, a structural-edge error, an unknown realize target, an ambiguous lifeline, a duplicate name) or when that view itself has nothing to draw (a state-machine view whose chain is absent). A partial missing-machine warning does not turn class, interaction, use-case, or package views off. A `Required` missing-machine error turns the state-machine view off and is an error on the reading. Other views still draw when their own input is intact. `Render()` on a view with `CanRender` false throws, as `RamaniModelReading.Render` does today.
 
+Each interaction or state-machine view draws one definition. If a selection includes several, RMR015 names the view and its selections, and only that view has `CanRender` false for this reason. Split the selection into one view per definition.
+
 A compilation that contains `Compose` and does not contain the target method is an error reading. Every view has `CanRender` false. The host does not draw an SVG of a partial model. A one-file `Model` chain with no `Compose` still reads. Fragment readers keep their one-file behavior.
 
 `TimeWarp.Ramani.DevTools` registers a seventh reader in `AddRamaniDiagrams` (task `091-004`). That reader calls `ReadUnified` on the file's compilation. It does not look for a unified model in the list `Read` returns. Each view is one diagram entry and one SVG. The entry name is the model name and the view name. Fragment chains are still read as they are today, through `Read`.

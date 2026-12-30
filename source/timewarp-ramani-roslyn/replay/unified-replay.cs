@@ -2,6 +2,13 @@
 // Expand source contributions in fluent order before replay. Keep view locations even when validation fails.
 #endregion
 
+#region Design
+// Expand Compose before replay so each call binds in its own tree and runs in declaration order.
+// A contribution may appear only once anywhere in the model. The same set catches cycles and repeats.
+// Keep collecting view locations after an expansion error but never build a misleading partial diagram.
+// Machine and selection diagnostics affect only the views that need those definitions.
+#endregion
+
 namespace TimeWarp.Ramani.Roslyn;
 
 internal sealed partial class UnifiedReplay(ChainContext chainContext)
@@ -21,7 +28,7 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       string label = nameExpressionSyntax is null ? "?" :
         chainContext.SemanticModel.GetConstantValue(nameExpressionSyntax, chainContext.CancellationToken).Value as string ?? nameExpressionSyntax.ToString();
       return new(label, chainContext.RamaniSourceSpan, null, [], Errors,
-        [.. Views.Select(view => new ModelViewReading(view.Name, view.Kind, view.Span, Errors, null, null))]);
+        [.. Views.Select(view => new ModelViewReading(view.Name, view.Kind, view.Span, Errors, null, null, Spans))]);
     }
 
     (ModelDefinition? modelDefinition, string name, List<RamaniReadDiagnostic> diagnostics) = ChainReplayer.ReadModel<ModelBuilder, ModelDefinition>(
@@ -70,7 +77,17 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       ModelView? modelView = modelDefinition?.Views.FirstOrDefault(candidateModelView => candidateModelView.Name == viewName);
       StateMachineReading? stateMachineReading = modelView?.Machines is [var machineLink] ? linked.GetValueOrDefault(machineLink.Name) : null;
       List<RamaniReadDiagnostic> local = [.. common, .. (modelView?.Machines ?? []).SelectMany(selectedMachineLink => findings[selectedMachineLink.Name])];
-      readings.Add(new(viewName, viewKind, ramaniSourceSpan, local, modelView, stateMachineReading));
+      if (modelView is { Interactions.Count: > 1 } or { Machines.Count: > 1 })
+      {
+        IEnumerable<string> names = modelView.Interactions.Select(interactionDefinition => interactionDefinition.Name)
+          .Concat(modelView.Machines.Select(selectedMachineLink => selectedMachineLink.Name));
+        RamaniReadDiagnostic ramaniReadDiagnostic = ReaderDiagnostics.Error(ReaderDiagnostics.MultipleDefinitions,
+          $"View '{viewName}' selects {string.Join(", ", names)}. Select one {viewKind} per diagram.", ramaniSourceSpan);
+        local.Add(ramaniReadDiagnostic);
+        diagnostics.Add(ramaniReadDiagnostic);
+      }
+
+      readings.Add(new(viewName, viewKind, ramaniSourceSpan, local, modelView, stateMachineReading, Spans));
     }
 
     return new(name, chainContext.RamaniSourceSpan, modelDefinition, elements, diagnostics, readings);
@@ -126,7 +143,8 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       return;
     }
 
-    if (symbol is not IMethodSymbol methodSymbol || methodSymbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken) is not SyntaxNode syntaxNode)
+    if (symbol is not IMethodSymbol methodSymbol || methodSymbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken) is not SyntaxNode syntaxNode ||
+        !semanticModel.Compilation.ContainsSyntaxTree(syntaxNode.SyntaxTree))
     {
       Errors.Add(ReaderDiagnostics.Error(ReaderDiagnostics.MissingContribution, $"Compose target '{targetExpressionSyntax}' is absent from this compilation.", ramaniSourceSpan));
       return;
@@ -150,8 +168,8 @@ internal sealed partial class UnifiedReplay(ChainContext chainContext)
       List<InvocationExpressionSyntax> calls = ChainSyntax.Calls(lastInvocationExpressionSyntax);
       if (ChainSyntax.ReceiverOf(calls[0]) is IdentifierNameSyntax identifierNameSyntax &&
           SymbolEqualityComparer.Default.Equals(sourceSemanticModel.GetSymbolInfo(identifierNameSyntax, cancellationToken).Symbol, methodSymbol.OriginalDefinition.Parameters[0]) &&
-          calls.All(builderInvocationExpressionSyntax => ChainSyntax.MethodName(builderInvocationExpressionSyntax) == "Compose" ||
-            sourceSemanticModel.GetSymbolInfo(builderInvocationExpressionSyntax, cancellationToken).Symbol is IMethodSymbol { IsStatic: false } builderMethodSymbol &&
+          calls.All(builderInvocationExpressionSyntax => sourceSemanticModel.GetSymbolInfo(builderInvocationExpressionSyntax, cancellationToken).Symbol is not IMethodSymbol builderMethodSymbol ||
+            !builderMethodSymbol.IsStatic &&
             builderMethodSymbol.ContainingNamespace.ToDisplayString() == "TimeWarp.Ramani.Models" && builderMethodSymbol.Name != "Build"))
       {
         Expand(calls, sourceSemanticModel);

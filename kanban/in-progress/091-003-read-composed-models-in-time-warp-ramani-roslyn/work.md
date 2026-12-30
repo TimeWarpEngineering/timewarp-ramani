@@ -3,6 +3,7 @@
 2026-12-30 • Implement composed model reading in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T11:06:18Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 86d8f8ff-9e34-4931-bf98-654569525cf3, max-turns 120, artifacts verdict.json — 2026-12-30T11:09:58Z
+- Implement fix 2 addressed review round 1 findings M1 through M9.
 
 ## Goal (implementer restatement)
 
@@ -31,16 +32,26 @@ The contract is `documentation/unified-model.md`, section "Readers", plus the re
 - Multi-file reader tests cover a resolved `Compose`, an unresolved `Compose`, a partial missing machine, and a `Required` missing machine
 - A mixed-fragment and unified-model test: one compilation holds a standalone fragment chain and a `Model.Named` chain. `Read` returns the fragment only. `ReadUnified.Fragments` is that same list. `ReadUnified.Models` contains the unified reading
 
+- M1 and M6: reject foreign trees and report binding errors at the contribution call.
+- M2: keep profiled models drawable and cover public builder methods.
+- M3 and M7: explain multiple selections and preserve projected source links.
+- M4 and M5: keep unreadable machine and model roots visible with their diagnostics.
+- M8 and M9: update Design regions and the static reader glossary.
+
 ## Results
 
 Added `ReadUnified` to follow static contributions across Roslyn syntax trees and expose model ownership, source spans, links and independently drawable views. Both existing `Read` overloads keep their fragment-only behavior. Invalid composition disables all views. A missing machine affects its own state view and reports a warning for partial reads or an error for required reads.
 
+The reader reports missing source for contributions in referenced projects and points binding failures to the failing call. It preserves machine diagnostics, exposes projected source locations, and explains multi-definition selections with RMR015. Generic operations retain their signatures. Profile applications and record-dependent conditions warn with RMR001 so the diagram remains available.
+
 ### How to validate
 
-- Build with `./bin/dev build`. Passed with zero errors and 27 warnings in unchanged files.
-- Smoke test `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_`. All eight passed. This is a project test without a standalone JARIBU_MULTI guard. CI runs it with the project.
-- Expect SVG for all five view kinds with valid inputs, contribution file paths on elements, unchanged fragments, RMR010–RMR014 for composition and machine failures, and no partial SVG for invalid composition.
-- `ganda repo audit --fix` passed 50 checks with zero failures. Warnings covered build code style, build settings and gitignore scope.
+- `./bin/dev build` passed with zero errors and 27 warnings in unchanged files after correcting a test namespace and naming diagnostics.
+- Smoke `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_`. All 14 passed.
+- Smoke `tests/timewarp-ramani-roslyn-tests/reader/replay-coverage.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class ReplayCoverage_Given_`. One passed.
+- Both files are project tests without a standalone JARIBU_MULTI guard. CI runs them with the project.
+- Expect SVG for valid projections of all five kinds, source links to contribution files, RMR010 for foreign or absent contributions, RMR003 at unbound calls, and SM012 for an unresolved state enum. RMR015 names the affected view and selections. The public method coverage test checks each builder's dispatch cases.
+- `ganda repo audit --fix` passed 50 checks with zero failures and three warnings on build code style, build settings and gitignore scope.
 
 ## Review
 
@@ -48,4 +59,4 @@ Added `ReadUnified` to follow static contributions across Roslyn syntax trees an
 
 ## Notes
 
-The existing Pele sequence and state writers each render one definition. Views selecting multiple interactions or multiple machines expose their projection but have `CanRender` false.
+The existing Pele sequence and state writers each render one definition. Views selecting multiple interactions or multiple machines expose their projection but have `CanRender` false and report RMR015. The unified reader skips profiles, stereotypes and executable operation conditions without loading target code.

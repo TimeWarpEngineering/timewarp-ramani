@@ -2,6 +2,12 @@
 // A compilation keeps fragment order. Only the individual views of a unified model are drawable.
 #endregion
 
+#region Design
+// Each projection supplies the names to look up in the declaration map, including enumerations added
+// by class projection. A state diagram uses the linked fragment's own state locations. The sequence
+// and state writers take one definition each. UnifiedReplay diagnoses ambiguous selections.
+#endregion
+
 namespace TimeWarp.Ramani.Roslyn;
 
 public enum MachineLinkResolution { Partial, Required }
@@ -30,8 +36,9 @@ public sealed class ModelViewReading : RamaniModelReading
   private readonly Func<RenderOptions?, RenderResult>? Draw;
 
   internal ModelViewReading(string name, ViewKind viewKind, RamaniSourceSpan ramaniSourceSpan, IReadOnlyList<RamaniReadDiagnostic> diagnostics,
-    ModelView? modelView, StateMachineReading? stateMachineReading)
-    : base(RamaniModelKind.Model, name, ramaniSourceSpan, ElementsFor(modelView, stateMachineReading), diagnostics)
+    ModelView? modelView, StateMachineReading? stateMachineReading,
+    IReadOnlyDictionary<(ElementKind Kind, string Name), RamaniSourceSpan> spans)
+    : base(RamaniModelKind.Model, name, ramaniSourceSpan, ElementsFor(modelView, stateMachineReading, spans), diagnostics)
   {
     ViewKind = viewKind;
     ModelView = modelView;
@@ -53,6 +60,27 @@ public sealed class ModelViewReading : RamaniModelReading
   public override bool CanRender => Draw is not null;
   private protected override RenderResult RenderModel(RenderOptions? renderOptions) => Draw!(renderOptions);
 
-  private static IReadOnlyList<RamaniModelElement> ElementsFor(ModelView? modelView, StateMachineReading? stateMachineReading) =>
-    modelView?.ViewKind == ViewKind.StateMachine && stateMachineReading is not null ? stateMachineReading.Elements : [];
+  private static IReadOnlyList<RamaniModelElement> ElementsFor(ModelView? modelView, StateMachineReading? stateMachineReading,
+    IReadOnlyDictionary<(ElementKind Kind, string Name), RamaniSourceSpan> spans)
+  {
+    RamaniModelElement Element(ElementKind elementKind, string name) => new(elementKind.ToString(), name, spans[(elementKind, name)]);
+
+    return modelView switch
+    {
+      { ClassModelDefinition: { } classModelDefinition } =>
+      [
+        .. classModelDefinition.Classes.Select(modelClass => Element(ElementKind.Class, modelClass.Name)),
+        .. classModelDefinition.Enumerations.Select(modelEnumeration => Element(ElementKind.Enumeration, modelEnumeration.Name))
+      ],
+      { PackageModelDefinition: { } packageModelDefinition } => [.. packageModelDefinition.Packages.Select(package => Element(ElementKind.Package, package.Name))],
+      { UseCaseModelDefinition: { } useCaseModelDefinition } =>
+      [
+        .. useCaseModelDefinition.Actors.Select(actor => Element(ElementKind.Actor, actor.Name)),
+        .. useCaseModelDefinition.Subjects.Select(subject => Element(ElementKind.Subject, subject.Name)),
+        .. useCaseModelDefinition.UseCases.Select(useCase => Element(ElementKind.UseCase, useCase.Name))
+      ],
+      { ViewKind: ViewKind.Interaction } => [.. modelView.Interactions.Select(interactionDefinition => Element(ElementKind.Interaction, interactionDefinition.Name))],
+      _ => stateMachineReading?.Elements ?? []
+    };
+  }
 }

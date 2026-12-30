@@ -23,7 +23,7 @@ foreach (RamaniModelReading reading in readings)
 
 ## Composed models
 
-`RamaniModelReader.ReadUnified(compilation)` returns the same six fragment kinds in `Fragments` and one reading for each `Model.Named` chain in `Models`. Each model exposes packages, elements with owner and source location, links, diagnostics and views. Check each view’s `CanRender` before calling `Render()`.
+`RamaniModelReader.ReadUnified(compilation)` returns the same six fragment kinds in `Fragments` and one reading for each `Model.Named` chain in `Models`. Each model exposes packages, elements with owner and source location, links, diagnostics and views. Each view’s `Elements` links projected declarations to their source files. State views use the linked machine’s elements. Check each view’s `CanRender` before calling `Render()`.
 
 The reader follows a static `ModelBuilder Contribute(ModelBuilder model)` method group passed to `Compose` across source files in the compilation. Its body must be one fluent expression on the parameter or a single return of that expression. A missing or invalid contribution disables every view. A missing machine disables its state view. Pass `MachineLinkResolution.Required` as the second argument to report absent machines as errors when reading a complete project.
 
@@ -75,11 +75,14 @@ A call the reader cannot evaluate becomes a diagnostic with a span. It never thr
 | RMR012 | Warning | A partial read lacks a linked machine. |
 | RMR013 | Error | A required machine is missing. |
 | RMR014 | Error | A machine’s state ids differ from its linked enumeration. |
+| RMR015 | Error | A view selects multiple interactions or multiple machines. |
 
 `BoundTo(x)` and `ObjectModel.Of(x)` follow `x` to a `ClassModel` chain through up to three parameterless methods, properties or fields whose body is one expression. These can be in another file of the same compilation.
 
 ## Limits
 
+- Each interaction or state-machine view draws one definition. If a selection includes several, RMR015 names the view and its selections, and only that view has `CanRender` false for this reason. Split the selection into one view per definition.
+- In composed models, the reader skips `ApplyProfile` and `Apply` with RMR001. Diagrams omit stereotypes. Both forms of `Operation<T>` keep their signatures, with RMR001 for skipped `Pre`, `Post` and `Guarded` calls.
 - The reader skips submachine resolution, including SM017, SM018, SM021, SM025, the context comparison in SM023, the submachine-use check in SM026 and propagation of child errors through SM022.
 - Object model rules (OM001 to OM009) need the generated records, so they are not run.
 - Roslyn is not AOT-compatible, so neither is this package.
