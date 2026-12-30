@@ -1,5 +1,5 @@
 #region Purpose
-// Judges observed bound-name edges against the dependencies a package model allows.
+// Judges package references and observed bound-name edges against the dependencies a package model allows.
 #endregion
 #region Design
 // An edge is (from, to) bound names. The package that declares a name is its owner. A merge
@@ -21,6 +21,9 @@
 // it is listed there and not as a violation.
 // PK010: the allow-list omits the edge. PK011: a SourcePackage edge has no merge. PK012: isolation.
 //
+// AllowsReference:
+// Checks UML package names without requiring bound names. Equal names need no declaration.
+//
 // Check:
 // Checks observed against the dependencies definition allows.
 #endregion
@@ -29,6 +32,28 @@ namespace TimeWarp.Ramani.Packages;
 
 public static class PackageConformance
 {
+  public static bool AllowsReference(PackageModelDefinition packageModelDefinition, string fromPackage, string toPackage)
+  {
+    ArgumentNullException.ThrowIfNull(packageModelDefinition);
+    ArgumentException.ThrowIfNullOrEmpty(fromPackage);
+    ArgumentException.ThrowIfNullOrEmpty(toPackage);
+
+    if (fromPackage == toPackage)
+    {
+      return true;
+    }
+
+    Dictionary<string, Package> byName = new(StringComparer.Ordinal);
+    foreach (Package package in packageModelDefinition.Packages)
+    {
+      byName.Add(package.Name, package);
+    }
+
+    return byName.TryGetValue(fromPackage, out Package? clientPackage)
+      && byName.TryGetValue(toPackage, out Package? supplierPackage)
+      && IsAllowed(packageModelDefinition, byName, clientPackage, supplierPackage);
+  }
+
   public static PackageConformanceResult Check(PackageModelDefinition packageModelDefinition, IReadOnlyList<ObservedDependency> observed)
   {
     ArgumentNullException.ThrowIfNull(packageModelDefinition);
