@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 091-004 on 2026-12-30.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T11:32:37Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d13597a1-a8bb-4645-8f47-ac03c83d3b94, max-turns 120, artifacts verdict.json — 2026-12-30T11:35:45Z
 
 ## Goal (implementer restatement)
 
@@ -32,3 +33,7 @@ DevTools now lists each unified model view under Model Views as `model — view`
 - `tests/timewarp-ramani-devtools-tests/reader/model-views.cs` passed in the project, including filtering, machine resolution, missing contributions and fragment isolation.
 - `tests/timewarp-ramani-devtools-tests/reader/provider-registration.cs` passed in the project, including repeated registration and sidebar ordering.
 - `ganda repo audit --fix` passed with 50 checks passed, zero failures and three warnings (build-code-style, build-settings, gitignore-scope).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
