@@ -28,4 +28,6 @@ public sealed class Lifeline
   public string? ClassName { get; }
 
   public bool IsActor { get; }
+
+  public LifelineTarget? LifelineTarget { get; internal init; }
 }

@@ -14,6 +14,7 @@ The release set is every project under `source/` with `IsPackable=true`. `Public
 - `TimeWarp.Ramani.UseCases`
 - `TimeWarp.Ramani.Interactions`
 - `TimeWarp.Ramani.Packages`
+- `TimeWarp.Ramani.Model`
 - `TimeWarp.Ramani.Pele`
 - `TimeWarp.Ramani.Classes.Pele`
 - `TimeWarp.Ramani.UseCases.Pele`

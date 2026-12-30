@@ -5,6 +5,10 @@
 // Ends are names rather than object references so an ill-formed model can still be handed to
 // DefinitionValidator. Build copies every list. The definition does not share the builder's storage.
 //
+// Project:
+// Keeps visible packages and relations and clears references to hidden parents.
+// The view filters a validated model without running DefinitionValidator again.
+//
 // Name:
 // Gets the model name given to PackageModel.Named.
 //
@@ -85,5 +89,20 @@ public sealed class PackageModelDefinition
     }
 
     return null;
+  }
+
+  public PackageModelDefinition Project(IReadOnlySet<string> names)
+  {
+    ArgumentNullException.ThrowIfNull(names);
+    return new PackageModelDefinition
+    (
+      Name,
+      Packages.Where(package => names.Contains(package.Name))
+        .Select(package => package.Parent is null || names.Contains(package.Parent) ? package : new Package(package.Name, null, package.BoundName)).ToArray(),
+      Imports.Where(packageImport => names.Contains(packageImport.ImportingPackage) && names.Contains(packageImport.ImportedPackage)).ToArray(),
+      Merges.Where(packageMerge => names.Contains(packageMerge.ReceivingPackage) && names.Contains(packageMerge.MergedPackage)).ToArray(),
+      Dependencies.Where(dependency => names.Contains(dependency.Client) && names.Contains(dependency.Supplier)).ToArray(),
+      IsolatedParents.Where(names.Contains).ToArray()
+    );
   }
 }

@@ -22,6 +22,7 @@ Every package publishes to nuget.org. Restore needs no credential.
 | `TimeWarp.Ramani.UseCases` | Use case model DSL |
 | `TimeWarp.Ramani.Interactions` | Interaction (sequence) model DSL |
 | `TimeWarp.Ramani.Packages` | Package model DSL |
+| `TimeWarp.Ramani.Model` | Unified UML models, typed links and named views |
 | `TimeWarp.Ramani.Pele` | State machine diagrams (SVG) from generated `Machine.Diagram` data with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.Classes.Pele` | Class diagrams (SVG) with `TimeWarp.Pele` |
 | `TimeWarp.Ramani.UseCases.Pele` | Use case diagrams (SVG) with `TimeWarp.Pele` |

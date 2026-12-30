@@ -37,6 +37,7 @@ internal static class PublicPackagePublish
     "TimeWarp.Ramani.Packages",
     SourceOnlyPackageId,
     "TimeWarp.Ramani.Interactions",
+    "TimeWarp.Ramani.Model",
     "TimeWarp.Ramani.Pele",
     "TimeWarp.Ramani.Classes.Pele",
     "TimeWarp.Ramani.UseCases.Pele",

@@ -22,6 +22,10 @@
 // Participant:
 // Declares a lifeline drawn as a participant.
 //
+// AsPackage, AsClass, AsActor:
+// Pin the last unqualified participant to a package, class or actor. Only a unified model
+// uses this pin when resolving the lifeline name.
+//
 // Note:
 // Declares a state invariant. Pele draws it as a note on the lifeline.
 //
@@ -37,6 +41,10 @@
 //
 // Build:
 // Builds the interaction. Throws when DefinitionValidator reports an error.
+//
+// Build(ClassModelDefinition):
+// Replaces any earlier BoundTo on the root and each Also collaborator so all typed
+// lifelines resolve against the same classes.
 #endregion
 
 using TimeWarp.Ramani.Classes;
@@ -338,5 +346,34 @@ public sealed partial class InteractionBuilder
     {
       throw new InvalidOperationException($"Interaction '{Name}' is already complete.");
     }
+  }
+
+  public InteractionBuilder AsPackage() => Pin(LifelineTarget.Package);
+
+  public InteractionBuilder AsClass() => Pin(LifelineTarget.Class);
+
+  public InteractionBuilder AsActor() => Pin(LifelineTarget.Actor);
+
+  private InteractionBuilder Pin(LifelineTarget lifelineTarget)
+  {
+    RequireOpen();
+    if (Lifelines.Count == 0 || Lifelines[^1] is not { LifelineTarget: null, ClassName: null, IsActor: false } lifeline)
+    {
+      throw new InvalidOperationException($"Interaction '{Name}' requires an unqualified lifeline to pin.");
+    }
+
+    Lifelines[^1] = new Lifeline(lifeline.Name, null, false) { LifelineTarget = lifelineTarget };
+    return this;
+  }
+
+  public InteractionDefinition Build(ClassModelDefinition classModelDefinition)
+  {
+    BoundTo(classModelDefinition);
+    foreach (InteractionBuilder collaboratorInteractionBuilder in Collaborators)
+    {
+      collaboratorInteractionBuilder.ClassModelDefinition = classModelDefinition;
+    }
+
+    return Build();
   }
 }

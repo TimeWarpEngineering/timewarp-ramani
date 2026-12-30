@@ -7,6 +7,10 @@
 // the definition, warnings included, when the model is usable.
 // Build copies every list. The definition does not share the builder's storage.
 //
+// Project:
+// Keeps visible classes and relations, including attribute enumerations unless hidden.
+// The view filters a validated model without running DefinitionValidator again.
+//
 // Name:
 // Gets the model name given to ClassModel.Named.
 //
@@ -73,4 +77,20 @@ public sealed class ClassModelDefinition
   public IReadOnlyList<ConformanceDiagnostic> Diagnostics { get; }
 
   public RecordEmission RecordEmission { get; }
+
+  public ClassModelDefinition Project(IReadOnlySet<string> names, bool hideEnumerations = false)
+  {
+    ArgumentNullException.ThrowIfNull(names);
+    ModelClass[] shown = Classes.Where(modelClass => names.Contains(modelClass.Name)).ToArray();
+    HashSet<string> types = shown.SelectMany(modelClass => modelClass.Attributes)
+      .Select(modelAttribute => ModelTypes.Bare(modelAttribute.TypeName)).ToHashSet(StringComparer.Ordinal);
+    return new ClassModelDefinition
+    (
+      Name, shown,
+      hideEnumerations ? [] : Enumerations.Where(modelEnumeration => names.Contains(modelEnumeration.Name) || types.Contains(modelEnumeration.Name)).ToArray(),
+      Associations.Where(association => names.Contains(association.End1AssociationEnd.TypeName) && names.Contains(association.End2AssociationEnd.TypeName)).ToArray(),
+      Generalizations.Where(generalization => names.Contains(generalization.Specific) && names.Contains(generalization.General)).ToArray(),
+      ProfileApplications, Diagnostics, RecordEmission
+    );
+  }
 }
