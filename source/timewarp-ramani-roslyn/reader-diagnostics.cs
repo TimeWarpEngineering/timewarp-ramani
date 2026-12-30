@@ -1,5 +1,5 @@
 #region Purpose
-// The reader's own diagnostics (RMR001 to RMR009) and the mapping of the models' own diagnostics to
+// The reader's own diagnostics (RMR001 to RMR014) and the mapping of the models' own diagnostics to
 // RamaniReadDiagnostic.
 #endregion
 #region Design
@@ -38,6 +38,11 @@ internal static class ReaderDiagnostics
   public const string UnreadableClassModel = "RMR007";
   public const string UnresolvedLink = "RMR008";
   public const string Refused = "RMR009";
+  public const string MissingContribution = "RMR010";
+  public const string InvalidContribution = "RMR011";
+  public const string MissingMachine = "RMR012";
+  public const string RequiredMachine = "RMR013";
+  public const string StateMismatch = "RMR014";
 
   private static readonly Regex RuleIdRegex = new(@"(?:\A|\r?\n)([A-Z]{2,3}[0-9]{3}): ", RegexOptions.CultureInvariant);
 

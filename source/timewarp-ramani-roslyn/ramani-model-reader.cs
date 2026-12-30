@@ -30,6 +30,36 @@ namespace TimeWarp.Ramani.Roslyn;
 
 public static class RamaniModelReader
 {
+  public static UnifiedCompilationReading ReadUnified(Compilation compilation, CancellationToken cancellationToken = default) =>
+    ReadUnified(compilation, MachineLinkResolution.Partial, cancellationToken);
+
+  public static UnifiedCompilationReading ReadUnified(Compilation compilation, MachineLinkResolution machineLinkResolution, CancellationToken cancellationToken = default)
+  {
+    IReadOnlyList<RamaniModelReading> fragments = Read(compilation, cancellationToken);
+    List<UnifiedModelReading> models = [];
+    foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
+    {
+      SemanticModel semanticModel = compilation.GetSemanticModel(syntaxTree);
+      foreach (InvocationExpressionSyntax invocationExpressionSyntax in syntaxTree.GetRoot(cancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>().Where(ChainSyntax.IsBuildCall))
+      {
+        cancellationToken.ThrowIfCancellationRequested();
+        List<InvocationExpressionSyntax> calls = ChainSyntax.Calls(invocationExpressionSyntax);
+        if (semanticModel.GetSymbolInfo(calls[0], cancellationToken).Symbol is not IMethodSymbol { Name: "Named", IsStatic: true } methodSymbol ||
+            methodSymbol.ContainingType.ToDisplayString() != "TimeWarp.Ramani.Models.Model")
+          continue;
+
+        if (invocationExpressionSyntax.Ancestors().Any(syntaxNode => syntaxNode is MethodDeclarationSyntax or LocalFunctionStatementSyntax &&
+            semanticModel.GetDeclaredSymbol(syntaxNode, cancellationToken) is IMethodSymbol enclosingMethodSymbol && UnifiedReplay.IsContribution(enclosingMethodSymbol)))
+          continue;
+
+        ChainContext chainContext = new(invocationExpressionSyntax, calls, semanticModel, cancellationToken);
+        models.Add(new UnifiedReplay(chainContext).Read(fragments.OfType<StateMachineReading>(), machineLinkResolution));
+      }
+    }
+
+    return new(fragments, models);
+  }
+
   public static IReadOnlyList<RamaniModelReading> Read(Compilation compilation, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(compilation);

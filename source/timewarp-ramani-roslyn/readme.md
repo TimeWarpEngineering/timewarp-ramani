@@ -21,6 +21,12 @@ foreach (RamaniModelReading reading in readings)
 }
 ```
 
+## Composed models
+
+`RamaniModelReader.ReadUnified(compilation)` returns the same six fragment kinds in `Fragments` and one reading for each `Model.Named` chain in `Models`. Each model exposes packages, elements with owner and source location, links, diagnostics and views. Check each view’s `CanRender` before calling `Render()`.
+
+The reader follows a static `ModelBuilder Contribute(ModelBuilder model)` method group passed to `Compose` across source files in the compilation. Its body must be one fluent expression on the parameter or a single return of that expression. A missing or invalid contribution disables every view. A missing machine disables its state view. Pass `MachineLinkResolution.Required` as the second argument to report absent machines as errors when reading a complete project.
+
 ## What it reads
 
 | Chain root | Reading | Pele model |
@@ -64,6 +70,11 @@ A call the reader cannot evaluate becomes a diagnostic with a span. It never thr
 | RMR007 | Warning | An object model's class model cannot be followed, so links are drawn by role. |
 | RMR008 | Warning | An object link names a role no association end has, or a target no instance has. |
 | RMR009 | Error | A builder refused a call, and its message carries no rule id. |
+| RMR010 | Error | The compilation lacks the contribution source. |
+| RMR011 | Error | A contribution is invalid, repeated or cyclic. |
+| RMR012 | Warning | A partial read lacks a linked machine. |
+| RMR013 | Error | A required machine is missing. |
+| RMR014 | Error | A machine’s state ids differ from its linked enumeration. |
 
 `BoundTo(x)` and `ObjectModel.Of(x)` follow `x` to a `ClassModel` chain through up to three parameterless methods, properties or fields whose body is one expression. These can be in another file of the same compilation.
 

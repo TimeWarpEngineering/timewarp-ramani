@@ -28,6 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../timewarp-ramani-model/timewarp-ramani-model.csproj" />
     <ProjectReference Include="../timewarp-ramani-classes-pele/timewarp-ramani-classes-pele.csproj" />
     <ProjectReference Include="../timewarp-ramani-usecases-pele/timewarp-ramani-usecases-pele.csproj" />
     <ProjectReference Include="../timewarp-ramani-interactions-pele/timewarp-ramani-interactions-pele.csproj" />
