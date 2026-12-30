@@ -62,10 +62,18 @@ Unbound machine roots stay out of fragment readings so DevTools can display the 
 - Expect SVG for valid projections of all five kinds, source links to contribution files, RMR010 for foreign or absent contributions, RMR003 at unbound calls, and SM012 for an unresolved state enum. RMR015 names the affected view and selections. The public method coverage test checks each builder's dispatch cases.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings on build code style, build settings and gitignore scope.
 
+### Review disposition
+
+- Outcome: accepted-exceptions after three rounds, effort 2, roster `general`. No finding is open.
+- Final counts: 6 bugs fixed (M1 to M5, M10), 3 suggestions fixed (M6 to M8), 1 nit fixed (M9), 1 nit wontfix (M11).
+- M11 wontfix, decided by the reviewer: a typed operation left without `Done()` drops out of a composed model with no diagnostic. The trigger is constructed. No org repo has a composed model written that way.
+- Records: `review/review-framework.md` and `review/round-3/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10
+- Round 3: Done
 ## Notes
 
 The existing Pele sequence and state writers each render one definition. Views selecting multiple interactions or multiple machines expose their projection but have `CanRender` false and report RMR015. The unified reader skips profiles, stereotypes and executable operation conditions without loading target code.
