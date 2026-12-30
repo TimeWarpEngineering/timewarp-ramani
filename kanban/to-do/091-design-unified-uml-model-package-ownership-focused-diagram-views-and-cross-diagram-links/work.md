@@ -49,3 +49,7 @@ Decisions 3 and 4 are marked dissent. Checklist item 5 in `task.md` is still ope
 - The brief says five diagram builders. `RamaniModelKind` has six values. `ObjectModel` is the sixth and stays out of this design. The five named in the brief are the ones the decisions cover.
 - The brief's example paths `features/ledger/`, `features/rea-events/`, and `features/reconciliation/` are not on the task 016 tree. The package model binds those names as namespaces. The nine chains live in `financial-models/`.
 - "Include edges only" on the use-case model was wrong. The file has 26 `Associate` edges and 6 `Include` edges. Corrected in the RFC evidence row.
+
+## Blocked
+
+2026-12-30: A maintainer must resolve two dissents in rfc/rfc.md before fold-in. Decision 3: is an interaction lifeline that names a package a Depends edge (author A), or participation that does not require one (Opus and Codex)? On the task 016 edges, RecordAndPostEvent names both ReaEvents and Ledger while only ReaEvents → Ledger is declared, so both directions are a PK005 cycle unless allowCycle. Decision 4: when the Roslyn compilation does not contain the linked Machine.Named chain, is that an error (author A) or only an error when the compilation is complete enough to prove the machine is absent (Codex)? A one-file read cannot see journal-entry-machine.cs.

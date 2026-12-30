@@ -470,11 +470,15 @@ Claude's note that `web-domain-tests` may not set `TimeWarpSliceRoot` was not re
 | --- | --- | --- | --- | --- | --- |
 | 1 | Model vs View | A | A | A | 3–0 A. Not folded. |
 | 2 | Multi-file composition | A | A | A | 3–0 A. Not folded. |
-| 3 | Package ownership | Third: structural edges only, not lifelines | Third: participation is not a dependency unless declared | A, lifelines are references | Dissent. Maintainer. |
-| 4 | Typed links | A, and lifelines are not dependencies | Third: staged validation | A | Dissent. Maintainer. |
-| 5 | Reader contract | A | A | A | 3–0 A. Not folded. |
+| 3 | Package ownership | Third: structural edges only, not lifelines | Third: participation is not a dependency unless declared | A, lifelines are references | Resolved 2026-12-30 (Steven): structural edges only; lifelines are collaboration/navigation links, not `Depends` edges; support model-level shared enumerations. |
+| 4 | Typed links | A, and lifelines are not dependencies | Third: staged validation | A | Resolved 2026-12-30 (Steven): staged validation (error in `CheckLinkedMachines` and complete compilations; non-fatal warning on partial/single-file reads). |
+| 5 | Reader contract | A | A | A | 3–0 A. Ready for fold-in. |
 
-Decisions 1, 2, and 5 are unanimous for A. They are not folded into `documentation/` while 3 and 4 are open, because a spec that states views and composition without the ownership rule would read as the rule. No child task is reserved.
+### Maintainer resolution (2026-12-30, Steven)
+
+1. **Decision 3 — Resolved (Opus + Codex: structural edges only + model-level shared enumerations):** Validate structural edges (associations, generalizations, attribute/operation types, state-machine links) against package `Depends`/allow-set. Interaction lifelines are collaboration/navigation links, not compile-time `Depends` edges (avoiding `PK005` cycles on `RecordAndPostEvent` and `CloseAndLockPeriod`). Allow model-level shared enumerations/value types (e.g., `Currency`, `Side`) so slices do not need artificial `Depends` edges just to share an enum.
+2. **Decision 4 — Resolved (Codex: staged validation):** Error on invalid explicit targets, ambiguous lifelines, and verified state-set mismatches; error on missing linked `Machine.Named` in `CheckLinkedMachines(...)` and complete multi-file compilations where absence is proven; emit a non-fatal warning on partial/single-file Roslyn reads.
+3. **All verified ballot constraints below stand** for fold-in (use `Compose` rather than `Include`, public/IVT allow-set API, distinct Roslyn type name with per-view render contract, filter validated model on Class views omitting hidden-endpoint associations, non-`*-model.cs` slice contribution naming, `ChartOfAccounts` disambiguation, `Associate` on model). Proceed with fold-in into `documentation/` and mint ordered implementation child tasks via `ganda kanban reserve --parent 091 --title ...` (`Lands-with: 091`). Do not implement the new runtime/Roslyn/DevTools packages in this PR.
 
 ### What the maintainer decides
 
