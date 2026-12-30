@@ -16,13 +16,13 @@ The contract is `documentation/unified-model.md`, section "Readers". This task s
 
 ## Checklist
 
-- [ ] `AddRamaniDiagrams` registers the model reader beside the six fragment readers. The model reader calls `ReadUnified`. Fragment readers keep calling `Read`
-- [ ] One diagram entry per view, each calling the existing writer for that `ViewKind`
-- [ ] A state-machine view renders from the linked machine chain when the compilation has it, and does not render when that view's `CanRender` is false
-- [ ] Unresolved `Compose` produces no SVG
-- [ ] A model with no `Compose` still produces one SVG per view
-- [ ] Fragment readings are unchanged, including repositories that have no `Model`
-- [ ] Update `source/timewarp-ramani-devtools/readme.md` to describe the seventh reader and the per-view entry
+- [x] `AddRamaniDiagrams` registers the model reader beside the six fragment readers. The model reader calls `ReadUnified`. Fragment readers keep calling `Read`
+- [x] One diagram entry per view, each calling the existing writer for that `ViewKind`
+- [x] A state-machine view renders from the linked machine chain when the compilation has it, and does not render when that view's `CanRender` is false
+- [x] Unresolved `Compose` produces no SVG
+- [x] A model with no `Compose` still produces one SVG per view
+- [x] Fragment readings are unchanged, including repositories that have no `Model`
+- [x] Update `source/timewarp-ramani-devtools/readme.md` to describe the seventh reader and the per-view entry
 
 ## Notes
 
