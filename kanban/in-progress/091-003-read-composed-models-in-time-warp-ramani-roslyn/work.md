@@ -6,6 +6,9 @@
 - Implement fix 2 addressed review round 1 findings M1 through M9.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T11:16:28Z
 
+- Implement fix 3 addressed round 2 finding M10.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T11:21:36Z
+
 ## Goal (implementer restatement)
 
 
@@ -38,6 +41,7 @@ The contract is `documentation/unified-model.md`, section "Readers", plus the re
 - M3 and M7: explain multiple selections and preserve projected source links.
 - M4 and M5: keep unreadable machine and model roots visible with their diagnostics.
 - M8 and M9: update Design regions and the static reader glossary.
+- M10: Keep unbound Machine.Named chains out of Read and Fragments so DevTools preserves compiler errors. Forward RMR003 to the linked unified view and cover both readers.
 
 ## Results
 
@@ -45,19 +49,23 @@ Added `ReadUnified` to follow static contributions across Roslyn syntax trees an
 
 The reader reports missing source for contributions in referenced projects and points binding failures to the failing call. It preserves machine diagnostics, exposes projected source locations, and explains multi-definition selections with RMR015. Generic operations retain their signatures. Profile applications and record-dependent conditions warn with RMR001 so the diagram remains available.
 
+Unbound machine roots stay out of fragment readings so DevTools can display the compiler error. Unified replay collects machine candidates across all trees before linking views and reports RMR003 on the affected state view.
+
 ### How to validate
 
-- `./bin/dev build` passed with zero errors and 27 warnings in unchanged files after correcting a test namespace and naming diagnostics.
-- Smoke `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_`. All 14 passed.
+- `./bin/dev build` passed with zero errors and 22 warnings in unchanged files after correcting a local identifier.
+- Smoke `tests/timewarp-ramani-roslyn-tests/reader/unified-models.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class UnifiedModels_Given_`. All 15 passed.
 - Smoke `tests/timewarp-ramani-roslyn-tests/reader/replay-coverage.cs` with `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests --filter-class ReplayCoverage_Given_`. One passed.
-- Both files are project tests without a standalone JARIBU_MULTI guard. CI runs them with the project.
+- Smoke `tests/timewarp-ramani-devtools-tests/reader/diagram-readers.cs` with `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests`. All 19 passed, including `ChainThatDoesNotBind_Should_BeAReadingWithTheCompilerErrors`.
+- Expect CS0103 in DevTools for an unknown name expression. An unbound machine with a known name produces RMR003 on its linked view in both modes and no fragment.
+- All three files are project tests without a standalone JARIBU_MULTI guard. CI runs them with the project.
 - Expect SVG for valid projections of all five kinds, source links to contribution files, RMR010 for foreign or absent contributions, RMR003 at unbound calls, and SM012 for an unresolved state enum. RMR015 names the affected view and selections. The public method coverage test checks each builder's dispatch cases.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings on build code style, build settings and gitignore scope.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10
 ## Notes
 
 The existing Pele sequence and state writers each render one definition. Views selecting multiple interactions or multiple machines expose their projection but have `CanRender` false and report RMR015. The unified reader skips profiles, stereotypes and executable operation conditions without loading target code.
