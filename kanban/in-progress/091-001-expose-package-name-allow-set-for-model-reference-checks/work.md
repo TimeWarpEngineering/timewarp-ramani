@@ -2,6 +2,8 @@
 
 2026-12-30 · Implementer for 091-001
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:27:20Z
+- Review oracle, round 1: general reviewer (Claude Code, model claude-opus-5-6), Done, 0 findings
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1458dc1d-224e-4c6c-883f-97f04c3f4c06, max-turns 80, artifacts verdict.json — 2026-12-30T10:28:29Z
 
 ## Goal (implementer restatement)
 
@@ -25,3 +27,14 @@
 - Smoke by calling `AllowsReference` on the unbound Features model in the isolation test.
 - Expect Orders to inherit access to Domain and to be denied access to Billing across the isolated boundary.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 3 warnings (build-code-style, build-settings, gitignore-scope).
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, commit `6d1e77381ab768c884b424f233ef7e75ed47ab67`.
+- Findings: 0 bug, 0 suggestion, 0 nit. Open: 0.
+- Disposition: `clean`. The goal restatement matches the task.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Done
