@@ -16,16 +16,16 @@ The contract is `documentation/unified-model.md`. Implement the sections "Packag
 
 ## Checklist
 
-- [ ] New project references the five DSL packages. Those projects do not reference it. `TimeWarp.Ramani.Packages` does not gain a reference to Classes
-- [ ] Register the package in `timewarp-ramani.slnx`, the readme package table, `documentation/developer/guides/releasing.md`, `third-party-notices.md`, and `NuGetOrgPackageIds`
-- [ ] `Compose` is the composition method. Use-case `Include`, `Associate`, `Extend`, and `Generalize` keep their names and signatures
-- [ ] Package-owned classes, state machines, interactions, and use cases. Model-level enumerations are not a dependency edge
-- [ ] A navigable cross-package association without an allow edge throws. A lifeline that names another package does not. `RealizedBy` does not
-- [ ] The package does not reference Pele. A view exposes its filtered definition. A class view omits an association whose other class is hidden, and that filter does not re-run CM005
-- [ ] Unqualified `ChartOfAccounts` is an ambiguity error because the example declares that package and a class of the same name. `.AsPackage()` and `.AsClass()` pin it. Unqualified `Ledger` matches the package only and resolves with no pin
-- [ ] `CheckLinkedMachines` throws when a registered machine is absent and when a set enumeration's literals differ from the machine's state ids. `Build()` does not throw for absence
-- [ ] `Records(On)` throws. Omitted `Records` means `Off`
-- [ ] Tests cover the worked example's rules: shared `Currency`, `Depends` only for the navigable end, `Associate`, a warning for an unresolved lifeline, the unique `Ledger` match, the `ChartOfAccounts` collision, and both pins (`.AsPackage()` and `.AsClass()`)
+- [x] New project references the five DSL packages. Those projects do not reference it. `TimeWarp.Ramani.Packages` does not gain a reference to Classes
+- [x] Register the package in `timewarp-ramani.slnx`, the readme package table, `documentation/developer/guides/releasing.md`, `third-party-notices.md`, and `NuGetOrgPackageIds`
+- [x] `Compose` is the composition method. Use-case `Include`, `Associate`, `Extend`, and `Generalize` keep their names and signatures
+- [x] Package-owned classes, state machines, interactions, and use cases. Model-level enumerations are not a dependency edge
+- [x] A navigable cross-package association without an allow edge throws. A lifeline that names another package does not. `RealizedBy` does not
+- [x] The package does not reference Pele. A view exposes its filtered definition. A class view omits an association whose other class is hidden, and that filter does not re-run CM005
+- [x] Unqualified `ChartOfAccounts` is an ambiguity error because the example declares that package and a class of the same name. `.AsPackage()` and `.AsClass()` pin it. Unqualified `Ledger` matches the package only and resolves with no pin
+- [x] `CheckLinkedMachines` throws when a registered machine is absent and when a set enumeration's literals differ from the machine's state ids. `Build()` does not throw for absence
+- [x] `Records(On)` throws. Omitted `Records` means `Off`
+- [x] Tests cover the worked example's rules: shared `Currency`, `Depends` only for the navigable end, `Associate`, a warning for an unresolved lifeline, the unique `Ledger` match, the `ChartOfAccounts` collision, and both pins (`.AsPackage()` and `.AsClass()`)
 
 ## Notes
 
