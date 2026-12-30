@@ -16,6 +16,11 @@ The contract is `documentation/unified-model.md`. Implement the sections "Packag
 - `CheckLinkedMachines` throws when a registered machine is absent and when a set enumeration's literals differ from the machine's state ids. `Build()` does not throw for absence
 - `Records(On)` throws. Omitted `Records` means `Off`
 - Tests cover the worked example's rules: shared `Currency`, `Depends` only for the navigable end, `Associate`, a warning for an unresolved lifeline, the unique `Ledger` match, the `ChartOfAccounts` collision, and both pins (`.AsPackage()` and `.AsClass()`)
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 - Out of scope: the Roslyn follower (091-003), the DevTools reader (091-004), the class generator reading `Model` chains, object-model views, a box-count diagnostic, and Blazor.
@@ -28,6 +33,7 @@ Implement the runtime against the unified model contract in the 091-002 claim.
 
 The runtime uses the TimeWarp.Ramani.Models namespace so Model.Named is unambiguous in sibling namespaces. Each underlying DSL keeps its own validator. Class, package and use-case definitions project their validated elements directly. Interaction pins travel on lifelines, including inside Also. Compose checks static signatures, repeat calls and builder identity. Source syntax such as a delegate variable versus a method group belongs to the 091-003 reader.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:43:24Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 017a1004-99b3-4d1e-83db-6228ef0cc0cd, max-turns 200, artifacts verdict.json — 2026-12-30T10:46:47Z
 
 ## Results
 
