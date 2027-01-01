@@ -25,18 +25,26 @@ DevTools provider: read a class model whose profile is declared in another file
 - Measure on timewarp-architecture
 - Readme and Design region
 
+- M1 — Carry the end, association and generalization stereotype names in ClassDiagramFacts and use them in RoleLine, EndLabel and RelationTitle.
+- M2 — Read a model from source with a string tag, an enum tag, a tag on an enumeration, and two tagged stereotypes on one class, and assert ClassNode.TaggedValues.
+
 ## Results
 
-Class models that apply profiles now use the project compilation supplied by DevTools Diagrams beta.11. This implements option (a) through the wider contract from timewarp-dev-tools 040. Roslyn resolves the real declarations, including nested records and positional tag names, without scanning the repository or running its code. The static diagram conversion now passes non-default class and enumeration tags to Pele. Missing profiles still report CM010 and CM015.
+Class models that apply profiles now use the project compilation supplied by DevTools Diagrams beta.11. This implements option (a) through the wider contract from timewarp-dev-tools 040. Roslyn resolves the real declarations, including nested records and positional tag names, without scanning the repository or running its code. The static diagram conversion now passes non-default class and enumeration tags to Pele. It preserves stereotype names on role lines, association ends, associations and generalizations. Missing profiles still report CM010 and CM015.
 
 ### How to validate
 
 - Smoke — Open the timewarp-architecture solution in a Diagrams host with this provider and include test models. The measurement used `DiagramCatalogBuilder.BuildAsync` with `SolutionRepositoryLoader` and `RamaniClassModelReader`, counting entries with an SVG.
 - Expect — The agent-human-links diagram shows AggregateRoot with its table and schema. The stored-door fixture shows «Stored» and Capacity = 42, omits the default Archived tag and loses its drawing when the project excludes the profile.
 - The CLI has no test files parameter. The changed test sources have no standalone `#if !JARIBU_MULTI` guard. The Release test executables ran sequentially.
-- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev build` passed with zero errors and five TW0007 warnings in unchanged examples on the final incremental build.
 - `tests/timewarp-ramani-devtools-tests/bin/Release/net11.0/timewarp-ramani-devtools-tests` passed 31/31, including all three cases in `reader/class-profiles.cs` using the stored-door and storage-profile fixtures.
-- `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` passed 41/41.
+- `tests/timewarp-ramani-roslyn-tests/bin/Release/net11.0/timewarp-ramani-roslyn-tests` passed 42/42. The cross-file regression compares source and runtime ClassDb output.
+- `reader/profile-notation.cs` passed. Expect distinct labels on parallel relationships, «Owned» on the navigable role and both end labels, «Contains» on the composition and «Specializes» on the generalization.
+- `reader/storage-profile.cs` supplied the separate profile. Expect «Entity» {Table = "roles"}, «Storage» {Persistence = View} and {Size = 1} on Scope.
+- `global-usings.cs` supplied the same imports to both compilations.
+- `reader/class-profiles.cs` passed in the DevTools executable above.
+- `pele/stereotype-notation.cs` passed in the Classes executable below.
 - `tests/timewarp-ramani-classes-tests/bin/Release/net11.0/timewarp-ramani-classes-tests` passed 234/234.
 - `ganda repo audit --fix` passed 50 checks with zero failures and three warnings (build-code-style, build-settings, gitignore-scope). It updated the package version to 1.0.0-beta.42.
 
@@ -48,4 +56,4 @@ The test projects had framework references but lacked the Classes package in the
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1 requested changes. Fix pass 2 addressed M1 by matching replayed elements in declaration order and M2 with a source and runtime comparison of tagged values.

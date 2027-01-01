@@ -10,7 +10,8 @@
 // stereotype is a record in the target assembly) and operation conditions (lambdas over generated records).
 // ToClassDb supplies stereotype names, class and enumeration tags and operation conditions alongside the
 // replayed definition. Enum constants already hold the member name, so they need no string quotes.
-// Stereotypes on associations and generalizations are not drawn from source.
+// Replay preserves declaration order. Match each relation by index and keep its names on the replayed
+// objects so parallel associations between the same types retain distinct labels.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
@@ -95,6 +96,21 @@ internal static class ClassModelConversion
           classModelOperation.IsGuarded
         );
       }
+    }
+
+    for (int index = 0; index < classModelDefinition.Associations.Count; index++)
+    {
+      Classes.Uml.Association association = classModelDefinition.Associations[index];
+      ClassModelAssociation classModelAssociation = classModelModel.AssociationsEquatableArray[index];
+      classDiagramFacts.RelationStereotypes[association] = Names(classModelAssociation.StereotypesEquatableArray);
+      classDiagramFacts.RelationStereotypes[association.End1AssociationEnd] = Names(classModelAssociation.Stereotypes1EquatableArray);
+      classDiagramFacts.RelationStereotypes[association.End2AssociationEnd] = Names(classModelAssociation.Stereotypes2EquatableArray);
+    }
+
+    for (int index = 0; index < classModelDefinition.Generalizations.Count; index++)
+    {
+      classDiagramFacts.RelationStereotypes[classModelDefinition.Generalizations[index]] =
+        Names(classModelModel.GeneralizationsEquatableArray[index].StereotypesEquatableArray);
     }
 
     return RamaniClassDiagram.ToClassDb(classModelDefinition, classDiagramOptions, classDiagramFacts);

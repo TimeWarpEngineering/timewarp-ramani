@@ -53,6 +53,7 @@ namespace TimeWarp.Ramani.Classes.Pele;
 
 internal sealed class ClassDiagramFacts
 {
+  public Dictionary<IStereotypedElement, string[]> RelationStereotypes { get; } = new(ReferenceEqualityComparer.Instance);
   public Dictionary<(string Owner, string? Attribute), string[]> Stereotypes { get; } = [];
   public Dictionary<string, List<string>> TaggedValues { get; } = new(StringComparer.Ordinal);
   public Dictionary<(string Owner, string Operation), OperationFacts> Operations { get; } = [];
@@ -282,25 +283,26 @@ internal sealed class ClassDiagramWriter
     classNode.TaggedValues.AddRange(ClassDiagramFacts?.TaggedValues.GetValueOrDefault(classNode.Id) ?? []);
   }
 
-  private static ClassMember RoleLine(AssociationEnd associationEnd, string typeName)
+  private IEnumerable<string> RelationNames(IStereotypedElement stereotypedElement) =>
+    ClassDiagramFacts?.RelationStereotypes.GetValueOrDefault(stereotypedElement)
+      ?? stereotypedElement.Stereotypes.Select(static appliedStereotype => appliedStereotype.Name);
+
+  private ClassMember RoleLine(AssociationEnd associationEnd, string typeName)
   {
     ClassMember roleClassMember = Line(associationEnd.Role + " : " + typeName + " [" + associationEnd.Multiplicity + "]");
-    foreach (AppliedStereotype appliedStereotype in associationEnd.Stereotypes)
-    {
-      roleClassMember.Stereotypes.Add(appliedStereotype.Name);
-    }
-
+    roleClassMember.Stereotypes.AddRange(RelationNames(associationEnd));
     return roleClassMember;
   }
 
-  private static string EndLabel(AssociationEnd associationEnd) =>
-    string.Concat(associationEnd.Stereotypes.Select(static appliedStereotype => "«" + appliedStereotype.Name + "» "))
+  private string EndLabel(AssociationEnd associationEnd) =>
+    string.Concat(RelationNames(associationEnd).Select(static name => "«" + name + "» "))
       + associationEnd.Role + " " + associationEnd.Multiplicity;
 
-  private static string? RelationTitle(IStereotypedElement stereotypedElement) =>
-    stereotypedElement.Stereotypes.Count == 0
-      ? null
-      : PeleStatements.Text(string.Join(" ", stereotypedElement.Stereotypes.Select(static appliedStereotype => "«" + appliedStereotype.Name + "»")));
+  private string? RelationTitle(IStereotypedElement stereotypedElement)
+  {
+    string title = string.Join(" ", RelationNames(stereotypedElement).Select(static name => "«" + name + "»"));
+    return title.Length == 0 ? null : PeleStatements.Text(title);
+  }
 
   private static ClassNode Declare(ClassDb classDb, string name)
   {
