@@ -40,20 +40,20 @@ its stereotype records are the case where that does not hold.
 
 ## Acceptance criteria
 
-- [ ] A fixture with a model in one file and its profile in another reads without CM010 or CM015 and its drawing shows the stereotypes.
-- [ ] A fixture that names a profile declared nowhere still reports the diagnostics.
-- [ ] Existing provider and Roslyn tests pass unchanged.
-- [ ] On `timewarp-architecture`, the count of class models that draw, before (0 of 16) and after, is in `## Results`, with any that still fail and why.
-- [ ] Readme and Design region updated.
-- [ ] `./bin/dev build` green and tests pass.
+- [x] A fixture with a model in one file and its profile in another reads without CM010 or CM015 and its drawing shows the stereotypes.
+- [x] A fixture that names a profile declared nowhere still reports the diagnostics.
+- [x] Existing provider and Roslyn tests pass unchanged.
+- [x] On `timewarp-architecture`, the count of class models that draw, before (0 of 16) and after, is in `## Results`, with any that still fail and why.
+- [x] Readme and Design region updated.
+- [x] `./bin/dev build` green and tests pass.
 
 ## Checklist
 
-- [ ] Pick the approach and record why
-- [ ] Resolve a cross-file profile and its stereotypes
-- [ ] Fixtures and tests
-- [ ] Measure on timewarp-architecture
-- [ ] Readme and Design region
+- [x] Pick the approach and record why
+- [x] Resolve a cross-file profile and its stereotypes
+- [x] Fixtures and tests
+- [x] Measure on timewarp-architecture
+- [x] Readme and Design region
 
 ## Session
 
