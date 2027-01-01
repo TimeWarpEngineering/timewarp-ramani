@@ -2,6 +2,7 @@
 
 CodeAlta 01a2d0d3-f409-7abb-a50a-7a88d07aa0d3, implementer, 2027-01-01.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T10:47:12Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T10:49:15Z
 
 ## Goal (implementer restatement)
 
@@ -44,3 +45,7 @@ Class models that apply profiles now use the project compilation supplied by Dev
 The task's original 0 of 16 became 16 of 16. The model paths at 95434d6c4 identify the original set. At a9b76d2b4 all 19 of 19 drew, including the newer Folders, Orders and SelfTenants. All ten web models and all three identity models (credentials, principals and site-settings) drew. The original tests two-ids, gadgets and widgets also drew. The two-ids example deliberately violates a runtime constraint that the static reader does not execute.
 
 The test projects had framework references but lacked the Classes package in the workspace. Adding the provider's Classes reference preserved the project trees and avoided mixing runtime and reference assemblies. The two unrelated workspace messages about api-contracts and web-contracts remained.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
