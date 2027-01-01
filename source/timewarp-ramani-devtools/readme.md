@@ -2,7 +2,7 @@
 
 The Ramani provider for the [TimeWarp DevTools](https://timewarp.software/projects/timewarp-dev-tools/) Diagrams plugin (`TimeWarp.DevTools.Diagrams`). A DevTools host that adds the Diagrams plugin and this provider finds supported models written as single builder chains and redraws them when their files change. Models assembled in loops are outside its scope.
 
-Dev-only. It reads source; it never compiles, restores or runs the repository's code.
+Dev-only. It reads source; it never builds, restores or runs the repository's code.
 
 ## Add it to a host
 
@@ -33,7 +33,9 @@ Clicking a drawn state, class, actor, package or instance copies a reference to 
 
 ## How it reads one file
 
-The Diagrams catalog hands a reader one `.cs` file at a time. The reader builds a Roslyn `Compilation` from that file alone, with the framework and the Ramani assemblies as references and the Ramani namespaces as global usings, and reads it with `TimeWarp.Ramani.Roslyn`. Validation runs per chain, so the reader skips checks that compare machines.
+The Diagrams catalog hands a reader one `.cs` file at a time. The catalog also supplies its Roslyn project compilation when available. For class models that call `ApplyProfile`, the reader uses that compilation to resolve profiles and nested stereotype records in other files and referenced projects. Class and enumeration diagrams show non-default tags with their declared parameter names, including for positional arguments. Missing profiles and stereotypes still report CM010 and CM015.
+
+If the project cannot resolve `ClassModel`, the reader adds its Classes assembly (its full reference set for a project with no references) while keeping the project source trees. Standalone files and other reads use only the model file, framework and Ramani references, and global usings. The reader does not search the repository for additional files. Validation runs per chain, so the reader skips checks that compare machines.
 
 A state machine's state enum and signal types often live in another file. When a name inside a `Machine.Named` chain does not bind, the reader stubs it from the file's own syntax: the `TState` name becomes an enum of every `TState.Member` the file writes, and any other missing type becomes an empty signal class.
 

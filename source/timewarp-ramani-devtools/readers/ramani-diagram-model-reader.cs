@@ -3,7 +3,7 @@
 // and turns each reading into a ModelReading the Diagrams page draws.
 #endregion
 #region Design
-// Read builds a compilation from the file's own syntax tree (RamaniSourceCompilation), asks RamaniModelReader for
+// Read selects a compilation containing the file's syntax tree (RamaniSourceCompilation), asks RamaniModelReader for
 // the chains in that tree, keeps the ones of this reader's RamaniModelKind, and maps each:
 // - Name and Line are the reading's name and the line its chain starts on.
 // - Diagnostics are the syntax errors inside the chain (the compiler's own `CS1001: ...` text, from
@@ -65,7 +65,7 @@ public abstract class RamaniDiagramModelReader : IDiagramModelReader
       return [];
     }
 
-    return ReadCompilation(sourceFile, RamaniSourceCompilation.Create(sourceFile));
+    return ReadCompilation(sourceFile, RamaniSourceCompilation.Create(sourceFile, RamaniModelKind));
   }
 
   private protected virtual IEnumerable<ModelReading> ReadCompilation(SourceFile sourceFile, CSharpCompilation cSharpCompilation)

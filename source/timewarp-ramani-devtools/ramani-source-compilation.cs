@@ -2,10 +2,12 @@
 // Builds the in-memory Compilation a Ramani reader needs from one DevTools SourceFile.
 #endregion
 #region Design
-// The Diagrams contract hands a reader one file's syntax tree and nothing else: it never compiles or restores the
-// repository. TimeWarp.Ramani.Roslyn finds a chain by binding its root call (`Machine.Named`), so the compilation
-// holds that one tree plus the references a Ramani chain binds against: the framework and the Ramani assemblies
-// this provider ships with. The repository's own other files are not in it.
+// For class models that apply a profile, the catalog supplies a C# project compilation containing the exact
+// source tree. Roslyn binds profiles, nested stereotypes and tag parameters across its trees and references.
+// When package assets are missing, keep the project trees and supply the provider's Classes assembly
+// alone to avoid mixing framework references with runtime assemblies. Only an empty reference set needs both.
+// Standalone files have no project. We never build the repository or invent a profile.
+// Other reads use the file alone with framework and Ramani references so incomplete workspaces can still draw.
 //
 // A state machine's TState must bind to an enum, and its signals to types, or the generator's locator cannot read
 // the chain. A repository usually declares those in another file (the state enum next to the signals, in a
@@ -14,7 +16,7 @@
 // stubs it from syntax alone: a name used as a TState type argument becomes an enum whose members are every
 // `Name.Member` the file writes, in order; any other missing name becomes an empty class that implements ISignal.
 // The stubs are in the global namespace, so they bind from any namespace the file declares. Class, use case,
-// interaction, package and object chains get no stubs: their readers already read through error types.
+// interaction, package and object chains get no stubs: unresolved profiles still produce diagnostics.
 //
 // A second tree adds the usings a net11.0 project with Ramani usually has (implicit usings and the Ramani
 // namespaces), because a repository often puts them in a global usings file this compilation does not see.
@@ -25,7 +27,7 @@
 // assembly with no file on disk (a single-file host) is skipped.
 //
 // Create:
-// The compilation for sourceFile: its tree first, the usings tree second, and the stub tree when one is needed.
+// The project above or a fallback with the source tree first, the usings tree second, and the stub tree when one is needed.
 #endregion
 
 namespace TimeWarp.Ramani.DevTools;
@@ -40,9 +42,28 @@ internal static class RamaniSourceCompilation
 
   private static readonly Lazy<ImmutableArray<MetadataReference>> ReferencesLazy = new(LoadReferences);
 
-  public static CSharpCompilation Create(SourceFile sourceFile)
+  public static CSharpCompilation Create(SourceFile sourceFile, RamaniModelKind ramaniModelKind)
   {
     ArgumentNullException.ThrowIfNull(sourceFile);
+    if (ramaniModelKind == RamaniModelKind.ClassModel
+      && sourceFile.Compilation is CSharpCompilation projectCSharpCompilation
+      && sourceFile.Text.Contains("ApplyProfile", StringComparison.Ordinal))
+    {
+      if (projectCSharpCompilation.GetTypeByMetadataName("TimeWarp.Ramani.Classes.ClassModel") is not null)
+      {
+        return projectCSharpCompilation;
+      }
+
+      if (!projectCSharpCompilation.References.Any())
+      {
+        return projectCSharpCompilation.WithReferences(ReferencesLazy.Value);
+      }
+
+      return projectCSharpCompilation.AddReferences(ReferencesLazy.Value.Where(static metadataReference =>
+        metadataReference is PortableExecutableReference { FilePath: string path }
+        && Path.GetFileName(path) == "TimeWarp.Ramani.Classes.dll"));
+    }
+
     CSharpParseOptions cSharpParseOptions = (CSharpParseOptions)sourceFile.SyntaxTree.Options;
     SyntaxTree usingsSyntaxTree = CSharpSyntaxTree.ParseText(UsingsText, cSharpParseOptions, "ramani-devtools-usings.cs");
     CSharpCompilation cSharpCompilation = CSharpCompilation.Create
