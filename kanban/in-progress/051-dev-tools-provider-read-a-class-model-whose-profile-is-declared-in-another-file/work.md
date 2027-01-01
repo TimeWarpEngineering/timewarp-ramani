@@ -55,6 +55,14 @@ The task's original 0 of 16 became 16 of 16. The model paths at 95434d6c4 identi
 
 The test projects had framework references but lacked the Classes package in the workspace. Adding the provider's Classes reference preserved the project trees and avoided mixing runtime and reference assemblies. The two unrelated workspace messages about api-contracts and web-contracts remained.
 
+### Review disposition
+
+- Outcome: clean. Two rounds, effort 2, roster general.
+- Final counts: bug 1 fixed (M1), suggestion 1 fixed (M2), 0 open, 0 wontfix.
+- Round 2 read the fix in 06fc188 and the recorded results. It ran no build, tests or audit.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1 requested changes. Fix pass 2 addressed M1 by matching replayed elements in declaration order and M2 with a source and runtime comparison of tagged values.
+- Round 2: Done
