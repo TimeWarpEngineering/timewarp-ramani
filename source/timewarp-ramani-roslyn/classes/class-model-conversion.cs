@@ -8,8 +8,9 @@
 // (derived or not), invariants, associations, aggregations and compositions with their navigability, and
 // generalizations carry over. What needs the target's types does not: applied stereotypes and profiles (a
 // stereotype is a record in the target assembly) and operation conditions (lambdas over generated records).
-// ToClassDb supplies stereotype names and operation conditions to the writer alongside the replayed definition.
-// Stereotypes on associations and generalizations, and tagged values, are not drawn from source.
+// ToClassDb supplies stereotype names, class and enumeration tags and operation conditions alongside the
+// replayed definition. Enum constants already hold the member name, so they need no string quotes.
+// Stereotypes on associations and generalizations are not drawn from source.
 #endregion
 
 namespace TimeWarp.Ramani.Roslyn;
@@ -74,12 +75,12 @@ internal static class ClassModelConversion
     ClassDiagramFacts classDiagramFacts = new();
     foreach (ClassModelEnum classModelEnum in classModelModel.EnumerationsEquatableArray)
     {
-      classDiagramFacts.Stereotypes[(classModelEnum.Name, null)] = Names(classModelEnum.StereotypesEquatableArray);
+      AddClassifier(classDiagramFacts, classModelEnum.Name, classModelEnum.StereotypesEquatableArray);
     }
 
     foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      classDiagramFacts.Stereotypes[(classModelClass.Name, null)] = Names(classModelClass.StereotypesEquatableArray);
+      AddClassifier(classDiagramFacts, classModelClass.Name, classModelClass.StereotypesEquatableArray);
       foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
       {
         classDiagramFacts.Stereotypes[(classModelClass.Name, classModelAttribute.Name)] = Names(classModelAttribute.StereotypesEquatableArray);
@@ -97,6 +98,16 @@ internal static class ClassModelConversion
     }
 
     return RamaniClassDiagram.ToClassDb(classModelDefinition, classDiagramOptions, classDiagramFacts);
+  }
+
+  private static void AddClassifier(ClassDiagramFacts classDiagramFacts, string name, EquatableArray<ClassModelStereotype> stereotypesEquatableArray)
+  {
+    classDiagramFacts.Stereotypes[(name, null)] = Names(stereotypesEquatableArray);
+    classDiagramFacts.TaggedValues[name] = ClassDiagramWriter.TaggedValueLines(stereotypesEquatableArray.Select(static classModelStereotype =>
+      (classModelStereotype.Name, classModelStereotype.TagsEquatableArray.Where(static classModelTag => !classModelTag.IsDefault)
+        .Select(static classModelTag => classModelTag.IsEnum && classModelTag.Value is string member
+          ? classModelTag.Name + " = " + member
+          : new Classes.Uml.TaggedValue(classModelTag.Name, classModelTag.Value, false).ToString()).ToArray())));
   }
 
   private static string[] Names(EquatableArray<ClassModelStereotype> stereotypesEquatableArray) =>

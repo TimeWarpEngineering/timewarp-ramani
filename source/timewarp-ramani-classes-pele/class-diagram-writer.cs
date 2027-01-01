@@ -35,7 +35,7 @@
 //   on its role line. An end's stereotypes also prefix its relation end label, `«Owned» Permissions 0..*`.
 //   An association or generalization shows its stereotypes as the relation label, `«A» «B»`.
 //
-// Source readers have names and condition kinds without the target assembly's records or delegates.
+// Source readers have names, constant tags and condition kinds without the target assembly's records or delegates.
 //
 // TaggedValueLines:
 // The tagged-value compartment lines for one element.
@@ -54,6 +54,7 @@ namespace TimeWarp.Ramani.Classes.Pele;
 internal sealed class ClassDiagramFacts
 {
   public Dictionary<(string Owner, string? Attribute), string[]> Stereotypes { get; } = [];
+  public Dictionary<string, List<string>> TaggedValues { get; } = new(StringComparer.Ordinal);
   public Dictionary<(string Owner, string Operation), OperationFacts> Operations { get; } = [];
 }
 
@@ -253,32 +254,32 @@ internal sealed class ClassDiagramWriter
     return stringBuilder.ToString();
   }
 
-  internal static List<string> TaggedValueLines(IStereotypedElement stereotypedElement)
+  internal static List<string> TaggedValueLines(IEnumerable<(string Name, string[] Tags)> stereotypes)
   {
-    int tagged = stereotypedElement.Stereotypes.Count(static appliedStereotype => appliedStereotype.TaggedValues.Any(static taggedValue => !taggedValue.IsDefault));
+    (string Name, string[] Tags)[] tagged = [.. stereotypes.Where(static stereotype => stereotype.Tags.Length > 0)];
     List<string> lines = [];
-    foreach (AppliedStereotype appliedStereotype in stereotypedElement.Stereotypes)
+    foreach ((string name, string[] tags) in tagged)
     {
-      foreach (TaggedValue taggedValue in appliedStereotype.TaggedValues)
+      foreach (string tag in tags)
       {
-        if (!taggedValue.IsDefault)
-        {
-          lines.Add((tagged > 1 ? "«" + appliedStereotype.Name + "» " : "") + "{" + taggedValue + "}");
-        }
+        lines.Add((tagged.Length > 1 ? "«" + name + "» " : "") + "{" + tag + "}");
       }
     }
 
     return lines;
   }
 
-  private static void AddStereotypes(ClassNode classNode, IStereotypedElement stereotypedElement)
+  private void AddStereotypes(ClassNode classNode, IStereotypedElement stereotypedElement)
   {
     foreach (AppliedStereotype appliedStereotype in stereotypedElement.Stereotypes)
     {
       classNode.Annotations.Add(appliedStereotype.Name);
     }
 
-    classNode.TaggedValues.AddRange(TaggedValueLines(stereotypedElement));
+    classNode.TaggedValues.AddRange(TaggedValueLines(stereotypedElement.Stereotypes.Select(static appliedStereotype =>
+      (appliedStereotype.Name, appliedStereotype.TaggedValues.Where(static taggedValue => !taggedValue.IsDefault)
+        .Select(static taggedValue => taggedValue.ToString()).ToArray()))));
+    classNode.TaggedValues.AddRange(ClassDiagramFacts?.TaggedValues.GetValueOrDefault(classNode.Id) ?? []);
   }
 
   private static ClassMember RoleLine(AssociationEnd associationEnd, string typeName)
